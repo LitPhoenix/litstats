@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-28T14:44:05.861Z",
+  "last_update": "2026-11-28T22:18:39.743Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32520,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -396,7 +396,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12489,
+      "score": 12480,
       "top_players": [
         {
           "username": "oJakey",
@@ -513,9 +513,9 @@
           "username": "righter",
           "uuid": "396c6009191449f691fc86e6d60f7243",
           "country": "USA",
-          "current_ap": 30580,
+          "current_ap": 30605,
           "last_month_ap": 30535,
-          "monthly_gain": 45,
+          "monthly_gain": 70,
           "maxGames": [
             "Max Pit",
             "Max SkyWars",
@@ -740,6 +740,21 @@
           ]
         },
         {
+          "username": "kipanator",
+          "uuid": "8eb18a9227fb4b36947177babab261cd",
+          "country": "USA",
+          "current_ap": 26745,
+          "last_month_ap": 26400,
+          "monthly_gain": 345,
+          "maxGames": [
+            "Max Smash Heroes",
+            "Max SkyBlock",
+            "Max Murder Mystery",
+            "Max TKR",
+            "Max Duels"
+          ]
+        },
+        {
           "username": "Saucers",
           "uuid": "40efa3f0ba0c4a11abfab74d8edff3eb",
           "country": "USA",
@@ -748,21 +763,6 @@
           "monthly_gain": 0,
           "maxGames": [
             "Max VampireZ",
-            "Max TKR",
-            "Max Duels"
-          ]
-        },
-        {
-          "username": "kipanator",
-          "uuid": "8eb18a9227fb4b36947177babab261cd",
-          "country": "USA",
-          "current_ap": 26700,
-          "last_month_ap": 26400,
-          "monthly_gain": 300,
-          "maxGames": [
-            "Max Smash Heroes",
-            "Max SkyBlock",
-            "Max Murder Mystery",
             "Max TKR",
             "Max Duels"
           ]
@@ -823,6 +823,18 @@
           ]
         },
         {
+          "username": "JurassicBox",
+          "uuid": "c08043d19f334a3e8189695cf356cd16",
+          "country": "USA",
+          "current_ap": 25745,
+          "last_month_ap": 25745,
+          "monthly_gain": 0,
+          "maxGames": [
+            "Max VampireZ",
+            "Max TKR"
+          ]
+        },
+        {
           "username": "lyraava",
           "uuid": "6d84e8ed95b3452095221594b9e448fe",
           "country": "USA",
@@ -835,18 +847,6 @@
             "Max Paintball",
             "Max Speed UHC",
             "Max Warlords",
-            "Max VampireZ",
-            "Max TKR"
-          ]
-        },
-        {
-          "username": "JurassicBox",
-          "uuid": "c08043d19f334a3e8189695cf356cd16",
-          "country": "USA",
-          "current_ap": 25745,
-          "last_month_ap": 25745,
-          "monthly_gain": 0,
-          "maxGames": [
             "Max VampireZ",
             "Max TKR"
           ]
@@ -916,9 +916,9 @@
           "username": "Lilaaay",
           "uuid": "2e1884f69c294bd589e6d7709b100298",
           "country": "USA",
-          "current_ap": 24975,
+          "current_ap": 24985,
           "last_month_ap": 24875,
-          "monthly_gain": 100,
+          "monthly_gain": 110,
           "maxGames": [
             "Max Smash Heroes",
             "Max Paintball",
@@ -1109,7 +1109,7 @@
     },
     {
       "country": "France",
-      "score": 10980,
+      "score": 10971,
       "top_players": [
         {
           "username": "Yann31_",
@@ -1278,9 +1278,9 @@
           "username": "Quent120",
           "uuid": "d61cd4e9fcf146d2bd1dd9b494405b07",
           "country": "France",
-          "current_ap": 23845,
+          "current_ap": 23850,
           "last_month_ap": 23845,
-          "monthly_gain": 0,
+          "monthly_gain": 5,
           "maxGames": [
             "Max Wool Games",
             "Max Duels"
@@ -1315,7 +1315,7 @@
     },
     {
       "country": "UK",
-      "score": 9998,
+      "score": 9989,
       "top_players": [
         {
           "username": "greaneye",
@@ -1560,7 +1560,7 @@
     },
     {
       "country": "Canada",
-      "score": 9329,
+      "score": 9319,
       "top_players": [
         {
           "username": "Songgg",
@@ -1756,7 +1756,7 @@
     },
     {
       "country": "Denmark",
-      "score": 8908,
+      "score": 8900,
       "top_players": [
         {
           "username": "tobias49",
@@ -1824,7 +1824,7 @@
     },
     {
       "country": "The Netherlands",
-      "score": 8138,
+      "score": 8129,
       "top_players": [
         {
           "username": "Timkoensurvival",
@@ -1982,7 +1982,7 @@
     },
     {
       "country": "Serbia",
-      "score": 7046,
+      "score": 7038,
       "top_players": [
         {
           "username": "NEmQnjA",
@@ -2057,7 +2057,7 @@
     },
     {
       "country": "Russia",
-      "score": 7010,
+      "score": 7003,
       "top_players": [
         {
           "username": "anrie",
@@ -2132,7 +2132,7 @@
     },
     {
       "country": "Germany",
-      "score": 6496,
+      "score": 6488,
       "top_players": [
         {
           "username": "NightMan976",
@@ -2217,7 +2217,7 @@
     },
     {
       "country": "Hungary",
-      "score": 5640,
+      "score": 5635,
       "top_players": [
         {
           "username": "mustangk",
@@ -2249,7 +2249,7 @@
     },
     {
       "country": "Poland",
-      "score": 4860,
+      "score": 4855,
       "top_players": [
         {
           "username": "whatasillykitty",
@@ -2305,7 +2305,7 @@
     },
     {
       "country": "Finland",
-      "score": 4678,
+      "score": 4669,
       "top_players": [
         {
           "username": "Champiez",
@@ -2372,7 +2372,7 @@
     },
     {
       "country": "Israel",
-      "score": 4188,
+      "score": 4179,
       "top_players": [
         {
           "username": "eliadbg",
@@ -2460,7 +2460,7 @@
     },
     {
       "country": "Norway",
-      "score": 3658,
+      "score": 3650,
       "top_players": [
         {
           "username": "Lumenoz",
@@ -2517,7 +2517,7 @@
     },
     {
       "country": "Croatia",
-      "score": 3578,
+      "score": 3573,
       "top_players": [
         {
           "username": "IAmKroty",
@@ -2554,9 +2554,9 @@
           "username": "mihannah",
           "uuid": "eb2814a894d748dc87c2cb2eedfe1306",
           "country": "Croatia",
-          "current_ap": 26600,
+          "current_ap": 26615,
           "last_month_ap": 26395,
-          "monthly_gain": 205,
+          "monthly_gain": 220,
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
@@ -2582,7 +2582,7 @@
     },
     {
       "country": "Czech Republic",
-      "score": 2541,
+      "score": 2533,
       "top_players": [
         {
           "username": "ZenBenn",
@@ -2664,7 +2664,7 @@
     },
     {
       "country": "Argentina",
-      "score": 1915,
+      "score": 1908,
       "top_players": [
         {
           "username": "Iaan",
@@ -2695,7 +2695,7 @@
     },
     {
       "country": "New Zealand",
-      "score": 1843,
+      "score": 1835,
       "top_players": [
         {
           "username": "Baskertball",
@@ -2722,7 +2722,7 @@
     },
     {
       "country": "Japan",
-      "score": 1678,
+      "score": 1683,
       "top_players": [
         {
           "username": "CowKou",
@@ -2743,9 +2743,9 @@
           "username": "Kawaa",
           "uuid": "e44b43cda004469eb1a8a00c1952a92b",
           "country": "Japan",
-          "current_ap": 25675,
+          "current_ap": 25700,
           "last_month_ap": 25540,
-          "monthly_gain": 135,
+          "monthly_gain": 160,
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",
@@ -2773,7 +2773,7 @@
     },
     {
       "country": "Australia",
-      "score": 1470,
+      "score": 1465,
       "top_players": [
         {
           "username": "TotalDramaIsland",
@@ -2859,7 +2859,7 @@
     },
     {
       "country": "Taiwan",
-      "score": 1460,
+      "score": 1455,
       "top_players": [
         {
           "username": "Summer_Albert",
@@ -2893,7 +2893,7 @@
     },
     {
       "country": "Syria",
-      "score": 1105,
+      "score": 1100,
       "top_players": [
         {
           "username": "3badh",
@@ -2924,7 +2924,7 @@
     },
     {
       "country": "Ecuador",
-      "score": 675,
+      "score": 670,
       "top_players": [
         {
           "username": "ILOVESN1",
@@ -2941,7 +2941,7 @@
     },
     {
       "country": "Unknown",
-      "score": 640,
+      "score": 635,
       "top_players": [
         {
           "username": "Rayjer",
@@ -2964,9 +2964,9 @@
           "username": "ToastyOosty",
           "uuid": "0a3e7efc5bb3461eb18f47a64e4d9721",
           "country": "Unknown",
-          "current_ap": 25670,
+          "current_ap": 25675,
           "last_month_ap": 25630,
-          "monthly_gain": 40,
+          "monthly_gain": 45,
           "maxGames": [
             "Max Pit",
             "Max Warlords",
@@ -3142,7 +3142,7 @@
     },
     {
       "country": "Ukraine",
-      "score": 530,
+      "score": 525,
       "top_players": [
         {
           "username": "kawaiinex",
@@ -3174,7 +3174,7 @@
     },
     {
       "country": "Iraq",
-      "score": 510,
+      "score": 505,
       "top_players": [
         {
           "username": "Amony",
@@ -3193,7 +3193,7 @@
     },
     {
       "country": "Spain",
-      "score": 375,
+      "score": 370,
       "top_players": [
         {
           "username": "julikabuwu",
@@ -3228,7 +3228,7 @@
     },
     {
       "country": "South Korea",
-      "score": 370,
+      "score": 365,
       "top_players": [
         {
           "username": "Hounce",
@@ -3256,7 +3256,7 @@
     },
     {
       "country": "Moldova",
-      "score": 295,
+      "score": 290,
       "top_players": [
         {
           "username": "DancePanther",
@@ -3275,7 +3275,7 @@
     },
     {
       "country": "Belgium",
-      "score": 285,
+      "score": 280,
       "top_players": [
         {
           "username": "ToggleFly",
@@ -3292,7 +3292,7 @@
     },
     {
       "country": "Turkey",
-      "score": 80,
+      "score": 75,
       "top_players": [
         {
           "username": "Melongan",
@@ -3316,7 +3316,7 @@
     },
     {
       "country": "Greece",
-      "score": 50,
+      "score": 45,
       "top_players": [
         {
           "username": "giorgy",
