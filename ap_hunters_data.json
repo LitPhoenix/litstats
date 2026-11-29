@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-29T14:44:17.714Z",
+  "last_update": "2026-11-29T22:22:01.389Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32520,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -2202,9 +2202,9 @@
           "username": "tommy042001",
           "uuid": "7d96f585618f4b328d7ebdea16ca1d71",
           "country": "Germany",
-          "current_ap": 24560,
+          "current_ap": 24580,
           "last_month_ap": 24275,
-          "monthly_gain": 285,
+          "monthly_gain": 305,
           "maxGames": [
             "Max Pit",
             "Max Warlords",
@@ -2429,10 +2429,12 @@
           "username": "johnush",
           "uuid": "81760cdc19964181a5c51ce17dd86597",
           "country": "Israel",
-          "current_ap": 24410,
+          "current_ap": 24420,
           "last_month_ap": 23915,
-          "monthly_gain": 495,
-          "maxGames": []
+          "monthly_gain": 505,
+          "maxGames": [
+            "Max Mega Walls"
+          ]
         },
         {
           "username": "Slime",
@@ -3124,9 +3126,9 @@
           "username": "Maribor",
           "uuid": "e4447d2895924f76986ac1ba4dcf183c",
           "country": "Unknown",
-          "current_ap": 23490,
+          "current_ap": 23495,
           "last_month_ap": 23490,
-          "monthly_gain": 0,
+          "monthly_gain": 5,
           "maxGames": []
         },
         {
