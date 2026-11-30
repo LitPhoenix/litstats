@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-30T05:00:12.598Z",
+  "last_update": "2026-11-30T17:43:45.939Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32520,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -771,9 +771,9 @@
           "username": "Pocketing",
           "uuid": "281aef4684e94e759c7860a055549fe7",
           "country": "USA",
-          "current_ap": 26470,
+          "current_ap": 26480,
           "last_month_ap": 26430,
-          "monthly_gain": 40,
+          "monthly_gain": 50,
           "maxGames": [
             "Max Paintball",
             "Max Speed UHC",
@@ -2724,7 +2724,7 @@
     },
     {
       "country": "Japan",
-      "score": 1683,
+      "score": 1693,
       "top_players": [
         {
           "username": "CowKou",
@@ -2745,9 +2745,9 @@
           "username": "Kawaa",
           "uuid": "e44b43cda004469eb1a8a00c1952a92b",
           "country": "Japan",
-          "current_ap": 25700,
+          "current_ap": 25720,
           "last_month_ap": 25540,
-          "monthly_gain": 160,
+          "monthly_gain": 180,
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",

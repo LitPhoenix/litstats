@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-30T05:00:20.750Z",
+  "last_update": "2026-11-30T17:43:46.439Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111888,
     "289e9f90a76640e0921c85dcd96385b5": 85391,
@@ -589,9 +589,9 @@
           "username": "huvo",
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
-          "current_quests": 25770,
+          "current_quests": 25773,
           "last_month_quests": 25517,
-          "monthly_gain": 253
+          "monthly_gain": 256
         },
         {
           "username": "Dragons",
@@ -1177,15 +1177,15 @@
     },
     {
       "country": "South Korea",
-      "score": 4795.6,
+      "score": 4881.8,
       "top_players": [
         {
           "username": "ADGG",
           "uuid": "2162ee0de4c745e4a5d44659193b231c",
           "country": "South Korea",
-          "current_quests": 23978,
+          "current_quests": 24409,
           "last_month_quests": 23978,
-          "monthly_gain": 0
+          "monthly_gain": 431
         }
       ]
     }
