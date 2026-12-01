@@ -1,44 +1,44 @@
 {
-  "last_update": "2026-11-30T17:43:46.439Z",
+  "last_update": "2026-12-01T08:03:27.260Z",
   "month_start_snapshot": {
-    "53c51b4607e649d0b81826bc2d64df82": 111888,
-    "289e9f90a76640e0921c85dcd96385b5": 85391,
-    "eb2814a894d748dc87c2cb2eedfe1306": 65059,
+    "53c51b4607e649d0b81826bc2d64df82": 111927,
+    "289e9f90a76640e0921c85dcd96385b5": 85459,
+    "eb2814a894d748dc87c2cb2eedfe1306": 66056,
     "5409757b87344c0394b10bf966a2d594": 60700,
-    "7638efa55b784c41ac34a4c59b2b86df": 54372,
+    "7638efa55b784c41ac34a4c59b2b86df": 55180,
     "d8e38381ee814ad781a898519de77100": 51464,
-    "5c1acb0d23fa4ded8bdf20acf508e7d0": 50404,
+    "5c1acb0d23fa4ded8bdf20acf508e7d0": 50437,
     "be89a70209224dca982f83546327a7aa": 50000,
-    "decd08e13b754a6788b65181f302c94d": 49103,
-    "baebdae38c064f40a3dda17bda5ecbf5": 48556,
-    "ae655706622d410cb36b9a8c4e1f1be4": 46925,
+    "decd08e13b754a6788b65181f302c94d": 49244,
+    "baebdae38c064f40a3dda17bda5ecbf5": 48878,
+    "ae655706622d410cb36b9a8c4e1f1be4": 47178,
     "3863e1c33eb342159e45a17f16c0fb4c": 46506,
+    "d7e0ec9bc36f4d44abd2ff1a1043cebd": 45918,
     "8415341022134dbe969b81ed3ff6cd6f": 45816,
-    "d7e0ec9bc36f4d44abd2ff1a1043cebd": 44818,
     "82fc95c49afc4b8182b6cefeac42874e": 43718,
     "7120f3c4c18a4753baf3d90af928f860": 43177,
-    "f33bcc883074424784ccb6126eb65264": 42102,
-    "40deca8a49a941428ac96315bb15e3f2": 41914,
-    "bfe045f7babf4d1c8f00556716576c34": 40797,
+    "f33bcc883074424784ccb6126eb65264": 42111,
+    "40deca8a49a941428ac96315bb15e3f2": 42070,
+    "bfe045f7babf4d1c8f00556716576c34": 40824,
     "22eb4504ff954677ba3e6cc87c8e271c": 39347,
     "4cb3c1f60fbe4d66a81c687d4ba0f092": 38771,
     "f6b0f49430704cfc8d0205c5873ed76d": 38730,
     "39b5964b6e924774b8aa1aaf676d4cf3": 37748,
     "d7bae5950a3d4e4c92c2765b04bb45bf": 37179,
+    "8682b351e9c241639291935776608054": 35913,
     "66923dc43af644bba499071739732284": 35863,
     "ec97c47379da469793bfa7b9af48e137": 35851,
-    "8682b351e9c241639291935776608054": 35789,
-    "cca4b5f5f0e54d9193fc5f8c66724766": 34852,
-    "f61b81b44faf4fc58b00405721f19f84": 34829,
+    "cca4b5f5f0e54d9193fc5f8c66724766": 35763,
+    "f61b81b44faf4fc58b00405721f19f84": 35232,
+    "77edb6fda6ef4097914ddc698242fe04": 34836,
     "27be3470303a4f1b8e366ac44d5f56cf": 34720,
-    "77edb6fda6ef4097914ddc698242fe04": 34671,
-    "3bd74c4d69e04d76965f256b814b9a44": 34330,
+    "3bd74c4d69e04d76965f256b814b9a44": 34351,
     "c577637912a84f44990877ceb86064d9": 33605,
     "ad988df25a274cf592b66c9562834230": 33409,
-    "41825ee5f46b406b9bb74aea7eb2742b": 32403,
-    "616eb57f51b441018734724efc998f53": 32359,
+    "41825ee5f46b406b9bb74aea7eb2742b": 32538,
+    "616eb57f51b441018734724efc998f53": 32517,
     "b9b6e4fd53894abd968508b885d64534": 31820,
-    "9cc15d802eb44f2aaf2075604ce452d5": 31009,
+    "9cc15d802eb44f2aaf2075604ce452d5": 31015,
     "12ecedbce19b448cad38aa4f57f3afda": 30939,
     "11b8466e2c724fe994a00cada8112674": 30790,
     "55f7863b1e9f41b89b51bb8d792ae28e": 30505,
@@ -48,60 +48,59 @@
     "ac97442ca125422cbd72ae60cdd8340f": 29489,
     "3de9779b0ed34ca196575639b57e2c3b": 28973,
     "d4ef6ea1d12f4da09f690507b2327e43": 28549,
+    "743c12bffc7348fb8525effead057de2": 27608,
     "153377202f274dd09dc838b83c09b104": 27602,
     "9a071ef2b19b4b339ebf9c4d3b0af0bc": 27570,
     "cafd6a1e45ea4082a56ad0bf697d6c90": 27371,
-    "743c12bffc7348fb8525effead057de2": 27340,
     "4995579a28f647dfbc03f33fd2aec058": 26851,
     "92464ae772c4446db4d4bcf8569e953e": 26668,
-    "3abe2f6bd45a4e2282d4f9014569db25": 26612,
+    "3abe2f6bd45a4e2282d4f9014569db25": 26625,
     "4bba10d5597e4dfbaf32e58f5b5e8300": 26598,
-    "a621a7a79f324b5c83449e4453ad454d": 26338,
+    "a621a7a79f324b5c83449e4453ad454d": 26445,
     "141e5144694046eaa7e536ed70cc1595": 26203,
+    "52206b9a3e8446c995fa9f2d4e8c0078": 26074,
     "7475921e9e5b401ba91c9d187f5dd3a1": 26036,
     "9f97b0041b85422489e9061c0eb74ba0": 25994,
-    "52206b9a3e8446c995fa9f2d4e8c0078": 25991,
     "72250a1d144c48d882231209ffcaf82d": 25883,
-    "01834d8a3c7a49c796589979d7a9ab74": 25517,
+    "01834d8a3c7a49c796589979d7a9ab74": 25773,
+    "ced40338048a4382aaba0e88fc04a102": 25484,
     "fe7bf008272246f18421d39db8042257": 25370,
     "fe0d23d926054c62921afa2d71a3cc2c": 25351,
-    "ced40338048a4382aaba0e88fc04a102": 25261,
     "56b991d1a9c243d7984df6e6a409cd59": 25206,
     "26f62ec0b55e46b993a34b184080a0eb": 24987,
     "7afbca3f75d8494b8b6a381dfa18e16b": 24874,
-    "aad6a2754e9c4744bd335213853f023f": 24751,
+    "aad6a2754e9c4744bd335213853f023f": 24834,
     "bc4e34b5a28d49d4b61d8a6f4901533b": 24650,
-    "e698edd3e0124b2f8fa2ccb109b0d0b0": 24615,
+    "e698edd3e0124b2f8fa2ccb109b0d0b0": 24626,
     "8fe8adb1793942d0a852f8d2bb239b16": 24525,
     "3f93a29a5a994f9397f1ac20fb18e652": 24420,
+    "2162ee0de4c745e4a5d44659193b231c": 24409,
+    "bf6b32ef38934d9e90b8a1037e16b972": 24374,
     "dbb5f49cc2394912b1ca89783632d068": 24239,
-    "bf6b32ef38934d9e90b8a1037e16b972": 24223,
     "e3292ca36c5e43cbacd01c52adaca375": 24066,
-    "2d0095e5a83242649f088f3f20846f07": 23980,
-    "2162ee0de4c745e4a5d44659193b231c": 23978,
-    "7d92df9db6f04ef4b24ded24ae739198": 23788,
+    "2d0095e5a83242649f088f3f20846f07": 23983,
+    "7d92df9db6f04ef4b24ded24ae739198": 23849,
     "35de049d7fcc4d129fe03eb48f5c3804": 23749,
-    "5ccea82011bf4511b298ba04893e0784": 23691,
-    "5de0cd7c0baf4d4facb117618a3b5fd7": 23522,
+    "5ccea82011bf4511b298ba04893e0784": 23707,
+    "5de0cd7c0baf4d4facb117618a3b5fd7": 23553,
     "9899b3edf2364d318fe33c7278a2d4a8": 23511,
     "ab4645d4f2934af9b02d3c6ff296317a": 23508,
-    "d6c5986a52994cc883e1a4b02a6fb76b": 23446,
-    "14016bbfdcf547dab04549b49e891dc8": 23296,
+    "d6c5986a52994cc883e1a4b02a6fb76b": 23448,
+    "14016bbfdcf547dab04549b49e891dc8": 23298,
     "f24adae07cae47bd8f99bff313d97460": 23292,
     "f93d6ed965ee4d6a8a1a543fe94b35ea": 23219,
     "af193f3ea82148489129dc9d32f8dc67": 22781,
     "db365262927d48f5bf54cdeddcf4dae6": 22764,
+    "8eb18a9227fb4b36947177babab261cd": 22686,
     "6ddd8bcbfa9f46a3b0e40dc47d9fe969": 22681,
+    "68ebc017179e46fab198211c038bb5e5": 22561,
     "3efd540b06ae4141861672f6510c99e8": 22415,
     "4019260a28f544c2a35a0a1f35108a96": 22413,
     "796cf0f4332c447d88a6fbfffbe0bd70": 22363,
     "2a8842a87cfe40fc8ed200f91908a7fa": 22356,
     "34f5e925a1454ed5b08a357fd96b7eec": 22225,
-    "8eb18a9227fb4b36947177babab261cd": 22175,
     "8a4a5046009a4a23acb58841a8e49356": 22129,
-    "4b715312d0bb45a5b766184613c45aa4": 21980,
-    "9f16e788457c44fc8c24b90167569420": 21768,
-    "68ebc017179e46fab198211c038bb5e5": 22561
+    "4b715312d0bb45a5b766184613c45aa4": 21982
   },
   "manual_country_mapping": {
     "53c51b4607e649d0b81826bc2d64df82": "France",
@@ -205,23 +204,23 @@
   "country_leaderboard": [
     {
       "country": "France",
-      "score": 49999,
+      "score": 49999.4,
       "top_players": [
         {
           "username": "Skorlex",
           "uuid": "53c51b4607e649d0b81826bc2d64df82",
           "country": "France",
           "current_quests": 111927,
-          "last_month_quests": 111888,
-          "monthly_gain": 39
+          "last_month_quests": 111927,
+          "monthly_gain": 0
         },
         {
           "username": "ErtrycheZ",
           "uuid": "bfe045f7babf4d1c8f00556716576c34",
           "country": "France",
-          "current_quests": 40822,
-          "last_month_quests": 40797,
-          "monthly_gain": 25
+          "current_quests": 40824,
+          "last_month_quests": 40824,
+          "monthly_gain": 0
         },
         {
           "username": "Edzio",
@@ -260,24 +259,24 @@
           "uuid": "a621a7a79f324b5c83449e4453ad454d",
           "country": "France",
           "current_quests": 26445,
-          "last_month_quests": 26338,
-          "monthly_gain": 107
+          "last_month_quests": 26445,
+          "monthly_gain": 0
         },
         {
           "username": "TournamentTokens",
           "uuid": "52206b9a3e8446c995fa9f2d4e8c0078",
           "country": "France",
           "current_quests": 26074,
-          "last_month_quests": 25991,
-          "monthly_gain": 83
+          "last_month_quests": 26074,
+          "monthly_gain": 0
         },
         {
           "username": "wadfrere",
           "uuid": "2d0095e5a83242649f088f3f20846f07",
           "country": "France",
           "current_quests": 23983,
-          "last_month_quests": 23980,
-          "monthly_gain": 3
+          "last_month_quests": 23983,
+          "monthly_gain": 0
         }
       ]
     },
@@ -290,8 +289,8 @@
           "uuid": "289e9f90a76640e0921c85dcd96385b5",
           "country": "Canada",
           "current_quests": 85459,
-          "last_month_quests": 85391,
-          "monthly_gain": 68
+          "last_month_quests": 85459,
+          "monthly_gain": 0
         },
         {
           "username": "enderdrxgon",
@@ -314,8 +313,8 @@
           "uuid": "5ccea82011bf4511b298ba04893e0784",
           "country": "Canada",
           "current_quests": 23707,
-          "last_month_quests": 23691,
-          "monthly_gain": 16
+          "last_month_quests": 23707,
+          "monthly_gain": 0
         }
       ]
     },
@@ -328,8 +327,8 @@
           "uuid": "eb2814a894d748dc87c2cb2eedfe1306",
           "country": "Croatia",
           "current_quests": 66056,
-          "last_month_quests": 65059,
-          "monthly_gain": 997
+          "last_month_quests": 66056,
+          "monthly_gain": 0
         }
       ]
     },
@@ -372,16 +371,16 @@
           "uuid": "7638efa55b784c41ac34a4c59b2b86df",
           "country": "Taiwan",
           "current_quests": 55180,
-          "last_month_quests": 54372,
-          "monthly_gain": 808
+          "last_month_quests": 55180,
+          "monthly_gain": 0
         },
         {
           "username": "Itz_Pipi",
           "uuid": "ae655706622d410cb36b9a8c4e1f1be4",
           "country": "Taiwan",
           "current_quests": 47178,
-          "last_month_quests": 46925,
-          "monthly_gain": 253
+          "last_month_quests": 47178,
+          "monthly_gain": 0
         }
       ]
     },
@@ -408,16 +407,16 @@
           "uuid": "5c1acb0d23fa4ded8bdf20acf508e7d0",
           "country": "UK",
           "current_quests": 50437,
-          "last_month_quests": 50404,
-          "monthly_gain": 33
+          "last_month_quests": 50437,
+          "monthly_gain": 0
         },
         {
           "username": "60c",
           "uuid": "8682b351e9c241639291935776608054",
           "country": "UK",
           "current_quests": 35913,
-          "last_month_quests": 35789,
-          "monthly_gain": 124
+          "last_month_quests": 35913,
+          "monthly_gain": 0
         },
         {
           "username": "Shazombie",
@@ -440,8 +439,8 @@
           "uuid": "aad6a2754e9c4744bd335213853f023f",
           "country": "UK",
           "current_quests": 24834,
-          "last_month_quests": 24751,
-          "monthly_gain": 83
+          "last_month_quests": 24834,
+          "monthly_gain": 0
         },
         {
           "username": "Fossilised",
@@ -464,8 +463,8 @@
           "uuid": "14016bbfdcf547dab04549b49e891dc8",
           "country": "UK",
           "current_quests": 23298,
-          "last_month_quests": 23296,
-          "monthly_gain": 2
+          "last_month_quests": 23298,
+          "monthly_gain": 0
         },
         {
           "username": "rantingbrit",
@@ -494,16 +493,16 @@
           "uuid": "decd08e13b754a6788b65181f302c94d",
           "country": "USA",
           "current_quests": 49244,
-          "last_month_quests": 49103,
-          "monthly_gain": 141
+          "last_month_quests": 49244,
+          "monthly_gain": 0
         },
         {
           "username": "Respawnless",
           "uuid": "baebdae38c064f40a3dda17bda5ecbf5",
           "country": "USA",
           "current_quests": 48878,
-          "last_month_quests": 48556,
-          "monthly_gain": 322
+          "last_month_quests": 48878,
+          "monthly_gain": 0
         },
         {
           "username": "MockBall",
@@ -534,40 +533,40 @@
           "uuid": "f61b81b44faf4fc58b00405721f19f84",
           "country": "USA",
           "current_quests": 35232,
-          "last_month_quests": 34829,
-          "monthly_gain": 403
+          "last_month_quests": 35232,
+          "monthly_gain": 0
         },
         {
           "username": "sirumair9505",
           "uuid": "77edb6fda6ef4097914ddc698242fe04",
           "country": "USA",
           "current_quests": 34836,
-          "last_month_quests": 34671,
-          "monthly_gain": 165
+          "last_month_quests": 34836,
+          "monthly_gain": 0
         },
         {
           "username": "oJakey",
           "uuid": "41825ee5f46b406b9bb74aea7eb2742b",
           "country": "USA",
           "current_quests": 32538,
-          "last_month_quests": 32403,
-          "monthly_gain": 135
+          "last_month_quests": 32538,
+          "monthly_gain": 0
         },
         {
           "username": "Dadje",
           "uuid": "616eb57f51b441018734724efc998f53",
           "country": "USA",
           "current_quests": 32517,
-          "last_month_quests": 32359,
-          "monthly_gain": 158
+          "last_month_quests": 32517,
+          "monthly_gain": 0
         },
         {
           "username": "vasiv",
           "uuid": "9cc15d802eb44f2aaf2075604ce452d5",
           "country": "USA",
           "current_quests": 31015,
-          "last_month_quests": 31009,
-          "monthly_gain": 6
+          "last_month_quests": 31015,
+          "monthly_gain": 0
         },
         {
           "username": "Villahs",
@@ -590,16 +589,16 @@
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
           "current_quests": 25773,
-          "last_month_quests": 25517,
-          "monthly_gain": 256
+          "last_month_quests": 25773,
+          "monthly_gain": 0
         },
         {
           "username": "Dragons",
           "uuid": "e698edd3e0124b2f8fa2ccb109b0d0b0",
           "country": "USA",
           "current_quests": 24626,
-          "last_month_quests": 24615,
-          "monthly_gain": 11
+          "last_month_quests": 24626,
+          "monthly_gain": 0
         },
         {
           "username": "zeytrixx",
@@ -614,8 +613,8 @@
           "uuid": "d6c5986a52994cc883e1a4b02a6fb76b",
           "country": "USA",
           "current_quests": 23448,
-          "last_month_quests": 23446,
-          "monthly_gain": 2
+          "last_month_quests": 23448,
+          "monthly_gain": 0
         },
         {
           "username": "Nightire",
@@ -630,16 +629,16 @@
           "uuid": "8eb18a9227fb4b36947177babab261cd",
           "country": "USA",
           "current_quests": 22686,
-          "last_month_quests": 22175,
-          "monthly_gain": 511
+          "last_month_quests": 22686,
+          "monthly_gain": 0
         },
         {
           "username": "lolitsaxel",
           "uuid": "4b715312d0bb45a5b766184613c45aa4",
           "country": "USA",
           "current_quests": 21982,
-          "last_month_quests": 21980,
-          "monthly_gain": 2
+          "last_month_quests": 21982,
+          "monthly_gain": 0
         }
       ]
     },
@@ -674,8 +673,8 @@
           "uuid": "d7e0ec9bc36f4d44abd2ff1a1043cebd",
           "country": "Argentina",
           "current_quests": 45918,
-          "last_month_quests": 44818,
-          "monthly_gain": 1100
+          "last_month_quests": 45918,
+          "monthly_gain": 0
         }
       ]
     },
@@ -696,8 +695,8 @@
           "uuid": "f33bcc883074424784ccb6126eb65264",
           "country": "Chile",
           "current_quests": 42111,
-          "last_month_quests": 42102,
-          "monthly_gain": 9
+          "last_month_quests": 42111,
+          "monthly_gain": 0
         },
         {
           "username": "memeister",
@@ -718,24 +717,24 @@
           "uuid": "40deca8a49a941428ac96315bb15e3f2",
           "country": "Finland",
           "current_quests": 42070,
-          "last_month_quests": 41914,
-          "monthly_gain": 156
+          "last_month_quests": 42070,
+          "monthly_gain": 0
         },
         {
           "username": "shirool",
           "uuid": "cca4b5f5f0e54d9193fc5f8c66724766",
           "country": "Finland",
           "current_quests": 35763,
-          "last_month_quests": 34852,
-          "monthly_gain": 911
+          "last_month_quests": 35763,
+          "monthly_gain": 0
         },
         {
           "username": "Champiez",
           "uuid": "7d92df9db6f04ef4b24ded24ae739198",
           "country": "Finland",
           "current_quests": 23849,
-          "last_month_quests": 23788,
-          "monthly_gain": 61
+          "last_month_quests": 23849,
+          "monthly_gain": 0
         }
       ]
     },
@@ -784,8 +783,8 @@
           "uuid": "3bd74c4d69e04d76965f256b814b9a44",
           "country": "Japan",
           "current_quests": 34351,
-          "last_month_quests": 34330,
-          "monthly_gain": 21
+          "last_month_quests": 34351,
+          "monthly_gain": 0
         },
         {
           "username": "Taich25",
@@ -852,8 +851,8 @@
           "uuid": "5de0cd7c0baf4d4facb117618a3b5fd7",
           "country": "Sweden",
           "current_quests": 23553,
-          "last_month_quests": 23522,
-          "monthly_gain": 31
+          "last_month_quests": 23553,
+          "monthly_gain": 0
         }
       ]
     },
@@ -964,8 +963,8 @@
           "uuid": "ced40338048a4382aaba0e88fc04a102",
           "country": "Unknown",
           "current_quests": 25484,
-          "last_month_quests": 25261,
-          "monthly_gain": 223
+          "last_month_quests": 25484,
+          "monthly_gain": 0
         },
         {
           "username": "MI7RAN",
@@ -1019,23 +1018,23 @@
     },
     {
       "country": "The Netherlands",
-      "score": 14949.4,
+      "score": 14952.6,
       "top_players": [
         {
           "username": "Timkoensurvival",
           "uuid": "743c12bffc7348fb8525effead057de2",
           "country": "The Netherlands",
           "current_quests": 27608,
-          "last_month_quests": 27340,
-          "monthly_gain": 268
+          "last_month_quests": 27608,
+          "monthly_gain": 0
         },
         {
           "username": "iiris",
           "uuid": "bf6b32ef38934d9e90b8a1037e16b972",
           "country": "The Netherlands",
-          "current_quests": 24358,
-          "last_month_quests": 24223,
-          "monthly_gain": 135
+          "current_quests": 24374,
+          "last_month_quests": 24374,
+          "monthly_gain": 0
         },
         {
           "username": "Th3three",
@@ -1092,8 +1091,8 @@
           "uuid": "3abe2f6bd45a4e2282d4f9014569db25",
           "country": "Russia",
           "current_quests": 26625,
-          "last_month_quests": 26612,
-          "monthly_gain": 13
+          "last_month_quests": 26625,
+          "monthly_gain": 0
         },
         {
           "username": "morof",
@@ -1184,8 +1183,8 @@
           "uuid": "2162ee0de4c745e4a5d44659193b231c",
           "country": "South Korea",
           "current_quests": 24409,
-          "last_month_quests": 23978,
-          "monthly_gain": 431
+          "last_month_quests": 24409,
+          "monthly_gain": 0
         }
       ]
     }
