@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-01T08:03:27.260Z",
+  "last_update": "2026-12-02T07:23:29.237Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -204,15 +204,15 @@
   "country_leaderboard": [
     {
       "country": "France",
-      "score": 49999.4,
+      "score": 50052.8,
       "top_players": [
         {
           "username": "Skorlex",
           "uuid": "53c51b4607e649d0b81826bc2d64df82",
           "country": "France",
-          "current_quests": 111927,
+          "current_quests": 112194,
           "last_month_quests": 111927,
-          "monthly_gain": 0
+          "monthly_gain": 267
         },
         {
           "username": "ErtrycheZ",
@@ -364,7 +364,7 @@
     },
     {
       "country": "Taiwan",
-      "score": 20471.6,
+      "score": 20518.6,
       "top_players": [
         {
           "username": "Summer_Albert",
@@ -378,9 +378,9 @@
           "username": "Itz_Pipi",
           "uuid": "ae655706622d410cb36b9a8c4e1f1be4",
           "country": "Taiwan",
-          "current_quests": 47178,
+          "current_quests": 47413,
           "last_month_quests": 47178,
-          "monthly_gain": 0
+          "monthly_gain": 235
         }
       ]
     },
@@ -548,9 +548,9 @@
           "username": "oJakey",
           "uuid": "41825ee5f46b406b9bb74aea7eb2742b",
           "country": "USA",
-          "current_quests": 32538,
+          "current_quests": 32562,
           "last_month_quests": 32538,
-          "monthly_gain": 0
+          "monthly_gain": 24
         },
         {
           "username": "Dadje",
@@ -588,9 +588,9 @@
           "username": "huvo",
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
-          "current_quests": 25773,
+          "current_quests": 25777,
           "last_month_quests": 25773,
-          "monthly_gain": 0
+          "monthly_gain": 4
         },
         {
           "username": "Dragons",
@@ -710,7 +710,7 @@
     },
     {
       "country": "Finland",
-      "score": 20336.4,
+      "score": 20337,
       "top_players": [
         {
           "username": "Mol_o",
@@ -732,9 +732,9 @@
           "username": "Champiez",
           "uuid": "7d92df9db6f04ef4b24ded24ae739198",
           "country": "Finland",
-          "current_quests": 23849,
+          "current_quests": 23852,
           "last_month_quests": 23849,
-          "monthly_gain": 0
+          "monthly_gain": 3
         }
       ]
     },
@@ -924,7 +924,7 @@
     },
     {
       "country": "Unknown",
-      "score": 27968.6,
+      "score": 27974.2,
       "top_players": [
         {
           "username": "duonk",
@@ -938,9 +938,9 @@
           "username": "Rayjer",
           "uuid": "ac97442ca125422cbd72ae60cdd8340f",
           "country": "Unknown",
-          "current_quests": 29489,
+          "current_quests": 29517,
           "last_month_quests": 29489,
-          "monthly_gain": 0
+          "monthly_gain": 28
         },
         {
           "username": "wannabemykitten",
