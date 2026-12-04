@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-04T07:02:39.715Z",
+  "last_update": "2026-12-04T16:32:58.285Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -394,7 +394,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12452,
+      "score": 12444,
       "top_players": [
         {
           "username": "oJakey",
@@ -487,9 +487,9 @@
           "username": "Dragons",
           "uuid": "e698edd3e0124b2f8fa2ccb109b0d0b0",
           "country": "USA",
-          "current_ap": 30975,
+          "current_ap": 30895,
           "last_month_ap": 30975,
-          "monthly_gain": 0,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Blitz",
             "Max Paintball",
@@ -549,9 +549,9 @@
           "username": "Physiological",
           "uuid": "8b87c1da0a114a988235c7f54bf48b51",
           "country": "USA",
-          "current_ap": 29265,
+          "current_ap": 29280,
           "last_month_ap": 29360,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Blitz",
             "Max Smash Heroes",
@@ -784,9 +784,9 @@
           "username": "SnowmanHaqs",
           "uuid": "cf0e056bfae246f48053bd7979772f63",
           "country": "USA",
-          "current_ap": 26350,
+          "current_ap": 26365,
           "last_month_ap": 26425,
-          "monthly_gain": -75,
+          "monthly_gain": -60,
           "maxGames": [
             "Max Blitz",
             "Max Arcade",
@@ -1071,9 +1071,9 @@
           "username": "Jyahp",
           "uuid": "92d13bad96ba4a959d1d3cd40a70cec7",
           "country": "USA",
-          "current_ap": 23370,
+          "current_ap": 23385,
           "last_month_ap": 23465,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Pit",
             "Max SkyBlock",
@@ -1290,9 +1290,9 @@
           "username": "titi2502",
           "uuid": "a621a7a79f324b5c83449e4453ad454d",
           "country": "France",
-          "current_ap": 23695,
+          "current_ap": 23715,
           "last_month_ap": 23775,
-          "monthly_gain": -80,
+          "monthly_gain": -60,
           "maxGames": [
             "Max VampireZ",
             "Max TKR"
@@ -1415,9 +1415,9 @@
           "username": "KyRant",
           "uuid": "98a4b53f22cd4a18a7b8a4000c98d0cd",
           "country": "UK",
-          "current_ap": 25995,
+          "current_ap": 26010,
           "last_month_ap": 26090,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
@@ -1547,15 +1547,15 @@
     },
     {
       "country": "Canada",
-      "score": 9382,
+      "score": 9288,
       "top_players": [
         {
           "username": "Songgg",
           "uuid": "289e9f90a76640e0921c85dcd96385b5",
           "country": "Canada",
-          "current_ap": 32165,
+          "current_ap": 32070,
           "last_month_ap": 32165,
-          "monthly_gain": 0,
+          "monthly_gain": -95,
           "maxGames": [
             "Max SkyWars",
             "Max Blitz",
@@ -1624,9 +1624,9 @@
           "username": "DetectiveAndrew",
           "uuid": "3d07a6ad5e5b43a59fe2e99b70c95d88",
           "country": "Canada",
-          "current_ap": 26630,
+          "current_ap": 26645,
           "last_month_ap": 26705,
-          "monthly_gain": -75,
+          "monthly_gain": -60,
           "maxGames": [
             "Max Mega Walls",
             "Max TKR"
@@ -1930,9 +1930,9 @@
           "username": "jenidu",
           "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
           "country": "The Netherlands",
-          "current_ap": 24315,
+          "current_ap": 24335,
           "last_month_ap": 24380,
-          "monthly_gain": -65,
+          "monthly_gain": -45,
           "maxGames": [
             "Max Paintball",
             "Max Walls",
@@ -1969,7 +1969,7 @@
     },
     {
       "country": "Serbia",
-      "score": 7080,
+      "score": 7033,
       "top_players": [
         {
           "username": "NEmQnjA",
@@ -1998,9 +1998,9 @@
           "username": "Breesily",
           "uuid": "0baf466458bf4090a761e3cd8b9e5ca6",
           "country": "Serbia",
-          "current_ap": 28510,
+          "current_ap": 28415,
           "last_month_ap": 28510,
-          "monthly_gain": 0,
+          "monthly_gain": -95,
           "maxGames": [
             "Max Mega Walls",
             "Max Paintball",
@@ -2044,15 +2044,15 @@
     },
     {
       "country": "Russia",
-      "score": 6913,
+      "score": 6955,
       "top_players": [
         {
           "username": "anrie",
           "uuid": "3abe2f6bd45a4e2282d4f9014569db25",
           "country": "Russia",
-          "current_ap": 32425,
+          "current_ap": 32460,
           "last_month_ap": 32520,
-          "monthly_gain": -95,
+          "monthly_gain": -60,
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -2081,9 +2081,9 @@
           "username": "bubulS",
           "uuid": "de800b3ca269499e9bcb6ab43e86b4c5",
           "country": "Russia",
-          "current_ap": 25895,
+          "current_ap": 25910,
           "last_month_ap": 25990,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Pit",
             "Max VampireZ",
@@ -2359,15 +2359,15 @@
     },
     {
       "country": "Israel",
-      "score": 4160,
+      "score": 4180,
       "top_players": [
         {
           "username": "eliadbg",
           "uuid": "56b991d1a9c243d7984df6e6a409cd59",
           "country": "Israel",
-          "current_ap": 28480,
+          "current_ap": 28500,
           "last_month_ap": 28560,
-          "monthly_gain": -80,
+          "monthly_gain": -60,
           "maxGames": [
             "Max Arena Brawl",
             "Max Quake",
@@ -2571,7 +2571,7 @@
     },
     {
       "country": "Czech Republic",
-      "score": 2554,
+      "score": 2549,
       "top_players": [
         {
           "username": "ZenBenn",
@@ -2600,12 +2600,12 @@
           ]
         },
         {
-          "username": "valericious",
+          "username": "pikagirlval",
           "uuid": "0e32634dffea4e69b45cae23ea7f4e02",
           "country": "Czech Republic",
-          "current_ap": 26445,
+          "current_ap": 26425,
           "last_month_ap": 26445,
-          "monthly_gain": 0,
+          "monthly_gain": -20,
           "maxGames": [
             "Max Blitz",
             "Max Warlords",
@@ -2711,15 +2711,15 @@
     },
     {
       "country": "Japan",
-      "score": 1655,
+      "score": 1670,
       "top_players": [
         {
           "username": "CowKou",
           "uuid": "3bd74c4d69e04d76965f256b814b9a44",
           "country": "Japan",
-          "current_ap": 27295,
+          "current_ap": 27310,
           "last_month_ap": 27345,
-          "monthly_gain": -50,
+          "monthly_gain": -35,
           "maxGames": [
             "Max UHC",
             "Max Speed UHC",
@@ -2848,15 +2848,15 @@
     },
     {
       "country": "Taiwan",
-      "score": 1470,
+      "score": 1490,
       "top_players": [
         {
           "username": "Summer_Albert",
           "uuid": "7638efa55b784c41ac34a4c59b2b86df",
           "country": "Taiwan",
-          "current_ap": 27110,
+          "current_ap": 27130,
           "last_month_ap": 27130,
-          "monthly_gain": -20,
+          "monthly_gain": 0,
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",
@@ -2990,9 +2990,9 @@
           "username": "aikosHD",
           "uuid": "7bfed5378957477bada8e64cf5fa99f1",
           "country": "Unknown",
-          "current_ap": 25030,
+          "current_ap": 25045,
           "last_month_ap": 25125,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "maxGames": [
             "Max Murder Mystery",
             "Max TKR",
@@ -3174,6 +3174,25 @@
       ]
     },
     {
+      "country": "Iraq",
+      "score": 460,
+      "top_players": [
+        {
+          "username": "Amony",
+          "uuid": "96f645ba026b4e45bc34dd8f0531334c",
+          "country": "Iraq",
+          "current_ap": 26100,
+          "last_month_ap": 26180,
+          "monthly_gain": -80,
+          "maxGames": [
+            "Max SkyBlock",
+            "Max Wool Games",
+            "Max Build Battle"
+          ]
+        }
+      ]
+    },
+    {
       "country": "Spain",
       "score": 455,
       "top_players": [
@@ -3204,25 +3223,6 @@
             "Max Walls",
             "Max VampireZ",
             "Max TKR"
-          ]
-        }
-      ]
-    },
-    {
-      "country": "Iraq",
-      "score": 445,
-      "top_players": [
-        {
-          "username": "Amony",
-          "uuid": "96f645ba026b4e45bc34dd8f0531334c",
-          "country": "Iraq",
-          "current_ap": 26085,
-          "last_month_ap": 26180,
-          "monthly_gain": -95,
-          "maxGames": [
-            "Max SkyBlock",
-            "Max Wool Games",
-            "Max Build Battle"
           ]
         }
       ]
@@ -3472,9 +3472,9 @@
           "username": "xBxnny",
           "uuid": "82fc95c49afc4b8182b6cefeac42874e",
           "country": "Chile",
-          "current_ap": 24545,
+          "current_ap": 24560,
           "last_month_ap": 24625,
-          "monthly_gain": -80,
+          "monthly_gain": -65,
           "maxGames": [
             "Max Paintball",
             "Max Warlords",
@@ -3507,9 +3507,9 @@
           "username": "0HfLUfFIE",
           "uuid": "35de049d7fcc4d129fe03eb48f5c3804",
           "country": "Hong Kong",
-          "current_ap": 24005,
+          "current_ap": 24020,
           "last_month_ap": 24015,
-          "monthly_gain": -10,
+          "monthly_gain": 5,
           "maxGames": [
             "Max Paintball",
             "Max Warlords",
