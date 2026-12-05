@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-05T09:57:54.919Z",
+  "last_update": "2026-12-05T18:33:17.997Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -1019,15 +1019,15 @@
     },
     {
       "country": "The Netherlands",
-      "score": 14952.6,
+      "score": 14957.4,
       "top_players": [
         {
           "username": "Timkoensurvival",
           "uuid": "743c12bffc7348fb8525effead057de2",
           "country": "The Netherlands",
-          "current_quests": 27608,
+          "current_quests": 27632,
           "last_month_quests": 27608,
-          "monthly_gain": 0
+          "monthly_gain": 24
         },
         {
           "username": "iiris",
