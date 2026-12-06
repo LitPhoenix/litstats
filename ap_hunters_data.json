@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-06T09:39:22.604Z",
+  "last_update": "2026-12-06T18:23:41.633Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -741,9 +741,9 @@
           "username": "kipanator",
           "uuid": "8eb18a9227fb4b36947177babab261cd",
           "country": "USA",
-          "current_ap": 26665,
+          "current_ap": 26685,
           "last_month_ap": 26745,
-          "monthly_gain": -80,
+          "monthly_gain": -60,
           "maxGames": [
             "Max Smash Heroes",
             "Max SkyBlock",
@@ -970,9 +970,9 @@
           "username": "Xylim",
           "uuid": "f94ade5012374648b0423fc0b66cac0a",
           "country": "USA",
-          "current_ap": 24225,
+          "current_ap": 24230,
           "last_month_ap": 24225,
-          "monthly_gain": 0,
+          "monthly_gain": 5,
           "maxGames": []
         },
         {
@@ -1043,9 +1043,9 @@
           "username": "violettflowers",
           "uuid": "d8c93138750f4388a3a99bd98b03192b",
           "country": "USA",
-          "current_ap": 23790,
+          "current_ap": 23815,
           "last_month_ap": 23805,
-          "monthly_gain": -15,
+          "monthly_gain": 10,
           "maxGames": [
             "Max Duels",
             "Max Build Battle"
@@ -2119,7 +2119,7 @@
     },
     {
       "country": "Germany",
-      "score": 6483,
+      "score": 6459,
       "top_players": [
         {
           "username": "NightMan976",
@@ -2165,9 +2165,9 @@
           "username": "Smappy",
           "uuid": "9d3220330bfa402987411bf9baf75309",
           "country": "Germany",
-          "current_ap": 25885,
+          "current_ap": 25790,
           "last_month_ap": 25885,
-          "monthly_gain": 0,
+          "monthly_gain": -95,
           "maxGames": [
             "Max VampireZ",
             "Max Wool Games"
@@ -2449,7 +2449,7 @@
     },
     {
       "country": "Croatia",
-      "score": 3628,
+      "score": 3631,
       "top_players": [
         {
           "username": "IAmKroty",
@@ -2486,9 +2486,9 @@
           "username": "mihannah",
           "uuid": "eb2814a894d748dc87c2cb2eedfe1306",
           "country": "Croatia",
-          "current_ap": 26695,
+          "current_ap": 26710,
           "last_month_ap": 26640,
-          "monthly_gain": 55,
+          "monthly_gain": 70,
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
@@ -3143,15 +3143,15 @@
     },
     {
       "country": "Ukraine",
-      "score": 560,
+      "score": 570,
       "top_players": [
         {
           "username": "kawaiinex",
           "uuid": "11a41ffd6abc42f8b484e7534118a503",
           "country": "Ukraine",
-          "current_ap": 26215,
+          "current_ap": 26225,
           "last_month_ap": 26200,
-          "monthly_gain": 15,
+          "monthly_gain": 25,
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
@@ -3292,26 +3292,6 @@
       ]
     },
     {
-      "country": "Greece",
-      "score": 65,
-      "top_players": [
-        {
-          "username": "giorgy",
-          "uuid": "4b48e58c5304407ab8c761fbe125ff3b",
-          "country": "Greece",
-          "current_ap": 25720,
-          "last_month_ap": 25720,
-          "monthly_gain": 0,
-          "maxGames": [
-            "Max Paintball",
-            "Max Speed UHC",
-            "Max TKR",
-            "Max Wool Games"
-          ]
-        }
-      ]
-    },
-    {
       "country": "Turkey",
       "score": 50,
       "top_players": [
@@ -3331,6 +3311,26 @@
             "Max TKR",
             "Max Wool Games",
             "Max Build Battle"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "Greece",
+      "score": 30,
+      "top_players": [
+        {
+          "username": "giorgy",
+          "uuid": "4b48e58c5304407ab8c761fbe125ff3b",
+          "country": "Greece",
+          "current_ap": 25685,
+          "last_month_ap": 25720,
+          "monthly_gain": -35,
+          "maxGames": [
+            "Max Paintball",
+            "Max Speed UHC",
+            "Max TKR",
+            "Max Wool Games"
           ]
         }
       ]
