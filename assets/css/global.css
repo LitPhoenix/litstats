@@ -1426,3 +1426,16 @@ html[data-theme="minecraft"] :is(.gold-ink, .sp-glow, .ach-title.is-done .ach-na
    codes (black, dark blue, dark grey...) get a stronger one so they stay readable on dark backgrounds. */
 .mc-plus { text-shadow: 0 0 2px rgba(255, 255, 255, .28); }
 .mc-plus-dark { text-shadow: 0 0 1px rgba(255, 255, 255, .7), 0 0 3px rgba(255, 255, 255, .55); }
+
+/* ---- dropdown chevrons, site-wide ----
+   Several page styles set the "background" shorthand on selects (often with !important), which also wipes the arrow
+   image, so many dropdowns lost their chevron. This puts it back on every single-choice dropdown as its own layer:
+   any background colour still shows underneath. currentColor-free SVG, readable in light and dark themes. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none !important; appearance: none !important;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important; background-position: right 9px center !important; background-size: 13px !important;
+  padding-right: 30px !important;
+}
+select:not([multiple]):not([size])::-ms-expand { display: none; }
+select option { background-image: none !important; }

@@ -3,10 +3,10 @@
 
 /* Prestige costs: `coins` is the price of that prestige, `cp` the class points you need to reach it. */
 const MW_PRESTIGE = [null,
-  { coins: 250000,  cp: 250,  perk: 'Two extra hearts on every life.' },
+  { coins: 250000,  cp: 250,  perk: '+2 Hearts Permanently.' },
   { coins: 500000,  cp: 500,  perk: 'Skill Aura (pick a particle effect) and 4x coins from Warcries.' },
-  { coins: 500000,  cp: 1000, perk: 'Prestige skin for the class and the Class Points Showcase setting.' },
-  { coins: 750000,  cp: 2000, perk: 'Class Tags menu. Tag colours unlock with class points.' },
+  { coins: 500000,  cp: 1000, perk: 'Prestige 3 skin for the class and the Class Points Showcase setting.' },
+  { coins: 750000,  cp: 2000, perk: 'Class Tag colours unlocked with class points.' },
   { coins: 1000000, cp: 5000, perk: '+1 base coin from all sources, +1 Ender Chest row and the Master Skin.' }
 ];
 
@@ -155,3 +155,6 @@ const MW_TEX_OVERRIDE = {
   ktulu: 'K`Tulu.png',
   kingdainn: 'King Dáinn.png'
 };
+/* Ender Chest rows per class: 3 by default, 4 and 5 bought with coins.
+   null = price not added yet (shows "Cost: not added yet"). Fill these in from the Mega Walls shop. */
+const MW_ENDERCHEST = { rows: [3, 4, 5], coins: [10000, 25000] };   // 3 rows is the default; coins = [price of 4 rows, price of 5 rows]

@@ -2002,3 +2002,18 @@ body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badg
 #gameFilterContainer .filter-pill-btn { justify-content: flex-start !important; }
 #gameFilterContainer .filter-pill-name { flex: 1 1 auto !important; text-align: left !important; margin-left: 2px; }
 #gameFilterContainer .filter-pill-stat { margin-left: auto; }
+
+/* every game name reads the same, however far along it is (no dimmer text below 90%) */
+.filter-pill-name { color: var(--text) !important; }
+.filter-pill-stat { color: var(--text-2) !important; }
+
+/* game list scrollbar: thin, theme-coloured, no white browser track */
+#cab-rail #incomplete-filters-wrapper, #incomplete-filters-wrapper, #gameFilterContainer, .filter-icon-grid {
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+}
+#incomplete-filters-wrapper::-webkit-scrollbar, #gameFilterContainer::-webkit-scrollbar, .filter-icon-grid::-webkit-scrollbar { width: 6px; height: 6px; }
+#incomplete-filters-wrapper::-webkit-scrollbar-track, #gameFilterContainer::-webkit-scrollbar-track, .filter-icon-grid::-webkit-scrollbar-track { background: transparent; }
+#incomplete-filters-wrapper::-webkit-scrollbar-thumb, #gameFilterContainer::-webkit-scrollbar-thumb, .filter-icon-grid::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 22%, transparent); border-radius: 99px;
+}
+#incomplete-filters-wrapper::-webkit-scrollbar-thumb:hover, #gameFilterContainer::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 55%, transparent); }

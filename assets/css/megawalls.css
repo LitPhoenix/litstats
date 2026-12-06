@@ -332,3 +332,72 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 /* Upgrades column: class level I-IV (IV = Kit and Ability at IV, the rest at III) */
 .mw-uplv { font-weight: 700; letter-spacing: .02em; }
 .mw-uplv.max { color: var(--gold-text, var(--gold)); }
+
+/* ---- class rail colours ----
+   Orange fill = progress on a class that hasn't prestiged yet (upgrades). Once a class prestiges its row turns gold:
+   a faint gold wash at Prestige I that gets stronger with each prestige, and the progress fill toward the next
+   prestige is gold too. Prestige V is "complete": an even gold frame, a soft gold wash and gold name, no progress bar. */
+.mw-cr.pr { --g: 6%; background: color-mix(in srgb, var(--gold) var(--g), transparent); }
+.mw-cr.pr-2 { --g: 9%; } .mw-cr.pr-3 { --g: 12%; } .mw-cr.pr-4 { --g: 16%; }
+.mw-cr.pr::before { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 4%, transparent), color-mix(in srgb, var(--gold) 16%, transparent)); box-shadow: none; }
+.mw-cr.pr-5, .mw-cr.maxed {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold) 11%, transparent));
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+}
+.mw-cr.pr-5::before, .mw-cr.maxed::before { display: none; }
+.mw-cr.pr-5 .nm, .mw-cr.maxed .nm { color: var(--gold-text); }
+.mw-cr.pr-5[aria-current="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 20%, transparent); }
+
+/* Class points are always Minecraft yellow, coins always gold */
+.mw-cp, .mw-cp b { color: var(--mc-yellow) !important; }
+.mw-coin { color: var(--mc-gold) !important; }
+/* milestone gold on the hero counters (prestiges 15/25/50, skins 100/200/300): weak, better, best */
+.mw-ms-1 { color: color-mix(in srgb, var(--mc-gold) 55%, var(--text)); }
+.mw-ms-2 { color: color-mix(in srgb, var(--mc-gold) 85%, var(--text)); }
+.mw-ms-3 { color: var(--mc-gold); text-shadow: 0 0 12px color-mix(in srgb, var(--mc-gold) 45%, transparent); }
+.mw-ms i { color: inherit; opacity: .7; }
+/* skin viewer: the Prestige III / V markers are text pills; let them size to their text */
+#mw-skin-sub .mw-pr { width: auto; min-width: 16px; height: 16px; padding: 0 4px; vertical-align: -3px; }
+.mw-ski .mw-pr { width: auto; height: 16px; min-width: 16px; }
+
+/* prestiged rows keep one gold wash; progress toward the next prestige is a slim gold bar along the bottom */
+.mw-cr.pr::before { inset: auto auto 0 0; height: 3px; width: var(--p, 0%); border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 70%, transparent), var(--gold)); }
+
+/* coloured numbers inside the hero stats keep the big number size (the label rule for .mw-stat span shrank them) */
+.mw-stat b span { font: inherit !important; letter-spacing: inherit !important; text-transform: none !important; }
+.mw-stat b span i { font-size: 14px; font-weight: 400; }
+/* ready to prestige: a banner in the Prestige progress panel */
+/* the next prestige step glows green when it can be bought now */
+.mw-step.next.can { color: #062b06 !important; background: var(--mc-green, #55ff55) !important; border-color: var(--mc-green, #55ff55) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-green, #55ff55) 25%, transparent); }
+.mw-ready-banner { margin: 4px 0 10px; padding: 9px 12px; border-radius: var(--r-sm); font-weight: 600; font-size: 13.5px;
+  color: var(--mc-green, #55ff55); background: color-mix(in srgb, var(--mc-green, #55ff55) 12%, transparent); border: 1px solid color-mix(in srgb, var(--mc-green, #55ff55) 45%, transparent); }
+
+/* class tag colours: unlocked swatches can be clicked to preview */
+.mw-sw i[role="button"] { cursor: pointer; transition: transform .12s; }
+.mw-sw i[role="button"]:hover { transform: scale(1.12); }
+.mw-sw i.pv { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  /* kit hotbar: full-size slots in one row; whatever doesn't fit is cut off at the panel's right edge */
+  .mw-kit { min-width: 0; max-width: 100%; }
+  /* start from the left (slot 1 first); the row scrolls sideways for the rest */
+  .mw-kit .lv { justify-self: stretch; justify-content: flex-start; flex-direction: row; min-width: 0; max-width: 100%;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent; padding-bottom: 4px; }
+  .mw-hotbar { flex-wrap: nowrap; flex: none; }
+  /* overview: fewer, tighter tiles in a 2-column grid */
+  .mw-hide-sm { display: none !important; }
+  .mw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mw-tile { padding: 10px 12px; }
+  .mw-tile b { font-size: 18px; }
+}
+
+/* prestiged rows: progress toward the next prestige fills the row behind the content (like the orange upgrade fill),
+   in a clearly stronger gold than the row's wash, with a bright edge where it ends so it reads at every prestige */
+.mw-cr.pr::before {
+  inset: 0 auto 0 0 !important; height: auto !important; width: var(--p, 0%); border-radius: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 14%, transparent), color-mix(in srgb, var(--gold) 34%, transparent)) !important;
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--gold) 85%, transparent);
+}
+
+.mw-tick { color: var(--mc-green, #55ff55); font-weight: 700; margin-left: 2px; }
