@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-06T01:21:08.944Z",
+  "last_update": "2026-12-06T09:39:22.604Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -394,7 +394,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12417,
+      "score": 12418,
       "top_players": [
         {
           "username": "oJakey",
@@ -511,9 +511,9 @@
           "username": "righter",
           "uuid": "396c6009191449f691fc86e6d60f7243",
           "country": "USA",
-          "current_ap": 30530,
+          "current_ap": 30565,
           "last_month_ap": 30605,
-          "monthly_gain": -75,
+          "monthly_gain": -40,
           "maxGames": [
             "Max Pit",
             "Max SkyWars",
@@ -710,9 +710,9 @@
           "username": "Mazk",
           "uuid": "059abcc217c2422f9d9f92e8dea2e607",
           "country": "USA",
-          "current_ap": 27025,
+          "current_ap": 26975,
           "last_month_ap": 27025,
-          "monthly_gain": 0,
+          "monthly_gain": -50,
           "maxGames": [
             "Max Blitz",
             "Max TKR"
@@ -915,9 +915,9 @@
           "username": "Lilaaay",
           "uuid": "2e1884f69c294bd589e6d7709b100298",
           "country": "USA",
-          "current_ap": 24980,
+          "current_ap": 25000,
           "last_month_ap": 24985,
-          "monthly_gain": -5,
+          "monthly_gain": 15,
           "maxGames": [
             "Max Smash Heroes",
             "Max Paintball",
@@ -1096,7 +1096,7 @@
     },
     {
       "country": "France",
-      "score": 10906,
+      "score": 10907,
       "top_players": [
         {
           "username": "Yann31_",
@@ -1190,9 +1190,9 @@
           "username": "xPeyo",
           "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
           "country": "France",
-          "current_ap": 28185,
+          "current_ap": 28200,
           "last_month_ap": 28260,
-          "monthly_gain": -75,
+          "monthly_gain": -60,
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
@@ -2416,9 +2416,9 @@
           "username": "johnush",
           "uuid": "81760cdc19964181a5c51ce17dd86597",
           "country": "Israel",
-          "current_ap": 24430,
+          "current_ap": 24455,
           "last_month_ap": 24450,
-          "monthly_gain": -20,
+          "monthly_gain": 5,
           "maxGames": [
             "Max Mega Walls"
           ]
@@ -2785,9 +2785,9 @@
           "username": "EuanKC",
           "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
           "country": "Australia",
-          "current_ap": 25620,
+          "current_ap": 25625,
           "last_month_ap": 25615,
-          "monthly_gain": 5,
+          "monthly_gain": 10,
           "maxGames": [
             "Max Murder Mystery",
             "Max TKR",
@@ -3134,9 +3134,9 @@
           "username": "BleuShot",
           "uuid": "d285145c13bf4a8583ede4231a2582cf",
           "country": "Unknown",
-          "current_ap": 23415,
+          "current_ap": 23420,
           "last_month_ap": 23445,
-          "monthly_gain": -30,
+          "monthly_gain": -25,
           "maxGames": []
         }
       ]
@@ -3492,9 +3492,9 @@
           "username": "SpaceDano",
           "uuid": "0e42568a6d934984bc699c60ab1895d8",
           "country": "Bosnia and Herzegovina",
-          "current_ap": 24160,
+          "current_ap": 24210,
           "last_month_ap": 24095,
-          "monthly_gain": 65,
+          "monthly_gain": 115,
           "maxGames": []
         }
       ]
