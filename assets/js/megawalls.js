@@ -593,13 +593,15 @@
   window.addEventListener('keydown', e => {
     if (!ARROWS.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const a = document.activeElement;
-    if (a && a.closest && a.closest('input, select, textarea, [contenteditable="true"], #mw-tabs')) return;
+    if (a && a.closest && a.closest('input, select, textarea, [contenteditable="true"]')) return;
+    if (a && a.closest && a.closest('#mw-tabs') && a.matches(':focus-visible')) return;
     if (tab === 'classes') { e.preventDefault(); stepClassView(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1); }
     else if (tab === 'skins' && !(a && a.closest && a.closest('#sk-rail'))) { e.preventDefault(); moveSkin(e.key); }
   }, true);
   // Tabs: left / right between tabs (standard tablist behaviour)
   $('#mw-tabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (!e.target.matches(':focus-visible')) return;          // clicked with the mouse: let the page use the arrows
     const tabs = $$('#mw-tabs [data-v]'), i = tabs.findIndex(t => t.dataset.v === tab), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
     e.preventDefault(); show(n.dataset.v); n.focus();
   });

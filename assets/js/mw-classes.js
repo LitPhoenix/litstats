@@ -6,8 +6,8 @@ const MW_PRESTIGE = [null,
   { coins: 250000,  cp: 250,  perk: '+2 Hearts Permanently.' },
   { coins: 500000,  cp: 500,  perk: 'Skill Aura (pick a particle effect) and 4x coins from Warcries.' },
   { coins: 500000,  cp: 1000, perk: 'Prestige 3 skin for the class and the Class Points Showcase setting.' },
-  { coins: 750000,  cp: 2000, perk: 'Class Tag colours unlocked with class points.' },
-  { coins: 1000000, cp: 5000, perk: '+1 base coin from all sources, +1 Ender Chest row and the Master Skin.' }
+  { coins: 750000,  cp: 2000, perk: '+1 base coin from all sources. Class Tag colours unlocked with class points.' },
+  { coins: 1000000, cp: 5000, perk: '+2 base coins from all sources, +1 Ender Chest row and the Master Skin.' }
 ];
 
 /* Class tag colours (Prestige IV+). [name, class points, swatch hex, Minecraft colour name]. The API stores the pick as
