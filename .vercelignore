@@ -1,0 +1,21 @@
+# Files Vercel should never upload or deploy
+.env*
+my.env
+*.env
+*-progress.json
+# scripts/ stays out of the deploy, except the cache-stamp step Vercel runs while building (package.json "vercel-build")
+scripts/*
+!scripts/stamp.js
+tests/
+data/
+ranking/
+node_modules/
+.vscode/
+.LITSTATS-CONTEXT.txt
+# notes, docs and repo tooling are not part of the website
+*.md
+docs/
+.github/
+.impeccable/
+HANDOFF.md
+build-mw-manifest.js

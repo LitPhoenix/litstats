@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmetics Admin</title>
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <style>
+    body { background: var(--bg); color: var(--text); }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 80px; display: flex; flex-direction: column; gap: 16px; }
+    h1 { font-size: 22px; margin: 0; }
+    .ad-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ad-bar .sp { flex: 1; }
+    .ad-in, .ad-sel { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; }
+    .ad-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+    .ad-btn:hover { border-color: var(--accent); }
+    .ad-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ad-btn.bad { color: #ff6b6b; }
+    .ad-btn:disabled { opacity: .5; cursor: wait; }
+    .ad-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ad-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 120px; }
+    .ad-stat b { display: block; font: 700 20px var(--font-num, 'DM Sans'); }
+    .ad-stat span { font-size: 12px; color: var(--text-3); }
+    .ad-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .ad-wrap { grid-template-columns: 1fr; } }
+    .ad-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr.row { cursor: pointer; } tr.row:hover td { background: var(--surface-2); } tr.sel td { background: var(--accent-soft); }
+    .who { display: flex; align-items: center; gap: 8px; } .who img { width: 24px; height: 24px; border-radius: 4px; image-rendering: pixelated; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text-2); }
+    .pill.on { background: color-mix(in srgb, #3fb950 20%, transparent); color: #3fb950; }
+    .pill.off { color: var(--text-3); }
+    .num { font-family: var(--font-num, 'DM Sans'); }
+    .muted { color: var(--text-3); font-size: 12px; }
+    .ad-panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+    .ad-panel h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; } .ad-panel h2 img { width: 36px; height: 36px; border-radius: 6px; image-rendering: pixelated; }
+    .ad-sec { display: flex; flex-direction: column; gap: 8px; } .ad-sec > b { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+    .ad-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 6px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
+    .chip img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+    .chip button { background: none; border: 0; color: var(--text-3); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+    .chip button:hover { color: #ff6b6b; }
+    .chip.worn { border-color: var(--accent); }
+    .empty { padding: 40px; text-align: center; color: var(--text-3); }
+    #ad-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 99; }
+    #ad-login { max-width: 420px; margin: 60px auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="ad-bar"><h1>Cosmetics admin</h1><span class="sp"></span><span class="muted" id="ad-env"></span><button class="ad-btn" id="ad-logout" hidden>Forget token</button></div>
+
+  <div class="ad-card" id="ad-login" hidden>
+    <b>Admin token</b>
+    <span class="muted">Your ADMIN_TOKEN from Vercel. It stays in this browser tab only and is sent as a header, never in the URL.</span>
+    <input class="ad-in" id="ad-token" type="password" autocomplete="off" placeholder="Paste token">
+    <button class="ad-btn pri" id="ad-go">Open dashboard</button>
+    <span class="muted" id="ad-login-err"></span>
+  </div>
+
+  <div id="ad-app" hidden>
+    <div class="ad-stats" id="ad-stats"></div>
+    <div class="ad-card" style="padding:12px 16px;margin-top:12px" id="ad-keys"></div>
+    <div class="ad-bar" style="margin-top:12px">
+      <input class="ad-in" id="ad-q" placeholder="Filter by name or UUID" style="min-width:220px">
+      <select class="ad-sel" id="ad-f"><option value="">Everyone</option><option value="active">Active members</option><option value="lapsed">Lapsed members</option><option value="credit">Has credit</option><option value="items">Owns items</option><option value="patron">Patrons</option></select>
+      <select class="ad-sel" id="ad-item"><option value="">Owns any item…</option></select>
+      <span class="sp"></span>
+      <input class="ad-in" id="ad-add" placeholder="Open any player (name or UUID)">
+      <button class="ad-btn" id="ad-open">Open</button>
+      <button class="ad-btn" id="ad-reload">Refresh</button>
+    </div>
+    <div class="ad-wrap" style="margin-top:12px">
+      <div class="ad-card"><table><thead><tr>
+        <th data-k="name">Player</th><th data-k="active">Membership</th><th data-k="credit">Credit</th><th data-k="lifetime">Paid</th><th data-k="own">Items</th>
+      </tr></thead><tbody id="ad-rows"></tbody></table></div>
+      <div class="ad-card ad-panel" id="ad-panel"><div class="empty">Pick a player to manage their cosmetics.</div></div>
+    </div>
+    <div class="ad-card" style="margin-top:16px;padding:16px" id="ad-unclaimed"></div>
+  </div>
+</main>
+<div id="ad-toast" role="status"></div>
+<script>
+(() => {
+  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const usd = (c) => '$' + ((c || 0) / 100).toFixed(2);
+  const day = (t) => t ? new Date(t).toISOString().slice(0, 10) : '—';
+  const head = (p) => `https://minotar.net/helm/${encodeURIComponent(p.uuid || p.name || 'MHF_Steve')}/48`;
+  let token = '', players = [], cat = null, sel = null, sort = { k: 'active', d: -1 };
+  try { token = sessionStorage.getItem('ls_admin') || ''; } catch (e) {}
+  $('ad-env').textContent = API.replace('https://', '');
+
+  const toast = (m) => { const t = $('ad-toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2600); };
+  async function call(action, body) {
+    const get = !body;
+    const r = await fetch(API + '/api/admin' + (get ? '?' + new URLSearchParams({ action }) : ''), {
+      method: get ? 'GET' : 'POST', headers: { 'X-Admin-Token': token, 'Content-Type': 'application/json' }, body: get ? undefined : JSON.stringify({ action, ...body }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  }
+  const getPlayer = async (q) => {
+    const r = await fetch(API + '/api/admin?' + new URLSearchParams({ action: 'player', player: q }), { headers: { 'X-Admin-Token': token } });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+  };
+  const item = (id) => cat?.byId[id] || { id, name: id, art: '' };
+
+  async function boot() {
+    if (!token) { $('ad-login').hidden = false; $('ad-app').hidden = true; return; }
+    try {
+      const [all, c] = await Promise.all([call('all'), cat ? null : call('catalog')]);
+      if (c) {
+        cat = c; cat.byId = {};
+        c.items.forEach((i) => (cat.byId[i.id] = i));
+        Object.entries(c.badges).forEach(([id, [name, art, kind]]) => { if (!cat.byId[id]) cat.byId[id] = { id, name, art, kind, slot: 'b', need: 'award' }; });
+        $('ad-item').innerHTML = '<option value="">Owns any item…</option>' + c.items.filter((i) => i.slot !== 'time' && i.slot !== 'set' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('');
+      }
+      players = all.players;
+      $('ad-login').hidden = true; $('ad-app').hidden = false; $('ad-logout').hidden = false;
+      stats(); rows(); unclaimed(); keysUI();
+      if (sel) openPlayer(sel, true);
+    } catch (e) {
+      $('ad-login').hidden = false; $('ad-app').hidden = true;
+      $('ad-login-err').textContent = /401|token/i.test(e.message) ? 'That token was refused.' : 'Could not load: ' + e.message;
+    }
+  }
+
+  function stats() {
+    const act = players.filter((p) => p.active).length;
+    const credit = players.reduce((s, p) => s + p.credit, 0), paid = players.reduce((s, p) => s + p.lifetime, 0);
+    const owned = players.reduce((s, p) => s + p.own.length, 0);
+    $('ad-stats').innerHTML = [[players.length, 'Players with cosmetics'], [act, 'Active members'], [owned, 'Items owned'], [usd(credit), 'Unspent credit'], [usd(paid), 'Paid all-time']]
+      .map(([v, l]) => `<div class="ad-stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  }
+
+  function rows() {
+    const q = $('ad-q').value.trim().toLowerCase(), f = $('ad-f').value, it = $('ad-item').value;
+    const list = players.filter((p) => (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q.replace(/-/g, '')))
+      && (!f || (f === 'active' ? p.active : f === 'lapsed' ? (!p.active && p.until) : f === 'credit' ? p.credit > 0 : f === 'items' ? p.own.length : p.patron))
+      && (!it || p.own.includes(it)));
+    const val = (p) => sort.k === 'own' ? p.own.length : sort.k === 'name' ? (p.name || '').toLowerCase() : sort.k === 'active' ? (p.active ? p.until : -(p.until || 0)) : p[sort.k];
+    list.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sort.d);
+    $('ad-rows').innerHTML = list.length ? list.map((p) => `<tr class="row ${sel === p.uuid ? 'sel' : ''}" data-u="${p.uuid}">
+      <td><span class="who"><img src="${head(p)}" alt="" loading="lazy">${esc(p.name || p.uuid.slice(0, 8) + '…')}${p.patron ? ' <span class="pill">Patron</span>' : ''}</span></td>
+      <td>${p.active ? `<span class="pill on">Ember</span> <span class="muted">to ${day(p.until)}</span>` : p.until ? `<span class="pill off">Ended ${day(p.until)}</span>` : '<span class="muted">—</span>'}</td>
+      <td class="num">${p.credit ? usd(p.credit) : '<span class="muted">—</span>'}</td>
+      <td class="num">${p.lifetime ? usd(p.lifetime) : '<span class="muted">—</span>'}</td>
+      <td>${p.own.length || '<span class="muted">0</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nobody matches.</td></tr>';
+  }
+
+  async function openPlayer(q, quiet) {
+    try {
+      const d = await getPlayer(q); sel = d.uuid;
+      const base = players.find((p) => p.uuid === d.uuid);
+      const s = d.sup || {}, until = Number(s.until || 0), active = until > Date.now();
+      const name = s.name || base?.name || q;
+      const worn = new Set([d.eq?.np, d.eq?.fr, d.eq?.rx, d.eq?.font, ...String(d.eq?.b || '').split(',')].filter(Boolean));
+      const look = d.look || {};
+      const owned = d.own.map((id) => item(id));
+      const addable = (cat?.items || []).filter((i) => i.slot !== 'time' && typeof i.need !== 'number' && !d.own.includes(i.id));
+      $('ad-panel').innerHTML = `
+        <h2><img src="${head({ uuid: d.uuid })}" alt="">${esc(name)}</h2>
+        <span class="muted">${d.uuid}</span>
+        <div class="ad-sec"><b>Membership</b>
+          <div>${active ? `<span class="pill on">Ember</span> until ${day(until)}` : until ? `<span class="pill off">Ended ${day(until)}</span>` : '<span class="muted">Never a member</span>'}${s.since ? ` <span class="muted">· since ${day(Number(s.since))}</span>` : ''}</div>
+          <div class="ad-row"><button class="ad-btn" data-a="time" data-v="31">+1 month</button><button class="ad-btn" data-a="time" data-v="365">+1 year</button><button class="ad-btn" data-a="time" data-v="-31">−1 month</button>${active ? '<button class="ad-btn bad" data-a="end">End now</button>' : ''}</div>
+        </div>
+        <div class="ad-sec"><b>Store credit</b>
+          <div class="ad-row"><input class="ad-in" id="ad-credit" type="number" min="0" step="0.01" value="${(Number(s.credit || 0) / 100).toFixed(2)}" style="width:110px"><button class="ad-btn" data-a="credit">Set $</button><span class="muted">Paid all-time ${usd(Number(s.lifetime || 0))}</span></div>
+        </div>
+        <div class="ad-sec"><b>Patron badge</b>
+          <div class="ad-row"><span class="pill ${s.patron === '1' ? 'on' : 'off'}">${s.patron === '1' ? 'Has it' : 'No'}</span><button class="ad-btn" data-a="patron">${s.patron === '1' ? 'Remove' : 'Give'}</button></div>
+        </div>
+        <div class="ad-sec"><b>Owned items (${owned.length})</b>
+          <div class="ad-row">${owned.length ? owned.map((i) => `<span class="chip ${worn.has(i.id) ? 'worn' : ''}" title="${esc(i.id)}${worn.has(i.id) ? ' · wearing' : ''}">${i.art ? `<img src="${esc(i.art)}" alt="">` : ''}${esc(i.name)}<button data-a="take" data-v="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">×</button></span>`).join('') : '<span class="muted">None</span>'}</div>
+          <div class="ad-row"><select class="ad-sel" id="ad-give" style="flex:1"><option value="">Give an item…</option>${['b', 'rx', 'np', 'fr', 'font', 'set'].map((sl) => {
+            const g = addable.filter((i) => i.slot === sl); if (!g.length) return '';
+            return `<optgroup label="${{ b: 'Badges', rx: 'Nameplates', np: 'Name styles', fr: 'Frames', font: 'Fonts', set: 'Bundles' }[sl]}">${g.map((i) => `<option value="${i.id}">${esc(i.name)}${i.need === 'gift' ? ' (gift only)' : ''}</option>`).join('')}</optgroup>`;
+          }).join('')}</select><label class="muted"><input type="checkbox" id="ad-bought"> show in Recently</label><button class="ad-btn pri" data-a="give">Give</button></div>
+          ${owned.length ? '<div class="ad-row"><button class="ad-btn bad" data-a="takeall">Remove all items</button></div>' : ''}
+        </div>
+        <div class="ad-sec"><b>What others see</b>
+          <div class="muted">Badges: ${(look.b || []).map((b) => esc(item(b).name)).join(', ') || 'none'}<br>Nameplate: ${esc(look.rx ? item(look.rx).name : 'none')} · Name style: ${esc(look.np ? item(look.np).name : 'none')} · Frame: ${esc(look.fr ? item(look.fr).name : 'none')}${look.ti ? ' · Title: ' + esc(look.ti) : ''}</div>
+        </div>`;
+      rows();
+    } catch (e) { if (!quiet) toast('Could not open: ' + e.message); }
+  }
+
+  async function act(a, v, btn) {
+    if (!sel) return;
+    const p = { player: sel };
+    const sure = (m) => confirm(m);
+    let body;
+    if (a === 'time') body = ['time', { ...p, days: Number(v) }];
+    if (a === 'end') { if (!sure('End this membership now? Their owned items stay.')) return; body = ['revoke', { ...p, items: false }]; }
+    if (a === 'credit') body = ['credit', { ...p, cents: Math.round(Number($('ad-credit').value || 0) * 100) }];
+    if (a === 'patron') body = ['patron', { ...p, on: !/Remove/.test(btn.textContent) }];
+    if (a === 'take') { if (!sure(`Remove ${item(v).name}?`)) return; body = ['take', { ...p, items: [v] }]; }
+    if (a === 'takeall') { if (!sure('Remove every owned item from this player?')) return; body = ['take', { ...p, items: [...$('ad-panel').querySelectorAll('[data-a=take]')].map((x) => x.dataset.v) }]; }
+    if (a === 'give') { const id = $('ad-give').value; if (!id) return toast('Pick an item first'); body = ['grant', { ...p, items: [id], bought: $('ad-bought').checked }]; }
+    if (!body) return;
+    btn.disabled = true;
+    try { await call(...body); toast('Saved'); await boot(); } catch (e) { toast('Failed: ' + e.message); btn.disabled = false; }
+  }
+
+  async function keysUI() {
+    try {
+      const k = await call('keys');
+      $('ad-keys').innerHTML = `<div class="ad-row"><b>Hypixel API keys</b><span class="muted">${k.keys} key${k.keys === 1 ? '' : 's'} set in Vercel</span><span class="sp" style="flex:1"></span>
+        <span class="pill ${k.rotate ? 'on' : 'off'}">${k.rotate ? 'Sharing load between keys' : 'Main key only'}</span>
+        <button class="ad-btn" id="ad-rot" ${k.keys < 2 && !k.rotate ? 'disabled title="Add HYPIXEL_API_KEY_2 in Vercel first"' : ''}>${k.rotate ? 'Turn off' : 'Turn on'}</button></div>`;
+      $('ad-rot').onclick = async () => { try { await call('keys', { rotate: !k.rotate }); toast('Saved: takes effect within a minute'); keysUI(); } catch (e) { toast('Failed: ' + e.message); } };
+    } catch (e) { $('ad-keys').innerHTML = '<span class="muted">Key settings could not load.</span>'; }
+  }
+
+  async function unclaimed() {
+    try {
+      const { unclaimed: u } = await call('unclaimed');
+      $('ad-unclaimed').innerHTML = `<b>Unmatched Ko-fi payments (${u.length})</b>` + (u.length ? `<table style="margin-top:8px"><tbody>${u.map((x) => `<tr><td>${day(x.t)}</td><td>${esc(x.from || x.name || '')}</td><td class="muted">${esc(x.message || x.note || '')}</td><td>${esc(x.amount || '')}</td>
+        <td><span class="ad-row"><input class="ad-in" placeholder="Minecraft name" data-i="${x.index}" style="width:140px"><button class="ad-btn" data-assign="${x.index}">Assign</button></span></td></tr>`).join('')}</tbody></table>` : '<div class="muted" style="margin-top:6px">Every payment has been matched to a player.</div>');
+    } catch (e) { $('ad-unclaimed').innerHTML = '<span class="muted">Unmatched payments could not load.</span>'; }
+  }
+
+  $('ad-go').onclick = () => { token = $('ad-token').value.trim(); try { sessionStorage.setItem('ls_admin', token); } catch (e) {} boot(); };
+  $('ad-token').onkeydown = (e) => { if (e.key === 'Enter') $('ad-go').click(); };
+  $('ad-logout').onclick = () => { token = ''; try { sessionStorage.removeItem('ls_admin'); } catch (e) {} location.reload(); };
+  ['ad-q', 'ad-f', 'ad-item'].forEach((id) => $(id).addEventListener('input', rows));
+  $('ad-reload').onclick = boot;
+  $('ad-open').onclick = () => $('ad-add').value.trim() && openPlayer($('ad-add').value.trim());
+  $('ad-add').onkeydown = (e) => { if (e.key === 'Enter') $('ad-open').click(); };
+  document.querySelector('thead').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sort = { k, d: sort.k === k ? -sort.d : -1 }; rows(); };
+  $('ad-rows').onclick = (e) => { const u = e.target.closest('tr.row')?.dataset.u; if (u) openPlayer(u); };
+  $('ad-panel').onclick = (e) => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v, b); };
+  $('ad-unclaimed').onclick = async (e) => {
+    const b = e.target.closest('[data-assign]'); if (!b) return;
+    const name = document.querySelector(`input[data-i="${b.dataset.assign}"]`).value.trim(); if (!name) return toast('Type their Minecraft name');
+    b.disabled = true;
+    try { await call('assign', { index: Number(b.dataset.assign), player: name }); toast('Assigned'); boot(); } catch (err) { toast('Failed: ' + err.message); b.disabled = false; }
+  };
+  boot();
+})();
+</script>
+</body>
+</html>

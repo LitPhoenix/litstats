@@ -2,6 +2,48 @@
    THEME DEFINITIONS & COLOUR PALETTES
    ========================================================================== */
 
+/* ==========================================================================
+   BLUEPRINT TOKENS: derived from each theme's own palette via color-mix().
+   Themes only need to define bg / surface-block / text / accent / gold.
+   ========================================================================== */
+:root {
+  --r: 8px;                                                       /* panel / card radius */
+  --r-sm: 6px;                                                    /* controls, pills */
+  --panel-glass: color-mix(in srgb, var(--surface-block) 80%, transparent);
+  --edge-hi: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);   /* crisp top bevel */
+  --lift: 0 1px 2px rgba(0,0,0,.28), 0 10px 28px -12px rgba(0,0,0,.55);
+  --lift-hover: 0 2px 4px rgba(0,0,0,.3), 0 18px 40px -14px rgba(0,0,0,.65);
+  --hair: color-mix(in srgb, var(--text) 11%, transparent);       /* content borders */
+  --hair-strong: color-mix(in srgb, var(--text) 24%, transparent);/* structure: dashed rails, dividers */
+  --grid-line: color-mix(in srgb, var(--text) 5%, transparent);   /* faint background grid */
+  --panel: var(--surface-block);                                  /* opaque panel / card fill */
+  --maxed-fill: color-mix(in srgb, var(--gold) 86%, #fff);        /* "maxed" tile fill */
+  --gold-text: var(--gold);                                       /* gold used as TEXT (darker on light themes) */
+}
+html[data-theme="minecraft"] {
+  --hair: var(--border);
+  --hair-strong: var(--border-strong);
+  --grid-line: transparent;
+}
+
+/* Minecraft colour codes (ranks, plus colours, guild tags). Used via MC_COL in global.js.
+   Dark themes: the classic bright values. Light themes: deeper shades that stay readable (>= 4:1). */
+:root {
+  /* the darkest codes are lifted a little so they stay visible on dark backgrounds (e.g. a black or dark-blue MVP+ plus) */
+  --mc-black: #5c5c5c; --mc-dark-blue: #4652ff; --mc-dark-green: #1fbf1f; --mc-dark-aqua: #13b8b8;
+  --mc-dark-red: #d42a2a; --mc-dark-purple: #c040c0; --mc-gold: #ffaa00; --mc-gray: #aaaaaa;
+  --mc-dark-gray: #7a7a7a; --mc-blue: #5555ff; --mc-green: #55ff55; --mc-aqua: #3ee6e6;
+  --mc-red: #ff5555; --mc-pink: #ff55ff; --mc-yellow: #f2e04a; --mc-white: #e4e4e8;
+}
+/* Light themes keep the real Minecraft colours. Only the ones that vanish on a white page are deepened: yellow, white,
+   the bright green and aqua, gold and gray. Everything already dark enough stays exactly as in game. */
+html.light-theme {
+  --mc-black: #000000; --mc-dark-blue: #0000aa; --mc-dark-green: #00aa00; --mc-dark-aqua: #00aaaa;
+  --mc-dark-red: #aa0000; --mc-dark-purple: #aa00aa; --mc-gold: #e09200; --mc-gray: #8f8f8f;
+  --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #2dc23a; --mc-aqua: #1bbccc;
+  --mc-red: #ff5555; --mc-pink: #f04cf0; --mc-yellow: #c9a800; --mc-white: #6e6e78;
+}
+
 /* 1. Base Light Mode (Light Ember) */
 :root, html[data-theme="light"] {
   --bg: #fdfaf8;
@@ -19,7 +61,8 @@
   --accent: #ff8c52;
   --accent-soft: rgba(255, 140, 82, 0.12);
   --accent-2: #ffa87a;
-  --gold: #db9c3d;
+  --gold: #c9781c;          /* warm amber, not yellow-green */
+  --gold-text: #a65f0e;     /* 4.7:1 on the light background */
   --silver: #94a3b8;
   --bronze: #cd7f32;
   --green: #10b981;
@@ -34,7 +77,7 @@
   --tag-text: #1a1512;
 
   --tier-1: #10b981;
-  --tier-2: #eab308;
+  --tier-2: #e8920c;
   --tier-3: #ff8400;
   --tier-4: #ff5100;
   --tier-5: #a91919;
@@ -43,7 +86,7 @@
 /* 2. Dark Ember (Default Dark) */
 html:not([data-theme]),
 html[data-theme="dark"] {
-  --bg: #0a0504; 
+  --bg: #070403; 
   --bg-glow: rgba(255, 75, 20, 0.04); 
   --surface: rgba(15, 11, 9, 0.85);
   --surface-block: #1a1310;
@@ -150,7 +193,8 @@ html[data-theme="cherry"] {
   --accent-2: #ff7597;
   --green: #2dd4bf;
   --green-soft: rgba(45, 212, 191, 0.15);
-  --gold: #db9c3d;
+  --gold: #c9781c;
+  --gold-text: #a65f0e;
   --shadow: 0 8px 24px rgba(255, 179, 198, 0.25);
 
   --tag-bg: rgba(255, 248, 250, 0.1);
@@ -306,59 +350,42 @@ body::after {
   z-index: 0;
 }
 
-/* 1. Dark Ember Background */
-html:not([data-theme]) body::before,
-html[data-theme="dark"] body::before {
-  background-color: #040202;
-  background-image: 
-    linear-gradient(rgba(0, 0, 0, 0.35), rgba(4, 2, 2, 0.65)), 
-    url('../../img/lq-bg-embers.png');
-  background-size: cover;
-  background-position: center;
-  filter: blur(6px);
-  transform: scale(1.05);
+/* Background: the theme artwork, blurred and veiled, a soft accent glow from the top,
+   and a faint line grid that fades out away from the header. Static (no cursor effects). */
+html:not([data-theme]), html[data-theme="dark"] { --bg-img: url('../../img/lq-bg-embers.png');       --veil: 72%; }
+html[data-theme="light"]                        { --bg-img: url('../../img/lq-bg-embers-light.png'); --veil: 78%; }
+html[data-theme="cherry"]                       { --bg-img: url('../../img/lq-bg-cherry.png');       --veil: 76%; }
+html[data-theme="amethyst"]                     { --bg-img: url('../../img/lq-bg-amethyst.png');     --veil: 72%; }
+html[data-theme="midnight"]                     { --bg-img: none;                                    --veil: 100%; }
+html[data-theme="light"], html[data-theme="cherry"] {
+  --edge-hi: inset 0 1px 0 rgba(255,255,255,.7);
+  --lift: 0 1px 2px rgba(60,30,10,.06), 0 10px 28px -14px rgba(60,30,10,.18);
+  --lift-hover: 0 2px 4px rgba(60,30,10,.08), 0 18px 40px -16px rgba(60,30,10,.26);
+  --panel-glass: color-mix(in srgb, var(--surface-block) 86%, transparent);
 }
 
-html:not([data-theme]) body::after,
-html[data-theme="dark"] body::after {
-  background: radial-gradient(circle at 15% 15%, rgba(255, 60, 0, 0.08), transparent 50vw), 
-              radial-gradient(circle at 85% 85%, rgba(200, 30, 0, 0.06), transparent 50vw);
+html:not([data-theme="minecraft"]) body::before {
+  inset: -24px;                       /* hide blurred edges */
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 520px at 50% -120px, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--bg) var(--veil, 80%), transparent), color-mix(in srgb, var(--bg) var(--veil, 80%), transparent)),
+    var(--bg-img, none);
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center, center, center top;
+  background-repeat: no-repeat;
+  filter: blur(6px) saturate(1.1);
 }
+html[data-theme="cherry"] body::before { filter: blur(2px) saturate(1.5); }
 
-/* 2. Light Ember Background */
-html[data-theme="light"] body::before {
-  background-color: #fdfaf8;
-  background-image: 
-    linear-gradient(rgba(255, 234, 219, 0.20), rgba(253, 250, 248, 0.65)), 
-    url('../../img/lq-bg-embers-light.png');
-  background-size: cover;
-  background-position: center;
-  filter: blur(6px);
-  transform: scale(1.05);
-}
-
-/* 3. Cherry Blossom Background */
-html[data-theme="cherry"] body::before {
-  background-color: #fff5f7;
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.20), rgba(255, 240, 245, 0.45)), 
-    url('../../img/lq-bg-cherry.png');
-  background-size: cover;
-  background-position: center;
-  filter: blur(6px);
-  transform: scale(1.05);
-}
-
-/* 4. Amethyst Background */
-html[data-theme="amethyst"] body::before {
-  background-color: #060309;
-  background-image: 
-    linear-gradient(rgba(6, 3, 9, 0.55), rgba(3, 1, 5, 0.75)), 
-    url('../../img/lq-bg-amethyst.png');
-  background-size: cover;
-  background-position: center;
-  filter: blur(6px);
-  transform: scale(1.05);
+html:not([data-theme="minecraft"]) body::after {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 0%, rgba(0,0,0,.35) 55%, transparent 85%);
+          mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 0%, rgba(0,0,0,.35) 55%, transparent 85%);
 }
 
 /* 5. Minecraft Horizon Ribbon + Tiled Stone */
@@ -367,7 +394,7 @@ html[data-theme="minecraft"] body::before {
   left: 0;
   right: 0;
   height: 260px;
-  background-image: url('../../img/minecraft.png');
+  background-image: url('../../img/minecraft.webp');
   background-repeat: repeat-x;
   background-size: auto 260px;
   image-rendering: pixelated;
@@ -383,14 +410,6 @@ html[data-theme="minecraft"] body::after {
   background-repeat: repeat;
   background-size: 128px 128px;
   image-rendering: pixelated;
-}
-
-/* 6. Stealth Ambient Background */
-html[data-theme="midnight"] body::before {
-  background-color: var(--bg);
-  background-image: 
-    radial-gradient(circle at 20% 20%, rgba(40, 40, 48, 0.15), transparent 40%),
-    radial-gradient(circle at 80% 80%, rgba(30, 30, 38, 0.12), transparent 40%);
 }
 
 /* ==========================================================================
@@ -451,23 +470,13 @@ html[data-theme="minecraft"] h1 {
   text-shadow: 2px 2px 0 #000000;
 }
 
-html[data-theme="cherry"] .filter-pill-fill[style*="var(--tier-1)"],
+/* Cherry: other pages still tint their tier-coloured pills */
 html[data-theme="cherry"] .pill-progress[style*="var(--tier-1)"],
-html[data-theme="cherry"] .pill-fill[style*="var(--tier-1)"] {
-  background: linear-gradient(90deg, #ff4d79, #e6194b) !important;
-}
-
-html[data-theme="cherry"] .filter-pill-fill[style*="var(--tier-2)"],
+html[data-theme="cherry"] .pill-fill[style*="var(--tier-1)"] { background: linear-gradient(90deg, #ff4d79, #e6194b) !important; }
 html[data-theme="cherry"] .pill-progress[style*="var(--tier-2)"],
-html[data-theme="cherry"] .pill-fill[style*="var(--tier-2)"] {
-  background: linear-gradient(90deg, #ff93ae, #ff648b) !important;
-}
-
-html[data-theme="cherry"] .filter-pill-fill[style*="var(--tier-4)"],
+html[data-theme="cherry"] .pill-fill[style*="var(--tier-2)"] { background: linear-gradient(90deg, #ff93ae, #ff648b) !important; }
 html[data-theme="cherry"] .pill-progress[style*="var(--tier-4)"],
-html[data-theme="cherry"] .pill-fill[style*="var(--tier-4)"] {
-  background: linear-gradient(90deg, #ffa8c0, #ff8dae) !important;
-}
+html[data-theme="cherry"] .pill-fill[style*="var(--tier-4)"] { background: linear-gradient(90deg, #ffa8c0, #ff8dae) !important; }
 
 html[data-theme="light"] .filter-pill-btn.maxed-game-pill .filter-pill-stat {
   color: #7a5900 !important;

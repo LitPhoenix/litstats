@@ -1,8 +1,12 @@
-@import url('themes.css');
+@import url('themes.css?v=e36bc6cd');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 /* Fonts */
+/* Rule: the Minecraft font is never bold. It ships one weight, so the browser would fake a bold (smeared pixels);
+   switching off weight synthesis site-wide keeps it crisp everywhere (DM Sans and Geist Mono have real bold faces). */
+html { font-synthesis: style small-caps; }
+
 @font-face {
   font-family: 'Minecraft';
   src: url('../fonts/Minecraft.ttf') format('truetype');
@@ -11,16 +15,44 @@
   font-display: swap;
 }
 
+/* Numbers: Geist Mono (OFL, assets/fonts/GeistMono-LICENSE.txt). Variable font, real weights 100-900,
+   so bold digits are drawn by the font instead of being faked by the browser. */
 @font-face {
-  font-family: 'Mineglyph';
+  font-family: 'Geist Mono';
+  src: url('../fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Faithful pixel font (used by the Minecraft GUI pages, and later as a supporter name style) */
+@font-face {
+  font-family: 'LitFaithful';
   src: url('../fonts/mineglyph-faithful.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 
-body.classic-items .item-icon,
-body.classic-items img[data-item] {
+/* Unifont: pixel fallback for characters the Minecraft font lacks (prestige stars, accents, Cyrillic, symbols).
+   Split by script with unicode-range, so a page downloads a chunk only if it actually shows one of its characters.
+   CJK is intentionally left out (huge); those fall back to the system font. Licence: assets/fonts/Unifont-LICENSE.txt */
+/* size-adjust 140%: Unifont letters are 0.625em tall, the Minecraft font's 0.875em; scaled so mixed text lines up (e.g. [ΘREBLΘ]).
+   The symbols file is left at 100%: its stars are already 0.875em. */
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-latin-ext.woff') format('woff'); font-display: swap; size-adjust: 140%; unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-greek-cyrillic.woff') format('woff'); font-display: swap; size-adjust: 140%; unicode-range: U+0370-03FF, U+1F00-1FFF, U+0400-052F, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-symbols.woff') format('woff'); font-display: swap; unicode-range: U+2000-2BFF, U+2E00-2E7F, U+3000-303F, U+FF00-FFEF; }
+
+/* Font tokens. Minecraft font mode / theme swaps them, so no element can "leak" the modern font. */
+:root {
+  --font-ui: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mc: 'Minecraft', 'Unifont', 'Courier New', monospace;
+  --mc-font: var(--font-mc);          /* older name, used by inline styles on the Blitz pages */
+}
+html[data-theme="minecraft"], html[data-font="minecraft"] {
+  --font-ui: var(--font-mc);
+  --font-num: var(--font-mc);
 }
 
 /* Coloured Text Selection */
@@ -91,10 +123,14 @@ header,
   z-index: 9999 !important;
 }
 
+/* Faithful Pixel (a members' font choice in Settings): every Minecraft-font rule still applies, with Faithful as the face.
+   Like the Minecraft font it is never bold (html { font-synthesis } stops faux bold). */
+html[data-font-face="faithful"] { --font-mc: 'LitFaithful', 'Minecraft', 'Unifont', 'Courier New', monospace; }
+
 /* Minecraft Typography Selectors */
 html[data-theme="minecraft"] body,
 html[data-font="minecraft"] body {
-  font-family: 'Minecraft', 'Courier New', monospace !important;
+  font-family: var(--font-mc) !important;
   letter-spacing: 0.4px;
   font-weight: 400 !important;
 }
@@ -163,7 +199,7 @@ html[data-font="minecraft"] .ignore-btn,
 html[data-font="minecraft"] #ach-search-input,
 html[data-font="minecraft"] .ach-search-bar,
 html[data-font="minecraft"] .search-input {
-  font-family: 'Minecraft', 'Courier New', monospace !important;
+  font-family: var(--font-mc) !important;
   font-weight: 400 !important;
   letter-spacing: 0.4px;
 }
@@ -183,10 +219,12 @@ html[data-theme="minecraft"] #p-name,
 html[data-theme="minecraft"] h1,
 html[data-theme="minecraft"] h2,
 html[data-theme="minecraft"] h3,
+html[data-theme="minecraft"] .ar-tot,
 html[data-font="minecraft"] #p-name,
 html[data-font="minecraft"] h1,
 html[data-font="minecraft"] h2,
-html[data-font="minecraft"] h3 {
+html[data-font="minecraft"] h3,
+html[data-font="minecraft"] .ar-tot {
   font-weight: 400 !important;
 }
 
@@ -212,7 +250,7 @@ h1, h2 {
 
 /* Header & Nav */
 .header-inner {
-  max-width: 1100px;
+  max-width: var(--page-max, 1100px);
   width: 100%;
   margin: 0 auto;
   padding: 0 24px;
@@ -392,8 +430,12 @@ html[data-theme="minecraft"] .mobile-nav {
   transform: scale(1.08);
 }
 
+/* Keep the scrollbar's space even when a page (or a tab) is short enough not to scroll, so switching tabs never
+   shifts the layout sideways. */
+html { scrollbar-gutter: stable; }
+
 main {
-  max-width: 1100px;
+  max-width: var(--page-max, 1100px);
   margin: 0 auto;
   padding: 32px 24px 100px;
   flex: 1;
@@ -438,12 +480,14 @@ main {
   gap: 12px;
   z-index: 999999;
   opacity: 0;
+  visibility: hidden;            /* invisible AND not rendered: a full-screen blur layer left at opacity 0 still costs every frame */
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, visibility 0.2s;
 }
 
 #global-loader.active {
   opacity: 1;
+  visibility: visible;
   pointer-events: all;
 }
 
@@ -468,8 +512,8 @@ span[data-tag="renown"] {
   align-items: center !important;
   padding: 2px 8px !important;
   border-radius: 12px;
-  border: 1px solid #eab308;
-  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  color: var(--gold-text);
   font-size: 10px !important;
   text-transform: uppercase !important;
   letter-spacing: 0.5px !important;
@@ -790,7 +834,7 @@ input:checked + .slider:before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 11px;
   padding: 2px 8px;
@@ -866,15 +910,14 @@ html:not([data-theme="light"]):not([data-theme="cherry"]) .gain-pos {
 }
 
 .site-footer {
-  margin-top: 80px;
-  padding: 40px 20px;
-  background: rgba(10, 5, 4, 0.32);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--border);
-  text-align: center;
-  font-family: 'DM Sans', sans-serif;
+  box-sizing: border-box;
   width: 100%;
+  margin-top: 80px;
+  padding: 44px 24px 56px;             /* bottom: room for the fixed "made by" tag, so it never covers the copyright */
+  background: rgba(10, 5, 4, 0.5);     /* no live blur: the page background behind it is already blurred */
+  border-top: 1px solid var(--border);
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
 }
 
 html[data-theme="light"] .site-footer { background: rgba(253, 250, 248, 0.72); }
@@ -883,13 +926,35 @@ html[data-theme="amethyst"] .site-footer { background: rgba(6, 3, 9, 0.72); }
 html[data-theme="midnight"] .site-footer { background: rgba(3, 3, 4, 0.85); }
 html[data-theme="minecraft"] .site-footer { background: rgba(24, 24, 24, 0.90); }
 
-.footer-content { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-.footer-brand { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; color: #fff; }
+/* Footer (components.js): brand + tagline on the left, one column per menu group, a single bottom line. */
+.footer-content { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+.footer-top { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); gap: 32px 56px; }
+.footer-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
 .footer-logo { width: 28px; height: 28px; object-fit: contain; }
-.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
-.footer-links a { color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s; }
-.footer-links a:hover { color: var(--accent); }
-.footer-copyright { color: var(--text-3); font-size: 13px; margin-top: 10px; }
+.footer-tagline { margin: 10px 0 16px; max-width: 30ch; color: var(--text-3); font-size: 13.5px; line-height: 1.5; }
+.footer-support { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.footer-support svg { width: 15px; height: 15px; color: var(--accent); }
+.footer-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.footer-heading { margin: 0 0 10px; color: var(--text-3); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.footer-col a { display: block; padding: 4px 0; color: var(--text-2); font-size: 14px; font-weight: 500; text-decoration: none; }
+.footer-col a:hover, .footer-support:hover, .footer-col a[aria-current="page"], .footer-support[aria-current="page"] { color: var(--accent); }
+.footer-bottom { padding-top: 20px; border-top: 1px solid var(--hair); color: var(--text-3); font-size: 12.5px; }
+@media (max-width: 860px) { .footer-top { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; } }
+
+/* Settings menu: the signed-in account and Sign out (components.js) */
+.settings-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
+.settings-account-who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.settings-account-who img { flex: none; width: 28px; height: 28px; border-radius: 50%; }
+.settings-account-who span { display: flex; flex-direction: column; min-width: 0; }
+.settings-account-who b { overflow: hidden; color: var(--text); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.settings-account-who small { color: var(--text-3); font-size: 11.5px; }
+.settings-signout {
+  flex: none; height: 30px; padding: 0 11px; border: 1px solid var(--hair-strong, var(--hair)); border-radius: var(--r-sm, 8px);
+  background: transparent; color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.settings-signout:hover { color: var(--text); border-color: var(--accent); }
+.settings-signout:disabled { opacity: .6; cursor: default; }
 
 .hidden { display: none !important; }
 
@@ -940,6 +1005,19 @@ html[data-a11y="tritan"] {
   --tier-4: #e11d48 !important;
   --tier-5: #be123c !important;
 }
+
+/* Colour assist also covers page palettes (questing --qt-*, SkyWars / Bed Wars / MM --stat-*).
+   Red-green: greens become blue, reds/golds become amber. Blue-yellow: blues become cyan, yellows become pink. */
+html[data-a11y="protan-deutan"] {
+  --qt-green: #3b82f6 !important; --stat-green: #3b82f6 !important; --stat-darkgreen: #1d4ed8 !important;
+  --stat-gold: #f59e0b !important; --stat-yellow: #fbbf24 !important;
+}
+html[data-a11y="tritan"] {
+  --qt-blue: #06b6d4 !important; --stat-blue: #0891b2 !important; --stat-aqua: #22d3ee !important;
+  --stat-yellow: #f472b6 !important; --stat-gold: #e11d48 !important; --qt-purple: #e11d48 !important;
+}
+html.light-theme[data-a11y="protan-deutan"] { --qt-green: #1d4ed8 !important; --stat-green: #1d4ed8 !important; --stat-gold: #b45309 !important; --stat-yellow: #b45309 !important; }
+html.light-theme[data-a11y="tritan"] { --qt-blue: #0e7490 !important; --stat-aqua: #0e7490 !important; --stat-yellow: #be185d !important; --stat-gold: #be123c !important; }
 
 /* Hover-based Desktop Dropdowns */
 @media (min-width: 801px) {
@@ -994,10 +1072,6 @@ html[data-a11y="tritan"] {
   box-sizing: border-box;
 }
 
-.profile-card::before,
-.profile-card::after {
-  display: none !important;
-}
 
 /* Universal Input Contrast Fix */
 input[type="text"],
@@ -1209,10 +1283,146 @@ html[data-theme="minecraft"] .nav-dropdown-menu {
   }
 }
 
-/* Minecraft font is already evenly spaced: undo the fixed digit boxes from tabNum() */
-html[data-theme="minecraft"] .tn i, html[data-theme="minecraft"] .tn b,
-html[data-font="minecraft"] .tn i, html[data-font="minecraft"] .tn b { display: inline; width: auto; }
+/* tabNum() output. Geist Mono digits are already equal width, so no per-digit boxes are needed.
+   In Minecraft mode --font-num points at the pixel font. */
+.tn { white-space: nowrap; font-family: var(--font-num); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -0.01em; }
+.tn i, .tn b { font-style: normal; font-weight: inherit; }
 
 /* Guild tag next to a player name (shared by every page) */
 .guild-tag { margin-left: 0px; font-weight: 700; font-size: 0.95em; white-space: nowrap; }
-body.light-theme .guild-tag { filter: brightness(.83) saturate(1.15); }
+
+/* ==========================================================================
+   CRISP SYSTEM  (shared by every page)
+   Layered glass panels, solid 1px hairlines, a top bevel + soft lift for depth.
+   accent = progress / primary action, gold = complete. Tokens: themes.css
+   ========================================================================== */
+:root { --page-max: 1100px; }
+
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; }
+
+/* Header: frosted glass with a hairline and a faint accent line underneath */
+header, .site-header {
+  background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--hair);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.nav-btn { border-radius: var(--r-sm); }
+.nav-btn.active {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.theme-toggle, .settings-toggle-btn, .mobile-menu-btn { border-radius: var(--r-sm); }
+.theme-toggle:hover, .settings-toggle-btn:hover { transform: none; }
+.sfx-toggle.is-muted { color: var(--text-3); }
+
+/* Menus and popovers: glass, rounded, lifted */
+.nav-dropdown-menu, .settings-dropdown-menu, .settings-menu, #global-settings-dropdown, #settings-menu,
+.credits-tooltip, .tooltip-text {
+  border-radius: var(--r);
+  box-shadow: var(--edge-hi), var(--lift-hover);
+}
+.mobile-nav .nav-btn, .nav-dropdown-menu a, .todo-select, .theme-dropdown { border-radius: var(--r-sm); }
+.renown-tag, span[data-tag="renown"], .sleek-tag, .gain-pos { border-radius: 4px; }
+
+/* Panels: glass fill, hairline, bevel + lift */
+.profile-card {
+  background: var(--panel-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--r);
+  box-shadow: var(--edge-hi), var(--lift);
+  overflow: visible;
+}
+
+.site-footer { border-top: 1px solid var(--hair); }
+
+/* Arrow-key easter-egg progress: a quiet visual hint instead of beeps */
+.lit-key-toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 3000;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--hair);
+  background: var(--panel-glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--edge-hi), var(--lift);
+  font: 500 13px/1 var(--font-num); letter-spacing: .12em; color: var(--text-2);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.lit-key-toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .lit-key-toast { transition: none; } }
+
+/* Settings menu: rows whose label is a <label> look the same as the old <span> rows */
+.settings-item-row > label:first-child { font: inherit; color: inherit; cursor: pointer; }
+
+/* Player suggestions dropdown (assets/js/lit-search.js) */
+.lit-suggest {
+  position: fixed; z-index: 2500; max-height: min(360px, 60vh); overflow-y: auto; padding: 6px;
+  background: color-mix(in srgb, var(--surface-block) 94%, transparent); border: 1px solid var(--hair); border-radius: var(--r);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--edge-hi), var(--lift-hover);
+}
+.lit-suggest[hidden] { display: none; }
+.lit-suggest-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; color: var(--text-2); font-size: 14px; }
+.lit-suggest-item img { width: 24px; height: 24px; border-radius: 4px; image-rendering: pixelated; flex: none; background: var(--hair); }
+.lit-suggest-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
+.lit-suggest-name b { font-weight: 800; }
+.lit-suggest-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.lit-suggest-item:hover, .lit-suggest-item[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.lit-suggest-item[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+html[data-theme="minecraft"] .lit-suggest { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface-block); }
+
+/* Header "Support" button / signed-in account chip (components.js) */
+.support-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: #fff; text-decoration: none; white-space: nowrap;
+  background: linear-gradient(135deg, #e0561c, #c8360c 55%, #b5224f); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 16px -8px rgba(255, 77, 26, .4);
+  transition: filter .15s, transform .15s;
+}
+.support-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.support-btn svg { flex: none; }
+.support-btn img { width: 22px; height: 22px; border-radius: 50%; margin-left: -6px; }
+.support-btn.signed-in { color: var(--text); background: var(--panel-glass); border: 1px solid var(--hair); box-shadow: var(--edge-hi); }
+@media (max-width: 900px) { .support-btn span { display: none; } .support-btn { width: 36px; padding: 0; justify-content: center; } .support-btn img { margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .support-btn { transition: none; } .support-btn:hover { transform: none; } }
+
+/* "Updated 4 min ago" next to a player's name (LitAPI.fresh in global.js). */
+.lit-fresh {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0; text-transform: none;
+  color: var(--text-3); white-space: nowrap; font-family: inherit; margin-left: .3em;
+}
+#p-fresh .lit-fresh, #qt-fresh .lit-fresh { margin-left: 0; }
+.lit-fresh::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); opacity: .8; flex: none; }
+
+/* Medal colours: a gold that reads as gold (not brown) on dark and light pages, plus silver and bronze.
+   Used for maxed / completed things and top-3 ranks. */
+/* Gold means "complete / maxed". It must read as gold: never brown (no dark amber text, no thin gold wash over a
+   dark surface) and never lemon yellow. Text uses --gold-ink, a metallic fill (light at the top, deeper at the
+   bottom); flat --gold-text is the fallback for small numbers. */
+:root {
+  --medal-gold: #e9b44c; --medal-gold-text: #efbd56; --medal-silver: #c9cfd8; --medal-bronze: #e0915a;
+  --gold-text: #efbd56;
+  --gold-ink: linear-gradient(180deg, #f9dc8e 8%, #eebb51 52%, #d39a2e 96%);
+  --gold-edge: linear-gradient(90deg, #f3cc6e, #d9a03a);
+}
+html.light-theme {
+  --medal-gold: #dba63c; --medal-gold-text: #b5810f; --medal-silver: #6f7a87; --medal-bronze: #a85a22;
+  --gold-text: #b5810f;
+  --gold-ink: linear-gradient(180deg, #dcab3e 8%, #bf8b17 52%, #9f720c 96%);
+  --gold-edge: linear-gradient(90deg, #e3b34b, #c08a16);
+}
+.gold-ink { background: var(--gold-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--gold-text); }
+/* Text filled with background-clip: text can't carry a text-shadow: the shadow paints over the fill (the Minecraft
+   theme's black heading shadow turned gradient headings black). The Minecraft theme gets its pixel shadow back as a
+   filter instead, which sits behind the glyphs. */
+.gold-ink, .sp-glow, .ach-title.is-done .ach-name, .history-card .ach-title .ach-name,
+.filter-pill-btn.maxed-game-pill .filter-pill-name, .filter-pill-btn.maxed-game-pill .filter-pill-stat { text-shadow: none !important; }
+html[data-theme="minecraft"] :is(.gold-ink, .sp-glow, .ach-title.is-done .ach-name, .history-card .ach-title .ach-name,
+  .filter-pill-btn.maxed-game-pill .filter-pill-name, .filter-pill-btn.maxed-game-pill .filter-pill-stat) { display: inline-block; filter: drop-shadow(2px 2px 0 #000); }
+
+/* Rank "+" (see plusSpan in global.js): the real in-game colour, with a small white highlight behind it. The dark
+   codes (black, dark blue, dark grey...) get a stronger one so they stay readable on dark backgrounds. */
+.mc-plus { text-shadow: 0 0 2px rgba(255, 255, 255, .28); }
+.mc-plus-dark { text-shadow: 0 0 1px rgba(255, 255, 255, .7), 0 0 3px rgba(255, 255, 255, .55); }

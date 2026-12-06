@@ -168,7 +168,7 @@ window.KIT_DATABASE = {
   { boots: lth('boots','Leather Boots') },
   { leggings: lth('leggings','Leather Leggings') },
   { helmet: lth('helmet','Leather Helmet'), h0: itm('stone_axe','Stone Axe','uncommon') },
-  { h2: pot('Potion of Health Boost I (2 hearts, 20 min)') },
+  { h2: pot('Potion of Resistance I') },
   { chestplate: lth('chestplate','Leather Chestplate',['Protection I']), h1: pot('Potion of Healing II') },
   { chestplate: lth('chestplate','Leather Chestplate',['Protection II']), boots: lth('boots','Leather Boots',['Protection I']) },
   { chestplate: itm('chainmail_chestplate','Chainmail Chestplate','uncommon',null,['Protection I']), boots: itm('iron_boots','Iron Boots','uncommon') },
@@ -724,7 +724,14 @@ for (const [kitName, levels] of Object.entries(window.KIT_DATABASE)) {
 }
 
 // =============================================================================
-// SHARED ARMOUR PROTECTION CALCULATOR (used by kitlb.html and blitz.html)
+// SHARED ARMOUR CALCULATOR, Minecraft 1.8 rules (blitz.html and its Protection tab, armor.html)
+//   Armour:     each armour point blocks 4% (25 - points) / 25, at most 20 points.
+//   Protection: each piece adds EPF floor((6 + L^2) / 3 * 0.75): I=1 II=2 III=3 IV=5 V=7. The total is capped at 25,
+//               then every hit rolls ceil(m/2) + random(0..floor(m/2)), capped at 20; each point blocks 4% of what
+//               the armour let through. Fire/Blast/Projectile Protection do nothing against melee.
+//   Weapons:    the player's base 1 + the weapon (sword: wood/gold 4, stone 5, iron 6, diamond 7; axe one less),
+//               + 1.25 per Sharpness level. A crit multiplies the base part by 1.5 (Sharpness is added after).
+//               1.9 took 1 off every sword (snapshot 15w34c), so 1.8 swords hit for one more than today's.
 // =============================================================================
 window.ArmourCalc = (function () {
   const SLOTS = ['helmet', 'chestplate', 'leggings', 'boots'];
@@ -747,6 +754,14 @@ window.ArmourCalc = (function () {
     leggings:   { id: 'chainmail_leggings', name: 'Chainmail Leggings', rarity: 'uncommon', lines: [LOOT_LORE] },
     boots:      { id: 'iron_boots',         name: 'Iron Boots',         rarity: 'uncommon', lines: [LOOT_LORE] }
   };
+  // Mega Walls: full iron is always craftable from the iron you mine.
+  const IRON_LORE = { text: 'Crafted iron', cls: 'c-grey' };
+  const IRON_SET = {
+    helmet:     { id: 'iron_helmet',     name: 'Iron Helmet',     rarity: 'common', lines: [IRON_LORE] },
+    chestplate: { id: 'iron_chestplate', name: 'Iron Chestplate', rarity: 'common', lines: [IRON_LORE] },
+    leggings:   { id: 'iron_leggings',   name: 'Iron Leggings',   rarity: 'common', lines: [IRON_LORE] },
+    boots:      { id: 'iron_boots',      name: 'Iron Boots',      rarity: 'common', lines: [IRON_LORE] }
+  };
 
   const ROMAN = { I: 1, V: 5, X: 10 };
   function romanToInt(s) {
@@ -758,22 +773,37 @@ window.ArmourCalc = (function () {
     return total;
   }
 
-  // Vanilla 1.8 Protection EPF per level: floor(floor((6 + L^2) / 3) * 0.75)
-  // I=1, II=2, III=3, IV=5, V=7
+  // Vanilla 1.8 Protection EPF per level: floor((6 + L^2) / 3 * 0.75). I=1, II=2, III=3, IV=5, V=7
   function protectionEpf(level) {
-    return Math.floor(Math.floor((6 + level * level) / 3) * 0.75);
+    return level > 0 ? Math.floor((6 + level * level) / 3 * 0.75) : 0;
   }
 
-  // Only plain "Protection N" counts (Fire/Blast/Projectile Protection are ignored).
-  function lineEpf(line) {
+  // The plain Protection level written on an enchant line (0 when it is another enchant).
+  function lineProtLevel(line) {
     const text = (line && line.text) || line || '';
     const m = /^\s*Protection\s+([IVX]+)\b/.exec(text);
-    return m ? protectionEpf(romanToInt(m[1])) : 0;
+    return m ? romanToInt(m[1]) : 0;
   }
+  function lineEpf(line) { return protectionEpf(lineProtLevel(line)); }
 
   function pieceEpf(piece) {
     if (!piece || !piece.lines) return 0;
     return piece.lines.reduce((sum, l) => sum + lineEpf(l), 0);
+  }
+
+  // The per-hit Protection roll for a total EPF m: { lo, hi, avg } of the EPF actually applied.
+  function epfRoll(m) {
+    m = Math.max(0, Math.min(25, m));
+    const lo = (m + 1) >> 1, n = (m >> 1) + 1;
+    let sum = 0;
+    for (let k = 0; k < n; k++) sum += Math.min(20, lo + k);
+    return { lo: Math.min(20, lo), hi: Math.min(20, lo + n - 1), avg: sum / n };
+  }
+
+  // Damage multiplier for a set's totals: avg (the expected hit), best (a top Protection roll), worst (a low roll).
+  function multiplier(points, epf) {
+    const a = 1 - Math.min(points, 20) / 25, r = epfRoll(epf);
+    return { avg: a * (1 - r.avg / 25), best: a * (1 - r.hi / 25), worst: a * (1 - r.lo / 25), roll: r };
   }
 
   function protectionPercent(armour) {
@@ -786,57 +816,53 @@ window.ArmourCalc = (function () {
     });
     points = Math.min(points, 20);
     epf = Math.min(epf, 25);
-    const armourReduction = points * 0.04;
-    const epfReduction = epf * 0.75 * 0.04;   // 0.75 = average enchant roll
-    return {
-      points, epf,
-      percent: (1 - (1 - armourReduction) * (1 - epfReduction)) * 100,
-      damageMultiplier: (1 - armourReduction) * (1 - epfReduction)
-    };
+    const m = multiplier(points, epf);
+    return { points, epf, roll: m.roll, percent: (1 - m.avg) * 100, damageMultiplier: m.avg, best: m.best, worst: m.worst };
   }
 
-  // For every slot, pick either the kit's piece or the free Blitz loot piece, whichever
-  // gives the best TOTAL protection. Tries all 16 combos, so the result can never be worse
-  // than the kit alone or the plain loot baseline, and strong enchanted heads are kept.
-  function applyMaxBlitzLoot(armour) {
+  // For every slot, pick either the set's own piece or the free piece, whichever gives the best TOTAL protection.
+  // Tries all 16 combos, so the result can never be worse than the set alone or the free set alone, and strong
+  // enchanted heads are kept.
+  function bestFill(armour, free) {
     let best = null, bestPct = -1;
-    for (let mask = 0; mask < 16; mask++) {   // bit set = use loot piece in that slot
+    for (let mask = 0; mask < 16; mask++) {   // bit set = use the free piece in that slot
       const combo = {};
       SLOTS.forEach((s, i) => {
-        const kitPiece = armour[s] || null;
-        const useLoot = (mask >> i) & 1;
-        combo[s] = (useLoot || !kitPiece) ? { ...BLITZ_LOOT[s] } : kitPiece;
+        const own = armour[s] || null;
+        combo[s] = (((mask >> i) & 1) || !own) ? { ...free[s] } : own;
       });
       const pct = protectionPercent(combo).percent;
       if (pct > bestPct + 1e-9) { bestPct = pct; best = combo; }
     }
     return best;
   }
+  const applyMaxBlitzLoot = armour => bestFill(armour, BLITZ_LOOT);
+  const applyMaxIron = armour => bestFill(armour, IRON_SET);
 
   // ---- Weapons ----
+  const SWORD = { wooden: 4, golden: 4, stone: 5, iron: 6, diamond: 7 };
+  const AXE = { wooden: 3, golden: 3, stone: 4, iron: 5, diamond: 6 };
+  const SHOVEL = { wooden: 1, golden: 1, stone: 2, iron: 3, diamond: 4 };
+  const PLAYER_BASE = 1;
+  // { base, sharp } for an item id ('diamond_sword', 'iron_axe', ...) and a Sharpness level.
+  function weaponParts(id, sharp) {
+    id = String(id || '').toLowerCase();
+    const m = /^(wooden|golden|stone|iron|diamond)_(sword|axe|shovel|spade)$/.exec(id);
+    const table = m && (m[2] === 'sword' ? SWORD : m[2] === 'axe' ? AXE : SHOVEL);
+    return { base: PLAYER_BASE + (table ? table[m[1]] : 0), sharp: (sharp || 0) * 1.25 };
+  }
+  // A hit's damage: normal and critical.
+  function hitDamage(id, sharp) {
+    const p = weaponParts(id, sharp);
+    return { normal: p.base + p.sharp, crit: p.base * 1.5 + p.sharp };
+  }
+  // Normal-hit damage of a kit item (Sharpness read from its enchant lines). Anything that is not a weapon hits like a fist.
   function weaponDamage(item) {
-    if (!item) return 1;
-    const id = item.id.toLowerCase();
-    let base = 1;
-    if (id.includes('wooden_sword') || id.includes('golden_sword')) base = 4.0;
-    else if (id.includes('stone_sword')) base = 5.0;
-    else if (id.includes('iron_sword')) base = 6.0;
-    else if (id.includes('diamond_sword')) base = 7.0;
-    else if (id.includes('wooden_axe') || id.includes('golden_axe')) base = 3.0;
-    else if (id.includes('stone_axe')) base = 4.0;
-    else if (id.includes('iron_axe')) base = 5.0;
-    else if (id.includes('diamond_axe')) base = 6.0;
-    else if (id.includes('diamond_shovel') || id.includes('diamond_spade')) base = 4.0;
-    else if (id.includes('iron_shovel') || id.includes('iron_spade')) base = 3.0;
-    else if (id.includes('stone_shovel') || id.includes('stone_spade')) base = 2.0;
-    else if (id.includes('wooden_shovel') || id.includes('wooden_spade') || id.includes('golden_shovel')) base = 1.0;
+    if (!item) return PLAYER_BASE;
     let sharp = 0;
-    const line = (item.lines || []).find(l => (l.text || l).includes('Sharpness'));
-    if (line) {
-      const m = /Sharpness\s+([IVX]+)/.exec(line.text || line);
-      if (m) sharp = romanToInt(m[1]);
-    }
-    return base + sharp * 1.25;
+    const line = (item.lines || []).find(l => /Sharpness/.test(l.text || l));
+    if (line) { const m = /Sharpness\s+([IVX]+)/.exec(line.text || line); if (m) sharp = romanToInt(m[1]); }
+    return hitDamage(item.id, sharp).normal;
   }
 
   function isWeapon(it) {
@@ -845,17 +871,18 @@ window.ArmourCalc = (function () {
   }
 
   function bestWeaponDamage(hotbar) {
-    return (hotbar || []).filter(isWeapon).reduce((m, w) => Math.max(m, weaponDamage(w)), 1);
+    return (hotbar || []).filter(isWeapon).reduce((m, w) => Math.max(m, weaponDamage(w)), PLAYER_BASE);
   }
 
-  // Max Blitz Loot weapon: Sharpness I stone sword (only used when the kit has nothing >= iron sword).
+  // Max Blitz Loot weapon: Sharpness I stone sword (only used when the kit has nothing as strong as an iron sword).
   function lootWeapon() {
     return { id: 'stone_sword', name: 'Stone Sword', rarity: 'uncommon', stack: null, enchanted: true,
              lines: [{ text: 'Sharpness I', cls: 'c-grey' }, LOOT_LORE] };
   }
+  const IRON_SWORD_DAMAGE = hitDamage('iron_sword', 0).normal;
 
   // ---- Health ----
-  // Extra HP from a drinkable Health Boost potion in the kit (Guardian: "2 hearts" = 4 HP).
+  // Extra HP from a drinkable Health Boost potion in the kit ("2 hearts" = 4 HP). No kit has one right now.
   function bonusHealth(level) {
     let hp = 0;
     [...(level.hotbar || []), ...(level.inv || [])].forEach(it => {
@@ -868,10 +895,12 @@ window.ArmourCalc = (function () {
     return hp;
   }
 
+  // Average hits to kill (a decimal: HP over the expected hit). Whole hits: Math.ceil of it.
   function hitsToKill(armour, hp, hitDamage) {
-    return (hp || 20) / ((hitDamage || 5) * protectionPercent(armour).damageMultiplier);
+    return (hp || 20) / ((hitDamage || weaponDamage({ id: 'stone_sword' })) * protectionPercent(armour).damageMultiplier);
   }
 
-  return { SLOTS, BASE_ARMOUR, BLITZ_LOOT, lineEpf, pieceEpf, protectionPercent, applyMaxBlitzLoot,
-           weaponDamage, isWeapon, bestWeaponDamage, lootWeapon, bonusHealth, hitsToKill };
+  return { SLOTS, BASE_ARMOUR, BLITZ_LOOT, IRON_SET, romanToInt, protectionEpf, lineProtLevel, lineEpf, pieceEpf, epfRoll,
+           multiplier, protectionPercent, bestFill, applyMaxBlitzLoot, applyMaxIron, weaponParts, hitDamage, weaponDamage,
+           isWeapon, bestWeaponDamage, lootWeapon, IRON_SWORD_DAMAGE, bonusHealth, hitsToKill };
 })();

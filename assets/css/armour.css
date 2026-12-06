@@ -1,0 +1,245 @@
+/* armour.css: the Armour Checker (armour.html). Site panels (glass, hairlines, DM Sans, Geist Mono) holding Minecraft
+   material: inventory slots from mc-gui.css, the HUD's armour and heart sprites (drawn in armour.js), and the
+   Minecraft font for the score, never bold. */
+
+main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
+.ar ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+.ar-head { text-align: center; max-width: 640px; margin: 0 auto 22px; }
+.ar-head h1 { margin: 0 0 8px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); text-wrap: balance; }
+.ar-head p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+
+/* ---------------- board ---------------- */
+.ar-board { display: grid; grid-template-columns: minmax(0, 780px); justify-content: center; gap: 16px; }
+.ar-board.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.ar-set {
+  min-width: 0;
+  background: var(--panel-glass); border: 1px solid var(--hair); border-radius: var(--r);
+  box-shadow: var(--edge-hi), var(--lift);
+}
+.ar-set-bar { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--hair); }
+.ar-letter {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px;
+  font: 16px/1 var(--font-mc); font-weight: normal; color: #fff; background: var(--accent);
+}
+.ar-set + .ar-set .ar-letter { background: color-mix(in srgb, var(--mc-aqua) 80%, #000); }
+.ar-src { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 180px; }
+.ar-src-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ar-src-ic img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
+.ar-src-ic-class img { width: 30px; height: 30px; }
+.ar-src-txt { min-width: 0; }
+.ar-src-txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; color: var(--text); }
+.ar-src-txt span { display: block; font-size: 12.5px; color: var(--text-3); }
+.ar-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ---------------- controls ---------------- */
+.ar-btn {
+  height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--hair-strong); border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text);
+  font: 600 13px 'DM Sans', sans-serif; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s;
+}
+.ar-btn:hover { border-color: var(--accent); }
+.ar-btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
+.ar-btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.ar-icon-btn {
+  width: 32px; height: 32px; display: grid; place-items: center; flex: none;
+  border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.ar-icon-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.ar :is(button, a, input):focus-visible, .ar-pop :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ar-switch { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 8px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: transparent; color: var(--text-2); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; transition: border-color .15s, color .15s; }
+.ar-switch:hover { border-color: var(--hair-strong); color: var(--text); }
+.ar-switch-track { position: relative; width: 30px; height: 18px; flex: none; border-radius: 9px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background-color .18s; }
+.ar-switch-track span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.ar-switch[aria-checked="true"] { color: var(--text); }
+.ar-switch[aria-checked="true"] .ar-switch-track { background: var(--accent); }
+.ar-switch[aria-checked="true"] .ar-switch-track span { transform: translateX(12px); }
+
+/* ---------------- set body: the armour column | the readout ---------------- */
+.ar-set-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; padding: 18px; align-items: start; }
+
+.ar-gear.mc-container { --slot-size: 52px; display: flex; flex-direction: column; align-items: center; padding: 8px; }
+.ar-gear-label.mc-title { margin: 10px 0 4px; font-size: 14px; line-height: 1; }
+.ar-hitby { display: flex; flex-direction: column; align-items: center; }
+.ar-slotbtn { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 0; }
+.ar-slotbtn .slot { cursor: pointer; }
+.ar-slotbtn .item-wrapper { width: 40px; height: 40px; }
+.ar-slotbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; position: relative; z-index: 6; }
+.ar-default .item-wrapper img { opacity: .4; }
+
+.ar-read { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+.ar-score-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.ar-k { font-size: 13px; font-weight: 600; color: var(--text-2); padding-bottom: 6px; }
+/* Minecraft text with its own drop shadow (the colour at a quarter brightness) */
+.ar-score-n { font: 52px/1 var(--font-mc); font-weight: normal !important; text-shadow: 4px 4px 0 color-mix(in srgb, currentColor 25%, #000); font-variant-numeric: tabular-nums; }
+.ar-meter { height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.ar-meter i { display: block; height: 100%; border-radius: inherit; transition: width .25s cubic-bezier(.2, .8, .2, 1); }
+.ar-score-sub { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-3); }
+.ar-score-sub b { color: var(--text); font-weight: 600; font-family: var(--font-num); }
+
+/* The HUD: armour bar over the hearts, on a dark strip in every theme, the way they sit over the game. */
+.ar-hud { --hud: 3px; display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--hud)); padding: 12px 14px 10px; border-radius: var(--r-sm); background: #141416; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.ar-row { display: flex; }
+.ar-row i, .ar-hi { display: block; flex: none; width: calc(9 * var(--hud)); height: calc(8 * var(--hud)); margin-right: calc(-1 * var(--hud)); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
+.ar-hearts { display: flex; flex-direction: column-reverse; gap: var(--hud); }
+/* The hurt blink: the hearts one hit takes flick off and on, in steps like the game, after the set changes. */
+.ar-hud.hurt .ar-lost { animation: ar-hurt .3s steps(1, end) 4; }
+@keyframes ar-hurt { 50% { opacity: .15; } }
+.ar-hud-note { margin-top: 2px; font: 13px/1 var(--font-mc); font-weight: normal; color: #a8a8a8; }
+
+.ar-hits { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 16px; }
+.ar-hits-main { display: flex; align-items: baseline; gap: 10px; }
+.ar-hits-n { font: 34px/1 var(--font-mc); font-weight: normal !important; color: var(--text); text-shadow: 3px 3px 0 color-mix(in srgb, var(--text) 18%, transparent); }
+.ar-hits-main span { font-size: 15px; font-weight: 600; color: var(--text-2); }
+.ar-hits-sub { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-3); }
+.ar-hits-sub b { color: var(--text); font-weight: 600; }
+.ar-hp { display: inline-flex; align-items: center; border: 1px solid var(--hair-strong); border-radius: var(--r-sm); overflow: hidden; }
+.ar-step { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-2); cursor: pointer; transition: background-color .15s, color .15s; }
+.ar-step:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.ar-step:disabled { opacity: .35; cursor: default; }
+.ar-hp-n { display: inline-flex; align-items: center; gap: 6px; min-width: 64px; justify-content: center; height: 32px; padding: 0 6px; border-inline: 1px solid var(--hair); font: 600 14px var(--font-num); color: var(--text); }
+.ar-hi { --hud: 2px; margin: 0; }
+
+.ar-verdict {
+  grid-column: 1 / -1; margin: 0; padding: 12px 16px; text-align: center;
+  border: 1px solid var(--hair); border-radius: var(--r); background: var(--panel-glass); box-shadow: var(--edge-hi);
+  font-size: 15px; color: var(--text-2); text-wrap: balance;
+}
+.ar-verdict b { color: var(--text); }
+.ar-verdict span { display: block; margin-top: 2px; font-size: 13px; color: var(--text-3); }
+
+.ar-compare-row { display: flex; justify-content: center; margin-top: 16px; }
+.ar-compare-row .ar-compare { height: 40px; padding: 0 16px; border-style: dashed; font-size: 14px; }
+.ar-compare[hidden] { display: none; }
+
+/* ---------------- how it's worked out, tools ---------------- */
+/* ⓘ beside the title: the "how it's worked out" notes, on hover or keyboard focus (tap on phones) */
+.ar-info { position: relative; display: inline-block; vertical-align: middle; margin-left: 6px; }
+.ar-info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border, var(--hair)); background: var(--surface-2, transparent); color: var(--text-2);
+  font: italic 600 13px/1 Georgia, serif; cursor: help; display: inline-flex; align-items: center; justify-content: center; padding: 0; transform: translateY(-3px); }
+.ar-info-btn:hover, .ar-info-btn:focus-visible { color: var(--text); border-color: var(--accent); outline: none; }
+.ar-info-tip {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 50; width: min(360px, calc(100vw - 32px));
+  display: none; flex-direction: column; gap: 6px; padding: 12px 14px; text-align: left;
+  background: var(--surface, #1b1b1f); border: 1px solid var(--border, var(--hair)); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  font: 400 13px/1.45 var(--font-ui, 'DM Sans', sans-serif); letter-spacing: 0; color: var(--text-2);
+}
+.ar-info-tip b { color: var(--text); font-weight: 600; }
+.ar-info:hover .ar-info-tip, .ar-info:focus-within .ar-info-tip { display: flex; }
+.ar-tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
+.ar-tool {
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--hair); background: var(--panel-glass); box-shadow: var(--edge-hi);
+  color: var(--text); font-size: 13.5px; font-weight: 600; text-decoration: none; transition: border-color .15s, color .15s;
+}
+.ar-tool:hover { border-color: var(--accent); color: var(--accent); }
+.ar-tool img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+
+/* ---------------- popovers ---------------- */
+.ar-pop {
+  position: absolute; z-index: 1200; box-sizing: border-box; width: min(var(--w, 400px), calc(100vw - 24px)); padding: 14px;
+  background: var(--surface-block, var(--surface)); color: var(--text);
+  border: 1px solid var(--hair-strong); border-radius: var(--r);
+  box-shadow: 0 18px 48px -14px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.18), var(--edge-hi);
+  animation: ar-pop-in .14s cubic-bezier(.2, .8, .2, 1);
+}
+.ar-pop[hidden] { display: none; }
+.ar-pop-presets { --w: 560px; }
+.ar-pop-save { --w: 340px; }
+@keyframes ar-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.ar-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -4px 8px 0; }
+.ar-pop-head b { font-size: 15px; font-weight: 700; }
+.ar-pop-note { margin: 0 0 10px; font-size: 12.5px; color: var(--text-3); }
+.ar-pop-foot { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--text-2); }
+.ar-opt { margin: 10px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.ar-pop .ar-opt:first-of-type { margin-top: 2px; }
+.ar-empty { margin: 8px 0 4px; font-size: 13.5px; color: var(--text-2); line-height: 1.5; }
+
+.ar-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.ar-choice {
+  width: 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 5px;
+  border: 1px solid transparent; border-radius: var(--r-sm); background: transparent;
+  color: var(--text-2); font: 600 12px 'DM Sans', sans-serif; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s;
+}
+.ar-choice:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.ar-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.ar-mini { width: 36px; height: 36px; display: grid; place-items: center; box-sizing: border-box; background: #8b8b8b; border: 2px solid #373737; border-right-color: #fff; border-bottom-color: #fff; }
+.ar-mini img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.ar-mini.mc-head img { width: 24px; height: 24px; }
+.ar-basics .ar-choice { width: 86px; text-align: center; line-height: 1.2; }
+
+.ar-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--hair-strong); border-radius: var(--r-sm); overflow: hidden; }
+.ar-seg button { min-width: 44px; height: 32px; padding: 0 8px; border: 0; background: transparent; color: var(--text-2); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; transition: background-color .12s, color .12s; }
+.ar-seg button + button { border-left: 1px solid var(--hair); }
+.ar-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
+.ar-seg button.on { background: var(--accent); color: #fff; }
+.ar-seg button:disabled { opacity: .4; cursor: default; }
+
+.ar-tabs { display: flex; gap: 2px; padding: 3px; margin-bottom: 12px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ar-tabs button { flex: 1; height: 30px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
+.ar-tabs button:hover { color: var(--text); }
+.ar-tabs button[aria-selected="true"] { background: var(--surface-block, var(--surface)); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.15), inset 0 0 0 1px var(--hair); }
+
+.ar-lvls { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.ar-lvls button { min-width: 38px; height: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--hair); border-radius: 4px; background: transparent; color: var(--text-2); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+.ar-lvls button:hover { color: var(--text); border-color: var(--hair-strong); }
+.ar-lvls button.on { background: var(--accent); border-color: transparent; color: #fff; }
+.ar-lvls img { height: 11px; width: auto; margin: 0 1px; image-rendering: pixelated; }
+
+.ar-grid.mc-container { --slot-size: 44px; display: grid; grid-template-columns: repeat(9, var(--slot-size)); justify-content: center; padding: 8px; width: max-content; max-width: 100%; box-sizing: border-box; margin: 0 auto; }
+.ar-kitbtn { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.ar-kitbtn .item-wrapper { width: 34px; height: 34px; }
+.ar-kitbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; position: relative; z-index: 6; }
+.ar-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.ar-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.ar-saved { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; max-height: 320px; overflow-y: auto; scrollbar-width: thin; }
+.ar-saved li { display: flex; align-items: center; gap: 4px; }
+.ar-saved-load { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: transparent; color: var(--text); font: 600 13.5px 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
+.ar-saved-load:hover { border-color: var(--accent); }
+.ar-saved-load b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ar-saved-ic { display: flex; gap: 2px; }
+.ar-saved-ic img, .ar-saved-ic i { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; display: block; }
+.ar-saved-pct { font: 16px/1 var(--font-mc); font-weight: normal; }
+
+.ar-save label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.ar-save-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.ar-save input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: var(--r-sm); background: var(--input-bg, transparent); color: var(--text); font: 500 14px 'DM Sans', sans-serif; caret-color: var(--accent); }
+
+.ar-toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 1300; transform: translate(-50%, 12px);
+  padding: 10px 16px; border-radius: var(--r-sm); background: var(--surface-block, var(--surface)); border: 1px solid var(--hair-strong);
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.45); color: var(--text); font-size: 14px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+.ar-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------- smaller screens ---------------- */
+@media (max-width: 1000px) { .ar-board.compare { grid-template-columns: minmax(0, 780px); } }
+@media (max-width: 420px) { .ar-grid.mc-container { --slot-size: 32px !important; } .ar-kitbtn .item-wrapper { width: 26px !important; height: 26px !important; } }
+@media (max-width: 640px) {
+  .ar-head h1 { font-size: 26px; }
+  .ar-set-body { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
+  .ar-gear.mc-container { --slot-size: 46px; flex-direction: row; align-items: flex-end; justify-content: center; align-self: center; }
+  .ar-hitby { margin-left: 10px; }
+  .ar-gear-label.mc-title { margin: 0 0 4px; }
+  .ar-slotbtn .item-wrapper { width: 36px; height: 36px; }
+  .ar-hud { --hud: 2.5px; }
+  .ar-score-n { font-size: 44px; }
+  .ar-grid.mc-container { --slot-size: 36px; }
+  .ar-kitbtn .item-wrapper { width: 28px; height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .ar-hud.hurt .ar-lost, .ar-pop, .ar-meter i, .ar-switch-track span, .ar-toast { animation: none; transition: none; } }
+
+/* No weapon picked: the hearts stay, greyed out, with a prompt in place of the hit count */
+.ar-hud.no-weapon .ar-hearts { filter: grayscale(1); opacity: .45; }
+.ar-hits.no-weapon { grid-template-columns: 1fr; }
+.ar-hits-empty { align-items: center; }
+.ar-linkbtn { padding: 0; border: 0; background: none; color: var(--text-2); font: 600 14px var(--font-ui, 'DM Sans', sans-serif); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.ar-linkbtn:hover, .ar-linkbtn:focus-visible { color: var(--accent); }
+.ar-hitby-from { margin-top: 4px; font: 11px/1 var(--font-mc); font-weight: normal; color: #555; white-space: nowrap; }

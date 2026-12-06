@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LitStats - Supporter</title>
+  <meta name="description" content="Hand-made pixel-art badges and nameplates for your name on every LitStats leaderboard and profile. Every one helps keep LitStats free.">
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/cosmetics.css?v=22957ae8">
+  <link rel="stylesheet" href="assets/css/supporter.css?v=e46d3b09">
+</head>
+<body>
+  <script src="assets/js/components.js?v=36fd7526"></script>
+<main class="sp">
+  <!-- always-visible account strip: sign in / credit / free pick, one click from anywhere on the page -->
+  <div class="sp-bar" id="sp-bar"></div>
+
+  <section class="sp-hero">
+    <div class="sp-hero-copy">
+      <p class="sp-eyebrow"><img class="sp-px" src="img/cosmetics/badges/ic-crown.png" alt="" width="16" height="16"> LitStats Supporter</p>
+      <h1>A bit of flair for <span class="sp-glow">your name.</span></h1>
+      <p class="sp-lead">Hand-made pixel badges and nameplates that show next to your name on every LitStats leaderboard and profile. Totally optional: every stat stays free either way.</p>
+      <div class="sp-hero-cta" id="sp-hero-cta"></div>
+      <ul class="sp-trust">
+        <li>Bought items are yours forever</li>
+        <li>Never changes rankings or stats</li>
+        <li>Keeps LitStats ad-free</li>
+      </ul>
+    </div>
+    <div class="sp-hero-try">
+      <div class="sp-float" aria-hidden="true">
+        <img src="img/cosmetics/badges/ic-sakura.png" alt=""><img src="img/cosmetics/badges/ic-crown.png" alt=""><img src="img/cosmetics/badges/ic-bolt.png" alt="">
+        <img src="img/cosmetics/badges/ic-moon.png" alt=""><img src="img/cosmetics/badges/ic-gem.png" alt=""><img src="img/cosmetics/badges/ic-spade.png" alt="">
+      </div>
+      <div class="sp-try-card">
+        <div class="sp-try-head">
+          <span class="sp-live"><i></i> Live preview</span>
+          <input id="sp-name" type="text" maxlength="16" placeholder="Your Minecraft name" autocomplete="off" spellcheck="false" aria-label="Your Minecraft name">
+        </div>
+        <div id="sp-preview" aria-live="polite"></div>
+        <p class="sp-try-hint" id="sp-try-hint">Click any item below to try it on.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="sp-ticker" id="sp-ticker" hidden></div>
+  <div class="sp-freebanner" id="sp-free" hidden></div>
+
+  <!-- what each thing is, shown on one example row -->
+  <section class="sp-section sp-kinds" id="kinds" aria-labelledby="sp-kinds-h">
+    <h2 id="sp-kinds-h">What's what</h2>
+    <div class="sp-anatomy" id="sp-anatomy" aria-hidden="true"></div>
+    <ul class="sp-kinds-list">
+      <li><span class="sp-kind-n">1</span><div><b>Badge <span class="sp-price-tag" data-price="badge">$3.99</span></b><span>A small pixel icon right after your name. You can wear up to 3.</span></div></li>
+      <li><span class="sp-kind-n">2</span><div><b>Nameplate <span class="sp-price-tag" data-price="plate">$5.99</span></b><span>A pixel scene behind your name, on every leaderboard and your profile card.</span></div></li>
+      <li><span class="sp-kind-n sp-kind-both">1+2</span><div><b>Bundle <span class="sp-price-tag" data-price="set">$6.99</span></b><span>A badge and the nameplate that matches it, together.</span></div></li>
+    </ul>
+  </section>
+
+  <section class="sp-section" id="badges">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-gem.png" alt="" width="28" height="28"><div><h2>Badges <span class="sp-price-tag" data-price="badge">$3.99</span></h2><p>Small pixel icons after your name. Wear up to 3.</p></div></div>
+    <div class="sp-grid sp-grid-badges" id="sp-badges"><p class="sp-muted">Loading the shop…</p></div>
+  </section>
+
+  <section class="sp-section" id="nameplates">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-moon.png" alt="" width="28" height="28"><div><h2>Nameplates <span class="sp-price-tag" data-price="plate">$5.99</span></h2><p>A scene behind your name on leaderboards and your profile card.</p></div></div>
+    <div class="sp-grid sp-grid-plates" id="sp-plates"></div>
+  </section>
+
+  <section class="sp-section" id="sets">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-star.png" alt="" width="28" height="28"><div><h2>Bundles <span class="sp-price-tag" data-price="set">$6.99</span></h2><p>A badge and its matching nameplate, together.</p></div></div>
+    <div class="sp-grid sp-grid-sets" id="sp-sets"></div>
+  </section>
+
+  <section class="sp-section" id="memberships">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/b-legend.png" alt="" width="28" height="28"><div><h2>Membership</h2><p>Wear the whole collection while you're a member, and <b>claim a favourite to keep</b> every month. Monthly on Ko-fi, cancel anytime.</p></div></div>
+    <div class="sp-tiers" id="sp-tiers"></div>
+  </section>
+
+  <section class="sp-section" id="mine">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-crown.png" alt="" width="28" height="28"><div><h2>My looks</h2><p>Choose what everyone sees.</p></div></div>
+    <div id="sp-account"></div>
+  </section>
+
+  <section class="sp-section sp-costs" id="costs">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/b-patron.png" alt="" width="28" height="28"><div><h2>Keeping LitStats free</h2><p>No ads and no paywalls. If you pick something up, it helps keep the site running. If not, that's fine too.</p></div></div>
+    <p class="sp-thanks" id="sp-thanks" hidden></p>
+  </section>
+
+  <section class="sp-section sp-faq" id="faq">
+    <div class="sp-sec-head"><div><h2>Questions</h2></div></div>
+    <details><summary>What's the difference between a badge, a nameplate and a bundle?</summary><p>A badge is a small pixel icon right after your name; you can wear up to 3. A nameplate is a pixel scene behind your name on leaderboards and your profile card; you wear one. A bundle is a badge and its matching nameplate together. If you already own one piece of a bundle, you only pay the difference.</p></details>
+    <details><summary>How do I get an item?</summary><p>Sign in with Discord, link your Minecraft account (once), press Buy. Members can press Wear instead. With store credit it's instant; otherwise you get a short code to paste into a Ko-fi donation and the item unlocks by itself within a minute. Anything extra you send stays as credit.</p></details>
+    <details><summary>How do I link my Minecraft account?</summary><p>On Hypixel, open <code>/profile</code> &gt; Social Media &gt; Discord and enter your Discord username. Then type your Minecraft name here. This proves the account is yours.</p></details>
+    <details><summary>What do members get?</summary><p>Ember is $3.99 a month. While you're a member you get the gold Phoenix nameplate and badge, and you can wear every shop badge and nameplate. You can also pick any name style, head frame, title and accent colour, and use the Faithful pixel font for your name and the whole site (Settings &gt; Font Style). Each month you claim one badge or nameplate to keep forever.</p></details>
+    <details><summary>What happens when my membership ends?</summary><p>Everything you bought or claimed stays yours. Items you were only wearing through the membership come off, and your name goes back to what you own.</p></details>
+    <details><summary>Where does the money go?</summary><p>Into running LitStats. There are no ads or paywalls, so this is what keeps it going.</p></details>
+    <details><summary>Does any of this change rankings?</summary><p>No. Cosmetics are only looks. Rankings, stats and leaderboards are exactly the same for everyone.</p></details>
+  </section>
+
+  <p class="sp-fine">Payments are handled by Ko-fi; memberships can be cancelled there any time. LitStats is a fan site and is not affiliated with Hypixel or Mojang.</p>
+</main>
+
+<div class="sp-toast" id="sp-toast" role="status" aria-live="polite" hidden></div>
+<dialog class="sp-dialog" id="sp-dialog" aria-labelledby="sp-dialog-title">
+  <form method="dialog" class="sp-dialog-x"><button aria-label="Close">×</button></form>
+  <div id="sp-dialog-body"></div>
+</dialog>
+  <script src="assets/js/global.js?v=adc36b35"></script>
+  <script src="assets/js/supporter.js?v=35eff849" defer></script>
+</body>
+</html>

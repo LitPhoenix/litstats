@@ -1,0 +1,35 @@
+{
+  "about": "Award badges you give out for free (contributors, translators, events). They can't be bought. Art: img/badges/<id>.png (square pixel art, any size; shown at 16px next to names and 24px on profiles). Players are listed by Minecraft UUID without dashes; 'name' is only a reminder for you. Easiest way to add someone: node scripts/award.js <player> <badge> (comma lists work for both, e.g. node scripts/award.js tobias49,Stuffy founder,contributor). Badges show in the order they are defined here, so put the most important first. Changes go live on the next deploy. 'given' holds the date each badge was given; dated awards appear in the shop's Recently strip (award.js fills it in).",
+  "badges": {
+    "founder": {
+      "name": "Founder",
+      "kind": "Founder",
+      "desc": "Helped build LitStats from the start"
+    },
+    "contributor": {
+      "name": "Contributor",
+      "kind": "Contributor",
+      "desc": "Contributed to LitStats"
+    },
+    "axolotl": {
+      "name": "Axolotl",
+      "kind": "Contributor",
+      "desc": "Helped build LitStats"
+    }
+  },
+  "players": {
+    "24132c1e1e504da499e1c2953880acd9": {
+      "name": "tobias49",
+      "badges": [
+        "axolotl",
+        "founder",
+        "contributor"
+      ],
+      "given": {
+        "axolotl": "2026-11-19T23:16:00Z",
+        "founder": "2026-11-21T01:48:08Z",
+        "contributor": "2026-11-21T01:48:08Z"
+      }
+    }
+  }
+}

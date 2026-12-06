@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>LitStats - Questers by Country</title>
+  <meta name="title" content="LitStats - Questers by Country">
+  <meta name="description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
+  <meta name="theme-color" content="#ff5100">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://litstats.com/questlb">
+  <meta property="og:title" content="LitStats - Questers by Country">
+  <meta property="og:description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
+  <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
+
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://litstats.com/questlb">
+  <meta property="twitter:title" content="LitStats - Questers by Country">
+  <meta property="twitter:description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
+  <meta property="twitter:image" content="https://litstats.com/img/lq-opengraph.jpg">
+
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://minotar.net">
+  <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
+  <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
+
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/leaderboard.css?v=77478aae">
+</head>
+<body>
+
+  <script src="assets/js/components.js?v=36fd7526"></script>
+
+  <main>
+    <div class="hero">
+      <h1><img src="img/xp.png" alt="EXP" style="width: 36px; height: 36px; object-fit: contain; vertical-align: middle; margin-right: 12px; margin-bottom: 4px;">Quest Leaderboard</h1>
+      <p>Tracking top Hypixel questers worldwide. Click a player to view their top 3 games.</p>
+    </div>
+
+    <div class="search-container">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search players or countries...">
+      <div id="searchResults" class="search-results-info hidden"></div>
+    </div>
+
+    <div class="shortcuts-panel">
+      <div class="shortcut-item"><kbd>/</kbd> Search</div>
+      <div class="shortcut-item"><kbd>Esc</kbd> Escape</div>
+      <div class="shortcut-item"><kbd>1</kbd> Players Tab</div>
+      <div class="shortcut-item"><kbd>2</kbd> Countries Tab</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="players">Players</button>
+      <button class="tab-btn" data-tab="countries">Countries</button>
+    </div>
+
+    <div id="panel-players">
+      <div class="section-header">
+        <span class="section-title">Global Players</span>
+        <span class="section-hint">Click column headers to sort ↑↓</span>
+      </div>
+      <div class="table-wrap">
+        <div class="spark-bg"></div>
+        <div class="table-inner">
+          <div class="loading-msg" id="players-loading">Loading leaderboard data...</div>
+          <div class="error-msg hidden" id="players-error">Failed to load data. Ensure questers_data.json exists.</div>
+          <table id="players-table" class="hidden">
+            <thead>
+              <tr>
+                <th class="rank sort-desc" data-col="rank">#</th>
+                <th data-col="player">Player</th>
+                <th data-col="country">Country</th>
+                <th data-col="quests" style="text-align: right;">Quests</th>
+                <th data-col="gain" style="text-align: right;">Gain</th>
+              </tr>
+            </thead>
+            <tbody id="players-tbody"></tbody>
+            <tbody id="players-sentinel-body">
+              <tr id="players-sentinel" class="sentinel-row hidden">
+                <td colspan="5"><span class="spinner"></span> Loading more players...</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footer"><span class="dot"></span>Updated: <span class="last-updated-time">-</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-countries" class="hidden">
+      <div class="section-header">
+        <span class="section-title">Country Leaderboard</span>
+        <span class="section-hint">Click a country row to expand top players</span>
+      </div>
+      <div class="table-wrap">
+        <div class="spark-bg"></div>
+        <div class="table-inner">
+          <div class="loading-msg" id="countries-loading">Loading country data...</div>
+          <table id="countries-table" class="hidden">
+            <thead>
+              <tr>
+                <th class="rank" style="width: 60px;">#</th>
+                <th style="width: 30%;">Country</th>
+                <th style="text-align: right; width: 25%;">Score</th>
+                <th style="padding-left: 40px; width: 35%;">Top Player</th>
+                <th style="width: 50px;"></th>
+              </tr>
+            </thead>
+            <tbody id="countries-tbody"></tbody>
+            <tbody id="countries-sentinel-body">
+              <tr id="countries-sentinel" class="sentinel-row hidden">
+                <td colspan="5"><span class="spinner"></span> Loading more countries...</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footer"><span class="dot"></span>Updated: <span class="last-updated-time">-</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="bottom-fade"></div>
+  <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
+  <script src="assets/js/global.js?v=adc36b35"></script>
+  <script src="assets/js/credits.js?v=96994d80"></script>
+  <script src="assets/js/flags.js?v=1c4a0a9a"></script>
+<script src="assets/js/quest.js?v=53ad5e2b"></script>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
-// assets/js/questing.js  (FRONTEND for questing.html — runs in the browser, no require())
+// assets/js/questing.js  (FRONTEND for quest.html (Quest Tracker) - runs in the browser, no require())
 (() => {
   'use strict';
-  const API = 'https://api.litstats.com/api/quest';
+  const API = LitAPI.url('/api/quest');
   const TOP_URL = 'quest_games.json';
   const PIN_KEY = 'litstats_pinnedPlayer';   // same key cabinet.js uses (a plain username)
   const REGISTER_MAXGAMES = true;            // ping /api/player once per searched player so they join the max-games list
@@ -150,9 +150,9 @@
     "SkyClash": "SkyClash-64.png"
   };
   const themeAttr = () => (document.documentElement && document.documentElement.getAttribute('data-theme')) || '';
-  const iconSig = () => `${localStorage.getItem('litstats_icon_mode') || 'theme'}|${themeAttr()}`;
   function siteIconUrl(key) {
     const name = CAB_NAME[key] || LABELS[key] || key;
+    if (window.LitIcons) return LitIcons.game(name);
     const pref = localStorage.getItem('litstats_icon_mode') || 'theme';
     if ((pref === 'classic' || (pref === 'theme' && themeAttr() === 'minecraft')) && MC_ITEMS[name]) return `/img/mc/${MC_ITEMS[name]}`;
     return `/img/games/${BADGES[name] || name.replace(/\s/g, '') + '-64.png'}`;
@@ -300,7 +300,7 @@
     if (!REGISTER_MAXGAMES || !uuid) return;
     if (extras[uuid]) { applyFlag(); return; }
     extras[uuid] = {};
-    fetch(`https://api.litstats.com/api/player?uuid=${encodeURIComponent(uuid)}`).then(r => r.ok ? r.json() : null)
+    LitAPI.player(uuid).catch(() => null)
       .then(d => { extras[uuid] = { country: d && d.country ? d.country : null }; if (S.uuid === uuid) applyFlag(); }).catch(() => {});
   }
 
@@ -331,9 +331,10 @@
   function render() {
     const d = S.data, rv = rankView(d);
     $('qt-empty').classList.add('hidden'); $('qt-content').classList.remove('hidden');
-    const n = $('p-name'); 
-    n.textContent = S.name; 
+    const n = $('p-name');
+    n.textContent = S.name;
     n.style.color = rv.c;
+    n.dataset.cos = S.uuid || ''; n.setAttribute('data-cos-profile', '');   // supporter look (lit-cosmetics.js)
 
     // Recycle guild tag from Redis data (matching cabinet.js)
     n.parentNode.querySelectorAll('.guild-tag').forEach(e => e.remove());
@@ -347,6 +348,7 @@
       const topG = Object.entries(d.byGame || {}).filter(([g]) => g !== 'other').sort((a, b) => b[1] - a[1])[0];
       tp.textContent = `${fmt(d.total)} quests`; tp.title = topG ? `Most in ${gname(topG[0])} (${fmt(topG[1])})` : '';
     }
+    const fr = $('qt-fresh'); if (fr) fr.innerHTML = LitAPI.fresh(d.fetchedAt);
     applyFlag();
     const r = $('p-rank'); r.className = ''; r.style.cssText = `font-size:${cs.fontSize};line-height:${cs.lineHeight};font-weight:${cs.fontWeight};margin:0 10px 0 0;color:${rv.c};display:${rv.tag ? 'inline' : 'none'}`; r.innerHTML = rv.tag;
     const nameRow = n.parentElement; if (nameRow) { nameRow.style.display = 'flex'; nameRow.style.alignItems = 'baseline'; }
@@ -392,8 +394,8 @@
     const tick = () => {
       const now = Date.now(), r = S.data.resets;
       updateCountdowns();
-      if (now >= r.dailyNext && !S.refreshing) {          // a reset just passed: pull fresh progress
-        S.refreshing = true;
+      if (now >= r.dailyNext && !S.refreshing && now - (S.lastRefresh || 0) > 60000) {   // a reset just passed: pull fresh progress
+        S.refreshing = true; S.lastRefresh = now;
         loadPlayer(S.uuid, { silent: true }).finally(() => { S.refreshing = false; });
       }
     };
@@ -421,7 +423,7 @@
 
   // ---------- render: quest board ----------
   const isEasy = x => !!x.easy;
-  const fracOf = x => x.status === 'done' ? 1 : x.obj.length ? x.obj.reduce((a, o) => a + o[0] / o[1], 0) / x.obj.length : 0;
+  const fracOf = x => x.status === 'done' ? 1 : x.obj.length ? x.obj.reduce((a, o) => a + (o[1] > 0 ? Math.min(1, o[0] / o[1]) : 1), 0) / x.obj.length : 0;
   const autoCols = () => UI.layout === 'list' ? (window.innerWidth >= 1500 ? 2 : 1) : window.innerWidth >= 1180 ? 3 : window.innerWidth >= 760 ? 2 : 1;
   const colCount = () => UI.columns === 'auto' ? autoCols() : Math.min(+UI.columns || 3, window.innerWidth < 760 ? 1 : window.innerWidth < 1180 ? 2 : 4);
   const cnt = o => `${fmt(o[0])}/${fmt(o[1])}`;
@@ -431,18 +433,29 @@
     const sel = $('qt-game'); if (sel) sel.value = S.game;
     renderChips(); renderLists();
   }
+  // the game picker only lists games with quests of the chosen kind (Daily / Weekly / Monthly...)
+  const inKind = x => S.kind === 'all' || x.kind === S.kind;
+  // Games the picker offers, with done/total counts for the chosen kind. Ignored quests and hidden games don't count;
+  // "Hide completed" drops games with nothing left, and "Easy" keeps only games with an easy quest left.
+  function pickerGames() {
+    const byG = {};
+    S.data.quests.filter(x => !isCompOut(x) && !isHiddenQ(x) && inKind(x)).forEach(x => {
+      const o = byG[x.game] || (byG[x.game] = { done: 0, total: 0, easy: 0 }); o.total++;
+      if (x.status === 'done') o.done++; else if (x.easy) o.easy++;
+    });
+    const games = Object.keys(byG).filter(g => !(S.hideDone && byG[g].done === byG[g].total) && !(S.easy && !byG[g].easy))
+      .sort((a, b) => gname(a).localeCompare(gname(b)));
+    return { games, byG };
+  }
   function renderChips() {
     const box = $('qt-chips'); if (!box || !S.data) return;
-    const byG = {};
-    S.data.quests.filter(x => !isCompOut(x) && !isHiddenQ(x)).forEach(x => {
-      const o = byG[x.game] || (byG[x.game] = { done: 0, total: 0 }); o.total++; if (x.status === 'done') o.done++;
-    });
-    const games = Object.keys(byG).sort((a, b) => gname(a).localeCompare(gname(b)));
+    const { games, byG } = pickerGames();
     box.innerHTML = `<div class="filter-icon-grid qt-chip-grid">${games.map(g => {
       const { done, total } = byG[g], pct = total ? done / total * 100 : 0;
-      return `<div class="filter-pill-btn ${S.game === g ? 'active' : ''}" role="button" tabindex="0" data-g="${esc(g)}" title="${esc(gname(g))}: ${done} of ${total} done">` +
+      const all = total && done === total;
+      return `<div class="filter-pill-btn ${S.game === g ? 'active' : ''}${all ? ' qt-chip-done' : ''}" role="button" tabindex="0" data-g="${esc(g)}" title="${esc(gname(g))}: ${all ? 'all quests done' : `${done} of ${total} done`}">` +
         `<div class="filter-pill-fill" style="width:${pct}%;background-color:${pct >= 100 ? 'var(--qt-green)' : 'color-mix(in srgb, var(--accent) 45%, transparent)'}"></div>` +
-        `${iconTag(g, 'filter-pill-icon')}<span class="filter-pill-name">${esc(gname(g))}</span><span class="filter-pill-stat">${done} / ${total}</span></div>`;
+        `${iconTag(g, 'filter-pill-icon')}<span class="filter-pill-name">${esc(gname(g))}</span><span class="filter-pill-stat">${all ? '<span class="qt-chip-tick" aria-label="complete">✓</span>' : `${done} / ${total}`}</span></div>`;
     }).join('')}</div>`;
   }
   function renderViewButtons() {
@@ -455,8 +468,9 @@
 
   function renderGameSelect() {
     const sel = $('qt-game'), keep = S.game;
-    const games = [...new Set(S.data.quests.filter(x => !isCompOut(x)).map(x => x.game))].sort((a, b) => gname(a).localeCompare(gname(b)));
-    sel.innerHTML = `<option value="all">All games</option>` + games.map(g => `<option value="${esc(g)}">${esc(gname(g))}</option>`).join('');
+    const { games, byG } = pickerGames();
+    const allDone = g => byG[g].done === byG[g].total;
+    sel.innerHTML = `<option value="all">All games</option>` + games.map(g => `<option value="${esc(g)}">${allDone(g) ? '✓ ' : ''}${esc(gname(g))}</option>`).join('');
     sel.value = games.includes(keep) ? keep : 'all'; S.game = sel.value;
     const t = $('qt-toggle-done'); t.textContent = S.hideDone ? 'Show completed' : 'Hide completed'; t.setAttribute('aria-pressed', S.hideDone);
     $('qt-toggle-easy').setAttribute('aria-pressed', S.easy);
@@ -496,7 +510,8 @@
       if (multi) tip = ` title="${esc(x.lines.map((l, i) => `${l}: ${x.obj[i] ? cnt(x.obj[i]) : ''}`).join('\n'))}"`;
     }
     const xp = !done && x.xp ? `<span class="qt-xp">${fmt(x.xp)} XP</span>` : '';
-    const info = x.info.length ? `<span class="qt-info" tabindex="0" role="note" aria-label="More info" data-info="${esc(x.info.join('\n'))}">ⓘ</span>` : '';
+    const infoText = (done ? [...x.lines, ...x.info] : x.info).join('\n');   // done quests hide their tasks: the icon shows the description
+    const info = infoText ? `<span class="qt-info" tabindex="0" role="note" aria-label="More info" data-info="${esc(infoText)}">ⓘ</span>` : '';
     return `<div class="qt-lr ${x.status}${hid ? ' is-hidden' : ''}" title="${esc(x.id)}">
       <span class="qt-st ${x.status}" style="--p:${pct}" aria-label="${x.status}"></span>
       ${opts.icon ? iconTag(x.game, 'qt-gicon sm', x.icon) : ''}
@@ -508,8 +523,9 @@
     if (UI.layout === 'list') return lHTML(x, opts);
     const done = x.status === 'done', pct = Math.round(fracOf(x) * 100);
     const hid = S.skip.has(x.id);
-    const info = x.info.length ? `<span class="qt-info" tabindex="0" role="note" aria-label="More info" data-info="${esc(x.info.join('\n'))}">ⓘ</span>` : '';
-    const side = done ? `<span class="qt-ok">Done ${x.last ? ago(x.last) : ''}</span>${actsHTML(x, done)}` : `${x.xp ? `<span class="qt-xp">${fmt(x.xp)} XP</span>` : ''}${info}${actsHTML(x, done)}`;
+    const infoText = (done ? [...x.lines, ...x.info] : x.info).join('\n');   // done quests hide their tasks: the icon shows the description
+    const info = infoText ? `<span class="qt-info" tabindex="0" role="note" aria-label="More info" data-info="${esc(infoText)}">ⓘ</span>` : '';
+    const side = done ? `<span class="qt-ok">Done ${x.last ? ago(x.last) : ''}</span>${info}${actsHTML(x, done)}` : `${x.xp ? `<span class="qt-xp">${fmt(x.xp)} XP</span>` : ''}${info}${actsHTML(x, done)}`;
 
     // each task: finished = green + tick, otherwise the normal bar
     const objHTML = (label, o) => {
@@ -575,7 +591,9 @@
 
     const list = shown.filter(x => !(S.hideDone && x.status === 'done') && !(S.easy && (x.status === 'done' || !isEasy(x))));
     if (!list.length) {
-      const msg = S.view === 'ignored' ? 'Nothing is ignored. Use the − on a quest to hide it.' : S.view === 'bookmarks' ? 'No bookmarks yet. Use the ☆ on a quest to pin it here.' : base.length ? 'Nothing to show with these filters.' : 'No quests match your filters.';
+      const allDoneHere = shown.length && shown.every(x => x.status === 'done');
+      const msg = S.view === 'ignored' ? 'Nothing is ignored. Use the − on a quest to hide it.' : S.view === 'bookmarks' && !shown.length ? 'No bookmarks yet. Use the ☆ on a quest to pin it here.'
+        : S.hideDone && allDoneHere ? 'Everything here is done. Show completed to see them.' : S.easy && shown.length ? 'No easy quests left here.' : 'No quests match your filters.';
       $('qt-lists').innerHTML = `<div class="qt-none">${msg}</div>`; return;
     }
 
@@ -724,7 +742,7 @@
         <input type="range" id="qt-range" min="0" value="0" step="1" aria-label="Scrub through the year">
         <button type="button" id="qt-next" aria-label="Next day">›</button><button type="button" id="qt-today">Today</button>`;
       $('qt-day').before(box);
-      $('qt-range').addEventListener('input', e => selectDay(keyOf(addDays(new Date(S.year, 0, 1), +e.target.value))));
+      $('qt-range').addEventListener('input', e => { const k = keyOf(addDays(new Date(S.year, 0, 1), +e.target.value)), t = hxKey(Date.now()); selectDay(k > t ? t : k); });
       $('qt-prev').addEventListener('click', () => step(-1));
       $('qt-next').addEventListener('click', () => step(1));
       $('qt-today').addEventListener('click', () => { S.year = hxYear(); S.sel = hxKey(Date.now()); renderCalendar(); });
@@ -775,7 +793,7 @@
     if (T.loaded) return; T.loaded = true;
     const tryUrl = async url => { const r = await fetch(url); if (!r.ok) throw new Error('missing'); const d = await r.json(); if (!d.games || !d.games.length) throw new Error('empty'); return d; };
     try {
-      try { T.data = await tryUrl('https://api.litstats.com/api/quest_top'); }
+      try { T.data = await tryUrl(LitAPI.url('/api/quest_top')); }
       catch (e) { T.data = await tryUrl(`${TOP_URL}?v=${Math.floor(Date.now() / 3600000)}`); }
       $('top-loading').classList.add('hidden'); $('top-layout').classList.remove('hidden');
       T.game = T.data.games[0].key; renderTop();
@@ -794,7 +812,7 @@
     const rows = g.players.map((p, i) => ({ ...p, rank: i + 1 })).filter(p => !f || p.username.toLowerCase().includes(f));
     $('top-tbody').innerHTML = rows.length ? rows.map(p => `<tr style="cursor:pointer" data-name="${esc(p.username)}">
       <td class="rank ${p.rank <= 3 ? 'rank-' + p.rank : ''}">${p.rank}</td>
-      <td><span style="display:inline-flex;align-items:center;gap:10px"><img src="https://minotar.net/helm/${esc(p.uuid)}/24.png" width="24" height="24" alt="" loading="lazy" style="border-radius:4px">${esc(p.username)}</span></td>
+      <td><span style="display:inline-flex;align-items:center;gap:10px"><img src="https://minotar.net/helm/${esc(p.uuid)}/24.png" width="24" height="24" alt="" loading="lazy" style="border-radius:4px"><span data-cos="${esc(p.uuid)}">${esc(p.username)}</span></span></td>
       <td style="text-align:right;font-weight:700">${fmt(p.count)}</td></tr>`).join('')
       : `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-3)">No players found.</td></tr>`;
   }
@@ -828,7 +846,7 @@
   document.querySelectorAll('.qt-tabs .tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   $('qt-kind').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    S.kind = b.dataset.kind; savePrefs(); $('qt-kind').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); renderLists();
+    S.kind = b.dataset.kind; savePrefs(); $('qt-kind').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); renderGameSelect(); renderLists();
   });
   $('qt-game').addEventListener('change', e => setGame(e.target.value));
   $('qt-chips').addEventListener('click', e => { const p = e.target.closest('.filter-pill-btn[data-g]'); if (p) setGame(S.game === p.dataset.g ? 'all' : p.dataset.g); });
@@ -1009,8 +1027,10 @@
 
   // ---------- boot ----------
   applyUI();
-  let lastIconSig = iconSig();
-  setInterval(() => { const s = iconSig(); if (s !== lastIconSig) { lastIconSig = s; if (S.data) { renderGameSelect(); renderLists(); renderGames(); } } }, 700);
+  // Re-render icons once when Settings > Theme / Game Icon Style changes (no polling).
+  document.addEventListener('lit:settings', (e) => {
+    if ((e.detail.key === 'icons' || e.detail.key === 'theme') && S.data) { renderGameSelect(); renderLists(); renderGames(); }
+  });
   renderPin();
   const qs = new URLSearchParams(location.search);
   const start = qs.get('uuid') || qs.get('name') || qs.get('player') || getPin();

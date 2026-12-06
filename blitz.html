@@ -4,282 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-  <title>LitStats - Blitz Kits</title>
-  <meta name="description" content="Generate a full breakdown of your Blitz Kit progress and stats.">
+  <title>LitStats - Blitz</title>
+  <meta name="description" content="Blitz kit levels and stats, every kit's protection, and Blitz Star unlocks for any player.">
   <meta name="theme-color" content="#ff5100">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://litstats.com/blitz">
-  <meta property="og:title" content="LitStats - Blitz Kits">
-  <meta property="og:description" content="Generate a full breakdown of your Blitz Kit progress and stats.">
+  <meta property="og:title" content="LitStats - Blitz">
+  <meta property="og:description" content="Blitz kit levels and stats, every kit's protection, and Blitz Star unlocks for any player.">
   <meta property="og:image" content="https://litstats.com/img/lq-blitz-opengraph.jpg">
 
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/css/global.css">
-  <link rel="stylesheet" href="assets/css/mc-gui.css">
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
 
-  <style>
-    .item-wrapper.enchanted::after {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(65deg, transparent 20%, rgba(160,65,255,.7) 50%, transparent 80%);
-      background-size: 200% 200%; mix-blend-mode: screen;
-      animation: glint 2.5s infinite linear; z-index: 4; pointer-events: none;
-      -webkit-mask-image: var(--mask-img); mask-image: var(--mask-img);
-      -webkit-mask-size: contain; mask-size: contain;
-      -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-      -webkit-mask-position: center; mask-position: center;
-    }
-    @keyframes glint { 0%{background-position:200% center} 100%{background-position:-200% center} }
-
-    .hero-search-wrapper { text-align: center; margin-bottom: 32px; }
-    .hero-title { color: var(--text); font-size: 32px; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.5px; }
-    .modern-search { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
-    .modern-input { padding: 10px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; outline: none; width: 240px; transition: border-color 0.2s; box-shadow: var(--shadow); }
-    .modern-input:focus { border-color: var(--accent); }
-    .modern-btn { background: var(--accent); color: #fff; border: none; padding: 0 20px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 12px var(--accent-2); height: 42px; }
-    .modern-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 8px var(--accent); }
-    .icon-btn { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); width: 42px; height: 42px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; box-shadow: var(--shadow); }
-    .icon-btn:hover { border-color: var(--text); color: var(--text); transform: translateY(-2px); }
-    .modern-error { color: var(--text-3); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; min-height: 18px; }
-
-    .main-menu-layout { display: flex; gap: 24px; align-items: flex-start; justify-content: center; flex-wrap: nowrap; width: 100%; max-width: 900px; margin: 0 auto; }
-    .inv-main-layout { display: flex; gap: 24px; align-items: flex-start; justify-content: center; flex-wrap: nowrap; width: 100%; max-width: 800px; margin: 0 auto; }
-
-    @media (max-width: 860px) {
-      .main-menu-layout, .inv-main-layout { flex-wrap: wrap; }
-      .player-avatar-card, #player-avatar-panel { display: none !important; }
-    }
-
-    #inventory-view { display: none; flex-direction: column; align-items: center; width: 100%; }
-
-    .modern-side-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; box-shadow: var(--shadow); width: 220px; flex-shrink: 0; }
-    .player-avatar-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 160px; display: flex; flex-direction: column; align-items: center; padding: 12px 8px; box-shadow: var(--shadow); flex-shrink: 0; }
-    
-    .skin-username-label { color: var(--text); font-family: var(--mc-font), monospace; font-size: 12px; font-weight: normal !important; text-align: center; margin-bottom: 8px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; line-height: 1.2; word-break: break-all; }
-
-    .side-player-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100px; height: 160px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 6px; overflow: visible; }
-    .side-player-canvas { display: block; pointer-events: none; z-index: 5; margin-bottom: -15px; }
-
-    .inv-player-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 112px; height: 144px; background-color: #2a2a2a; border: 2px solid #373737; border-right-color: #fff; border-bottom-color: #fff; overflow: hidden; }
-    .inv-skin-username { position: absolute; top: 4px; width: 100%; color: #fff; font-family: var(--mc-font), monospace; font-size: 12px; font-weight: normal !important; text-align: center; text-shadow: 2px 2px 0 #3f3f3f; pointer-events: none; z-index: 10; }
-    .inv-player-canvas { display: block; pointer-events: none; margin-bottom: -4px; }
-
-    .panel-tabs { display: flex; width: 100%; border-bottom: 1px solid var(--border); margin-bottom: 12px; padding-bottom: 4px; }
-    .panel-tab { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px; background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; opacity: 0.5; transition: 0.2s; margin-bottom: -5px; }
-    .panel-tab:hover { opacity: 0.8; }
-    .panel-tab.active { opacity: 1; border-bottom-color: var(--accent); }
-    .panel-tab img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
-
-    .tab-content { display: none; width: 100%; flex-direction: column; }
-    .tab-content.active { display: flex; }
-
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-bottom: 8px; }
-    .stat-box { background: rgba(128,128,128,0.05); border: 1px solid var(--border); border-radius: 6px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .stat-label { font-size: 10px; text-transform: uppercase; color: var(--text-2); font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; }
-    .stat-val { font-family: var(--mc-font); font-size: 18px; font-weight: normal !important; text-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
-    .val-green { color: var(--green, #55FF55); }
-    .val-orange { color: var(--gold, #FFAA00); }
-    .val-yellow { color: var(--tier-3, #FFFF55); }
-
-    .coin-breakdown-container { width: 100%; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; background: transparent; padding: 4px; }
-    .coin-header { display: flex; align-items: center; justify-content: flex-start; gap: 6px; color: var(--text-2); font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
-    .coin-header img { width: 16px; height: 16px; object-fit: contain; }
-    .coin-total { color: var(--gold, #FFAA00); font-size: 24px; font-weight: 700; margin-bottom: 12px; }
-    .coin-divider { height: 1px; background: var(--border); margin-bottom: 12px; width: 100%; }
-    .breakdown-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
-    .breakdown-row span:last-child { color: var(--text); font-weight: 600; text-align: right; }
-
-    .text-gold { color: var(--gold, #FFAA00) !important; }
-    .text-blue { color: var(--tier-1, #55FFFF) !important; }
-    .text-orange { color: var(--gold, #FFAA00) !important; }
-
-    #kit-header-wrapper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; width: 100%; }
-    #top-kit-icon { width: 28px; height: 28px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.3)); }
-    #top-kit-name { font-size: 22px; font-weight: 700; color: var(--text); font-family: 'DM Sans', sans-serif; }
-
-    .level-selector { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 6px; justify-content: flex-start; background: rgba(128, 128, 128, 0.1); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 24px; }
-    .level-selector::-webkit-scrollbar { display: none; }
-    .level-btn { background: rgba(128, 128, 128, 0.15); border: 1px solid transparent; color: var(--text-2); width: auto; min-width: 36px; height: 36px; padding: 0 8px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 6px; transition: 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .level-btn:hover:not(.unowned-tier) { background: rgba(128, 128, 128, 0.3); color: var(--text); }
-    .level-btn.active { background: var(--accent); color: #fff; box-shadow: 0 0 12px rgba(255, 81, 0, 0.4); }
-    .level-btn.unowned-tier { opacity: 0.3; }
-    .level-btn.unowned-tier:hover { opacity: 0.7; }
-
-    /* Active level button: always white text so dark tier colours stay readable on the orange */
-    html .level-btn.active.active.active.active { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
-
-    /* Three-column kit viewer: kit panel | inventory | protection panel */
-    .inv-main-layout { max-width: 1060px; }
-    @media (max-width: 1080px) { .inv-main-layout { flex-wrap: wrap; } #kit-protection-panel { width: 100%; max-width: 540px; } }
-    #kit-protection-panel { gap: 0; }
-    .prot-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--text-2); margin-bottom: 8px; }
-    .prot-big { font-family: var(--mc-font); font-size: 30px; color: var(--accent); text-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
-    .prot-sub { font-size: 11px; font-weight: 600; color: var(--text-2); margin: 4px 0 14px; }
-    .prot-rows { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .prot-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text-2); }
-    .prot-row span:last-child { color: var(--text); font-family: 'DM Mono', monospace; }
-    .loot-btn { margin-top: 14px; width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; cursor: pointer; font: 600 13px 'DM Sans', sans-serif; color: var(--text); background: rgba(128,128,128,0.12); border: 1px solid var(--border); transition: 0.2s; }
-    .loot-btn img { width: 20px; height: 20px; image-rendering: pixelated; }
-    .loot-btn:hover { background: rgba(128,128,128,0.25); }
-    .loot-btn .loot-state { margin-left: auto; font-size: 11px; letter-spacing: 0.5px; padding: 2px 6px; border-radius: 4px; background: rgba(128,128,128,0.25); }
-    .loot-btn.active { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 0 12px rgba(255,81,0,0.4); }
-    .loot-btn.active .loot-state { background: rgba(0,0,0,0.25); }
-
-    .loot-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; width: 100%; position: relative; }
-    .loot-row .loot-btn { margin-top: 0; flex: 1; min-width: 0; }
-    .info-tip { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); color: var(--text-2); font: 700 12px 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center; cursor: help; position: relative; }
-    .info-tip:hover, .info-tip:focus { color: var(--text); background: rgba(128,128,128,0.25); outline: none; }
-    .info-tip-text { display: none; position: absolute; bottom: calc(100% + 10px); right: -8px; width: 250px; padding: 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text-2); font: 500 12px/1.45 'DM Sans', sans-serif; text-align: left; z-index: 50; }
-    .info-tip-text b { color: var(--text); }
-    .info-tip:hover .info-tip-text, .info-tip:focus .info-tip-text { display: block; }
-    .wins-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--text-2); margin-bottom: 8px; text-align: center; }
-    .wins-list { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; scrollbar-width: thin; }
-    .wins-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow: hidden; font: 600 13px 'DM Sans', sans-serif; color: var(--text); }
-    .wins-row:hover { background: rgba(128,128,128,0.15); }
-    .wins-row .wins-fill { position: absolute; inset: 0 auto 0 0; background: rgba(255,81,0,0.14); z-index: 0; }
-    .wins-row > *:not(.wins-fill) { position: relative; z-index: 1; }
-    .wins-row .wins-rank { width: 18px; color: var(--text-2); font-size: 11px; text-align: right; }
-    .wins-row img { width: 20px; height: 20px; image-rendering: pixelated; }
-    .wins-row .wins-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .wins-row .wins-num { font-family: 'DM Mono', monospace; color: var(--green, #55FF55); }
-    .wins-empty { text-align: center; color: var(--text-2); font-size: 12px; padding: 12px 0; }
-    .prot-note { margin-top: 10px; font-size: 10px; color: var(--text-2); text-align: center; }
-    
-    .level-btn.level-color-2 { color: var(--tier-1, #00AA00); }
-    .level-btn.level-color-a { color: var(--tier-2, #55FF55); }
-    .level-btn.level-color-e { color: var(--tier-3, #FFFF55); }
-    .level-btn.level-color-c { color: var(--tier-4, #FF5555); }
-    .level-btn.level-color-4 { color: var(--tier-5, #AA0000); }
-    .level-btn.level-color-6 { color: var(--gold, #FFAA00); }
-    .level-btn.level-color-p1 { color: var(--tier-1, #55FFFF); border-color: rgba(85, 255, 255, 0.3); }
-    .level-btn.level-color-p1:hover { background: rgba(85, 255, 255, 0.1); }
-    .level-btn.level-color-p1.active { background: linear-gradient(135deg, #00AAAA, #008888); color: #fff; }
-    .level-btn.p2 { color: var(--gold, #FFAA00); border-color: rgba(255, 170, 0, 0.3); }
-    .level-btn.p2:hover { background: rgba(255, 170, 0, 0.1); }
-    .level-btn.p2.active { background: linear-gradient(135deg, #FFAA00, #D48800); color: #fff; }
-    .level-btn.p2 .p2-star { height: 10px; width: auto; margin: 0 1px; display: inline-block; vertical-align: middle; }
-    .kit-title-p2-star { height: 16px; width: auto; vertical-align: middle; margin: 0 2px; }
-
-    @media (max-width: 600px) {
-      .level-btn { min-width: 28px !important; height: 32px !important; padding: 0 4px !important; font-size: 13px !important; }
-    }
-
-    .slot.lvl-p1 { background-color: rgba(85, 255, 255, 0.22) !important; box-shadow: inset 0 0 8px rgba(85, 255, 255, 0.45) !important; }
-    .slot.lvl-p2 { background-color: rgba(160, 65, 255, 0.22) !important; box-shadow: inset 0 0 8px rgba(160, 65, 255, 0.45) !important; }
-
-    /* ==========================================================================
-   BLITZ KIT LEVEL GRADIENT & PRESTIGE COLOUR ASSIST
-   ========================================================================== */
-
-    /* --- Red-Green Assist (Protan/Deutan: Ice Blue Progression -> Gold -> White) --- */
-    html[data-a11y="protan-deutan"] .level-btn.level-color-2 { color: #3b82f6 !important; }
-    html[data-a11y="protan-deutan"] .level-btn.level-color-a { color: #60a5fa !important; }
-    html[data-a11y="protan-deutan"] .level-btn.level-color-e { color: #38bdf8 !important; }
-    html[data-a11y="protan-deutan"] .level-btn.level-color-c { color: #7dd3fc !important; }
-    html[data-a11y="protan-deutan"] .level-btn.level-color-4 { color: #a5f3fc !important; }
-
-    /* Prestige I: Radiant Amber/Gold */
-    html[data-a11y="protan-deutan"] .level-btn.level-color-p1 {
-      color: #fbbf24 !important;
-      border-color: rgba(251, 191, 36, 0.4) !important;
-    }
-    html[data-a11y="protan-deutan"] .level-btn.level-color-p1.active {
-      background: linear-gradient(135deg, #d97706, #b45309) !important;
-      color: #ffffff !important;
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45) !important;
-    }
-    html[data-a11y="protan-deutan"] .slot.lvl-p1 {
-      background-color: rgba(251, 191, 36, 0.22) !important;
-      box-shadow: inset 0 0 8px rgba(251, 191, 36, 0.45) !important;
-    }
-
-    /* Prestige II: Pure Starlight White */
-    html[data-a11y="protan-deutan"] .level-btn.p2 {
-      color: #ffffff !important;
-      border-color: rgba(255, 255, 255, 0.6) !important;
-    }
-    html[data-a11y="protan-deutan"] .level-btn.p2.active {
-      background: linear-gradient(135deg, #f8fafc, #cbd5e1) !important;
-      color: #0f172a !important;
-      box-shadow: 0 0 12px rgba(255, 255, 255, 0.6) !important;
-    }
-    html[data-a11y="protan-deutan"] .slot.lvl-p2 {
-      background-color: rgba(255, 255, 255, 0.22) !important;
-      box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.5) !important;
-    }
-
-
-    /* --- Blue-Yellow Assist (Tritan: Crimson-Pink Progression -> Teal -> Neon Lime) --- */
-    html[data-a11y="tritan"] .level-btn.level-color-2 { color: #9f1239 !important; }
-    html[data-a11y="tritan"] .level-btn.level-color-a { color: #e11d48 !important; }
-    html[data-a11y="tritan"] .level-btn.level-color-e { color: #f43f5e !important; }
-    html[data-a11y="tritan"] .level-btn.level-color-c { color: #fb7185 !important; }
-    html[data-a11y="tritan"] .level-btn.level-color-4 { color: #fecdd3 !important; }
-
-    /* Prestige I: Vibrant Teal */
-    html[data-a11y="tritan"] .level-btn.level-color-p1 {
-      color: #14b8a6 !important;
-      border-color: rgba(20, 184, 166, 0.4) !important;
-    }
-    html[data-a11y="tritan"] .level-btn.level-color-p1.active {
-      background: linear-gradient(135deg, #0d9488, #0f766e) !important;
-      color: #ffffff !important;
-      box-shadow: 0 0 12px rgba(20, 184, 166, 0.45) !important;
-    }
-    html[data-a11y="tritan"] .slot.lvl-p1 {
-      background-color: rgba(20, 184, 166, 0.22) !important;
-      box-shadow: inset 0 0 8px rgba(20, 184, 166, 0.45) !important;
-    }
-
-    /* Prestige II: Electric Neon Lime */
-    html[data-a11y="tritan"] .level-btn.p2 {
-      color: #84cc16 !important;
-      border-color: rgba(132, 204, 22, 0.5) !important;
-    }
-    html[data-a11y="tritan"] .level-btn.p2.active {
-      background: linear-gradient(135deg, #65a30d, #4d7c0f) !important;
-      color: #ffffff !important;
-      box-shadow: 0 0 12px rgba(132, 204, 22, 0.5) !important;
-    }
-    html[data-a11y="tritan"] .slot.lvl-p2 {
-      background-color: rgba(132, 204, 22, 0.22) !important;
-      box-shadow: inset 0 0 8px rgba(132, 204, 22, 0.45) !important;
-    }
-
-    .mc-container, .mc-container *, .mc-tooltip, .mc-tooltip * { font-weight: normal !important; }
-    .top-section { display: flex; gap: 0px; margin-bottom: 12px; align-items: flex-start; }
-    .armour-column { display: flex; flex-direction: column; gap: 0px; }
-    .hotbar-spacer { height: 8px; }
-    .crafting-area { display: flex; margin-top: 22px; flex-direction: column; margin-left: 16px; }
-    .crafting-layout { display: flex; align-items: center; gap: 4px; }
-    .crafting-arrow { color: #404040; font-size: 28px; font-family: var(--mc-font); text-shadow: none; }
-
-    .back-btn { background: rgba(128, 128, 128, 0.1); color: var(--text); border: 1px solid var(--border); padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; font-family: 'DM Sans', sans-serif; font-size: 15px; width: 100%; margin-top: 12px; }
-    .back-btn:hover { background: var(--surface); color: var(--accent); border-color: var(--accent); }
-
-    .locked-tier-view .item-wrapper img, .locked-tier-view .durability-bar { filter: grayscale(100%) opacity(0.4) brightness(0.7); }
-    .locked-tier-view .item-wrapper.enchanted::after { opacity: 0.15; }
-
-    .tools-footer-nav { margin-top: 36px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .tools-footer-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; color: var(--text-3); }
-    .tools-btn-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .tool-link-card { display: inline-flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; transition: 0.2s; box-shadow: var(--shadow); }
-    .tool-link-card img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
-    .tool-link-card:hover { border-color: var(--accent); transform: translateY(-2px); color: var(--accent); }
-  </style>
+  <link rel="stylesheet" href="assets/css/leaderboard.css?v=77478aae">
+  <link rel="stylesheet" href="assets/css/kitlb.css?v=bb253084">
+  <link rel="stylesheet" href="assets/css/blitz.css?v=8c32b9d2">
 </head>
 <body>
-<script src="assets/js/components.js"></script>
+<script src="assets/js/components.js?v=36fd7526"></script>
 
-<main class="mc-scale-engine">
+<main class="bz-main">
+  <div class="bz-head">
+    <h1 class="hero-title">Blitz</h1>
+    <div class="tabs bz-tabs" role="tablist" aria-label="Blitz tools">
+      <button type="button" class="tab-btn active" role="tab" data-tab="kits" aria-selected="true" aria-controls="tab-kits">Kits</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="protection" aria-selected="false" aria-controls="tab-protection">Protection</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="stars" aria-selected="false" aria-controls="tab-stars">Stars</button>
+    </div>
+  </div>
+
+  <section class="bz-panel mc-scale-engine" id="tab-kits" role="tabpanel">
   <div class="hero-search-wrapper">
-    <h1 class="hero-title">Blitz Kit Calculator</h1>
+    <h2 class="hero-title bz-sub">Kit Calculator</h2>
     <div class="modern-search">
-      <input type="text" id="blitz-player-search" class="modern-input" placeholder="Enter Username..." spellcheck="false" maxlength="16">
+      <input type="text" id="blitz-player-search" data-player-search class="modern-input" placeholder="Enter Username..." spellcheck="false" maxlength="16">
       <button id="blitz-search-btn" class="modern-btn" onclick="fetchBlitzPlayer()">Load Kits</button>
       <button class="icon-btn" onclick="enablePreviewAll()" title="Reset & Preview All">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -303,14 +68,11 @@
 
     <div id="player-summary-panel" class="modern-side-panel" style="display: none;">
       <div class="panel-tabs" style="margin-top: 0; padding-top: 0;">
-        <button class="panel-tab active" onclick="switchTab('main', 'stats')">
-          <img src="https://api.minecraftitems.xyz/api/item/diamond_sword?size=2&glint=false" alt="Stats">
+        <button class="panel-tab active" onclick="switchTab('main', 'stats')" title="Stats">
+          <img src="img/blitz/items/diamond_sword.png" alt="Stats">
         </button>
-        <button class="panel-tab" onclick="switchTab('main', 'coins')">
+        <button class="panel-tab" onclick="switchTab('main', 'coins')" title="Coins">
           <img src="img/gold_ingot.png" alt="Coins">
-        </button>
-        <button class="panel-tab" onclick="switchTab('main', 'wins')" title="Most wins by kit">
-          <img src="https://api.minecraftitems.xyz/api/item/nether_star?size=2&glint=false" alt="Wins by kit">
         </button>
       </div>
 
@@ -329,11 +91,6 @@
           <div class="stat-box"><div class="stat-label">W/L Ratio</div><div class="stat-val val-orange" id="main-stat-wlr">0.00</div></div>
         </div>
         <div class="stat-box" style="width: 100%;"><div class="stat-label">Playtime</div><div class="stat-val val-yellow" id="main-stat-playtime">0m</div></div>
-      </div>
-
-      <div id="main-tab-wins" class="tab-content">
-        <div class="wins-title">Most wins by kit</div>
-        <div id="wins-by-kit-list" class="wins-list"></div>
       </div>
 
       <div id="main-tab-coins" class="tab-content">
@@ -356,6 +113,19 @@
     </div>
   </div>
 
+  <!-- Kits by wins and by kills (player loaded, chest view). Rows open the kit. -->
+  <section class="kit-ranks" id="kit-ranks" hidden aria-label="Kits ranked by wins and kills">
+    <div class="kr-card">
+      <h2>Most wins by kit</h2>
+      <ol class="kr-list" id="kr-wins"></ol>
+    </div>
+    <div class="kr-card">
+      <h2>Most kills by kit</h2>
+      <ol class="kr-list" id="kr-kills"></ol>
+    </div>
+    <button type="button" class="kr-more" id="kr-more" hidden aria-expanded="false">Show every kit</button>
+  </section>
+
   <div id="inventory-view">
     <div class="level-selector" id="level-buttons">
       <button class="level-btn level-color-2" onclick="setLevel(0)">I</button>
@@ -376,15 +146,15 @@
     <div class="inv-main-layout">
       <div class="modern-side-panel">
         <div id="kit-header-wrapper">
-          <img id="top-kit-icon" src="" alt="icon">
+          <img id="top-kit-icon" src="img/blitz/chest.png" alt="">
           <div id="top-kit-name">Loading...</div>
         </div>
         
         <div class="panel-tabs" style="margin-top: 0; padding-top: 0;">
-          <button class="panel-tab active" onclick="switchTab('kit', 'stats')">
-            <img src="https://api.minecraftitems.xyz/api/item/diamond_sword?size=2&glint=false" alt="Stats">
+          <button class="panel-tab active" onclick="switchTab('kit', 'stats')" title="Stats">
+            <img src="img/blitz/items/diamond_sword.png" alt="Stats">
           </button>
-          <button class="panel-tab" onclick="switchTab('kit', 'coins')">
+          <button class="panel-tab" onclick="switchTab('kit', 'coins')" title="Coins">
             <img src="img/gold_ingot.png" alt="Coins">
           </button>
         </div>
@@ -438,12 +208,17 @@
         <div id="bottom-section">
           <div class="mc-grid" style="--cols: 9; --rows: 3;" id="main-inv"></div>
           <div class="hotbar-spacer"></div>
+          <!-- Rambo, Phoenix, Milkman, Ranger and Donkeytamer level up with XP: the player's kit XP as the game's XP bar, just above the hotbar -->
+          <div class="kit-xp" id="kit-xp" hidden>
+            <div class="kit-xp-head mc-title"><span id="kit-xp-name">Kit XP</span><span id="kit-xp-num"></span></div>
+            <div class="kit-xp-bar" role="meter" id="kit-xp-bar" aria-valuemin="0" aria-valuemax="100"><span class="kit-xp-lv" id="kit-xp-lv"></span><i id="kit-xp-fill"></i></div>
+          </div>
           <div class="mc-grid" style="--cols: 9; --rows: 1;" id="hotbar-inv"></div>
         </div>
       </div>
 
       <aside class="modern-side-panel" id="kit-protection-panel">
-        <div class="prot-title">Armour Protection</div>
+        <div class="prot-title">Armor Protection</div>
         <div class="prot-big" id="kit-prot-main">0.0%</div>
         <div class="prot-sub" id="kit-prot-detail"></div>
         <div class="prot-rows">
@@ -466,20 +241,119 @@
           </span>
         </div>
         <div class="prot-note">Hits to kill assumes a Stone Sword.</div>
+        <a class="prot-link" id="kit-armour-link" href="armor.html">Open in Armor Checker</a>
       </aside>
     </div>
   </div>
+  </section>
+
+  <section class="bz-panel bz-prot" id="tab-protection" role="tabpanel" hidden>
+
+
+        <div class="kitlb-player">
+            <input type="text" id="kitlb-player-input" class="modern-input" data-player-search placeholder="Your username..." spellcheck="false" maxlength="16" aria-label="Rank a player's own kits">
+            <button type="button" class="modern-btn" onclick="KitLB.loadPlayer(document.getElementById('kitlb-player-input').value)">Rank my kits</button>
+            <span class="modern-error" id="kitlb-player-msg"></span>
+        </div>
+        <div class="controls-row">
+            <div class="tabs">
+                <button class="tab-btn active" id="tier-x-btn" onclick="setMatrixTier('X')">Level X</button>
+                <button class="tab-btn" id="tier-p2-btn" onclick="setMatrixTier('P2')">Prestige II</button>
+                <button class="tab-btn" id="tier-me-btn" onclick="setMatrixTier('ME')" hidden>Their kits</button>
+            </div>
+
+            <div class="options-panel">
+                <label class="checkbox-label" style="border-right: 1px solid var(--border); padding-right: 20px;">
+                    <input type="checkbox" id="max-blitz-toggle" checked onchange="calculateProtectionLeaderboard()">
+                    Apply Max Blitz Loot
+                </label>
+                
+                <div class="checkbox-label">
+                    <span style="color: var(--text-2); font-weight: 600;">Weapon:</span>
+                    <select id="weapon-profile-select" class="selector-menu" onchange="calculateProtectionLeaderboard()">
+                        <option value="7.25" selected>Sharpness I Stone Sword</option>
+                        <option value="6">Stone Sword</option>
+                        <option value="7">Iron Sword</option>
+                        <option value="8">Diamond Sword</option>
+                        <option value="5">Wooden Sword</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <p class="kitlb-note" id="kitlb-note" hidden></p>
+        <div class="table-wrap">
+            <div class="spark-bg"></div>
+            <div class="table-inner">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="rank" style="width: 85px;">Rank</th>
+                            <th>Kit</th>
+                            <th>Kit Gear</th>
+                            <th style="text-align: right; width: 180px;">Effective Protection</th>
+                            <th style="text-align: right; width: 150px;">Hits to Kill</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix-rows">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+  </section>
+
+  <section class="bz-panel mc-scale-engine" id="tab-stars" role="tabpanel" hidden>
+  <div class="hero-search-wrapper">
+    <h2 class="hero-title bz-sub">Blitz Stars</h2>
+    <div class="modern-search">
+      <input type="text" id="star-player-search" data-player-search class="modern-input" placeholder="Enter Username..." spellcheck="false" maxlength="16">
+      <button id="star-search-btn" class="modern-btn" onclick="fetchStarPlayer()">Load Stars</button>
+      <button class="icon-btn" onclick="enablePreviewAllStars()" title="Reset & Preview All">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+    <div id="star-error-msg" class="modern-error"></div>
+  </div>
+
+  <div class="main-menu-layout">
+    <!-- Left: Player Avatar Card -->
+    <div id="star-avatar-panel" class="player-avatar-card" style="display: none;">
+      <div class="skin-username-label" id="star-username-label">Username</div>
+      <div class="side-player-box" id="star-player-box-id">
+        <canvas id="star-canvas-main" class="side-player-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Middle: Blitz Stars Chest -->
+    <div id="star-chest-view" class="mc-container" style="height: max-content;">
+      <div class="mc-title">Pick a Blitz Effect</div>
+      <div class="mc-grid" style="--cols: 9; --rows: 6;" id="star-grid"></div>
+    </div>
+
+    <!-- Right: Coin Breakdown Panel -->
+    <div id="player-star-panel" class="modern-side-panel" style="display: none;">
+      <div class="coin-breakdown-container">
+        <div class="coin-header">
+          <img src="img/gold_ingot.png" alt="Coins">
+          <span style="text-transform: uppercase;">Star Unlocks</span>
+        </div>
+        <div id="star-total-display" class="coin-total">0</div>
+        <div class="coin-divider"></div>
+        <div class="breakdown-row"><span>Unlocked</span> <span id="star-unlocked-count">0 / 23</span></div>
+        <div class="breakdown-row"><span>Coins Spent</span> <span id="star-coins-spent" class="text-gold">0</span></div>
+        <div class="breakdown-row"><span>Remaining</span> <span id="star-coins-remaining">0</span></div>
+      </div>
+    </div>
+  </div>
+  </section>
 
   <div class="tools-footer-nav">
     <div class="tools-footer-title">Tools</div>
     <div class="tools-btn-group">
-      <a href="kitlb.html" class="tool-link-card">
-        <img src="https://api.minecraftitems.xyz/api/item/diamond_chestplate?size=2&glint=false" alt="Leaderboard">
-        <span>Protection Leaderboard</span>
-      </a>
-      <a href="blitzstars.html" class="tool-link-card">
-        <img src="https://api.minecraftitems.xyz/api/item/nether_star?size=2&glint=false" alt="Blitz Stars">
-        <span>Blitz Stars</span>
+      <a href="armor.html" class="tool-link-card">
+        <img src="img/blitz/items/diamond_helmet.png" alt="">
+        <span>Armor Checker</span>
       </a>
     </div>
   </div>
@@ -489,10 +363,12 @@
 <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
 
 <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
-<script src="assets/js/global.js"></script>
-<script src="assets/js/credits.js"></script>
-<script src="assets/js/kits.js"></script>
-<script src="assets/js/mc-engine.js"></script>
-<script src="assets/js/blitz.js"></script>
+<script src="assets/js/global.js?v=adc36b35"></script>
+<script src="assets/js/credits.js?v=96994d80"></script>
+<script src="assets/js/kits.js?v=ac075fc2"></script>
+<script src="assets/js/mc-engine.js?v=dd767777"></script>
+<script src="assets/js/kitlb.js?v=96324aeb"></script>
+<script src="assets/js/blitzstars.js?v=4a574066"></script>
+<script src="assets/js/blitz.js?v=e9809b9a"></script>
 </body>
 </html>

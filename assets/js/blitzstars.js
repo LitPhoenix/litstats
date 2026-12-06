@@ -1,3 +1,6 @@
+/* blitzstars.js: the Stars tab of blitz.html (Blitz Star unlocks). Wrapped so its names never clash with blitz.js. */
+(() => {
+let loadedName = null;
 const STAR_COSTS = {
   'assassin': 10000,
   'stasis': 20000,
@@ -37,73 +40,73 @@ const starMap = [
 
   // Row 2 (Slots 9 - 17: TNT to End Stone)
   null,
-  { 
-    id: 'tnt', key: 'apocalypse', name: 'Apocalypse', 
-    customImg: 'img/blitz/items/tnt.png', 
-    desc: 'Rains a fireball apocalypse from the sky.', 
+  {
+    id: 'tnt', key: 'apocalypse', name: 'Apocalypse',
+    customImg: 'img/blitz/items/tnt.png',
+    desc: 'Rains a fireball apocalypse from the sky.',
     type: [
       'Activates immediately!',
       'Gives permanent Fire Resistance',
       'Gives Regeneration II for 30 seconds'
     ]
   },
-  { 
-    id: 'string', key: 'assassin', name: 'Assassin', 
-    desc: 'Teleport to a random player and instantly damage them.', 
-    type: 'Gives you an item that you can activate!' 
+  {
+    id: 'string', key: 'assassin', name: 'Assassin',
+    desc: 'Teleport to a random player and instantly damage them.',
+    type: 'Gives you an item that you can activate!'
   },
-  { 
-    id: 'redstone', key: 'vampire', name: 'Vampire', 
-    desc: 'Heal for half of all damage you deal to players.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'redstone', key: 'vampire', name: 'Vampire',
+    desc: 'Heal for half of all damage you deal to players.',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'end_portal_frame', key: 'jedi_knight', name: 'Jedi Knight', 
-    customImg: 'img/blitz/items/end_portal_frame.png', 
-    desc: 'Ridiculously push back a player facing you.', 
-    type: 'Gives you an item that you can activate!' 
+  {
+    id: 'end_portal_frame', key: 'jedi_knight', name: 'Jedi Knight',
+    customImg: 'img/blitz/items/end_portal_frame.png',
+    desc: 'Ridiculously push back a player facing you.',
+    type: 'Gives you an item that you can activate!'
   },
-  { 
-    id: 'iron_bars', key: 'stasis', name: 'Stasis', 
-    desc: 'No players can move except you for 10s.', 
+  {
+    id: 'iron_bars', key: 'stasis', name: 'Stasis',
+    desc: 'No players can move except you for 10s.',
     type: [
       'Activates immediately!',
       'If a player is higher than you, you can hit them without them hitting you'
     ]
   },
-  { 
-    id: 'chest', key: 'vaulthunter', name: 'Vault Hunter', 
-    customImg: 'img/blitz/items/chest.png', 
-    desc: 'Spawn an incredible chest only for 8 seconds.', 
-    type: 'Gives you an item that you can activate!' 
+  {
+    id: 'chest', key: 'vaulthunter', name: 'Vault Hunter',
+    customImg: 'img/blitz/items/chest.png',
+    desc: 'Spawn an incredible chest only for 8 seconds.',
+    type: 'Gives you an item that you can activate!'
   },
-  { 
-    id: 'end_stone', key: 'witherwarrior', name: 'Wither Warrior', 
-    customImg: 'img/blitz/items/end_stone.png', 
-    desc: 'Every hit for 20 seconds after activation applies Wither III for 3 seconds.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'end_stone', key: 'witherwarrior', name: 'Wither Warrior',
+    customImg: 'img/blitz/items/end_stone.png',
+    desc: 'Every hit for 20 seconds after activation applies Wither III for 3 seconds.',
+    type: 'Activates immediately!'
   },
   null,
 
   // Row 3 (Slots 18 - 26: Water Bottle to Bow)
   null,
-  { 
-    id: 'potion', key: 'gremlin', name: 'Gremlin', 
-    customImg: 'img/blitz/items/water_bottle.png', 
-    desc: 'Clears the inventory and armor of the person with the most kills.', 
+  {
+    id: 'potion', key: 'gremlin', name: 'Gremlin',
+    customImg: 'img/blitz/items/water_bottle.png',
+    desc: 'Clears the inventory and armor of the person with the most kills.',
     type: [
       'Activates immediately!',
       'Does not work if all players have 0 kills'
     ]
   },
-  { 
-    id: 'diamond', key: 'roulette', name: 'Roulette', 
-    desc: 'Kill a random player, might be you!', 
-    type: 'Activates immediately!' 
+  {
+    id: 'diamond', key: 'roulette', name: 'Roulette',
+    desc: 'Kill a random player, might be you!',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'paper', key: 'invoker', name: 'Invoker', 
-    desc: 'Gives you three random powerful incantations.', 
+  {
+    id: 'paper', key: 'invoker', name: 'Invoker',
+    desc: 'Gives you three random powerful incantations.',
     type: [
       'Gives you 3 items that you can activate!',
       '',
@@ -114,46 +117,46 @@ const starMap = [
       'Ranged Launch Scroll'
     ]
   },
-  { 
-    id: 'iron_chestplate', key: 'ironman', name: 'Ironman', 
-    desc: 'Reflects all damage onto your attacker for 30 seconds, while Iron Man is active gain Fire Resistance, Resistance and Weakness I.', 
-    type: 'Gives you an Iron Ingot that you can activate!' 
+  {
+    id: 'iron_chestplate', key: 'ironman', name: 'Ironman',
+    desc: 'Reflects all damage onto your attacker for 30 seconds, while Iron Man is active gain Fire Resistance, Resistance and Weakness I.',
+    type: 'Gives you an Iron Ingot that you can activate!'
   },
-  { 
-    id: 'anvil', key: 'nuke', name: 'Nuke', 
-    customImg: 'img/blitz/items/anvil.png', 
-    desc: 'Gives you a laser visor to drop a tactical nuke.', 
-    type: 'Gives you an item that you can activate!' 
+  {
+    id: 'anvil', key: 'nuke', name: 'Nuke',
+    customImg: 'img/blitz/items/anvil.png',
+    desc: 'Gives you a laser visor to drop a tactical nuke.',
+    type: 'Gives you an item that you can activate!'
   },
-  { 
-    id: 'book', key: 'ninja', name: 'Ninja', 
-    desc: 'Silently go invisible for 2 minutes and gain incredible speed, your first hit while invisible makes you visible, reduces your speed, and blinds the target for 3 seconds.', 
+  {
+    id: 'book', key: 'ninja', name: 'Ninja',
+    desc: 'Silently go invisible for 2 minutes and gain incredible speed, your first hit while invisible makes you visible, reduces your speed, and blinds the target for 3 seconds.',
     type: [
       'Activates immediately!',
       'If used 30 seconds before deathmatch, Speed II carries over to the start of deathmatch'
     ]
   },
-  { 
-    id: 'bow', key: 'robinhood', name: 'Robinhood', 
-    desc: 'Instakill the first player your arrow hits within 15s.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'bow', key: 'robinhood', name: 'Robinhood',
+    desc: 'Instakill the first player your arrow hits within 15s.',
+    type: 'Activates immediately!'
   },
   null,
 
   // Row 4 (Slots 27 - 35: Obsidian to Melon Seeds)
   null,
-  { 
-    id: 'obsidian', key: 'nocturne', name: 'Nocturne', 
-    customImg: 'img/blitz/items/obsidian.png', 
-    desc: 'Every player goes blind for 15s.', 
+  {
+    id: 'obsidian', key: 'nocturne', name: 'Nocturne',
+    customImg: 'img/blitz/items/obsidian.png',
+    desc: 'Every player goes blind for 15s.',
     type: [
       'Activates immediately!',
       'Critical hits do not work while players are blinded'
     ]
   },
-  { 
-    id: 'arrow', key: 'supplies', name: 'Supplies', 
-    desc: 'Gives you one of three rare items randomly.', 
+  {
+    id: 'arrow', key: 'supplies', name: 'Supplies',
+    desc: 'Gives you one of three rare items randomly.',
     type: [
       'Gives one of the following randomly',
       '',
@@ -162,85 +165,85 @@ const starMap = [
       'Flame Bow'
     ]
   },
-  { 
-    id: 'comparator', key: 'nocountryforoldmen', name: 'No country for old men', 
-    customImg: 'img/blitz/items/comparator.png', 
-    desc: 'Gives you a shotgun with 6 pellets.', 
+  {
+    id: 'comparator', key: 'nocountryforoldmen', name: 'No country for old men',
+    customImg: 'img/blitz/items/comparator.png',
+    desc: 'Gives you a shotgun with 6 pellets.',
     type: [
       'Gives you an item that you can activate!',
       'Shotgun does not work through walls',
       'After Shotgun breaks, it becomes a Knockback III, Unbreaking X Wooden Shovel'
     ]
   },
-  { 
-    id: 'hay_bale', key: 'koolmove', name: 'Sweg Move', 
-    customImg: 'img/blitz/items/hay_bale.png', 
-    desc: 'Starts an early deathmatch.', 
+  {
+    id: 'hay_bale', key: 'koolmove', name: 'Sweg Move',
+    customImg: 'img/blitz/items/hay_bale.png',
+    desc: 'Starts an early deathmatch.',
     type: [
       'Activates immediately!',
       'Cannot be used in the void'
     ]
   },
-  { 
-    id: 'barrier', key: 'lockdown', name: 'Lockdown', 
-    desc: 'All chests, enchantment tables and crafting tables are being locked and cannot be opened anymore.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'barrier', key: 'lockdown', name: 'Lockdown',
+    desc: 'All chests, enchantment tables and crafting tables are being locked and cannot be opened anymore.',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'ender_eye', key: 'time_warp', name: 'Time Warp', 
-    desc: 'Brings you back to where you were 10 seconds ago, heals 10 hearts.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'ender_eye', key: 'time_warp', name: 'Time Warp',
+    desc: 'Brings you back to where you were 10 seconds ago, heals 10 hearts.',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'melon_seeds', key: 'acid_rain', name: 'Acid Rain', 
-    desc: 'It starts to rain for 30s and damages your enemies if they don\'t find cover.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'melon_seeds', key: 'acid_rain', name: 'Acid Rain',
+    desc: 'It starts to rain for 30s and damages your enemies if they don\'t find cover.',
+    type: 'Activates immediately!'
   },
   null,
 
   // Row 5 (Slots 36 - 44: Brewing Stand to Leather Boots)
   null,
-  { 
-    id: 'brewing_stand', key: 'infection', name: 'Infection', 
-    desc: 'Your bare fists have the ability to apply poison and slowness to your enemies.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'brewing_stand', key: 'infection', name: 'Infection',
+    desc: 'Your bare fists have the ability to apply poison and slowness to your enemies.',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'blaze_rod', key: 'pickpocket', name: 'Pickpocket', 
-    desc: 'Gives a chance of disarming an enemy on hit.', 
-    type: 'Activates immediately!' 
+  {
+    id: 'blaze_rod', key: 'pickpocket', name: 'Pickpocket',
+    desc: 'Gives a chance of disarming an enemy on hit.',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'experience_bottle', key: 'lucky_charm', name: 'Lucky Charm', 
-    desc: 'You start earning experience points over time!', 
+  {
+    id: 'experience_bottle', key: 'lucky_charm', name: 'Lucky Charm',
+    desc: 'You start earning experience points over time!',
     type: [
       'Activates immediately!',
       'Gives around 45 levels worth of XP'
     ]
   },
-  { 
-    id: 'skeleton_skull', key: 'ragnarok', name: 'Ragnarok', 
-    customImg: 'img/blitz/items/skeleton_skull.png', 
-    desc: 'For the rest of the game all enemies have only 7.5 hearts!', 
-    type: 'Activates immediately!' 
+  {
+    id: 'skeleton_skull', key: 'ragnarok', name: 'Ragnarok',
+    customImg: 'img/blitz/items/skeleton_skull.png',
+    desc: 'For the rest of the game all enemies have only 7.5 hearts!',
+    type: 'Activates immediately!'
   },
-  { 
-    id: 'iron_sword', key: 'gladiator', name: 'Gladiator', 
-    desc: 'Challenge an opponent to a fair fight in the Deathmatch Arena.', 
-    type: 'Gives you an item that you can activate!' 
+  {
+    id: 'iron_sword', key: 'gladiator', name: 'Gladiator',
+    desc: 'Challenge an opponent to a fair fight in the Deathmatch Arena.',
+    type: 'Gives you an item that you can activate!'
   },
-  { 
-    id: 'ghast_spawn_egg', key: 'zookeeper', name: 'Zookeeper', 
-    desc: 'Gives you 5 mystery spawn eggs.', 
+  {
+    id: 'ghast_spawn_egg', key: 'zookeeper', name: 'Zookeeper',
+    desc: 'Gives you 5 mystery spawn eggs.',
     type: [
       'Gives you items that you can activate!',
       '0.34% chance to spawn an Ender Dragon'
     ]
   },
-  { 
-    id: 'leather_boots', key: 'switcheroo', name: 'Switcheroo', 
-    customImg: 'img/blitz/leather_armor/donkeytamer_leather_boots.png', 
-    desc: 'Switches your position with that of a random enemy!', 
+  {
+    id: 'leather_boots', key: 'switcheroo', name: 'Switcheroo',
+    customImg: 'img/blitz/leather_armor/donkeytamer_leather_boots.png',
+    desc: 'Switches your position with that of a random enemy!',
     type: [
       'Activates immediately!',
       'Cannot be used in the void'
@@ -293,32 +296,29 @@ function resolveStarKey(k) {
   return STAR_ALIASES[norm] || STAR_ALIASES[k] || norm;
 }
 
-function getPlusColourHex(colourName) {
-  const colours = { 'RED': '#FF5555', 'GOLD': '#FFAA00', 'GREEN': '#55FF55', 'YELLOW': '#FFFF55', 'LIGHT_PURPLE': '#FF55FF', 'WHITE': '#FFFFFF', 'BLUE': '#5555FF', 'DARK_GREEN': '#00AA00', 'DARK_RED': '#AA0000', 'DARK_AQUA': '#00AAAA', 'DARK_PURPLE': '#AA00AA', 'DARK_GRAY': '#555555', 'BLACK': '#000000', 'DARK_BLUE': '#0000AA' };
-  return colours[colourName] || '#FF5555';
-}
+// getPlusColourHex comes from global.js (theme-aware Minecraft colours, readable on every theme)
 
 function getRankBaseColourHex(rank, monthlyRankColor) {
   if (!rank || rank === 'NON') return '#AAAAAA';
-  const clean = rank.replace(/\[|\]/g, ''); 
+  const clean = rank.replace(/\[|\]/g, '');
   if (clean.includes('++')) return monthlyRankColor === 'AQUA' ? '#55FFFF' : '#FFAA00';
-  if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00'; 
-  if (clean.includes('MVP')) return '#55FFFF'; 
-  if (clean.includes('VIP')) return '#55FF55'; 
-  if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555'; 
-  if (clean.includes('PIG')) return '#FF55FF'; 
+  if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00';
+  if (clean.includes('MVP')) return '#55FFFF';
+  if (clean.includes('VIP')) return '#55FF55';
+  if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555';
+  if (clean.includes('PIG')) return '#FF55FF';
   return '#AAAAAA';
 }
 
 function formatRankHtml(rank, plusColour, monthlyRankColor) {
   if (!rank || rank === 'NON') return '';
   const plusHex = getPlusColourHex(plusColour);
-  const cleanRank = rank.replace(/\[|\]/g, ''); 
+  const cleanRank = rank.replace(/\[|\]/g, '');
   const baseColor = getRankBaseColourHex(rank, monthlyRankColor);
 
   let formatted = cleanRank;
-  if (cleanRank.includes('++')) formatted = `MVP<span style="color:${plusHex}">++</span>`;
-  else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}<span style="color:${plusHex}">+</span>`;
+  if (cleanRank.includes('++')) formatted = `MVP${plusSpan(plusColour, '++')}`;
+  else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}${plusSpan(plusColour, '+')}`;
 
   return `<span style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">[${formatted}]</span>`;
 }
@@ -328,7 +328,7 @@ function renderPlayerSkinViewer(usernameOrUuid) {
     const target = usernameOrUuid || 'MHF_Steve';
     const skinUrl = `https://minotar.net/skin/${target}`;
 
-    Object.values(MCEngine.viewers).forEach(viewer => {
+    [MCEngine.viewers['star-canvas-main']].filter(Boolean).forEach(viewer => {
         try {
             if (typeof viewer.loadSkin === 'function') {
                 viewer.loadSkin(skinUrl);
@@ -362,7 +362,7 @@ function initStarChest() {
     const safeKey = resolveStarKey(star.key);
     const isFree = STAR_COSTS[star.key] === 0;
     const cost = STAR_COSTS[star.key] || 0;
-    
+
     let isPurchased = false;
     if (userStars) {
       isPurchased = isFree || userStars.has(safeKey);
@@ -396,8 +396,8 @@ function initStarChest() {
         if (isPurchased) {
           lines.push({ html: `<span style="color: #55FF55;">Purchased!</span>` });
         } else {
-          lines.push({ 
-            html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #FFAA00;">${cost.toLocaleString()}</span>` 
+          lines.push({
+            html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #FFAA00;">${cost.toLocaleString()}</span>`
           });
           lines.push({ html: `<span style="color: #FF5555;">Locked!</span>` });
         }
@@ -405,13 +405,13 @@ function initStarChest() {
     } else {
       if (cost > 0) {
         lines.push({ text: ' ', cls: 'tt-spacer' });
-        lines.push({ 
-          html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #FFAA00;">${cost.toLocaleString()}</span>` 
+        lines.push({
+          html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #FFAA00;">${cost.toLocaleString()}</span>`
         });
       } else if (star.key !== 'close') {
         lines.push({ text: ' ', cls: 'tt-spacer' });
-        lines.push({ 
-          html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #55FF55;">Free</span>` 
+        lines.push({
+          html: `<span style="color: #AAAAAA;">Cost: </span><span style="color: #55FF55;">Free</span>`
         });
       }
     }
@@ -485,24 +485,25 @@ if (starSearchInput) {
 
 window.enablePreviewAllStars = function() {
   window.PLAYER_STARS = null;
+  loadedName = null;
   sessionStorage.removeItem('active_player_session');
   sessionStorage.removeItem('blitz_user');
-  
+
   const searchInput = document.getElementById('star-player-search');
   if (searchInput) searchInput.value = '';
-  
+
   const errEl = document.getElementById('star-error-msg');
   if (errEl) {
     errEl.textContent = "Previewing all Blitz Stars.";
     errEl.style.color = "var(--text-3)";
   }
 
-  const sideLabel = document.getElementById('side-username-label');
+  const sideLabel = document.getElementById('star-username-label');
   if (sideLabel) {
     sideLabel.innerHTML = 'Username';
     sideLabel.style.color = 'var(--text)';
   }
-  document.getElementById('player-avatar-panel').style.display = 'none';
+  document.getElementById('star-avatar-panel').style.display = 'none';
   document.getElementById('player-star-panel').style.display = 'none';
 
   renderPlayerSkinViewer('MHF_Steve');
@@ -512,14 +513,14 @@ window.enablePreviewAllStars = function() {
   }
 
   initStarChest();
-  window.history.pushState({}, '', window.location.pathname);
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}?tab=stars`);
 };
 
 async function fetchStarPlayer(customUsername) {
   const inputEl = document.getElementById('star-player-search');
   const username = customUsername || (inputEl ? inputEl.value.trim() : '');
   if (!username) return;
-  
+
   if (inputEl) inputEl.value = username;
   const errEl = document.getElementById('star-error-msg');
   if (errEl) {
@@ -532,30 +533,12 @@ async function fetchStarPlayer(customUsername) {
   }
 
   try {
-    let uuid = username;
-    let realName = username;
-
-    if (username.length <= 16) {
-      const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(username)}`);
-      if (dbRes.status === 429) throw new Error("Rate Limited by PlayerDB.");
-      const dbData = await dbRes.json();
-      if (dbData.code !== 'player.found') throw new Error("Player not found on Mojang.");
-      uuid = dbData.data.player.raw_id;
-      realName = dbData.data.player.username;
-    }
-
-    const res = await fetch(`https://api.litstats.com/api/player?uuid=${uuid}`);
-    if (res.status === 429) throw new Error("Rate Limited by Hypixel. Please wait 60 seconds.");
-    
-    const contentType = res.headers.get("content-type") || "";
-    if (!res.ok || contentType.includes("text/html")) {
-      throw new Error(`API returned HTTP ${res.status}.`);
-    }
-
-    const vData = await res.json();
-    if (vData.error) throw new Error(vData.error);
+    const vData = await LitAPI.player(username);
+    const uuid = LitAPI.clean(vData.uuid) || username;
+    const realName = vData.username || username;
 
     window.PLAYER_STARS = vData.blitzStars || [];
+    loadedName = realName;
     sessionStorage.setItem('active_player_session', realName);
     sessionStorage.setItem('blitz_user', realName);
 
@@ -565,24 +548,25 @@ async function fetchStarPlayer(customUsername) {
 
     if (errEl) {
       errEl.textContent = `Showing unlocked Blitz Stars for ${realName}`;
+      errEl.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(vData.fetchedAt));
       errEl.style.color = "var(--green)";
     }
 
     const rankHtml = formatRankHtml(vData.rank, vData.rankPlusColor, vData.monthlyRankColor);
     const baseColor = getRankBaseColourHex(vData.rank, vData.monthlyRankColor);
-    const sideLabel = document.getElementById('side-username-label');
+    const sideLabel = document.getElementById('star-username-label');
     if (sideLabel) {
-      sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">${realName}</span>`;
+      sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span data-cos="${uuid}" style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">${realName}</span>`;
     }
-    
-    const avatarPanel = document.getElementById('player-avatar-panel');
+
+    const avatarPanel = document.getElementById('star-avatar-panel');
     if (avatarPanel) avatarPanel.style.display = 'flex';
 
     renderPlayerSkinViewer(uuid || realName);
 
     updateStarCoinPanel();
     initStarChest();
-    window.history.pushState({}, '', `${window.location.pathname}?player=${encodeURIComponent(realName)}`);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?tab=stars&player=${encodeURIComponent(realName)}`);
 
   } catch (e) {
     if (errEl) {
@@ -597,15 +581,16 @@ async function fetchStarPlayer(customUsername) {
 }
 
 document.addEventListener('tt-format', (e) => {
+  if (!e.detail.slot || !e.detail.slot.closest('#tab-stars')) return;
   const it = e.detail.item;
-  
+
   let titleColor = '#FF5555';
   if (it.hasPlayer) {
     titleColor = it.isPurchased ? '#55FF55' : '#FF5555';
   }
 
   let h = `<span class="tt-name" style="color: ${titleColor};">${it.name}</span>`;
-  
+
   if (it.lines && it.lines.length) {
     for (const l of it.lines) {
       if (l.cls === 'tt-spacer' || l.text === ' ') {
@@ -620,29 +605,24 @@ document.addEventListener('tt-format', (e) => {
   e.detail.html = h;
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-  initStarChest();
-
-  setTimeout(() => {
-    MCEngine.initPlayerCanvas('player-canvas-main', 'side-player-box-id');
-  }, 100);
-
-  const searchInput = document.getElementById('star-player-search');
-  if (searchInput) {
-    searchInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') fetchStarPlayer();
-    });
-    searchInput.addEventListener('input', e => {
-      if (typeof window.syncNavigationLinks === 'function') {
-        window.syncNavigationLinks(e.target.value.trim());
-      }
-    });
+// Started by blitz.js the first time the Stars tab opens (the canvas needs a visible box to size itself).
+let started = false;
+function startStars(name) {
+  const first = !started;
+  if (!started) {
+    started = true;
+    initStarChest();
+    setTimeout(() => { MCEngine.initPlayerCanvas('star-canvas-main', 'star-player-box-id'); }, 50);
+    const searchInput = document.getElementById('star-player-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', e => {
+        if (typeof window.syncNavigationLinks === 'function') window.syncNavigationLinks(e.target.value.trim());
+      });
+    }
   }
-
-  const params = new URLSearchParams(window.location.search);
-  const playerParam = params.get('player') || params.get('uuid') || sessionStorage.getItem('active_player_session') || sessionStorage.getItem('blitz_user');
-
-  if (playerParam) {
-    fetchStarPlayer(playerParam);
-  }
-});
+  const go = () => { if (name && name.toLowerCase() !== (loadedName || '').toLowerCase()) fetchStarPlayer(name); };
+  if (first) setTimeout(go, 80); else go();     // first open: let the skin canvas exist before the skin loads
+}
+window.fetchStarPlayer = fetchStarPlayer;
+window.BlitzStars = { start: startStars, loaded: () => loadedName };
+})();

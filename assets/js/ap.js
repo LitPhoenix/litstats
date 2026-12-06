@@ -12,17 +12,30 @@ const countryFlags = {
 };
 
 let currentData = null; let allPlayersList = []; let processedCountries = []; let currentTab = 'players';
-let sortCol = 'rank', sortDir = 1; let playerMaxesCache = {}; 
+let sortCol = 'rank', sortDir = 1; let playerMaxesCache = {};
 const BATCH_SIZE = 25; let currentFilteredPlayers = []; let playersRenderCount = 0; let currentFilteredCountries = []; let countriesRenderCount = 0;
 
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active'); currentTab = btn.dataset.tab;
-    document.getElementById('panel-players').classList.add('hidden'); document.getElementById('panel-countries').classList.add('hidden');
-    document.getElementById(`panel-${currentTab}`).classList.remove('hidden');
-  });
-});
+// Tabs: Players | Countries | Max Games (maxgames.js loads its data the first time its tab opens).
+function showApTab(tab, push = true) {
+  currentTab = tab;
+  document.querySelectorAll('.tabs > .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['players', 'countries', 'maxgames'].forEach(t => document.getElementById(`panel-${t}`)?.classList.toggle('hidden', t !== tab));
+  const mg = tab === 'maxgames';
+  document.getElementById('ap-search')?.classList.toggle('hidden', mg);         // Max Games has its own search, in the same spot
+  document.getElementById('mg-search')?.classList.toggle('hidden', !mg);
+  if (mg && window.MaxGames) MaxGames.start();
+  if (push) {
+    const u = new URL(location.href);
+    if (tab === 'players') u.searchParams.delete('tab'); else u.searchParams.set('tab', tab);
+    if (!mg) u.hash = '';
+    history.replaceState(null, '', u);
+  }
+}
+document.querySelectorAll('.tabs > .tab-btn').forEach(btn => btn.addEventListener('click', () => showApTab(btn.dataset.tab)));
+{
+  const t = new URLSearchParams(location.search).get('tab');
+  if (t === 'countries' || t === 'maxgames') showApTab(t, false);
+}
 
 function fmt(n) { return Number(n).toLocaleString(); }
 function rankTagHTML(p) {
@@ -42,7 +55,8 @@ function getRankClass(r) { return r === 1 ? 'rank-1' : r === 2 ? 'rank-2' : r ==
 function getFlagHTML(c) {
   if (c === 'youtubers') return `<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/YouTube_full-color_icon_%282017%29.svg/1280px-YouTube_full-color_icon_%282017%29.svg.png" class="flag-img" alt="YT" style="object-fit: contain;">`;
   if (c === 'staff') return `<img src="https://fiverr-res.cloudinary.com/images/t_main1,q_auto,f_auto,q_auto,f_auto/gigs2/317699597/original/fb21937c8742ee5d3de5c9e02b4d340d80a39513/setup-minecraft-server-that-you-pay.jpg" class="flag-img" alt="Staff" style="object-fit: cover;">`;
-  if (countryFlags[c]) return `<img src="https://flagcdn.com/w40/${countryFlags[c]}.png" class="flag-img" alt="${c} flag">`;
+  const fc = countryFlags[c] || window.LitFlags?.code(c);
+  if (fc) return `<img src="https://flagcdn.com/w40/${fc}.png" class="flag-img" alt="${c} flag">`;
   return `<img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Flag_of_None.svg" class="flag-img" alt="Unknown flag">`;
 }
 
@@ -60,51 +74,16 @@ async function togglePlayerExpand(uuid) {
 
   container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">Loading maxed games from network...</span>`;
   try {
-    const res = await fetch(`https://api.litstats.com/api/player?uuid=${uuid}`);
-    if (res.status === 429) throw new Error('RATE_LIMIT');
-    const data = await res.json();
-    if (data.error) throw new Error(data.error); 
+    const data = await LitAPI.player(uuid);
     playerMaxesCache[uuid] = data.maxGames || [];
     renderMaxesHTML(container, playerMaxesCache[uuid], uuid);
   } catch (e) {
-    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.message === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${e.message}`}</span>`;
+    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.code === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${escHTML(e.message)}`}</span>`;
   }
 }
 
-function getGameIconUrl(gameName) {
-  if (gameName === "Max Seasonal") return "img/games/seasonal.png";
-
-  const iconMap = { 
-    "Max Arcade": "Arcade-64.png", 
-    "Max Bed Wars": "BedWars-64.png", 
-    "Max Build Battle": "BuildBattle-64.png", 
-    "Max Cops and Crims": "CVC-64.png", 
-    "Max Duels": "Duels-64.png", 
-    "Max Mega Walls": "MegaWalls-64.png", 
-    "Max Murder Mystery": "MurderMystery-64.png", 
-    "Max Pit": "Pit-64.png", 
-    "Max Blitz": "SG-64.png", 
-    "Max SkyBlock": "SkyBlock-64.png", 
-    "Max SkyWars": "Skywars-64.png", 
-    "Max Smash Heroes": "SmashHeroes-64.png", 
-    "Max TNT Games": "TNT-64.png", 
-    "Max UHC": "UHC-64.png", 
-    "Max Warlords": "Warlords-64.png", 
-    "Max Wool Games": "WoolGames-64.png", 
-    "Max Arena Brawl": "Arena-64.png", 
-    "Max Paintball": "Paintball-64.png", 
-    "Max Quake": "Quakecraft-64.png", 
-    "Max VampireZ": "VampireZ-64.png", 
-    "Max Walls": "Walls-64.png", 
-    "Max TKR": "TurboKartRacers-64.png", 
-    "Max Crazy Walls": "CrazyWalls-64.png", 
-    "Max SkyClash": "SkyClash-64.png" 
-  };
-
-  const filename = iconMap[gameName] || gameName.replace('Max ', '').replace(/\s/g, '') + '-64.png';
-  
-  return `img/games/${filename}`;
-}
+// Icon rules live in global.js (LitIcons): follows Settings > Game Icon Style.
+function getGameIconUrl(gameName) { return LitIcons.game(gameName); }
 
 function renderMaxesHTML(container, maxes, uuid) {
   // The four seasonal parts have no icon of their own; "Max Seasonal" represents them.
@@ -114,12 +93,12 @@ function renderMaxesHTML(container, maxes, uuid) {
   const identifier = localPlayer?.username || uuid;
 
   if (maxes.length === 0) {
-    container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">No maxed games found.</span><br><a href="/cabinet?player=${encodeURIComponent(identifier)}" class="cabinet-btn">View Player Hub ➔</a>`;
+    container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">No maxed games found.</span><br><a href="/ap?player=${encodeURIComponent(identifier)}" class="cabinet-btn">View Player Hub ➔</a>`;
     return;
   }
   let html = `<div style="display: flex; flex-wrap: wrap; gap: 8px;">`;
-  maxes.forEach(game => { html += `<div class="mini-game-icon" title="${game}"><img src="${getGameIconUrl(game)}" onerror="this.style.opacity='0'"></div>`; });
-  html += `</div><a href="/cabinet?player=${encodeURIComponent(identifier)}" class="cabinet-btn">Enter Player Hub ➔</a>`;
+  maxes.forEach(game => { html += `<div class="mini-game-icon" title="${game}"><img src="${getGameIconUrl(game)}" data-game-icon="${LitIcons.canon(game)}" onerror="this.style.opacity='0'"></div>`; });
+  html += `</div><a href="/ap?player=${encodeURIComponent(identifier)}" class="cabinet-btn">Enter Player Hub ➔</a>`;
   container.innerHTML = html;
 }
 
@@ -230,11 +209,12 @@ async function loadData() {
     const res = await fetch(`ap_hunters_data.json?v=${currentHour}`);
     if (!res.ok) throw new Error('Data fetch failed (File not found or network error)');
     currentData = await res.json();
-    
-    const tempPlayers = currentData.country_leaderboard.flatMap(c => c.top_players.map(p => ({...p, country: c.country})));
+
+    const tempPlayers = currentData.country_leaderboard.flatMap(c => c.top_players.map(p => ({...p, country: c.country})))
+      .filter(p => p.username && p.username !== 'Unknown');   // players the data job couldn't look up
     const sortedByAp = [...tempPlayers].sort((a,b) => b.current_ap - a.current_ap);
     const sortedByPrev = [...tempPlayers].sort((a,b) => (b.last_month_ap||0) - (a.last_month_ap||0));
-    
+
     const prevIdxMap = new Map(); sortedByPrev.forEach((op, i) => { if (!prevIdxMap.has(op.uuid)) prevIdxMap.set(op.uuid, i); });
     allPlayersList = sortedByAp.map((p, idx) => {
       const prevIdx = prevIdxMap.has(p.uuid) ? prevIdxMap.get(p.uuid) : -1;
@@ -244,8 +224,8 @@ async function loadData() {
     const cMap = {};
     allPlayersList.forEach(p => { if(!cMap[p.country]) cMap[p.country] = []; cMap[p.country].push(p); });
 
-    const weights = [1.0, 0.50, 0.25, 0.10, 0.05]; 
-    const baseline = Math.min(...allPlayersList.map(p => p.current_ap)) - 100; 
+    const weights = [1.0, 0.50, 0.25, 0.10, 0.05];
+    const baseline = Math.min(...allPlayersList.map(p => p.current_ap)) - 100;
 
     processedCountries = Object.keys(cMap).map(c => {
       const top5 = cMap[c].slice(0, 5);
@@ -339,7 +319,7 @@ document.querySelectorAll('#players-table th[data-col]').forEach(th => {
 
 async function fetchLivePlayer(username) {
   const qLower = username.toLowerCase();
-  const cacheKey = `litstats_live_${qLower}`;
+  const cacheKey = `litstats_live_ap_${qLower}`;
   const searchBox = document.getElementById('searchResults');
 
   if (typeof window.showLoader === 'function') {
@@ -352,40 +332,32 @@ async function fetchLivePlayer(username) {
       const parsedCache = JSON.parse(cached);
       if (Date.now() - parsedCache.timestamp < 10 * 60 * 1000) {
         displayLiveResult(parsedCache.data);
-        if (searchBox) searchBox.textContent = `Showing cached live data for ${parsedCache.data.actualName}`;
+        if (searchBox) { searchBox.textContent = `Showing cached live data for ${parsedCache.data.actualName}`; if (parsedCache.data.fetchedAt) searchBox.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(parsedCache.data.fetchedAt)); }
         return;
       }
     }
-    const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${username}`);
-    if (dbRes.status === 429) throw new Error('RATE_LIMIT');
-    const dbData = await dbRes.json();
-    if (dbData.code !== 'player.found') throw new Error('NOT_FOUND');
-    const uuid = dbData.data.player.raw_id;
-    const actualName = dbData.data.player.username;
-
-    if (searchBox) searchBox.textContent = `Loading live stats for ${actualName}...`;
-    const vRes = await fetch(`/api/player?uuid=${uuid}`);
-    if (vRes.status === 429) throw new Error('RATE_LIMIT');
-    const vData = await vRes.json();
-    if (vData.error === "Player not found on Hypixel") throw new Error('NOT_FOUND');
-    if (vData.error) throw new Error('API_ERROR');
+    if (searchBox) searchBox.textContent = `Loading live stats for ${username}...`;
+    const vData = await LitAPI.player(username);
+    const uuid = LitAPI.clean(vData.uuid);
+    const actualName = vData.username || username;
 
     const finalData = {
       actualName: actualName,
       uuid: uuid,
+      fetchedAt: vData.fetchedAt,
       achievementPoints: vData.achievementPoints || 0,
       questsCompleted: vData.questsCompleted || 0,
       maxGames: vData.maxGames || []
     };
     sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: finalData }));
-    playerMaxesCache[uuid] = finalData.maxGames; 
+    playerMaxesCache[uuid] = finalData.maxGames;
 
     displayLiveResult(finalData);
-    if (searchBox) searchBox.textContent = `Showing live data for ${actualName}`;
+    if (searchBox) { searchBox.textContent = `Showing live data for ${actualName}`; searchBox.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(finalData.fetchedAt)); }
   } catch (e) {
     if (searchBox) {
-      if (e.message === 'NOT_FOUND') searchBox.textContent = `Player "${username}" not found on Hypixel.`;
-      else if (e.message === 'RATE_LIMIT') searchBox.textContent = `Slow down! You are being rate-limited. Try again in a minute.`;
+      if (e.code === 'NOT_FOUND' || e.code === 'BAD_NAME') searchBox.textContent = `Player "${username}" not found on Hypixel.`;
+      else if (e.code === 'RATE_LIMIT' || e.code === 'HYPIXEL_DOWN' || e.code === 'LOOKUP_DOWN') searchBox.textContent = e.message;
       else searchBox.textContent = `Error fetching data for "${username}". Try again later.`;
     }
   } finally {

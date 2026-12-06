@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
+const { rankFields } = require('./hypixel_rank');
 
 // Support both local Node.js fetch and older environments
-const fetch = require('node-fetch') || global.fetch; 
+// Prefer built-in fetch (Node 18+); only fall back to node-fetch on older Node. (The old `require(...) || global.fetch` threw before the fallback could run.)
+const fetch = globalThis.fetch || require('node-fetch');
 
 const NADESHIKO_URL = 'https://www.nadeshiko.io/leaderboard/NETWORK_ACHIEVEMENT_POINTS';
 const DATA_FILE = path.join(__dirname, '../ap_hunters_data.json');
@@ -39,7 +41,13 @@ function calculateMaxes(profile, achMap) {
     { names: ["woolgames"], badge: "Max Wool Games" },
     { names: ["duels"], badge: "Max Duels" },
     { names: ["buildbattle"], badge: "Max Build Battle" },
-    { names: ["summer", "christmas", "easter", "halloween"], badge: "Max Seasonal" },
+    { names: ["general"], badge: "Max General" },
+    // seasonal parts are tracked on their own so the Max Games page can show each one.
+    // NOTE: Hypixel's keys are christmas2017 / halloween2017 (the old "christmas" / "halloween" never matched, so Max Seasonal was never awarded).
+    { names: ["summer"], badge: "Max Summer" },
+    { names: ["christmas2017"], badge: "Max Christmas" },
+    { names: ["easter"], badge: "Max Easter" },
+    { names: ["halloween2017"], badge: "Max Halloween" },
     { names: ["truecombat"], badge: "Max Crazy Walls", isLegacyGame: true },
     { names: ["skyclash"], badge: "Max SkyClash", isLegacyGame: true }
   ];
@@ -83,6 +91,11 @@ function calculateMaxes(profile, achMap) {
     }
     if (hasMaxedGroup) maxes.push(group.badge);
   }
+
+  // Seasonal = all four event sets maxed. The four part badges stay in the list on purpose.
+  const SEASONAL_PARTS = ["Max Summer", "Max Christmas", "Max Easter", "Max Halloween"];
+  if (SEASONAL_PARTS.every(b => maxes.includes(b))) maxes.push("Max Seasonal");
+
   return maxes;
 }
 
@@ -124,6 +137,10 @@ async function update() {
     console.error("❌ Could not load existing data. Starting fresh.");
     db = { manual_country_mapping: {}, month_start_snapshot: {}, country_leaderboard: [] };
   }
+
+  // Last run's player records, used as a fallback when a Hypixel call fails so ranks/max games don't blank out.
+  const prevByUuid = {};
+  (db.country_leaderboard || []).forEach(c => (c.top_players || []).forEach(pl => { prevByUuid[pl.uuid] = pl; }));
 
   let archive = {};
   try {
@@ -168,6 +185,7 @@ async function update() {
   for (let i = 0; i < nadeshikoPlayers.length; i++) {
     const p = nadeshikoPlayers[i];
     let maxesArray = [];
+    const prev = prevByUuid[p.uuid] || {};
     
     try {
       const hypixelData = await fetchSafeJSON(`https://api.hypixel.net/v2/player?uuid=${p.uuid}`, {
@@ -177,12 +195,15 @@ async function update() {
       if (hypixelData && hypixelData.success && hypixelData.player) {
         if (Object.keys(achievementsMap).length > 0) {
             maxesArray = calculateMaxes(hypixelData.player, achievementsMap);
+        } else {
+            maxesArray = prev.maxGames || [];
         }
 
         freshPlayers.push({
           uuid: p.uuid,
           username: hypixelData.player.displayname || p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
           value: hypixelData.player.achievementPoints || parseFloat(p.value),
+          ...rankFields(hypixelData.player),
           maxGames: maxesArray
         });
       } else {
@@ -190,7 +211,8 @@ async function update() {
           uuid: p.uuid,
           username: p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
           value: parseFloat(p.value),
-          maxGames: []
+          rank: prev.rank, rankPlusColor: prev.rankPlusColor, monthlyRankColor: prev.monthlyRankColor,
+          maxGames: prev.maxGames || []
         });
       }
     } catch (error) {
@@ -198,7 +220,8 @@ async function update() {
         uuid: p.uuid,
         username: p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
         value: parseFloat(p.value),
-        maxGames: []
+        rank: prev.rank, rankPlusColor: prev.rankPlusColor, monthlyRankColor: prev.monthlyRankColor,
+        maxGames: prev.maxGames || []
       });
     }
 
@@ -235,6 +258,9 @@ async function update() {
       current_ap: p.value,
       last_month_ap: startAP,
       monthly_gain: gain,
+      rank: p.rank,
+      rankPlusColor: p.rankPlusColor,
+      monthlyRankColor: p.monthlyRankColor,
       maxGames: p.maxGames
     };
   });
@@ -271,4 +297,6 @@ async function update() {
   console.log(`✅ Success! Processed ${processedPlayers.length} players. Wrote archive & database.`);
 }
 
-update();
+// Only run when executed directly, so check_badges.js can reuse calculateMaxes without triggering a full update.
+if (require.main === module) update();
+module.exports = { calculateMaxes };

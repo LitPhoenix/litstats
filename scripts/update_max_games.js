@@ -24,7 +24,7 @@
  *
  * Env:
  *   ACH_RESOURCES_FILE   path to a saved resources JSON (for tests / offline seeding)
- *   MAXGAMES_API_URL     e.g. https://www.litstats.com/api/maxgames   (optional)
+ *   MAXGAMES_API_URL     e.g. https://api.litstats.com/api/maxgames   (optional)
  *   MAXGAMES_LIVE_FILE   path to a saved copy of that response (tests)
  */
 
@@ -37,8 +37,8 @@ const SRC_FILE = path.join(ROOT, 'ap_hunters_data.json');
 const OUT_FILE = path.join(ROOT, 'max_games_data.json');
 const RESOURCES_URL = 'https://api.hypixel.net/v2/resources/achievements';
 
-// Tiers: 1st is the hardest, 4th the easiest (the cabinet chart uses the opposite numbering).
-// `internal` is the key in the Hypixel resources response, `badge` is what maxGames contains.
+// tiers: 1st is the hardest, 4th the easiest (the cabinet chart uses the opposite numbering)
+// `internal` is the key in the Hypixel resources response, `badge` is what maxGames contains
 const CATALOG = [
   { id: 'uhc',           internal: 'uhc',           name: 'UHC',            badge: 'Max UHC',            tier: '1st' },
   { id: 'pit',           internal: 'pit',           name: 'Pit',            badge: 'Max Pit',            tier: '1st' },

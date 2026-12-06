@@ -1,64 +1,75 @@
-function isThemeLight(theme) {
-  return ['light', 'cherry'].includes(theme);
-}
+/* ==========================================================================
+   global.js: shared page helpers (no settings code; components.js owns settings).
+   - Minecraft colour codes, rank formatting, tabular numbers
+   - Identity painter: [data-ident] names get live rank colours + guild tags
+   - Card edge light, LitSFX sound engine, keyboard shortcuts
+   ========================================================================== */
 
-function applyTheme(themeName) {
-  document.documentElement.setAttribute('data-theme', themeName);
-  localStorage.setItem('litstats_theme', themeName);
-
-  if (isThemeLight(themeName)) {
-    document.body.classList.add('light-theme');
-  } else {
-    document.body.classList.remove('light-theme');
+/* ==========================================================================
+   LitAPI: the one way page scripts talk to the LitStats API.
+   LitAPI.url('/api/quest?name=x')  -> localhost:3000 in dev, api.litstats.com live
+                                      (always the Cloudflare host, so the origin lock works)
+   await LitAPI.player('name|uuid') -> /api/player JSON. Names are resolved by the API itself
+                                      (memory -> Redis -> Mojang -> playerdb), so one request, no playerdb call.
+   Errors carry e.code: 'NOT_FOUND' | 'RATE_LIMIT' | 'BAD_NAME' | 'API_ERROR' | 'NETWORK', and a readable e.message.
+   ========================================================================== */
+window.LitAPI = window.LitAPI || (() => {
+  const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const clean = (v) => String(v || '').trim().replace(/-/g, '').toLowerCase();
+  const isUuid = (v) => /^[0-9a-f]{32}$/.test(clean(v));
+  const fail = (code, message, status) => Object.assign(new Error(message), { code, status });
+  const url = (path) => base + path;
+  const inflight = new Map();
+  async function getPlayer(id) {
+    const s = String(id || '').trim();
+    if (!s) throw fail('BAD_NAME', 'Enter a username.');
+    if (!isUuid(s) && !/^[A-Za-z0-9_]{1,16}$/.test(s)) throw fail('BAD_NAME', 'That doesn\'t look like a Minecraft username.');
+    let r;
+    try { r = await fetch(url('/api/player?' + (isUuid(s) ? 'uuid=' + clean(s) : 'name=' + encodeURIComponent(s)))); }
+    catch (e) { throw fail('NETWORK', 'Could not reach LitStats. Check your connection.'); }
+    const d = await r.json().catch(() => null);
+    const code = d && d.code;
+    if (r.status === 429) throw fail('RATE_LIMIT', code === 'HYPIXEL_RATE_LIMIT' ? d.error : 'Too many lookups. Try again in a minute.', 429);
+    if (r.status === 404) throw fail('NOT_FOUND', (d && d.error) || 'Player not found.', 404);
+    if (r.status === 400 && d && /username/i.test(d.error || '')) throw fail('BAD_NAME', d.error, 400);
+    if (code === 'HYPIXEL_DOWN' || code === 'LOOKUP_DOWN') throw fail(code, d.error, r.status);
+    if (r.status >= 500 && !code) throw fail('API_ERROR', 'LitStats is having trouble right now. Try again in a minute.', r.status);
+    if (!r.ok || !d || d.error) throw fail('API_ERROR', (d && d.error) || 'The API returned HTTP ' + r.status + '.', r.status);
+    if (!d.fetchedAt) d.fetchedAt = Date.now();
+    return d;
   }
-
-  const themeSelect = document.getElementById('theme-selector');
-  if (themeSelect) themeSelect.value = themeName;
-  updateThemeIcon(themeName);
-
-  if (typeof populateFilters === 'function') populateFilters();
-  if (typeof renderDashboard === 'function') renderDashboard();
-  if (typeof renderCabinet === 'function' && typeof globalPlayerData !== 'undefined' && globalPlayerData) {
-    renderCabinet(globalPlayerData, true);
+  /** Same player asked twice at once (e.g. two widgets) shares one request, and an answer is reused for 2 minutes
+      (switching tabs on /blitz loads the same player into each tab without asking the API again). */
+  const recent = new Map();
+  function player(id) {
+    const k = clean(id), hit = recent.get(k);
+    if (hit && Date.now() - hit.t < 120000) return Promise.resolve(hit.d);
+    if (!inflight.has(k)) inflight.set(k, getPlayer(id).then((d) => {
+      const e = { t: Date.now(), d };
+      [k, clean(d.username || ''), clean(d.uuid || '')].filter(Boolean).forEach((x) => recent.set(x, e));
+      return d;
+    }).finally(() => inflight.delete(k)));
+    return inflight.get(k);
   }
-}
-
-function updateThemeIcon(themeName) {
-  const btn = document.getElementById('themeBtn');
-  if (!btn) return;
-  const isLight = isThemeLight(themeName || document.documentElement.getAttribute('data-theme'));
-  if (typeof sunIcon !== 'undefined' && typeof moonIcon !== 'undefined') {
-    btn.innerHTML = isLight ? moonIcon : sunIcon;
+  // "Updated 4 min ago". fresh(ts) returns a label that stays current by itself (every [data-fresh] is repainted twice a minute).
+  // Player responses carry fetchedAt (when Hypixel was asked), so a CDN-cached copy shows its real age.
+  function ago(ts) {
+    const s = Math.max(0, (Date.now() - Number(ts)) / 1000);
+    if (s < 45) return 'just now';
+    const m = Math.round(s / 60); if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    const dd = Math.round(h / 24); return dd + (dd === 1 ? ' day ago' : ' days ago');
   }
-}
-
-function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark';
-  const next = isThemeLight(current) ? 'dark' : 'light';
-  applyTheme(next);
-}
-
-function initTheme() {
-  const savedTheme = localStorage.getItem('litstats_theme') || 'dark';
-  applyTheme(savedTheme);
-}
-
-const isClassic = localStorage.getItem('classicItems') === 'true';
-document.body.classList.toggle('classic-items', isClassic);
-
-document.addEventListener('change', (e) => {
-  if (e.target.matches('#classic-items-toggle')) {
-    const enabled = e.target.checked;
-    localStorage.setItem('classicItems', enabled);
-    document.body.classList.toggle('classic-items', enabled);
-    
-    // Force immediate visual update across rendered items if needed
-    document.querySelectorAll('.item-icon, img[data-item]').forEach(el => {
-      // Trigger any custom swap logic or let CSS handle the class change
-      el.classList.toggle('classic', enabled);
-    });
+  const stamp = (ts) => new Date(Number(ts)).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  function fresh(ts, prefix = 'Updated') {
+    if (!ts) return '';
+    return `<span class="lit-fresh" data-fresh="${Number(ts)}" data-fresh-prefix="${prefix}" title="Stats from ${stamp(ts)}">${prefix} ${ago(ts)}</span>`;
   }
-});
+  setInterval(() => document.querySelectorAll('[data-fresh]').forEach((el) => {
+    el.textContent = (el.dataset.freshPrefix || 'Updated') + ' ' + ago(el.dataset.fresh);
+  }), 30000);
+  return { base, url, player, isUuid, clean, ago, fresh };
+})();
 
 function parseMinecraftColors(text) {
   if (!text || text.trim() === '') return '&nbsp;';
@@ -110,158 +121,53 @@ function parseMinecraftColors(text) {
   return html;
 }
 
-
-
-function setupControls() {
-  initTheme();
-
-  const themeSelect = document.getElementById('theme-selector');
-  if (themeSelect) {
-    themeSelect.value = localStorage.getItem('litstats_theme') || 'dark';
-    themeSelect.addEventListener('change', (e) => {
-      applyTheme(e.target.value);
-    });
-  }
-
-  // Global Settings Cog Popout
-  const settingsBtn = document.getElementById('global-settings-btn');
-  const settingsMenu = document.getElementById('global-settings-dropdown');
-
-  if (settingsBtn && settingsMenu) {
-    settingsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      settingsMenu.classList.toggle('hidden');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!settingsMenu.contains(e.target) && !settingsBtn.contains(e.target)) {
-        settingsMenu.classList.add('hidden');
-      }
-    });
-  }
-
-  // Colour Assist Mode
-  const a11ySelect = document.getElementById('a11y-palette-select');
-  const savedA11y = localStorage.getItem('site-a11y') || 'default';
-  
-  if (savedA11y !== 'default') {
-    document.documentElement.setAttribute('data-a11y', savedA11y);
-  } else {
-    document.documentElement.removeAttribute('data-a11y');
-  }
-
-  if (a11ySelect) {
-    a11ySelect.value = savedA11y;
-    a11ySelect.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (val === 'default') {
-        document.documentElement.removeAttribute('data-a11y');
-        localStorage.removeItem('site-a11y');
-      } else {
-        document.documentElement.setAttribute('data-a11y', val);
-        localStorage.setItem('site-a11y', val);
-      }
-    });
-  }
-
-  // Global Font Preference
-  const fontSelect = document.getElementById('global-font-mode');
-  const savedFont = localStorage.getItem('litstats_font_mode') || 'default';
-  if (savedFont !== 'default') {
-    document.documentElement.setAttribute('data-font', savedFont);
-  }
-  if (fontSelect) {
-    fontSelect.value = savedFont;
-    fontSelect.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (val === 'default') {
-        document.documentElement.removeAttribute('data-font');
-        localStorage.removeItem('litstats_font_mode');
-      } else {
-        document.documentElement.setAttribute('data-font', val);
-        localStorage.setItem('litstats_font_mode', val);
-      }
-    });
-  }
-
-  // Global Gold AP Reward Overrides
-  const goldToggle = document.getElementById('global-gold-toggle');
-  const savedGold = localStorage.getItem('litstats_gold_ap') === 'true';
-  if (goldToggle) {
-    goldToggle.checked = savedGold;
-    goldToggle.addEventListener('change', (e) => {
-      localStorage.setItem('litstats_gold_ap', e.target.checked);
-      if (typeof renderDashboard === 'function') renderDashboard();
-    });
-  }
-
-  // Global Icon Style Override
-  const iconModeSelect = document.getElementById('global-icon-mode');
-  const savedIconMode = localStorage.getItem('litstats_icon_mode') || 'theme';
-  if (iconModeSelect) {
-    iconModeSelect.value = savedIconMode;
-    iconModeSelect.addEventListener('change', (e) => {
-      localStorage.setItem('litstats_icon_mode', e.target.value);
-      if (typeof populateFilters === 'function') populateFilters();
-      if (typeof renderDashboard === 'function') renderDashboard();
-      if (typeof renderCabinet === 'function' && typeof globalPlayerData !== 'undefined' && globalPlayerData) {
-        renderCabinet(globalPlayerData, true);
-      }
-    });
-  }
-
-  // High Contrast Mode
-  const contrastToggle = document.getElementById('a11y-contrast-toggle');
-  const savedContrast = localStorage.getItem('site-a11y-contrast') === 'high';
-  if (contrastToggle) {
-    contrastToggle.checked = savedContrast;
-    if (savedContrast) document.documentElement.setAttribute('data-a11y-contrast', 'high');
-
-    contrastToggle.addEventListener('change', (e) => {
-      if (e.target.checked) {
-        document.documentElement.setAttribute('data-a11y-contrast', 'high');
-        localStorage.setItem('site-a11y-contrast', 'high');
-      } else {
-        document.documentElement.removeAttribute('data-a11y-contrast');
-        localStorage.removeItem('site-a11y-contrast');
-      }
-    });
-  }
-
-  initBanner();
-}
-
+// Minecraft colours are CSS tokens (themes.css: --mc-*), so every theme gets a readable shade:
+// bright on dark themes, deepened on light ones. Never hard-code the hex values in page code.
+const MC_COL = {
+  BLACK: 'var(--mc-black)', DARK_BLUE: 'var(--mc-dark-blue)', DARK_GREEN: 'var(--mc-dark-green)', DARK_AQUA: 'var(--mc-dark-aqua)',
+  DARK_RED: 'var(--mc-dark-red)', DARK_PURPLE: 'var(--mc-dark-purple)', GOLD: 'var(--mc-gold)', GRAY: 'var(--mc-gray)',
+  DARK_GRAY: 'var(--mc-dark-gray)', BLUE: 'var(--mc-blue)', GREEN: 'var(--mc-green)', AQUA: 'var(--mc-aqua)',
+  RED: 'var(--mc-red)', LIGHT_PURPLE: 'var(--mc-pink)', YELLOW: 'var(--mc-yellow)', WHITE: 'var(--mc-white)',
+};
+// True for a real rank colour (as opposed to the neutral text colour used for non-ranked players).
+const isRankColour = (col) => /^(#|var\(--mc-)/.test(String(col || ''));
 
 function getPlusColourHex(colourName) {
-  const colours = { 'RED': '#FF5555', 'GOLD': '#FFAA00', 'GREEN': '#55FF55', 'YELLOW': '#edd839', 'LIGHT_PURPLE': '#FF55FF', 'WHITE': '#d9dade', 'BLUE': '#5555FF', 'DARK_GREEN': '#00AA00', 'DARK_RED': '#AA0000', 'DARK_AQUA': '#00AAAA', 'DARK_PURPLE': '#AA00AA', 'DARK_GRAY': '#555555', 'BLACK': '#000000', 'DARK_BLUE': '#0000AA' };
-  return colours[colourName] || '#FF5555';
+  return MC_COL[colourName] || MC_COL.RED;
 }
 
 function getRankBaseColourHex(rank, monthlyRankColor) {
   if (!rank || rank === 'NON') return 'var(--text-3)';
-  const clean = rank.replace(/\[|\]/g, ''); 
-  if (clean.includes('++')) return monthlyRankColor === 'AQUA' ? '#30e3e3' : '#FFAA00';
-  if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00'; 
-  if (clean.includes('MVP')) return '#30e3e3'; 
-  if (clean.includes('VIP')) return '#55FF55'; 
-  if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555'; 
-  if (clean.includes('PIG') || clean.includes('INNIT')) return '#FF55FF'; 
+  const clean = rank.replace(/\[|\]/g, '');
+  if (clean.includes('++')) return monthlyRankColor === 'AQUA' ? MC_COL.AQUA : MC_COL.GOLD;
+  if (clean === 'MOJANG' || clean === 'EVENTS') return MC_COL.GOLD;
+  if (clean.includes('MVP')) return MC_COL.AQUA;
+  if (clean.includes('VIP')) return MC_COL.GREEN;
+  if (clean.includes('YOUTUBE') || clean === 'STAFF') return MC_COL.RED;
+  if (clean.includes('PIG') || clean.includes('INNIT')) return MC_COL.LIGHT_PURPLE;
   return 'var(--text-2)';
+}
+
+// The rank "+" is always shown in its real in-game colour (a black + must never turn grey: grey is a different
+// colour code). The dark codes get a small white glow (.mc-plus-dark in global.css) so they stay readable.
+const PLUS_TRUE = { BLACK: '#000000', DARK_BLUE: '#0000AA', DARK_GREEN: '#00AA00', DARK_AQUA: '#00AAAA', DARK_RED: '#AA0000', DARK_PURPLE: '#AA00AA', DARK_GRAY: '#555555' };
+function plusSpan(colourName, text) {
+  const name = MC_COL[colourName] ? colourName : 'RED', dark = !!PLUS_TRUE[name];
+  return `<span class="mc-plus${dark ? ' mc-plus-dark' : ''}" style="color:${dark ? PLUS_TRUE[name] : MC_COL[name]}">${text}</span>`;
 }
 
 function formatRankText(rank, plusColour, monthlyRankColor) {
   if (!rank || rank === 'NON') return '';
-  const cleanRank = rank.replace(/\[|\]/g, ''); 
+  const cleanRank = rank.replace(/\[|\]/g, '');
   const baseColor = getRankBaseColourHex(rank, monthlyRankColor);
-
-  let plusHex = cleanRank.includes('VIP') ? '#FFAA00' : getPlusColourHex(plusColour);
+  const plusName = cleanRank.includes('VIP') ? 'GOLD' : plusColour;
 
   let formatted = cleanRank;
-  if (cleanRank === 'STAFF' || cleanRank.includes('staff')) formatted = `<span style="color:#FFAA00">ዞ</span>`;
-  else if (cleanRank === 'YOUTUBE' || cleanRank.includes('youtube')) formatted = `<span style="color:#FFFFFF">YOUTUBE</span>`;
-  else if (cleanRank.includes('PIG')) formatted = `PIG<span style="color:#00FFFF">+++</span>`;
-  else if (cleanRank.includes('++')) formatted = `MVP<span style="color:${plusHex}">++</span>`;
-  else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}<span style="color:${plusHex}">+</span>`;
+  if (cleanRank === 'STAFF' || cleanRank.includes('staff')) formatted = `<span style="color:${MC_COL.GOLD}">ዞ</span>`;
+  else if (cleanRank === 'YOUTUBE' || cleanRank.includes('youtube')) formatted = `<span style="color:${MC_COL.WHITE}">YOUTUBE</span>`;
+  else if (cleanRank.includes('PIG')) formatted = `PIG<span style="color:${MC_COL.AQUA}">+++</span>`;
+  else if (cleanRank.includes('++')) formatted = `MVP${plusSpan(plusName, '++')}`;
+  else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}${plusSpan(plusName, '+')}`;
 
   return `<span style="color:${baseColor}; font-weight:700;">[${formatted}]</span>`;
 }
@@ -269,11 +175,10 @@ function formatRankText(rank, plusColour, monthlyRankColor) {
 // Username colour that matches the rank (VIP green, MVP aqua, MVP++ gold...). '' for non-ranked players.
 function rankNameColour(rank, monthlyRankColor) {
   const col = getRankBaseColourHex(rank, monthlyRankColor);
-  return col.startsWith('#') ? col : '';
+  return isRankColour(col) ? col : '';
 }
 
-// DM Sans has no tabular figures (a "1" is about half the width of a "0"), so numbers in right-aligned
-// columns don't line up. Wrapping each digit in a fixed-width box fixes it. Pair with .tn in CSS.
+// Numbers that line up in columns. Styled once in global.css (.tn, Geist Mono).
 function tabNum(n) {
   return `<span class="tn">${Number(n).toLocaleString().replace(/[0-9]/g, '<i>$&</i>').replace(/[,.]/g, '<b>$&</b>')}</span>`;
 }
@@ -285,7 +190,7 @@ function formatRankHtml(rank, plusColour, monthlyRankColor) { return formatRankT
 // ---- Guild tags + live rank colours (shared by every page) --------------------------------------
 // Put data-ident="<uuid>" on a name element (and data-name="<name>" if the page should also get the coloured [RANK] + name).
 // Identities come from /api/rank?ids= (Redis, no Hypixel calls) and are painted in automatically, also for rows rendered later.
-const GUILD_COL = { BLACK: '#555555', DARK_BLUE: '#0000AA', DARK_GREEN: '#00AA00', DARK_AQUA: '#00AAAA', DARK_RED: '#AA0000', DARK_PURPLE: '#AA00AA', GOLD: '#FFAA00', GRAY: '#AAAAAA', DARK_GRAY: '#555555', BLUE: '#5555FF', GREEN: '#55FF55', AQUA: '#55FFFF', RED: '#FF5555', LIGHT_PURPLE: '#FF55FF', YELLOW: '#FFFF55', WHITE: '#FFFFFF' };
+const GUILD_COL = { ...MC_COL, BLACK: MC_COL.DARK_GRAY };   // a black tag would vanish on dark themes
 const escHTML = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function guildTagHTML(tag, color) { return tag ? `<span class="guild-tag" style="color:${GUILD_COL[color] || GUILD_COL.GRAY}">[${escHTML(tag)}]</span>` : ''; }
 const IDENT = {}, identAsked = new Set(), cleanUuid = (u) => String(u || '').replace(/-/g, '').toLowerCase();
@@ -307,7 +212,7 @@ async function loadIdents(uuids) {
   for (let i = 0; i < need.length; i += 150) {
     const chunk = need.slice(i, i + 150);
     try {
-      const r = await fetch('https://api.litstats.com/api/rank?ids=' + chunk.join(','));
+      const r = await fetch(LitAPI.url('/api/rank?ids=' + chunk.join(',')));
       if (!r.ok) throw new Error(r.status);
       Object.assign(IDENT, (await r.json()).identities || {});
     } catch (e) { chunk.forEach(u => identAsked.delete(u)); }   // retry on the next render
@@ -321,169 +226,275 @@ async function loadIdents(uuids) {
   }, 80); }).observe(document.body, { childList: true, subtree: true });
 })();
 
-// --- AUDIO CONTEXT ---
-let audioCtx; 
-document.addEventListener('click', () => {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContext();
-  }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-}, { once: true });
+/* ==========================================================================
+   Card edge light (shared by every page)
+   Sets --cx / --cy on the hovered card, read by .ach-card:hover etc.
+   Mouse + motion-OK devices only.
+   ========================================================================== */
+(function initPointerFx() {
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!fine.matches || calm.matches) return;
 
-function playTone(freq, type) {
-  try {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); 
-    
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.1);
-  } catch (err) {}
-}
+  const LIT = '.ach-card, .filter-pill-btn, .game-badge, .bp-lit';
+  let raf = 0, x = 0, y = 0, card = null;
 
-// --- SHORTCUTS & KONAMI ---
-const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a', 'Enter'];
-let konamiIndex = 0;
-let konamiCooldown = false;
-
-document.addEventListener('keydown', (e) => {
-  const activeTag = document.activeElement ? document.activeElement.tagName : '';
-  const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
-
-  if (e.key === 'Escape') {
-    const searchBox = document.getElementById('searchInput') || document.getElementById('achSearch') || document.getElementById('top-search-input');
-    if (searchBox) {
-      searchBox.blur(); 
-      if (typeof runLocalSearch === "function") runLocalSearch('');
-    }
-    return;
+  function paint() {
+    raf = 0;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--cx', (x - r.left) + 'px');
+    card.style.setProperty('--cy', (y - r.top) + 'px');
   }
 
-  if (!isTyping) {
-    if (e.key === '1') { const p = document.querySelector('[data-tab="players"]'); if (p) p.click(); return; }
-    if (e.key === '2') { const c = document.querySelector('[data-tab="countries"]'); if (c) c.click(); return; }
-    if (e.key === '/') {
-      e.preventDefault(); 
-      const searchBox = document.getElementById('searchInput') || document.getElementById('achSearch') || document.getElementById('top-search-input');
-      if (searchBox) searchBox.focus();
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY;
+    card = e.target && e.target.closest ? e.target.closest(LIT) : null;
+    if (card && !raf) raf = requestAnimationFrame(paint);
+  }, { passive: true });
+
+  document.documentElement.classList.add('has-pointer-fx');
+})();
+
+/* ==========================================================================
+   LitIcons: the ONE game-icon resolver. Honours Settings > Game Icon Style
+   (theme / classic / modern) on every page.
+     LitIcons.game('Bed Wars')  -> '/img/games/BedWars-64.png' or '/img/mc/bed.png'
+   Accepts "Max X" badge names and a few aliases. When the theme or icon style
+   changes, every <img> already showing a game icon is swapped in place.
+   ========================================================================== */
+const LitIcons = (() => {
+  const CLASSIC = {
+    'Arcade': 'slime_ball.png', 'Wool Games': 'wool.png', 'SkyBlock': 'skyblock.png', 'Bed Wars': 'bed.png', 'SkyWars': 'eye_of_ender.png',
+    'Murder Mystery': 'bow.png', 'Housing': 'dark_oak_door.png', 'TNT Games': 'tnt.png', 'Build Battle': 'crafting_table.png', 'Duels': 'fishing_rod.png',
+    'UHC': 'golden_apple.png', 'Speed UHC': 'golden_carrot.png', 'Cops and Crims': 'iron_bars.png', 'Mega Walls': 'soul_sand.png', 'Pit': 'dirt.png',
+    'Smash Heroes': 'smash.png', 'Warlords': 'stone_axe.png', 'Blitz': 'diamond_sword.png', 'VampireZ': 'wither_skeleton_skull.png', 'Quake': 'firework.png',
+    'Paintball': 'snowball.png', 'Arena Brawl': 'blaze_powder.png', 'Walls': 'sand.png', 'TKR': 'minecart.png', 'Seasonal': 'cookie.png',
+    'Easter': 'easter.png', 'Christmas': 'christmas.png', 'Summer': 'summer.png', 'Halloween': 'halloween.png', 'General': 'book.png',
+    'Crazy Walls': 'crazywalls.png', 'SkyClash': 'fire_charge.png',
+  };
+  const MODERN = {
+    'Seasonal': 'seasonal.png', 'Summer': 'summer.png', 'Christmas': 'christmas.png', 'Easter': 'easter.png', 'Halloween': 'halloween.png',
+    'Arcade': 'Arcade-64.png', 'Bed Wars': 'BedWars-64.png', 'Build Battle': 'BuildBattle-64.png', 'Cops and Crims': 'CVC-64.png', 'Duels': 'Duels-64.png',
+    'Mega Walls': 'MegaWalls-64.png', 'Murder Mystery': 'MurderMystery-64.png', 'Pit': 'Pit-64.png', 'Blitz': 'SG-64.png', 'SkyBlock': 'SkyBlock-64.png',
+    'SkyWars': 'Skywars-64.png', 'Smash Heroes': 'SmashHeroes-64.png', 'Speed UHC': 'SpeedUHC-64.png', 'TNT Games': 'TNT-64.png', 'UHC': 'UHC-64.png',
+    'Warlords': 'Warlords-64.png', 'Wool Games': 'WoolGames-64.png', 'Arena Brawl': 'Arena-64.png', 'Paintball': 'Paintball-64.png', 'Quake': 'Quakecraft-64.png',
+    'VampireZ': 'VampireZ-64.png', 'Walls': 'Walls-64.png', 'TKR': 'TurboKartRacers-64.png', 'Crazy Walls': 'CrazyWalls-64.png', 'SkyClash': 'SkyClash-64.png',
+    'Housing': 'Housing-64.png', 'General': 'General-64.png',
+  };
+  const ALIAS = { 'The Pit': 'Pit', 'Quakecraft': 'Quake', 'Blitz SG': 'Blitz', 'Survival Games': 'Blitz', 'Turbo Kart Racers': 'TKR', 'Smash': 'Smash Heroes', 'Cops & Crims': 'Cops and Crims' };
+  const canon = (name) => { const n = String(name || '').replace(/^Max\s+/, '').trim(); return ALIAS[n] || n; };
+
+  function useClassic() {
+    const pref = document.documentElement.getAttribute('data-icons') || localStorage.getItem('litstats_icon_mode') || 'theme';
+    return pref === 'classic' || (pref === 'theme' && document.documentElement.getAttribute('data-theme') === 'minecraft');
+  }
+  function game(name) {
+    const n = canon(name);
+    if (useClassic() && CLASSIC[n]) return `/img/mc/${CLASSIC[n]}`;
+    return `/img/games/${MODERN[n] || n.replace(/\s/g, '') + '-64.png'}`;
+  }
+
+  // Swap already-rendered icons in place. Only modern badges (img/games/...) or images explicitly
+  // tagged data-game-icon="Name" are touched; img/mc/ is also used for plain item pictures.
+  const BY_FILE = {};
+  Object.entries(MODERN).forEach(([g, f]) => { BY_FILE[f] = g; });
+  function refresh(root = document) {
+    root.querySelectorAll('img').forEach((img) => {
+      let g = img.dataset.gameIcon;
+      if (!g) {
+        const m = (img.getAttribute('src') || '').match(/img\/games\/([^/?#]+)$/);
+        g = m && BY_FILE[m[1]];
+        if (!g) return;
+        img.dataset.gameIcon = g;
+      }
+      const next = game(g);
+      if (!(img.getAttribute('src') || '').endsWith(next.slice(1))) img.src = next;
+    });
+  }
+  document.addEventListener('lit:settings', (e) => { if (e.detail.key === 'icons' || e.detail.key === 'theme') refresh(); });
+  // Static icons in page markup (e.g. the homepage tiles) follow the setting from the start.
+  const initial = () => { if (useClassic()) refresh(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initial); else initial();
+
+  return { game, refresh, useClassic, canon };
+})();
+window.LitIcons = LitIcons;
+
+
+/* ==========================================================================
+   LitSFX: quiet UI sounds. Files live in /sounds/. Muted when the
+   "sfx" setting is off (localStorage litstats_sfx = 'off').
+     LitSFX.play('pop')                     one-shot sample
+     LitSFX.play('click', { volume, rate }) (a plain number still works as volume)
+     LitSFX.tick(freq, ms)                  tiny synthesised tick
+   Or add data-sfx="click" to any element.
+   ========================================================================== */
+const LitSFX = (() => {
+  const BASE = '/sounds/';
+  const FILES = { click: 'click.ogg', pop: 'pop.ogg', open: 'chestopen.ogg', close: 'chestclosed.ogg',
+    break: 'break.ogg', glass: 'glass1.ogg', hit: 'successful_hit.ogg', portal: 'portal.ogg', fuse: 'fuse.ogg',
+    levelup: 'levelup.ogg', challenge: 'challenge_complete.ogg', xp: 'exp-multi.mp3' };
+  // Kept low on purpose: these are UI ticks, not game audio. glass (the splash-like smash) is the harshest, so it's quietest.
+  const VOL = { click: .12, pop: .14, open: .16, close: .14, break: .13, glass: .07, hit: .13, portal: .11, fuse: .13, levelup: .18, challenge: .2, xp: .15 };
+  const COOLDOWN = 150;                         // ms: the same sound never plays twice inside this window
+  // A sound belongs to the click that caused it. One that can't start within this time (file still downloading,
+  // audio waking up) is dropped: a late sound out of nowhere is worse than none.
+  const MAX_LATE = 200;
+  const WARM = ['click', 'pop', 'glass', 'hit'];  // decoded on the first gesture, so the common ones are instant
+  const lastPlayed = {}, buffers = {}, loading = {}, broken = {};
+  let ctx = null, lastTick = 0;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const enabled = () => { try { return localStorage.getItem('litstats_sfx') !== 'off'; } catch (e) { return true; } };
+
+  function audio() {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { ctx = new AC(); } catch (e) { return null; } }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  // Fetch and decode a sample once; afterwards it plays with no network or decoding in the way.
+  function load(name) {
+    if (buffers[name] || broken[name]) return Promise.resolve(buffers[name]);
+    const c = audio(); if (!c) { broken[name] = true; return Promise.resolve(null); }
+    return (loading[name] ||= fetch(BASE + FILES[name])
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+      .then((data) => new Promise((ok, fail) => c.decodeAudioData(data, ok, fail)))
+      .then((buf) => (buffers[name] = buf))
+      .catch(() => { broken[name] = true; return null; }));        // e.g. a browser that can't decode .ogg: <audio> below
+  }
+  // Browsers only allow audio after a user gesture; unlock on the first one and warm the common sounds.
+  ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => { if (enabled() && audio()) WARM.forEach(load); }, { once: true, capture: true }));
+
+  function start(name, o, at) {
+    if (performance.now() - at > MAX_LATE) return;                // too late to belong to the click: skip it
+    const vol = Math.max(0, Math.min(1, o.volume ?? VOL[name] ?? .14));
+    if (buffers[name] && ctx && ctx.state === 'running') {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buffers[name]; g.gain.value = vol;
+      if (o.rate) src.playbackRate.value = o.rate;
+      src.connect(g); g.connect(ctx.destination); src.start();
       return;
     }
+    if (!broken[name]) return;
+    // fallback: a plain <audio> element, stopped at once if it only gets going late
+    const a = new Audio(BASE + FILES[name]);
+    a.volume = vol;
+    if (o.rate) { a.playbackRate = o.rate; a.preservesPitch = false; }
+    a.play().then(() => { if (performance.now() - at > MAX_LATE) a.pause(); }).catch(() => {});
   }
 
-  if (!isTyping && !konamiCooldown) {
-    const key = e.key.toLowerCase();
-    const expectedKey = konamiCode[konamiIndex].toLowerCase();
+  function play(name, opts) {
+    if (!enabled() || !FILES[name]) return;
+    const now = performance.now();
+    if (now - (lastPlayed[name] || 0) < COOLDOWN) return;
+    lastPlayed[name] = now;
+    const o = typeof opts === 'number' ? { volume: opts } : (opts || {});
+    try {
+      const c = audio();
+      if (buffers[name] && c && c.state === 'running') return start(name, o, now);
+      // not ready yet: wait for the file and for audio to wake up, but only as long as MAX_LATE allows
+      const woke = c && c.state !== 'running' ? c.resume().catch(() => {}) : null;
+      Promise.all([load(name), woke]).then(() => start(name, o, now));
+    } catch (e) {}
+  }
 
-    if (key === expectedKey) {
-      konamiIndex++;
-      playTone(800 + (konamiIndex * 50), 'sine'); 
-      
-      if (konamiIndex > 1 && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
-        e.preventDefault(); 
-      }
+  function tick(freq = 1400, ms = 28) {
+    if (!enabled() || calm.matches) return;
+    const now = performance.now();
+    if (now - lastTick < 40) return;            // guards against bursts, never against moving card to card
+    lastTick = now;
+    try {
+      const c = ctx; if (!c || c.state !== 'running') return;   // never start audio from a hover
+      const osc = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+      osc.type = 'sine'; osc.frequency.value = freq;
+      g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.0001, t + ms / 1000);
+      osc.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t + ms / 1000);
+    } catch (e) {}
+  }
 
-      if (konamiIndex === konamiCode.length) {
-        konamiIndex = 0;
-        window.location.href = 'blitz.html'; 
-      }
-      
-    } else {
-      if (konamiIndex > 0) {
-        playTone(200, 'sawtooth'); 
-        konamiIndex = 0;
-        konamiCooldown = true;
-        setTimeout(() => { konamiCooldown = false; }, 3000);
-      }
+  // One delegated click listener for the whole site.
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const tagged = t.closest('[data-sfx]');
+    if (tagged) return play(tagged.dataset.sfx);
+    if (t.closest('#themeBtn')) return play('glass');
+    if (t.closest('#sfxBtn, #sfx-toggle')) return;            // components.js plays its own confirmation
+    if (t.closest('.tier-dot, .bookmark-btn, .ach-action-btn')) return play('pop');
+    if (t.closest('.primary-btn')) return play('hit');
+    if (t.closest('.filter-pill-btn, .view-switch button, .nav-btn, .settings-btn, .btn-toggle-view')) return play('click');
+  }, true);
+
+  // Hover tick: once when the pointer moves onto a different card, never for movement inside one.
+  let hovered = null;
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const card = e.target.closest && e.target.closest('.ach-card');
+    if (card === hovered) return;
+    hovered = card;
+    if (card) tick();
+  }, { passive: true });
+
+  return { play, tick, get enabled() { return enabled(); },
+    toggle(v) { if (window.LitSettings) window.LitSettings.set('sfx', v ? 'on' : 'off'); else localStorage.setItem('litstats_sfx', v ? 'on' : 'off'); if (v) play('pop'); } };
+})();
+window.LitSFX = LitSFX;
+
+/* ==========================================================================
+   Keyboard shortcuts (can be turned off in settings: "Keyboard Shortcuts")
+     /      focus the page's search box (only when there is one)
+     Esc    leave the search box
+     1 / 2  leaderboard tabs
+   Easter egg: up up down down left right left right B A. Arrow keys are never
+   blocked or made noisy: nothing shows until the first four keys match, a wrong
+   key resets silently, and focus inside any form control or keyboard widget is ignored.
+   ========================================================================== */
+(function initShortcuts() {
+  const shortcutsOn = () => { try { return localStorage.getItem('litstats_shortcuts') !== 'off'; } catch (e) { return true; } };
+  const visible = (el) => el && el.offsetParent !== null ? el : null;     // aplb's Max Games tab has its own search box
+  const searchBox = () => visible(document.getElementById('mg-searchInput')) || document.getElementById('searchInput') || document.getElementById('achSearch') || document.getElementById('top-search-input');
+  const WIDGETS = 'input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="listbox"], [role="grid"], [role="slider"], [role="tablist"], [role="menu"], .mw-rail, .mw-sr';
+  const inWidget = () => { const a = document.activeElement; return !!(a && a !== document.body && a.closest && a.closest(WIDGETS)); };
+
+  const SEQ = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+  const GLYPH = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', b: 'B', a: 'A' };
+  let pos = 0, toastEl = null, toastT = 0;
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'lit-key-toast'; toastEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(toastEl);
     }
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1400);
   }
-});
 
-const leaderSearch = document.getElementById('searchInput');
-if (leaderSearch) {
-  leaderSearch.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.blur();
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !shortcutsOn()) return;
+    const key = (e.key || '').toLowerCase();
+
+    if (key === 'escape') {
+      const box = searchBox();
+      if (box && document.activeElement === box) { box.blur(); if (typeof runLocalSearch === 'function') runLocalSearch(''); }
+      return;
+    }
+    if (inWidget()) { pos = 0; return; }
+
+    if (key === '/') { const box = searchBox(); if (box) { e.preventDefault(); box.focus(); } return; }
+    if (key === '1' || key === '2' || key === '3') {
+      const tab = document.querySelector(`[data-tab="${{ 1: 'players', 2: 'countries', 3: 'maxgames' }[key]}"]`);
+      if (tab) tab.click();
+      return;
+    }
+
+    // Easter egg: never preventDefault, never a sound until it's clearly intentional
+    if (key === SEQ[pos]) {
+      pos++;
+      if (pos >= 4) toast(SEQ.slice(0, pos).map((k) => GLYPH[k]).join(' '));
+      if (pos === SEQ.length) { pos = 0; LitSFX.play('levelup'); setTimeout(() => { location.href = 'blitz.html'; }, 350); }
+    } else {
+      pos = key === SEQ[0] ? 1 : 0;
     }
   });
-}
-
-// --- BANNER SYSTEM ---
-const mainBanner = {
-  text: "🔥 Huge Update: The Quest Leaderboard is now live!",
-  btnText: "Check it out",
-  btnLink: "quest.html"
-};
-
-const emergencyBanner = {
-  text: "⚠️ Hypixel API is currently experiencing troubles."
-};
-
-const randomBanners = [
-  { text: "Did you know? LitStats tracks over 20 different Hypixel games.", btnText: "", btnLink: "" },
-  { text: "Check out the Blitz kit selector (Still a Work in Progress!)", btnText: "", btnLink: "blitz.html" },
-  { text: "Found a bug or have an idea? Let me know on Discord @litphoenix.", btnText: "Discord", btnLink: "https://discord.com" }
-];
-
-let bannerMode = 'random'; 
-const bannerVersion = 'v1'; 
-
-function initBanner() {
-  if (bannerMode === 'off') return; 
-  if (localStorage.getItem(`litBannerClosed_${bannerVersion}`) === 'true') return;
-
-  const banner = document.getElementById('lit-banner');
-  if (!banner) return;
-
-  let data;
-  if (bannerMode === 'main') data = mainBanner;
-  else if (bannerMode === 'emergency') {
-    data = emergencyBanner;
-    banner.classList.add('emergency');
-  } 
-  else data = randomBanners[Math.floor(Math.random() * randomBanners.length)];
-
-  const textEl = document.getElementById('banner-text');
-  if (textEl) textEl.textContent = data.text;
-
-  const btn = document.getElementById('banner-link');
-  if (btn) {
-    if (data.btnText && data.btnLink) {
-      btn.textContent = data.btnText;
-      btn.href = data.btnLink;
-      btn.classList.remove('hidden');
-    } else {
-      btn.classList.add('hidden');
-    }
-  }
-
-  banner.classList.remove('hidden');
-}
-
-function closeBanner() {
-  const banner = document.getElementById('lit-banner');
-  if (banner) banner.classList.add('hidden');
-  localStorage.setItem(`litBannerClosed_${bannerVersion}`, 'true');
-}
-
-// Kick off setup only after every top-level const above is initialised. Running it earlier
-// (when the script loads after the page is parsed) hit consts such as bannerMode / GUILD_COL in their
-// temporal dead zone and aborted the whole file.
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', setupControls);
-} else {
-  setupControls();
-}
+})();

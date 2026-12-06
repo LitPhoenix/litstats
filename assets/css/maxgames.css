@@ -171,17 +171,13 @@
 #mg-table .player-row { cursor: pointer; }
 .mg-name { font-weight: 600; color: var(--text); text-decoration: none; }
 .mg-name.ranked { color: var(--rank-c); }
-body.light-theme .mg-name.ranked { color: color-mix(in srgb, var(--rank-c) 90%, #000); }
 #mg-table .player-row:hover .mg-name { text-decoration: underline; text-underline-offset: 3px; }
 #mg-table .mg-rank-tag { margin-right: 6px; font-size: 13px; }
 
-/* Numbers: DM Sans, never DM Mono. .tn (global.js tabNum) gives every digit the same width so columns line up. */
+/* Numbers: .tn (global.js tabNum) is styled once in global.css with Geist Mono. */
 #mg-table .rank, .mg-row-count, .mg-subtab span { font-family: 'DM Sans', sans-serif; }
 #mg-table .rank { font-weight: 600; }
 #mg-table .ap-cell { font-family: 'DM Sans', sans-serif; font-weight: 700; }
-.tn { white-space: nowrap; }
-.tn i { font-style: normal; display: inline-block; width: 0.66em; text-align: center; }
-.tn b { font-weight: inherit; display: inline-block; width: 0.32em; text-align: center; }
 
 /* Players who were already maxed when tracking began */
 #mg-table .rank.pre { opacity: 0.6; }

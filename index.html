@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  
+
   <title>LitStats - Player Stats & Tools</title>
   <meta name="title" content="LitStats - Player Stats & Tools">
   <meta name="description" content="Hypixel achievement dashboards, leaderboards, and game stat calculators.">
   <meta name="theme-color" content="#ff5100">
-  
+
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://litstats.com">
   <meta property="twitter:title" content="LitStats - Player Search & Tools">
@@ -24,336 +24,21 @@
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://playerdb.co">
+  <link rel="preconnect" href="https://api.litstats.com" crossorigin>
   <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
 
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css">
-  
-  <style>
-    .portfolio-center { 
-      display: flex; 
-      flex-direction: column; 
-      align-items: center; 
-      justify-content: flex-start; 
-      padding-top: 20px; 
-      min-height: auto; 
-      text-align: center; 
-      width: 100%;
-    }
-    .portfolio-center h1 { 
-      font-size: 38px; 
-      font-weight: 700; 
-      margin-bottom: 12px; 
-      color: var(--text); 
-      letter-spacing: -0.5px;
-    }
-    .portfolio-center p { 
-      color: var(--text-2); 
-      margin-bottom: 28px; 
-      max-width: 480px; 
-      line-height: 1.5; 
-      font-size: 15px;
-    }
-    
-    /* Clean, Equal-Height Search Unit */
-    .search-wrap { 
-      display: flex; 
-      gap: 10px; 
-      width: 100%; 
-      max-width: 480px; 
-      margin-bottom: 14px;
-    }
-    /* Search bar with platform dropdown prefix */
-    .search-bar {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      height: 48px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      backdrop-filter: blur(12px);
-      box-shadow: var(--shadow);
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .search-bar:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-    .search-input {
-      flex: 1;
-      min-width: 0;
-      height: 100%;
-      padding: 0 16px 0 4px;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 15px;
-      font-family: inherit;
-      outline: none;
-    }
-    .platform-select { position: relative; height: 100%; flex-shrink: 0; }
-    .platform-trigger {
-      height: 100%;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 8px 0 12px;
-      background: transparent;
-      border: none;
-      border-right: 1px solid var(--border);
-      border-radius: 8px 0 0 8px;
-      color: var(--text-2);
-      font-family: inherit;
-      cursor: pointer;
-      margin-right: 10px;
-      transition: background 0.15s;
-    }
-    .platform-trigger:hover, .platform-select.open .platform-trigger { background: var(--surface-2); }
-    .platform-trigger img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
-    .platform-trigger-label {
-      max-width: 0;
-      opacity: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      transition: max-width 0.2s ease, opacity 0.2s ease;
-    }
-    .platform-select.open .platform-trigger-label { max-width: 130px; opacity: 1; }
-    .platform-trigger svg { width: 14px; height: 14px; transition: transform 0.2s; }
-    .platform-select.open .platform-trigger svg { transform: rotate(180deg); }
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
 
-    .platform-menu {
-      display: none;
-      position: absolute;
-      top: calc(100% + 8px);
-      left: -1px;
-      z-index: 50;
-      width: 260px;
-      max-width: calc(100vw - 32px);
-      padding: 6px;
-      text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
-    }
-    .platform-select.open .platform-menu { display: block; }
-    .platform-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 10px;
-      background: transparent;
-      border: none;
-      border-radius: 6px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-    }
-    .platform-item:hover, .platform-item:focus-visible { background: var(--surface-2); outline: none; }
-    .platform-item[aria-selected="true"] { background: var(--accent-soft); }
-    .platform-item img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
-    .platform-item .route { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 400; color: var(--text-3); }
-    .platform-divider { height: 1px; margin: 6px 4px; background: var(--border); }
-    .platform-item.lucky { color: var(--accent); }
-    .platform-item.lucky svg { width: 24px; height: 24px; flex-shrink: 0; }
-    .platform-item.lucky .route { color: var(--accent); opacity: 0.8; font-family: inherit; font-size: 11px; }
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
 
-    .search-btn { 
-      height: 48px;
-      background: var(--accent); 
-      color: #fff; 
-      border: none; 
-      padding: 0 24px; 
-      border-radius: 8px; 
-      font-weight: 600; 
-      font-size: 15px; 
-      cursor: pointer; 
-      transition: transform 0.2s, box-shadow 0.2s, filter 0.2s; 
-      box-shadow: 0 4px 14px rgba(255, 81, 0, 0.25); 
-      font-family: inherit;
-      white-space: nowrap;
-    }
-    .search-btn:hover { 
-      transform: translateY(-2px); 
-      box-shadow: 0 6px 18px rgba(255, 81, 0, 0.4); 
-      filter: brightness(1.08); 
-    }
-
-    .port-status {
-      min-height: 20px;
-      margin: 10px 0 14px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    /* Mini Leaderboard Card */
-    .mini-lb-wrapper {
-      width: 100%;
-      max-width: 480px;
-      margin-bottom: 48px;
-    }
-    .mini-lb-title {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-2);
-      margin-bottom: 8px;
-      font-weight: 700;
-    }
-    .mini-lb-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-    }
-    .mini-lb-footer {
-      padding: 10px;
-      background: var(--surface-2);
-      border-top: 1px solid var(--border);
-    }
-    .mini-lb-footer a {
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 600;
-      transition: color 0.2s;
-    }
-    .mini-lb-footer a:hover {
-      text-decoration: underline;
-    }
-
-
-    /* Mini Leaderboard Carousel */
-    .mini-lb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 12px; }
-    .mini-lb-head .mini-lb-title { margin-bottom: 0; text-align: left; }
-    .mini-lb-arrows { display: flex; gap: 6px; }
-    .mini-lb-arrow {
-      width: 28px; height: 28px; display: grid; place-items: center; padding: 0;
-      background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
-      color: var(--text-2); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-    .mini-lb-arrow:hover { background: var(--surface-2); color: var(--accent); border-color: var(--accent); }
-    .mini-lb-arrow svg { width: 14px; height: 14px; }
-    .mini-lb-track {
-      display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-      -ms-overflow-style: none; gap: 0; border-radius: 10px; overscroll-behavior-x: contain;
-    }
-    .mini-lb-track::-webkit-scrollbar { display: none; }
-    .mini-lb-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; padding: 0 1px; box-sizing: border-box; }
-    .mini-lb-slide .mini-lb-card { text-align: left; }
-    .mini-lb-row {
-      display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px;
-      border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text);
-      transition: background 0.15s;
-    }
-    .mini-lb-row:hover { background: var(--surface-2); }
-    .mini-lb-row .pos { width: 28px; color: var(--text-3); font-weight: 700; flex-shrink: 0; }
-    .mini-lb-row img { width: 20px; height: 20px; border-radius: 4px; object-fit: contain; flex-shrink: 0; }
-    .mini-lb-row .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mini-lb-row .val { font-weight: 700; color: var(--accent); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .mini-lb-row .val small { font-weight: 500; font-size: 11px; color: var(--text-3); }
-    .mini-lb-msg { padding: 20px; color: var(--text-3); font-size: 13px; text-align: center; min-height: 210px; display: grid; place-items: center; }
-    .mini-lb-msg.err { color: var(--red); }
-    .mini-lb-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-    .mini-lb-dot { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: var(--border-strong); cursor: pointer; transition: background 0.2s, transform 0.2s; }
-    .mini-lb-dot.active { background: var(--accent); transform: scale(1.25); }
-
-    /* Tools Showcase Hub */
-    .showcase-wrapper {
-      width: 100%;
-      max-width: 780px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      text-align: left;
-    }
-    .showcase-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-    .showcase-title {
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      font-weight: 700;
-      color: var(--text-3);
-    }
-    .showcase-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 12px;
-      width: 100%;
-    }
-    .tool-tile {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      text-decoration: none;
-      color: var(--text);
-      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-      box-shadow: var(--shadow);
-    }
-    .tool-tile:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-    }
-    .tool-tile img {
-      width: 32px;
-      height: 32px;
-      object-fit: contain;
-      image-rendering: pixelated;
-      flex-shrink: 0;
-    }
-    .tool-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      overflow: hidden;
-    }
-    .tool-name {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .tool-desc {
-      font-size: 11px;
-      color: var(--text-2);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  </style>
+  <link rel="stylesheet" href="assets/css/home.css?v=c089533c">
 </head>
 <body>
 
-  <script src="assets/js/components.js"></script>
-  <script src="assets/js/pin.js" data-redirect="false"></script>
+  <script src="assets/js/components.js?v=36fd7526"></script>
+  <script src="assets/js/pin.js?v=72a38582" data-redirect="false"></script>
 
   <main>
     <div class="portfolio-center">
@@ -362,7 +47,7 @@
         <span>LitStats</span>
       </h1>
       <p>Enter a Minecraft username and dive into their stats.</p>
-      
+
       <!-- Clean Search Bar -->
       <div class="search-wrap">
         <div class="search-bar">
@@ -374,7 +59,7 @@
             </button>
             <div class="platform-menu" id="platformMenu" role="listbox"></div>
           </div>
-          <input type="text" id="portSearch" class="search-input" placeholder="Enter username (e.g. litphoenix)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter') goToSearch()">
+          <input type="text" id="portSearch" data-player-search class="search-input" placeholder="Enter username (e.g. litphoenix)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter') goToSearch()">
         </div>
         <button class="search-btn" onclick="goToSearch()">Search</button>
       </div>
@@ -397,15 +82,15 @@
           </div>
           <div class="mini-lb-slide" data-title="Top Questers" data-key="quest">
             <div class="mini-lb-card"><div class="mini-lb-body"><div class="mini-lb-msg">Loading leaderboard data...</div></div>
-              <div class="mini-lb-footer"><a href="quest.html">View Full Quest Leaderboard ➔</a></div></div>
+              <div class="mini-lb-footer"><a href="questlb">View Full Quest Leaderboard ➔</a></div></div>
           </div>
           <div class="mini-lb-slide" data-title="Top Achievement Points" data-key="ap">
             <div class="mini-lb-card"><div class="mini-lb-body"><div class="mini-lb-msg">Loading leaderboard data...</div></div>
-              <div class="mini-lb-footer"><a href="leaderboard.html">View Full Leaderboard ➔</a></div></div>
+              <div class="mini-lb-footer"><a href="aplb">View Full Leaderboard ➔</a></div></div>
           </div>
           <div class="mini-lb-slide" data-title="Most Max Games" data-key="maxgames">
             <div class="mini-lb-card"><div class="mini-lb-body"><div class="mini-lb-msg">Loading leaderboard data...</div></div>
-              <div class="mini-lb-footer"><a href="maxgames.html">View Full Max Games Leaderboard ➔</a></div></div>
+              <div class="mini-lb-footer"><a href="aplb?tab=maxgames">View Full Max Games Leaderboard ➔</a></div></div>
           </div>
         </div>
         <div class="mini-lb-dots" id="miniLbDots"></div>
@@ -424,21 +109,21 @@
               <span class="tool-desc">Overall player scores across Hypixel</span>
             </div>
           </a>
-          <a href="leaderboard.html" class="tool-tile">
-            <img src="img/diamond.png" alt="AP Leaderboard">
+          <a href="aplb" class="tool-tile">
+            <img src="img/diamond_block.png" alt="AP Leaderboard">
             <div class="tool-info">
               <span class="tool-name">AP Leaderboard</span>
               <span class="tool-desc">Global & country achievement rankings</span>
             </div>
           </a>
-          <a href="quest.html" class="tool-tile">
+          <a href="questlb" class="tool-tile">
             <img src="img/xp.png" alt="Quest Leaderboard">
             <div class="tool-info">
               <span class="tool-name">Quest Leaderboard</span>
               <span class="tool-desc">Hypixel quest completions & standings</span>
             </div>
           </a>
-          <a href="maxgames.html" class="tool-tile">
+          <a href="aplb?tab=maxgames" class="tool-tile">
             <img src="img/games/Arcade-64.png" alt="Max Games Leaderboard">
             <div class="tool-info">
               <span class="tool-name">Max Games Leaderboard</span>
@@ -458,18 +143,18 @@
               <span class="tool-desc">Kit calculator, inventories & coin tracker</span>
             </div>
           </a>
-          <a href="blitzstars.html" class="tool-tile">
+          <a href="blitz.html?tab=stars" class="tool-tile">
             <img src="https://api.minecraftitems.xyz/api/item/nether_star?size=2&glint=false" alt="Blitz Stars">
             <div class="tool-info">
               <span class="tool-name">Blitz Stars</span>
               <span class="tool-desc">Unlocked Blitz Star abilities & costs</span>
             </div>
           </a>
-          <a href="kitlb.html" class="tool-tile">
+          <a href="blitz.html?tab=protection" class="tool-tile">
             <img src="https://api.minecraftitems.xyz/api/item/diamond_chestplate?size=2&glint=false" alt="Protection LB">
             <div class="tool-info">
               <span class="tool-name">Kit Protection</span>
-              <span class="tool-desc">Effective damage & armour tier list</span>
+              <span class="tool-desc">Effective damage & armor tier list</span>
             </div>
           </a>
         </div>
@@ -478,7 +163,7 @@
           <span class="showcase-title">Game Utilities</span>
         </div>
         <div class="showcase-grid">
-          <a href="angel.html" class="tool-tile">
+          <a href="skywars.html" class="tool-tile">
             <img src="img/games/Skywars-64.png" alt="Angel's Descent">
             <div class="tool-info">
               <span class="tool-name">Angel's Descent</span>
@@ -501,351 +186,15 @@
           </a>
         </div>
       </div>
-      
+
     </div>
   </main>
 
   <div class="bottom-fade"></div>
   <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
 
-  <script src="assets/js/global.js"></script>
-  <script src="assets/js/credits.js"></script>
-  <script>
-    // ---- Search platforms -------------------------------------------------
-    // Edit routes here. {p} is replaced with the URL-encoded username.
-    const PLATFORMS = [
-      { id: 'ap',    label: 'AP Tracker',     icon: 'img/diamond.png',                 url: '/cabinet?player={p}' },
-      { id: 'quest', label: 'Quest Tracker',  icon: 'img/xp.png',                      url: '/questing?name={p}' },
-      { id: 'rank',  label: 'Ranking',        icon: 'img/mm/iron_sword.png',           url: '/ranking?player={p}' },
-      { id: 'blitz', label: 'Blitz',          icon: 'img/games/SG-64.png',             url: '/blitz?player={p}' },
-      { id: 'bw',    label: 'Bed Wars',       icon: 'img/games/BedWars-64.png',        url: '/bedwars?player={p}' },
-      { id: 'sw',    label: 'SkyWars',        icon: 'img/games/Skywars-64.png',        url: '/angel?player={p}' },
-      { id: 'mm',    label: 'Murder Mystery', icon: 'img/games/MurderMystery-64.png',  url: '/mm?player={p}' }
-    ];
-
-    const DICE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';
-
-    let selectedPlatform = PLATFORMS[0];
-
-    function buildUrl(platform, name) {
-      return platform.url.replace('{p}', encodeURIComponent(name));
-    }
-
-    function getName() {
-      return document.getElementById('portSearch').value.trim();
-    }
-
-    function showError(msg) {
-      const err = document.getElementById('portError');
-      err.textContent = msg;
-      err.style.display = msg ? 'block' : 'none';
-    }
-
-    // ---- Dropdown ---------------------------------------------------------
-    function updateTrigger() {
-      const trig = document.getElementById('platformTrigger');
-      document.getElementById('triggerIcon').src = selectedPlatform.icon;
-      document.getElementById('triggerLabel').textContent = selectedPlatform.label;
-      trig.title = selectedPlatform.label;
-      trig.setAttribute('aria-label', 'Search in: ' + selectedPlatform.label);
-    }
-
-    function renderPlatformMenu() {
-      const menu = document.getElementById('platformMenu');
-      menu.innerHTML = '';
-      PLATFORMS.forEach(pl => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'platform-item';
-        b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', pl.id === selectedPlatform.id);
-        b.innerHTML = `<img src="${pl.icon}" alt=""><span>${pl.label}</span><span class="route">${pl.url.split('?')[0]}</span>`;
-        b.onclick = () => selectPlatform(pl);
-        menu.appendChild(b);
-      });
-      const div = document.createElement('div');
-      div.className = 'platform-divider';
-      menu.appendChild(div);
-      const lucky = document.createElement('button');
-      lucky.type = 'button';
-      lucky.className = 'platform-item lucky';
-      lucky.innerHTML = `${DICE_SVG}<span>I'm Feeling Lucky</span><span class="route">random page</span>`;
-      lucky.onclick = feelingLucky;
-      menu.appendChild(lucky);
-    }
-
-    function setMenuOpen(open) {
-      const wrap = document.getElementById('platformSelect');
-      wrap.classList.toggle('open', open);
-      document.getElementById('platformTrigger').setAttribute('aria-expanded', open);
-    }
-
-    function togglePlatformMenu(e) {
-      e.stopPropagation();
-      const open = !document.getElementById('platformSelect').classList.contains('open');
-      setMenuOpen(open);
-      if (open) {
-        const sel = document.querySelector('#platformMenu .platform-item[aria-selected="true"]');
-        if (sel) sel.focus();
-      }
-    }
-
-    function selectPlatform(pl) {
-      selectedPlatform = pl;
-      updateTrigger();
-      renderPlatformMenu();
-      setMenuOpen(false);
-      document.getElementById('portSearch').focus();
-    }
-
-    function initPlatformSelect() {
-      updateTrigger();
-      renderPlatformMenu();
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('#platformSelect')) setMenuOpen(false);
-      });
-      document.getElementById('platformSelect').addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { setMenuOpen(false); document.getElementById('platformTrigger').focus(); return; }
-        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-        const items = Array.from(document.querySelectorAll('#platformMenu .platform-item'));
-        const i = items.indexOf(document.activeElement);
-        if (i === -1 && e.key === 'ArrowDown') { setMenuOpen(true); items[0].focus(); }
-        else if (i !== -1) { items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
-        e.preventDefault();
-      });
-    }
-
-    // ---- Actions ----------------------------------------------------------
-    function goToSearch() {
-      const val = getName();
-      if (!val) { showError('Please enter a username.'); return; }
-      showError('');
-      window.location.href = buildUrl(selectedPlatform, val);
-    }
-    window.goToCabinet = goToSearch; // keep the old name working for any other script
-
-    // Username stays as typed; only the destination page is random.
-    function feelingLucky() {
-      const name = getName();
-      setMenuOpen(false);
-      if (!name) {
-        showError("Enter a username first, then I'll pick the page.");
-        document.getElementById('portSearch').focus();
-        return;
-      }
-      showError('');
-      const pick = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
-      selectedPlatform = pick;
-      updateTrigger();
-      renderPlatformMenu();
-      document.getElementById('portStatus').textContent = `🎲 Taking ${name} to ${pick.label}...`;
-      setTimeout(() => { window.location.href = buildUrl(pick, name); }, 700);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      initPlatformSelect();
-      const searchInput = document.getElementById('portSearch');
-      if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-          if (typeof window.syncNavigationLinks === 'function') {
-            window.syncNavigationLinks(e.target.value.trim());
-          }
-        });
-
-        // Carryover Auto-Fill
-        const params = new URLSearchParams(window.location.search);
-        const playerParam = params.get('player') || params.get('uuid') || sessionStorage.getItem('active_player_session') || (window.LitPin && LitPin.get());
-        if (playerParam) {
-          searchInput.value = playerParam;
-          if (typeof window.syncNavigationLinks === 'function') {
-            window.syncNavigationLinks(playerParam);
-          }
-        }
-      }
-    });
-
-    // ---- Mini leaderboards ------------------------------------------------
-    const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-    const API_BASE = IS_LOCAL ? 'http://localhost:3000' : 'https://api.litstats.com';
-    const LB_ROWS = 5;
-    const hourKey = () => Math.floor(Date.now() / 3600000);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmtNum = (n) => Number(n || 0).toLocaleString();
-
-    function lbRows(list) {
-      if (!list.length) return '<div class="mini-lb-msg">No data yet.</div>';
-      return list.slice(0, LB_ROWS).map((p, i) => `
-        <a class="mini-lb-row" href="${p.href}">
-          <span class="pos">#${i + 1}</span>
-          <img src="https://visage.surgeplay.com/bust/${esc(p.uuid || p.name)}" onerror="this.onerror=null;this.src='https://minotar.net/helm/${esc(p.name)}/24'" alt="">
-          <span class="nm">${esc(p.name)}</span>
-          <span class="val">${p.value}</span>
-        </a>`).join('');
-    }
-    function setSlide(key, html, isErr) {
-      const body = document.querySelector(`.mini-lb-slide[data-key="${key}"] .mini-lb-body`);
-      if (!body) return;
-      body.innerHTML = isErr ? `<div class="mini-lb-msg err">${html}</div>` : html;
-    }
-    const flatPlayers = (data) => (data.country_leaderboard || []).flatMap(c => c.top_players || []);
-    const dedupe = (arr) => Array.from(new Map(arr.map(p => [p.uuid || p.username, p])).values());
-
-    async function loadRankLb() {
-      try {
-        const res = await fetch(`${API_BASE}/api/rank?stat=total&limit=${LB_ROWS}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const d = await res.json();
-        const list = (d.entries || []).map(p => ({
-          name: p.username, uuid: p.uuid, value: `${fmtNum(Math.round(p.value))} <small>points</small>`,
-          href: `/ranking?player=${encodeURIComponent(p.username)}`
-        }));
-        if (!list.length) throw new Error('empty');
-        setSlide('rank', lbRows(list));
-      } catch (err) { setSlide('rank', 'Failed to load ranking preview.', true); }
-    }
-
-    async function loadQuestLb() {
-      try {
-        const res = await fetch(`questers_data.json?v=${hourKey()}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const list = dedupe(flatPlayers(await res.json()))
-          .sort((a, b) => (b.current_quests || 0) - (a.current_quests || 0))
-          .map(p => ({ name: p.username, uuid: p.uuid, value: `${fmtNum(p.current_quests)} <small>quests</small>`, href: `/questing?name=${encodeURIComponent(p.username)}` }));
-        setSlide('quest', lbRows(list));
-      } catch (err) { setSlide('quest', 'Failed to load leaderboard preview.', true); }
-    }
-
-    async function loadApLb() {
-      try {
-        const res = await fetch(`ap_hunters_data.json?v=${hourKey()}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const list = dedupe(flatPlayers(await res.json()))
-          .sort((a, b) => (b.current_ap || 0) - (a.current_ap || 0))
-          .map(p => ({ name: p.username, uuid: p.uuid, value: `${fmtNum(p.current_ap)} <small>AP</small>`, href: `/cabinet?player=${encodeURIComponent(p.username)}` }));
-        setSlide('ap', lbRows(list));
-      } catch (err) { setSlide('ap', 'Failed to load leaderboard preview.', true); }
-    }
-
-    // Same counting rules as maxgames.js: top-level games, SkyClash / Crazy Walls are bonus notches, Seasonal needs every part.
-    async function loadMaxGamesLb() {
-      try {
-        const [staticRes, liveRes] = await Promise.allSettled([
-          fetch(`max_games_data.json?v=${hourKey()}`),
-          fetch(`${API_BASE}/api/maxgames`).then(r => (r.ok ? r.json() : null)),
-        ]);
-        if (staticRes.status !== 'fulfilled' || !staticRes.value.ok) throw new Error('Data fetch failed');
-        const data = await staticRes.value.json();
-        const EXTRA = new Set(['skyclash', 'crazywalls']);
-        const byId = Object.fromEntries(data.catalog.map(g => [g.id, g]));
-        const badgeToId = Object.fromEntries(data.catalog.filter(g => !g.derived).map(g => [g.badge, g.id]));
-        data.games = data.games || {};
-
-        if (liveRes.status === 'fulfilled' && liveRes.value) {
-          for (const [uuid, rec] of Object.entries(liveRes.value.players || {})) {
-            let added = false;
-            for (const [badge, firstSeen] of Object.entries(rec.games || {})) {
-              const id = badgeToId[badge], g = id && data.games[id];
-              if (!g || (g.lastReset && firstSeen < g.lastReset)) continue;
-              if (!g.players.some(e => e.uuid === uuid)) { g.players.push({ uuid, firstSeen }); added = true; }
-            }
-            if (added && !data.players[uuid]) data.players[uuid] = { uuid, username: rec.username, ap: rec.ap || 0 };
-          }
-        }
-
-        const gamePlayers = (id) => {
-          if (data.games[id]) return data.games[id].players || [];
-          const g = byId[id];
-          return g && g.badge && data.games[g.badge] ? (data.games[g.badge].players || []) : [];
-        };
-        const seasonalParts = data.catalog.filter(g => g.parent === 'seasonal').map(g => new Set(gamePlayers(g.id).map(e => e.uuid)));
-        const seasonalSet = new Set([...(seasonalParts[0] || [])].filter(u => seasonalParts.every(s => s.has(u))));
-        const has = (id, uuid) => id === 'seasonal' ? seasonalSet.has(uuid) : gamePlayers(id).some(e => e.uuid === uuid);
-
-        const top = data.catalog.filter(g => !g.parent);
-        const standard = top.filter(g => !EXTRA.has(g.id));
-        const extras = top.filter(g => EXTRA.has(g.id));
-        const uuids = new Set();
-        top.forEach(g => (g.id === 'seasonal' ? seasonalSet : gamePlayers(g.id).map(e => e.uuid)).forEach(u => uuids.add(u)));
-
-        const list = [...uuids].filter(u => data.players[u]).map(u => {
-          const std = standard.filter(g => has(g.id, u)).length;
-          const ext = extras.filter(g => has(g.id, u)).length;
-          return { uuid: u, std, ext, ap: data.players[u].ap || 0, name: data.players[u].username };
-        }).filter(r => r.std + r.ext > 0)
-          .sort((a, b) => (b.std + b.ext) - (a.std + a.ext) || b.std - a.std || b.ap - a.ap)
-          .map(r => ({ name: r.name, uuid: r.uuid, value: `${r.std}${r.ext ? ` <small>+${r.ext}</small>` : ''} <small>games</small>`, href: `/cabinet?player=${encodeURIComponent(r.name)}` }));
-        setSlide('maxgames', lbRows(list));
-      } catch (err) { setSlide('maxgames', 'Failed to load leaderboard preview.', true); }
-    }
-
-    // ---- Carousel ---------------------------------------------------------
-    function initMiniCarousel() {
-      const track = document.getElementById('miniLbTrack');
-      const slides = Array.from(track.querySelectorAll('.mini-lb-slide'));
-      const dotsWrap = document.getElementById('miniLbDots');
-      const titleEl = document.getElementById('miniLbTitle');
-      const wrap = document.getElementById('miniLb');
-      let idx = 0, timer = null, pausedUntil = 0, hovering = false;
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      slides.forEach((s, i) => {
-        s.setAttribute('role', 'group');
-        s.setAttribute('aria-label', `${i + 1} of ${slides.length}: ${s.dataset.title}`);
-        const d = document.createElement('button');
-        d.type = 'button';
-        d.className = 'mini-lb-dot';
-        d.setAttribute('aria-label', 'Show ' + s.dataset.title);
-        d.onclick = () => { goTo(i); pauseAuto(12000); };
-        dotsWrap.appendChild(d);
-      });
-      const dots = Array.from(dotsWrap.children);
-
-      function render() {
-        titleEl.textContent = slides[idx].dataset.title;
-        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
-      }
-      function goTo(i) {
-        idx = (i + slides.length) % slides.length;
-        track.scrollTo({ left: slides[idx].offsetLeft - track.offsetLeft, behavior: reduceMotion ? 'auto' : 'smooth' });
-        render();
-      }
-      function pauseAuto(ms) { pausedUntil = Date.now() + ms; }
-
-      document.getElementById('miniLbPrev').onclick = () => { goTo(idx - 1); pauseAuto(12000); };
-      document.getElementById('miniLbNext').onclick = () => { goTo(idx + 1); pauseAuto(12000); };
-
-      // Keep the title/dots in sync when the user swipes or scrolls
-      let raf = null;
-      track.addEventListener('scroll', () => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => {
-          const i = Math.round(track.scrollLeft / track.clientWidth);
-          if (i !== idx && i >= 0 && i < slides.length) { idx = i; render(); }
-        });
-      }, { passive: true });
-      track.addEventListener('touchstart', () => pauseAuto(12000), { passive: true });
-      track.addEventListener('wheel', () => pauseAuto(12000), { passive: true });
-
-      wrap.addEventListener('mouseenter', () => { hovering = true; });
-      wrap.addEventListener('mouseleave', () => { hovering = false; });
-      wrap.addEventListener('focusin', () => pauseAuto(12000));
-
-      // Gradual auto-advance (off for reduced-motion users)
-      if (!reduceMotion) {
-        timer = setInterval(() => {
-          if (hovering || document.hidden || Date.now() < pausedUntil) return;
-          goTo(idx + 1);
-        }, 6000);
-      }
-      window.addEventListener('resize', () => goTo(idx));
-      render();
-    }
-
-    initMiniCarousel();
-    loadRankLb();
-    loadQuestLb();
-    loadApLb();
-    loadMaxGamesLb();
-  </script>
+  <script src="assets/js/global.js?v=adc36b35"></script>
+  <script src="assets/js/credits.js?v=96994d80"></script>
+  <script src="assets/js/home.js?v=da220a6a"></script>
 </body>
 </html>

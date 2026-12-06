@@ -8,7 +8,8 @@ const litstatsCredits = [
   { name: "Minotar & Vzge", role: "Avatar Rendering APIs" },
   { name: "Nadeshiko", role: "Data Archiving" },
   { name: "PlayerDB", role: "UUID Resolution" },
-  { name: "Vercel", role: "Backend Deployment" }
+  { name: "Vercel", role: "Backend Deployment" },
+  { name: "Magnific", role: "Icons" }
 ];
 
 function initCredits() {

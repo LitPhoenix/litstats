@@ -50,7 +50,7 @@ function getBlitzAssetUrl(it) {
     if (!it) return '';
     if (it.customImg) return it.customImg;
     const id = (it.id || '').toLowerCase();
-    
+
     if (id === 'potion' || id.includes('potion')) {
         const nameLower = (it.name || '').toLowerCase();
         const isSplash = id === 'splash_potion' || nameLower.startsWith('splash');
@@ -70,7 +70,7 @@ function getBlitzAssetUrl(it) {
         if (nameLower.includes('resistance')) return 'img/blitz/items/Potion_of_Resistance.png';
         if (nameLower === 'scout') return 'img/blitz/items/Potion_of_Swiftness.png';
     }
-    
+
     if (id === 'player_head' || id === 'shark' || (it.name && it.name.toLowerCase() === 'shark head')) return 'img/blitz/shark.png';
     if (id === 'wither_skeleton_skull') return 'img/blitz/wither_skeleton_skull.png';
     if (id === 'leather_chestplate' && it.name && it.name.toLowerCase() === 'armorer') return 'img/blitz/leather_armor/armorer_leather_chestplate.png';
@@ -79,32 +79,29 @@ function getBlitzAssetUrl(it) {
     return `img/blitz/items/${id}.png`;
 }
 
-function getPlusColourHex(colourName) {
-    const colours = { 'RED': '#FF5555', 'GOLD': '#FFAA00', 'GREEN': '#55FF55', 'YELLOW': '#FFFF55', 'LIGHT_PURPLE': '#FF55FF', 'WHITE': '#FFFFFF', 'BLUE': '#5555FF', 'DARK_GREEN': '#00AA00', 'DARK_RED': '#AA0000', 'DARK_AQUA': '#00AAAA', 'DARK_PURPLE': '#AA00AA', 'DARK_GRAY': '#555555', 'BLACK': '#000000', 'DARK_BLUE': '#0000AA' };
-    return colours[colourName] || '#FF5555';
-}
+// getPlusColourHex comes from global.js (theme-aware Minecraft colours, readable on every theme)
 
 function getRankBaseColourHex(rank, monthlyRankColor) {
     if (!rank || rank === 'NON') return '#AAAAAA';
-    const clean = rank.replace(/\[|\]/g, ''); 
+    const clean = rank.replace(/\[|\]/g, '');
     if (clean.includes('++')) return monthlyRankColor === 'AQUA' ? '#55FFFF' : '#FFAA00';
-    if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00'; 
-    if (clean.includes('MVP')) return '#55FFFF'; 
-    if (clean.includes('VIP')) return '#55FF55'; 
-    if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555'; 
-    if (clean.includes('PIG')) return '#FF55FF'; 
+    if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00';
+    if (clean.includes('MVP')) return '#55FFFF';
+    if (clean.includes('VIP')) return '#55FF55';
+    if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555';
+    if (clean.includes('PIG')) return '#FF55FF';
     return '#AAAAAA';
 }
 
 function formatRankHtml(rank, plusColour, monthlyRankColor) {
     if (!rank || rank === 'NON') return '';
     const plusHex = getPlusColourHex(plusColour);
-    const cleanRank = rank.replace(/\[|\]/g, ''); 
+    const cleanRank = rank.replace(/\[|\]/g, '');
     const baseColor = getRankBaseColourHex(rank, monthlyRankColor);
 
     let formatted = cleanRank;
-    if (cleanRank.includes('++')) formatted = `MVP<span style="color:${plusHex}">++</span>`;
-    else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}<span style="color:${plusHex}">+</span>`;
+    if (cleanRank.includes('++')) formatted = `MVP${plusSpan(plusColour, '++')}`;
+    else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}${plusSpan(plusColour, '+')}`;
 
     return `<span style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">[${formatted}]</span>`;
 }
@@ -114,7 +111,7 @@ function renderPlayerSkinViewer(usernameOrUuid) {
     const target = usernameOrUuid || 'MHF_Steve';
     const skinUrl = `https://minotar.net/skin/${target}`;
 
-    Object.values(MCEngine.viewers).forEach(viewer => {
+    ['player-canvas-main', 'player-canvas-inv'].map(id => MCEngine.viewers[id]).filter(Boolean).forEach(viewer => {
         try {
             if (typeof viewer.loadSkin === 'function') {
                 viewer.loadSkin(skinUrl);
@@ -125,26 +122,80 @@ function renderPlayerSkinViewer(usernameOrUuid) {
     });
 }
 
-// ── Most wins by kit (player summary panel, third tab) ───────────────────────
-function renderWinsByKit() {
-    const list = document.getElementById('wins-by-kit-list');
-    if (!list) return;
-    const stats = window.KIT_STATS || {};
-    const rows = chestMap.filter(Boolean)
-        .map(k => ({ k, wins: (stats[normalizeKey(k.name)] || {}).wins || 0 }))
-        .filter(r => r.wins > 0)
-        .sort((a, b) => b.wins - a.wins);
-    if (!rows.length) { list.innerHTML = '<div class="wins-empty">No kit wins yet.</div>'; return; }
-    const top = rows[0].wins;
-    list.innerHTML = rows.map((r, i) => `
-        <div class="wins-row" onclick="openKit('${r.k.name.replace(/'/g, "\\'")}')" title="${r.k.name}: ${r.wins.toLocaleString()} wins">
-            <div class="wins-fill" style="width:${(r.wins / top * 100).toFixed(1)}%"></div>
-            <span class="wins-rank">${i + 1}</span>
-            <img src="${getBlitzAssetUrl(r.k)}" alt="" onerror="this.style.opacity='0'">
-            <span class="wins-name">${r.k.name}</span>
-            <span class="wins-num">${r.wins.toLocaleString()}</span>
-        </div>`).join('');
+// ── Rambo: levels with XP instead of coins ───────────────────────────────────
+// XP needed for Rambo levels I..X (index = level - 1).
+const RAMBO_XP = [0, 100, 250, 500, 1000, 1500, 2000, 2500, 5000, 10000];
+function ramboLevel(xp) { let l = 1; RAMBO_XP.forEach((need, i) => { if (xp >= need) l = i + 1; }); return l; }
+
+// Kits that level up with XP (the same I..X table as Rambo): the player's XP as Minecraft's XP bar (level number over
+// a green bar), shown above the hotbar while one of them is open.
+const XP_KITS = { Rambo: 'rambo', Phoenix: 'phoenix', Milkman: 'milkman', Ranger: 'ranger', Donkeytamer: 'donkeytamer' };
+function renderRamboXp() {
+    const box = document.getElementById('kit-xp');
+    if (!box) return;
+    const key = XP_KITS[activeKitName], kit = activeKitName;
+    const xpOf = key && window.KIT_EXP ? window.KIT_EXP[key] : null;
+    const show = !!key && window.PLAYER_KITS && xpOf != null;
+    box.hidden = !show;
+    if (!show) return;
+    const head = document.getElementById('kit-xp-name');
+    if (head) head.textContent = `${kit} XP`;
+    const xp = xpOf, lv = ramboLevel(xp), max = lv >= RAMBO_XP.length;
+    const from = RAMBO_XP[lv - 1], to = max ? from : RAMBO_XP[lv];
+    const pct = max ? 100 : Math.max(0, Math.min(100, (xp - from) / (to - from) * 100));
+    document.getElementById('kit-xp-lv').textContent = NUM_ROMAN[lv - 1];
+    document.getElementById('kit-xp-fill').style.width = pct.toFixed(1) + '%';
+    document.getElementById('kit-xp-num').textContent = max ? `${xp.toLocaleString()} (max)` : `${xp.toLocaleString()} / ${to.toLocaleString()}`;
+    const bar = document.getElementById('kit-xp-bar');
+    bar.setAttribute('aria-valuenow', pct.toFixed(0));
+    bar.setAttribute('aria-label', max ? `${kit} level X, ${xp.toLocaleString()} XP` : `${kit} level ${NUM_ROMAN[lv - 1]}: ${xp.toLocaleString()} of ${to.toLocaleString()} XP to level ${NUM_ROMAN[lv]}`);
+    bar.title = max ? `${kit} is maxed` : `${(to - xp).toLocaleString()} XP to ${kit} ${NUM_ROMAN[lv]}`;
 }
+
+// ── Kits by wins and by kills (section under the chest) ──────────────────────
+// Top 10 of each, "Show every kit" opens both lists. Each row also shows the kit's WLR (wins / losses) and KD (kills /
+// losses: a Blitz loss is a death), the same ratios as the kit's own stats panel.
+let kitRanksAll = false;
+function renderKitRanks() {
+    const sec = document.getElementById('kit-ranks');
+    if (!sec) return;
+    const stats = window.KIT_STATS;
+    if (!stats) { sec.hidden = true; return; }
+    const kits = chestMap.filter(Boolean).map(k => {
+        const s = stats[normalizeKey(k.name)] || {};
+        return { k, wins: s.wins || 0, kills: s.kills || 0, losses: s.losses || 0 };
+    });
+    const list = (key, sub) => {
+        const rows = kits.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]);
+        if (!rows.length) return { html: `<li class="kr-empty">No kit ${key} yet.</li>`, n: 0 };
+        const top = rows[0][key];
+        return { n: rows.length, html: rows.slice(0, kitRanksAll ? rows.length : 10).map((r, i) => {
+            const name = r.k.name.replace(/"/g, '&quot;');
+            return `<li><button type="button" class="kr-row" data-kit="${name}" title="Open ${name}">
+                <span class="kr-rank">${i + 1}</span>
+                <span class="kr-ic${HEAD_ART.test(getBlitzAssetUrl(r.k)) ? ' mc-head' : ''}"><img src="${getBlitzAssetUrl(r.k)}" alt="" loading="lazy"></span>
+                <span class="kr-name">${r.k.name}</span>
+                <span class="kr-bar" aria-hidden="true"><i style="width:${(r[key] / top * 100).toFixed(1)}%"></i></span>
+                <span class="kr-val">${r[key].toLocaleString()}</span>
+                <span class="kr-sub">${sub(r)}</span>
+            </button></li>`; }).join('') };
+    };
+    const ratio = (a, b) => (b > 0 ? (a / b).toFixed(2) : a.toLocaleString());
+    const w = list('wins', r => `WLR: ${ratio(r.wins, r.losses)}`),
+          k = list('kills', r => `KD: ${ratio(r.kills, r.losses)}`);
+    document.getElementById('kr-wins').innerHTML = w.html;
+    document.getElementById('kr-kills').innerHTML = k.html;
+    const more = document.getElementById('kr-more');
+    more.hidden = Math.max(w.n, k.n) <= 10;
+    more.textContent = kitRanksAll ? 'Show top 10' : `Show every kit (${Math.max(w.n, k.n)})`;
+    more.setAttribute('aria-expanded', kitRanksAll);
+    sec.hidden = false;
+}
+document.addEventListener('click', e => {
+    const row = e.target.closest('.kr-row');
+    if (row) { openKit(row.dataset.kit); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (e.target.closest('#kr-more')) { kitRanksAll = !kitRanksAll; renderKitRanks(); }
+});
 
 function switchTab(panelContext, tabName) {
     const isMain = panelContext === 'main';
@@ -152,7 +203,7 @@ function switchTab(panelContext, tabName) {
     const wrapper = document.getElementById(wrapperId);
     if (!wrapper) return;
 
-    const TAB_ORDER = ['stats', 'coins', 'wins'];
+    const TAB_ORDER = ['stats', 'coins'];
     wrapper.querySelectorAll('.panel-tab').forEach((btn, idx) => {
         btn.classList.toggle('active', TAB_ORDER[idx] === tabName);
     });
@@ -188,12 +239,12 @@ function clearStats() {
         const el = document.getElementById(`main-stat-${s}`);
         if (el) el.textContent = '0';
     });
-    
+
     const kpt = document.getElementById('kit-stat-playtime');
     if (kpt) kpt.textContent = '0m';
     const mpt = document.getElementById('main-stat-playtime');
     if (mpt) mpt.textContent = '0m';
-    
+
     const coinEls = ['coin-total-display','coin-unlocks','coin-upgrades','coin-prestiges','coin-stars','coin-lifetime','coin-spent'];
     coinEls.forEach(id => {
         const el = document.getElementById(id);
@@ -253,31 +304,31 @@ const ULTIMATE_ACHIEVEMENTS = {
     'milkman': 'Kit XP Collector V'
 };
 
-const MAX_UNLOCK_COST = 1045000; 
-const MAX_UPGRADE_COST = 38 * 1416480; 
+const MAX_UNLOCK_COST = 1045000;
+const MAX_UPGRADE_COST = 38 * 1416480;
 const MAX_STAR_COST = 250000;
 
 function calculateTotalCoins(kits, prestiges, currentCoins, starsArray = []) {
     let unlocks = 0, upgrades = 0, pTotal = 0, sTotal = 0;
-    
+
     for (const [kit, level] of Object.entries(kits)) {
         const safeKit = normalizeKey(kit);
         if (level > 0) {
             if (BASE_UNLOCKS[safeKit]) unlocks += BASE_UNLOCKS[safeKit];
-            
+
             const maxLvl = Math.min(level, 10);
             if (!ULTIMATE_KITS.has(safeKit)) {
                 for (let i = 1; i <= maxLvl - 1; i++) {
                     if (UPGRADE_COSTS[i]) upgrades += UPGRADE_COSTS[i];
                 }
             }
-            
+
             const pLvl = prestiges[safeKit] || 0;
             if (pLvl >= 1) pTotal += 2000000;
-            if (pLvl >= 2) pTotal += 500000; 
+            if (pLvl >= 2) pTotal += 500000;
         }
     }
-    
+
     const processedStars = new Set();
     for (const rawStar of starsArray) {
         const canonicalKey = resolveStarKey(rawStar);
@@ -288,9 +339,9 @@ function calculateTotalCoins(kits, prestiges, currentCoins, starsArray = []) {
             }
         }
     }
-    
+
     const totalSpent = unlocks + upgrades + pTotal + sTotal;
-    
+
     return {
         total: totalSpent.toLocaleString(),
         unlocks: unlocks.toLocaleString(),
@@ -309,7 +360,7 @@ function updateKitCoins(kitName, selectedTierIndex) {
     const safeName = normalizeKey(kitName);
     let unlockCost = BASE_UNLOCKS[safeName] || 0;
     let unlockHtml = unlockCost > 0 ? unlockCost.toLocaleString() : "0";
-    
+
     if (safeName === 'rambo') {
         unlockHtml = "0";
     } else if (ULTIMATE_KITS.has(safeName)) {
@@ -359,7 +410,7 @@ function updateKitCoins(kitName, selectedTierIndex) {
 
     const totalEl = document.getElementById('kit-coin-total');
     if (totalEl) totalEl.textContent = totalCost.toLocaleString();
-    
+
     const unlEl = document.getElementById('kit-coin-unlock');
     if (unlEl) unlEl.innerHTML = unlockHtml;
 
@@ -392,18 +443,18 @@ window.enablePreviewAll = function() {
     window.KIT_STATS = null;
     sessionStorage.removeItem('active_player_session');
     sessionStorage.removeItem('blitz_user');
-    
+
     const searchInput = document.getElementById('blitz-player-search');
     if (searchInput) searchInput.value = '';
-    
+
     const errEl = document.getElementById('blitz-error-msg');
     if (errEl) {
         errEl.textContent = "Previewing all kits and max tiers.";
         errEl.style.color = "var(--green)";
     }
-    
+
     renderPlayerSkinViewer('MHF_Steve');
-    
+
     const sideName = document.getElementById('side-username-label');
     if (sideName) {
         sideName.innerHTML = 'Username';
@@ -411,12 +462,12 @@ window.enablePreviewAll = function() {
     }
     const invName = document.getElementById('inv-username-label');
     if (invName) invName.textContent = 'Username';
-    
+
     const pSum = document.getElementById('player-summary-panel');
     if (pSum) pSum.style.display = 'none';
     const pAv = document.getElementById('player-avatar-panel');
     if (pAv) pAv.style.display = 'none';
-    
+
     if (typeof window.syncNavigationLinks === 'function') {
         window.syncNavigationLinks('');
     }
@@ -424,7 +475,7 @@ window.enablePreviewAll = function() {
     clearStats();
     showChestView(true);
     initChest();
-    
+
     window.history.pushState({}, '', window.location.pathname);
 };
 
@@ -444,53 +495,24 @@ async function fetchBlitzPlayer() {
     }
 
     try {
-        let uuid = username;
-        let realName = username;
-
-        if (username.length <= 16) {
-            const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(username)}`);
-            if (dbRes.status === 429) throw new Error("Rate Limited by PlayerDB. Please wait.");
-            const dbData = await dbRes.json();
-            if (dbData.code !== 'player.found') throw new Error("Player not found on Mojang.");
-            uuid = dbData.data.player.raw_id;
-            realName = dbData.data.player.username;
-        }
-
-        const res = await fetch(`https://api.litstats.com/api/player?uuid=${uuid}`);
-        if (res.status === 429) throw new Error("Rate Limited by Hypixel. Please wait 60 seconds.");
-        
-        const contentType = res.headers.get("content-type") || "";
-        if (!res.ok || contentType.includes("text/html")) {
-            const errorHtml = await res.text();
-            console.error("API Error Response:", errorHtml);
-            throw new Error(`API returned HTTP ${res.status}.`);
-        }
-
-        const vData = await res.json();
-        if (vData.error) throw new Error(vData.error);
+        const vData = await LitAPI.player(username);
+        const uuid = LitAPI.clean(vData.uuid) || username;
+        const realName = vData.username || username;
 
         if (vData.blitzKits) {
             window.PLAYER_KITS = normalizeKitMap(vData.blitzKits);
             window.PLAYER_PRESTIGES = normalizeKitMap(vData.blitzPrestiges || {});
             window.KIT_STATS = normalizeKitMap(vData.kitStats || {});
-            
+
             const ramboExp = vData.overallStats?.exp_rambo || 0;
             const rKills = window.KIT_STATS['rambo']?.kills || 0;
             const rWins = window.KIT_STATS['rambo']?.wins || 0;
             const playerCoins = vData.currentCoins || 0;
 
-            let simulatedRamboLevel = 1;
-            if (ramboExp >= 10000) simulatedRamboLevel = 10;
-            else if (ramboExp >= 5000) simulatedRamboLevel = 9;
-            else if (ramboExp >= 2500) simulatedRamboLevel = 8;
-            else if (ramboExp >= 2000) simulatedRamboLevel = 7;
-            else if (ramboExp >= 1500) simulatedRamboLevel = 6;
-            else if (ramboExp >= 1000) simulatedRamboLevel = 5;
-            else if (ramboExp >= 500) simulatedRamboLevel = 4;
-            else if (ramboExp >= 250) simulatedRamboLevel = 3;
-            else if (ramboExp >= 100) simulatedRamboLevel = 2;
-
-            window.PLAYER_KITS['rambo'] = simulatedRamboLevel;
+            window.RAMBO_EXP = ramboExp;
+            const os0 = vData.overallStats || {};
+            window.KIT_EXP = { rambo: ramboExp, phoenix: os0.exp_phoenix || 0, milkman: os0.exp_milkman || 0, ranger: os0.exp_ranger || 0, donkeytamer: os0.exp_donkeytamer || 0 };
+            window.PLAYER_KITS['rambo'] = ramboLevel(ramboExp);
 
             let simulatedRamboPrestige = 0;
             if (ramboExp >= 10000 && playerCoins >= 2000000) {
@@ -504,13 +526,13 @@ async function fetchBlitzPlayer() {
             const os = vData.overallStats || {};
             const totalWins = (os.wins_solo_normal || 0) + (os.wins_teams_normal || 0);
             const totalDeaths = os.deaths || 0;
-            
+
             document.getElementById('main-stat-kills').textContent = (os.kills || 0).toLocaleString();
             document.getElementById('main-stat-kdr').textContent = totalDeaths > 0 ? (os.kills / totalDeaths).toFixed(2) : (os.kills || 0);
             document.getElementById('main-stat-wins').textContent = totalWins.toLocaleString();
             document.getElementById('main-stat-wlr').textContent = totalDeaths > 0 ? (totalWins / totalDeaths).toFixed(2) : totalWins;
             document.getElementById('main-stat-playtime').textContent = formatTime(os.timePlayed || 0);
-            
+
             const soloWins = os.wins_solo_normal || 0;
             const soloPct = totalWins > 0 ? (soloWins / totalWins) * 100 : 50;
 
@@ -523,32 +545,32 @@ async function fetchBlitzPlayer() {
                 soloEl.title = `Solo: ${soloWins.toLocaleString()} wins`;
                 teamsEl.title = `Teams: ${teamWins.toLocaleString()} wins`;
             }
-            renderWinsByKit();
-            
+            renderKitRanks();
+
             const costData = calculateTotalCoins(window.PLAYER_KITS, window.PLAYER_PRESTIGES, vData.currentCoins || 0, vData.blitzStars || []);
-            
+
             document.getElementById('coin-total-display').textContent = costData.current;
-            
+
             const uEl = document.getElementById('coin-unlocks');
             uEl.textContent = costData.unlocks;
             uEl.className = costData.isMaxUnlocks ? 'text-gold' : '';
-            
+
             const upEl = document.getElementById('coin-upgrades');
             upEl.textContent = costData.upgrades;
             upEl.className = costData.isMaxUpgrades ? 'text-gold' : '';
-            
+
             const sEl = document.getElementById('coin-stars');
             sEl.textContent = costData.stars;
             sEl.className = costData.isMaxStars ? 'text-gold' : '';
-            
+
             document.getElementById('coin-prestiges').textContent = costData.prestiges;
-            
+
             const lifeEl = document.getElementById('coin-lifetime');
             if (lifeEl) lifeEl.textContent = costData.lifetime;
 
             sessionStorage.setItem('active_player_session', realName);
             sessionStorage.setItem('blitz_user', realName);
-            
+
             if (typeof window.syncNavigationLinks === 'function') {
                 window.syncNavigationLinks(realName);
             }
@@ -560,28 +582,30 @@ async function fetchBlitzPlayer() {
 
         if (errEl) {
             errEl.textContent = `Showing unlocked kits for ${realName}`;
+            errEl.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(vData.fetchedAt));
             errEl.style.color = "var(--green)";
         }
-        
+
         const rankHtml = formatRankHtml(vData.rank, vData.rankPlusColor, vData.monthlyRankColor);
         const baseColor = getRankBaseColourHex(vData.rank, vData.monthlyRankColor);
         const sideLabel = document.getElementById('side-username-label');
         if (sideLabel) {
-            sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">${realName}</span>`;
+            sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span data-cos="${uuid}" style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">${realName}</span>`;
         }
-        
+
         const invUsername = document.getElementById('inv-username-label');
         if (invUsername) invUsername.textContent = realName;
-        
+
         renderPlayerSkinViewer(uuid || realName);
-        
+        window.BLITZ_PLAYER = realName;
+
         switchTab('main', 'stats');
         document.getElementById('player-summary-panel').style.display = 'flex';
         document.getElementById('player-avatar-panel').style.display = 'flex';
         showChestView(true);
-        initChest(); 
+        initChest();
         window.history.pushState({}, '', `${window.location.pathname}?player=${encodeURIComponent(realName)}`);
-        
+
     } catch(e) {
         if (errEl) {
             errEl.textContent = e.message;
@@ -593,10 +617,6 @@ async function fetchBlitzPlayer() {
         }
     }
 }
-
-document.getElementById('blitz-player-search').addEventListener('keydown', e => {
-    if (e.key === 'Enter') fetchBlitzPlayer();
-});
 
 const blitzSearchInput = document.getElementById('blitz-player-search');
 if (blitzSearchInput) {
@@ -610,88 +630,64 @@ if (blitzSearchInput) {
     });
 }
 
+// Head items (Shark, Shadow Knight) are drawn at 85% in their slot (mc-gui.css .mc-head).
+const HEAD_ART = /\/(shark|wither_skeleton_skull)\.png$/;
+function blitzSlot(it, emptyType = null, cls = '') {
+    const img = getBlitzAssetUrl(it), c = [cls, HEAD_ART.test(img) ? 'mc-head' : ''].filter(Boolean).join(' ');
+    return MCEngine.makeSlotHtml(it, img, emptyType, c ? { cls: c } : undefined);
+}
+
+const STAR_P1 = '<img src="img/blitz/star_texture.png" class="tt-p1-star" alt="*">';
+const STAR_P2 = '<img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*">';
+
+/* The Kit Selector chest. With a player loaded: owned kits are tinted by level (or prestige), kits they don't own are
+   red panes. Clicking a kit opens it (one delegated listener, see DOMContentLoaded). */
 function initChest() {
-    const grid = document.getElementById('chest-grid');
+    const owned = window.PLAYER_KITS, prestiges = window.PLAYER_PRESTIGES || {};
     let html = '';
-    const starP2 = `<img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*"><img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*">`;
-    const starP1 = `<img src="img/blitz/star_texture.png" class="tt-p1-star" alt="*">`;
-    
     for (let i = 0; i < 45; i++) {
+        const k = chestMap[i];
         if (i === 44) {
-            html += `<div class="slot" id="random-slot" title="Random Kit"><div class="item-wrapper"><img id="random-img" src="${getBlitzAssetUrl({id: RANDOM_IDS[0]})}" alt="?"></div></div>`;
-        } else if (!chestMap[i]) {
-            html += `<div class="slot"></div>`;
-        } else {
-            const k = chestMap[i];
-            const safeName = normalizeKey(k.name);
-            let isLocked = false;
-            let displayTitle = k.name;
-            let ownedLevel = 0;
-            let pLvl = 0;
-            
-            if (window.PLAYER_KITS) {
-                ownedLevel = window.PLAYER_KITS[safeName] || 0;
-                pLvl = window.PLAYER_PRESTIGES ? (window.PLAYER_PRESTIGES[safeName] || 0) : 0;
-                
-                if (ownedLevel === 0) {
-                    isLocked = true;
-                } else if (pLvl >= 2) {
-                    displayTitle = `${k.name} ${starP2}`;
-                } else if (pLvl >= 1) {
-                    displayTitle = `${k.name} ${starP1}`;
-                } else {
-                    displayTitle = `${k.name} ${NUM_ROMAN[ownedLevel - 1]}`;
-                }
-            }
-
-            if (isLocked) {
-                const imgUrl = "https://api.minecraftitems.xyz/api/item/red_stained_glass_pane?size=4&glint=false";
-                const td = JSON.stringify({id:'red_stained_glass_pane', name:`Locked: ${k.name}`, rarity:'common', lines:[{text:'Player does not own this kit.', cls:'c-red'}]}).replace(/"/g,'&quot;');
-                html += `<div class="slot" data-item="${td}"><div class="item-wrapper"><img src="${imgUrl}" alt="Locked"></div></div>`;
-            } else {
-                const imgUrl = getBlitzAssetUrl(k);
-                
-                let lines = [];
-                if (k.lore) lines.push({text: k.lore, cls: 'c-grey'});
-                lines.push({text: ' ', cls: ''});
-                lines.push({text:'Click to view upgrades!', cls:'c-yellow'});
-                
-                const td = JSON.stringify({id:k.id, name:displayTitle, rarity:'uncommon', stack:k.stack||null, lines:lines, enchanted:false, customImg:k.customImg||null}).replace(/"/g,'&quot;');
-                const onErrorScript = "this.style.opacity='0';";
-                
-                let extraClass = '';
-                if (window.PLAYER_KITS && ownedLevel > 0) {
-                    if (pLvl >= 2) extraClass = ` lvl-p2`;
-                    else if (pLvl >= 1) extraClass = ` lvl-p1`;
-                    else extraClass = ` lvl-${ownedLevel}`;
-                }
-
-                let inner = `<div class="item-wrapper"><img src="${imgUrl}" alt="${k.name}" onerror="${onErrorScript}"></div>`;
-                if (k.stack && k.stack > 1) inner += `<span class="count">${k.stack}</span>`;
-                html += `<div class="slot${extraClass}" data-item="${td}" onclick="openKit('${k.name}')">${inner}</div>`;
-            }
+            html += `<div class="slot" id="random-slot" title="Random Kit"><div class="item-wrapper"><img id="random-img" src="${getBlitzAssetUrl({ id: RANDOM_IDS[rndIdx] })}" alt="" draggable="false"></div></div>`;
+            continue;
         }
+        if (!k) { html += '<div class="slot"></div>'; continue; }
+        const key = normalizeKey(k.name), lvl = owned ? owned[key] || 0 : 0, p = prestiges[key] || 0;
+        if (owned && !lvl) {
+            html += MCEngine.makeSlotHtml({ id: 'red_stained_glass_pane', name: `Locked: ${k.name}`, rarity: 'common', lines: [{ text: 'Player does not own this kit.', cls: 'c-red' }] }, 'img/mc/red_stained_glass_pane.png');
+            continue;
+        }
+        const name = !owned ? k.name : p >= 2 ? `${k.name} ${STAR_P2}${STAR_P2}` : p >= 1 ? `${k.name} ${STAR_P1}` : `${k.name} ${NUM_ROMAN[lvl - 1]}`;
+        const tier = [!owned ? '' : p >= 2 ? 'lvl-p2' : p >= 1 ? 'lvl-p1' : 'lvl-' + lvl, HEAD_ART.test(getBlitzAssetUrl(k)) ? 'mc-head' : ''].filter(Boolean).join(' ');
+        const lines = [...(k.lore ? [{ text: k.lore, cls: 'c-grey' }] : []), { text: ' ', cls: '' }, { text: 'Click to view upgrades!', cls: 'c-yellow' }];
+        html += MCEngine.makeSlotHtml({ id: k.id, name, rarity: 'uncommon', stack: k.stack || null, lines, customImg: k.customImg || null },
+            getBlitzAssetUrl(k), null, { cls: tier, attrs: `data-kit="${k.name}"` });
     }
-    grid.innerHTML = html;
+    document.getElementById('chest-grid').innerHTML = html;
     startRandom();
 }
 
 function startRandom() {
     if (rndTimer) clearInterval(rndTimer);
     rndTimer = setInterval(() => {
-        rndIdx = (rndIdx+1) % RANDOM_IDS.length;
+        if (document.hidden) return;
         const img = document.getElementById('random-img');
-        if (img) img.src = getBlitzAssetUrl({id: RANDOM_IDS[rndIdx]});
+        if (!img) return;
+        rndIdx = (rndIdx + 1) % RANDOM_IDS.length;
+        img.src = getBlitzAssetUrl({ id: RANDOM_IDS[rndIdx] });
     }, 800);
 }
 
 function showChestView(skipPush = false) {
+    MCEngine.hideTooltip();
     document.getElementById('inventory-view').style.display = 'none';
     document.getElementById('main-menu-layout').style.display = 'flex';
-    activeKitName = null; 
-    
+    activeKitName = null;
+    const ranks = document.getElementById('kit-ranks');
+    if (ranks) ranks.hidden = !window.KIT_STATS;
+
     startRandom();
-    
+
     if (!skipPush) {
         window.history.pushState({chest: true}, '', window.location.pathname);
     }
@@ -700,12 +696,13 @@ function showChestView(skipPush = false) {
 function openKit(name, skipPush = false) {
     if (!window.KIT_DATABASE) window.KIT_DATABASE = {};
     if (!window.KIT_DATABASE[name]) window.KIT_DATABASE[name] = Array(11).fill().map(()=>({armour:{},hotbar:[],inv:[]}));
-    
-    activeKitName = name; 
-    
+
+    activeKitName = name;
+    MCEngine.hideTooltip();
+
     let maxLevel = 11;
     const safeName = normalizeKey(name);
-    
+
     if (window.PLAYER_KITS) {
         maxLevel = window.PLAYER_KITS[safeName] || 0;
     }
@@ -729,7 +726,7 @@ function openKit(name, skipPush = false) {
     const tabsWrapper = document.querySelector('#inventory-view .panel-tabs');
     const statsTabBtn = tabsWrapper?.querySelectorAll('.panel-tab')[0];
     const coinsTabBtn = tabsWrapper?.querySelectorAll('.panel-tab')[1];
-    
+
     if (!hasPlayer) {
         if (statsTabBtn) statsTabBtn.style.display = 'none';
         if (coinsTabBtn) coinsTabBtn.style.display = 'none';
@@ -741,12 +738,12 @@ function openKit(name, skipPush = false) {
     }
 
     if (rndTimer) { clearInterval(rndTimer); rndTimer = null; }
-    
+
     if (window.KIT_STATS) {
         const ks = window.KIT_STATS[safeName] || {};
         const kWins = ks.wins || 0;
         const kKills = ks.kills || 0;
-        const kLosses = ks.losses || 0; 
+        const kLosses = ks.losses || 0;
 
         document.getElementById('kit-stat-wins').textContent = kWins.toLocaleString();
         document.getElementById('kit-stat-wlr').textContent = kLosses > 0 ? (kWins / kLosses).toFixed(2) : kWins;
@@ -758,10 +755,12 @@ function openKit(name, skipPush = false) {
     }
 
     document.getElementById('main-menu-layout').style.display = 'none';
+    const ranks = document.getElementById('kit-ranks');
+    if (ranks) ranks.hidden = true;
     document.getElementById('inventory-view').style.display = 'flex';
-    
+
     setLevel(window.PLAYER_KITS ? Math.max(0, maxLevel - 1) : 9);
-    
+
     if (!skipPush) {
         window.history.pushState({kit: name}, '', window.location.pathname + '?kit=' + safeName);
     }
@@ -779,12 +778,12 @@ function setLevel(i) {
 function renderInventory() {
     const d = window.KIT_DATABASE[activeKitName][currentLevelIndex];
     const activeLabel = NUM_ROMAN[currentLevelIndex];
-    
+
     let pLvl = 0;
     if (window.PLAYER_PRESTIGES) pLvl = window.PLAYER_PRESTIGES[normalizeKey(activeKitName)] || 0;
-    
+
     let displayLabel = ` ${activeLabel}`;
-    
+
     if (currentLevelIndex === 10) {
         displayLabel = ` <img src="img/blitz/star_texture.png" class="kit-title-p2-star" alt="*"><img src="img/blitz/star_texture.png" class="kit-title-p2-star" alt="*">`;
     } else if (currentLevelIndex === 9 && pLvl >= 1) {
@@ -793,10 +792,10 @@ function renderInventory() {
 
     const kData = chestMap.find(k => k && k.name === activeKitName) || { id: 'stick' };
     const kImg = getBlitzAssetUrl(kData);
-    
+
     const topNameEl = document.getElementById('top-kit-name');
     if (topNameEl) topNameEl.innerHTML = `${activeKitName}${displayLabel}`;
-    
+
     const topIconEl = document.getElementById('top-kit-icon');
     if (topIconEl) topIconEl.src = kImg;
 
@@ -806,22 +805,22 @@ function renderInventory() {
         const ownedLevel = window.PLAYER_KITS[safeName] || 0;
         if (currentLevelIndex + 1 > ownedLevel) isOwned = false;
     }
-    
+
     const invContainer = document.getElementById('inventory-container');
     if (!isOwned) invContainer.classList.add('locked-tier-view');
     else invContainer.classList.remove('locked-tier-view');
 
     const view = getDisplayGear(d);
     updateArmourProtection(d, view);
+    renderRamboXp();
+    const link = document.getElementById('kit-armour-link');
+    if (link) link.href = `armor.html?kit=${encodeURIComponent(activeKitName)}&lv=${currentLevelIndex + 1}${maxLootOn ? '&loot=1' : ''}`;
 
-    document.getElementById('armour-slots').innerHTML = ['helmet','chestplate','leggings','boots']
-        .map(t => MCEngine.makeSlotHtml(view.armour[t], getBlitzAssetUrl(view.armour[t]), t)).join('');
-        
-    let m=''; for(let i=0; i<27; i++) m += MCEngine.makeSlotHtml(d.inv[i], getBlitzAssetUrl(d.inv[i]));
+    document.getElementById('armour-slots').innerHTML = ['helmet', 'chestplate', 'leggings', 'boots'].map(t => blitzSlot(view.armour[t], t)).join('');
+    let m = ''; for (let i = 0; i < 27; i++) m += blitzSlot(d.inv[i]);
     document.getElementById('main-inv').innerHTML = m;
-    
     const hb = sortHotbar(view.hotbar);
-    let h=''; for(let i=0; i<9; i++) h += MCEngine.makeSlotHtml(hb[i], getBlitzAssetUrl(hb[i]));
+    let h = ''; for (let i = 0; i < 9; i++) h += blitzSlot(hb[i]);
     document.getElementById('hotbar-inv').innerHTML = h;
 }
 
@@ -839,9 +838,9 @@ function toggleMaxLoot() {
 function getDisplayGear(d) {
     const armour = d.armour || {};
     const hotbar = (d.hotbar || []).slice();
-    if (!maxLootOn || !window.ArmourCalc) return { armour, hotbar };
+    if (!maxLootOn || !window.ArmourCalc || activeKitName === 'Rambo') return { armour, hotbar };   // Rambo can't wear loot
     const hasRoom = hotbar.filter(i => i && i.id !== 'compass').length < 8;
-    if (ArmourCalc.bestWeaponDamage(hotbar) < 6.0 && hasRoom) hotbar.push(ArmourCalc.lootWeapon());
+    if (ArmourCalc.bestWeaponDamage(hotbar) < ArmourCalc.IRON_SWORD_DAMAGE && hasRoom) hotbar.push(ArmourCalc.lootWeapon());
     return { armour: ArmourCalc.applyMaxBlitzLoot(armour), hotbar };
 }
 
@@ -853,16 +852,19 @@ function updateArmourProtection(d, view) {
     const hp = 20 + ArmourCalc.bonusHealth(d);
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('kit-prot-main', shown.percent.toFixed(1) + '%');
-    set('kit-prot-detail', `${shown.points} armour pts \u00b7 ${shown.epf} EPF`);
+    set('kit-prot-detail', `${shown.points} armor pts \u00b7 ${shown.epf} EPF`);
     set('kit-prot-kit', own.percent.toFixed(1) + '%');
-    set('kit-prot-loot', loot.percent.toFixed(1) + '%');
+    set('kit-prot-loot', activeKitName === 'Rambo' ? 'N/A' : loot.percent.toFixed(1) + '%');
     set('kit-prot-hp', hp > 20 ? `${hp} HP (+${(hp - 20) / 2}\u2665)` : '20 HP');
-    set('kit-prot-htk', ArmourCalc.hitsToKill(view.armour, hp, 5).toFixed(1));
+    set('kit-prot-htk', ArmourCalc.hitsToKill(view.armour, hp).toFixed(1));
     const btn = document.getElementById('max-loot-btn');
     if (btn) {
-        btn.classList.toggle('active', maxLootOn);
-        btn.setAttribute('aria-pressed', maxLootOn ? 'true' : 'false');
-        btn.querySelector('.loot-state').textContent = maxLootOn ? 'ON' : 'OFF';
+        const rambo = activeKitName === 'Rambo', on = maxLootOn && !rambo;
+        btn.disabled = rambo;
+        btn.title = rambo ? "Rambo can't use Blitz loot" : '';
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.querySelector('.loot-state').textContent = rambo ? 'N/A' : on ? 'ON' : 'OFF';
     }
 }
 
@@ -915,55 +917,35 @@ function getPotionEffectText(it) {
     });
 }
 
+/* Item tooltips. Kit gear is named after the kit and its level ("Archer's Bow (VII)"), gold with stars at prestige. */
+const KIT_GEAR = /helmet|chestplate|leggings|boots|skull|shark|sword|axe|bow/;
 document.addEventListener('tt-format', (e) => {
-    const it = e.detail.item;
-    const potionInfos = getPotionEffectText(it);
-    if (potionInfos && potionInfos.length) {
-        if (!it.lines) it.lines = [];
-        for (const pi of potionInfos) {
-            const lineText = pi.duration ? `${pi.effect} (${pi.duration})` : `${pi.effect}`;
-            if (!it.lines.some(l => l && l.text && l.text.indexOf(pi.effect) !== -1)) {
-                it.lines.push({ text: lineText, cls: 'c-grey' });
-            }
-        }
+    if (e.detail.slot && !e.detail.slot.closest('#tab-kits')) return;      // the Protection and Stars tabs write their own
+    const it = e.detail.item, id = it.id || '', lines = (it.lines || []).slice();
+    for (const p of getPotionEffectText(it) || []) {
+        if (!lines.some((l) => l && l.text && l.text.includes(p.effect))) lines.push({ text: p.duration ? `${p.effect} (${p.duration})` : p.effect, cls: 'c-grey' });
     }
-    let displayName = it.name;
-    let wrapperClass = `r-${it.rarity}`;
-    
-    const isSkullOrShark = it.id && (it.id.includes('skull') || it.id.includes('shark'));
-    const isArmour = it.id && (it.id.includes('helmet') || it.id.includes('chestplate') || it.id.includes('leggings') || it.id.includes('boots') || it.id.includes('skull') || it.id.includes('shark') || it.id.includes('sword') || it.id.includes('axe') || it.id.includes('bow'));
-    
-    if (activeKitName && isArmour) {
-        const levelLabel = NUM_ROMAN[currentLevelIndex];
-        const isGoldKit = currentLevelIndex === 10 || activeKitName.includes('P2') || activeKitName.includes('✫✫');
-        const baseItemName = isSkullOrShark ? it.name : `${activeKitName}'s ${it.name}`;
-        
-        let pLvl = 0;
-        if (window.PLAYER_PRESTIGES) pLvl = window.PLAYER_PRESTIGES[normalizeKey(activeKitName)] || 0;
-
-        let starsHTML = `<img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*"><img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*">`;
-        if (pLvl === 1 && currentLevelIndex === 9) starsHTML = `<img src="img/blitz/star_texture.png" class="tt-p2-star" alt="*">`;
-        
-        if (isGoldKit || (currentLevelIndex === 9 && pLvl >= 1)) {
-            displayName = `<span style="color:#FFAA00">${baseItemName}</span> <span style="color:#FFAA00">(${starsHTML})</span>`;
-            wrapperClass = 'r-legendary'; 
+    let name = it.name || '', cls = `r-${it.rarity || 'common'}`;
+    if (activeKitName && KIT_GEAR.test(id)) {
+        const own = /skull|shark/.test(id) ? name : `${activeKitName}'s ${name}`;
+        const p = window.PLAYER_PRESTIGES ? window.PLAYER_PRESTIGES[normalizeKey(activeKitName)] || 0 : 0;
+        const gold = currentLevelIndex === 10 || activeKitName.includes('P2') || activeKitName.includes('✫✫') || (currentLevelIndex === 9 && p >= 1);
+        if (gold) {
+            const stars = p === 1 && currentLevelIndex === 9 ? STAR_P2 : STAR_P2 + STAR_P2;
+            name = `<span style="color:#FFAA00">${own} (${stars})</span>`;
+            cls = 'r-legendary';
         } else {
-            displayName = `<span class="r-common">${baseItemName}</span> <span class="c-grey">(${levelLabel})</span>`;
-            wrapperClass = ''; 
+            name = `<span class="r-common">${own}</span> <span class="c-grey">(${NUM_ROMAN[currentLevelIndex]})</span>`;
+            cls = '';
         }
     }
-
-    displayName = displayName.replace(/(\[[^\]]+\])/g, '<span style="color:#FFAA00">$1</span>');
-
-    let h = `<span class="tt-name ${wrapperClass}">${displayName}</span>`;
-    if (it.lines && it.lines.length) {
-        for (const l of it.lines) h += `<span class="tt-line ${l.cls || ''}">${l.text}</span>`;
-    }
-    e.detail.html = h;
+    name = name.replace(/([[^]]+])/g, '<span style="color:#FFAA00">$1</span>');
+    e.detail.html = `<span class="tt-name ${cls}">${name}</span>` + lines.map((l) => `<span class="tt-line ${l.cls || ''}">${l.text}</span>`).join('');
 });
 
 document.addEventListener('DOMContentLoaded', () => {
     initChest();
+    document.getElementById('chest-grid').addEventListener('click', (e) => { const s = e.target.closest('[data-kit]'); if (s) openKit(s.dataset.kit); });
 
     setTimeout(() => {
         MCEngine.initPlayerCanvas('player-canvas-main', 'side-player-box-id');
@@ -972,6 +954,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const params = new URLSearchParams(window.location.search);
     const playerParam = params.get('player') || params.get('uuid') || sessionStorage.getItem('active_player_session') || sessionStorage.getItem('blitz_user') || localStorage.getItem('litstats_pinnedPlayer');
+    showBlitzTab(BLITZ_TABS.includes(params.get('tab')) ? params.get('tab') : 'kits', false, playerParam);
     if (playerParam) {
         const searchInput = document.getElementById('blitz-player-search');
         if (searchInput) searchInput.value = playerParam;
@@ -983,3 +966,29 @@ window.addEventListener('popstate', (e) => {
     if (e.state && e.state.kit) openKit(e.state.kit, true);
     else showChestView(true);
 });
+// ── Tabs: Kits | Protection | Stars ─────────────────────────────────────────
+// The Protection and Stars tabs start the first time they open, and pick up the player loaded in another tab
+// (LitAPI.player reuses a recent answer, so switching tabs doesn't ask the API again).
+const BLITZ_TABS = ['kits', 'protection', 'stars'];
+function blitzTabPlayer() {
+    return window.BLITZ_PLAYER || window.BlitzStars?.loaded() || window.KitLB?.loaded() || null;
+}
+function showBlitzTab(tab, push = true, name = blitzTabPlayer()) {
+    MCEngine.hideTooltip();
+    BLITZ_TABS.forEach(t => {
+        const panel = document.getElementById('tab-' + t);
+        if (panel) panel.hidden = t !== tab;
+        const btn = document.querySelector(`.bz-tabs [data-tab="${t}"]`);
+        if (btn) { btn.classList.toggle('active', t === tab); btn.setAttribute('aria-selected', t === tab ? 'true' : 'false'); }
+    });
+    if (tab === 'protection' && window.KitLB) KitLB.start(name);
+    if (tab === 'stars' && window.BlitzStars) BlitzStars.start(name);
+    if (push) {
+        const u = new URL(location.href);
+        if (tab === 'kits') u.searchParams.delete('tab'); else u.searchParams.set('tab', tab);
+        u.searchParams.delete('kit');
+        if (name) u.searchParams.set('player', name);
+        history.replaceState(history.state, '', u);
+    }
+}
+document.querySelectorAll('.bz-tabs .tab-btn').forEach(b => b.addEventListener('click', () => showBlitzTab(b.dataset.tab)));

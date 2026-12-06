@@ -394,3 +394,7 @@ body.ui-list .qt-group-body { padding: 0 14px 4px; }
 .qt-cs-grp { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .qt-cs-grp.sep { padding-left: 28px; border-left: 1px solid var(--border); }
 @media (max-width: 760px) { .qt-cs-right { margin-left: 0; } .qt-cs-grp.sep { padding-left: 0; border-left: 0; } }
+/* games where every quest (of the chosen kind) is done: green edge and a tick instead of the count */
+.qt-chip-done { border-color: color-mix(in srgb, var(--qt-green) 55%, transparent) !important; }
+.qt-chip-done .filter-pill-name { color: var(--text-2); }
+.qt-chip-tick { color: var(--qt-green); font-weight: 700; }

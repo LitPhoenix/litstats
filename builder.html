@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LitStats Menu Builder</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -178,71 +179,6 @@
       return;
     }
     slot.innerHTML = `<img src="https://api.minecraftitems.xyz/api/item/${data.id}?size=2">`;
-  }
-
-  function parseMinecraftColors(text) {
-    if (!text || text.trim() === '') return '&nbsp;';
-    const colorMap = { '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA', '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA', '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF', 'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF' };
-    
-    let html = '';
-    let currentStyles = { color: '#AAAAAA', bold: false, italic: false, strike: false, underline: false, magic: false };
-    let parts = text.split(/(?=&[0-9a-fklmnor])/i);
-
-    function buildStyleString(s) {
-      let str = `color: ${s.color};`;
-      if (s.bold) str += ' font-weight: bold;';
-      if (s.italic) str += ' font-style: italic;';
-      
-      let deco = [];
-      if (s.strike) deco.push('line-through');
-      if (s.underline) deco.push('underline');
-      if (deco.length > 0) {
-        str += ` text-decoration: ${deco.join(' ')}; text-decoration-thickness: 2px;`;
-        if (s.strike) {
-          // Shifting line-through up 1px vertically via an offset rule
-          str += ' text-decoration-skip-ink: none; text-decoration-offset: -1px;';
-        }
-      }
-      return str;
-    }
-
-    for (let part of parts) {
-        if (part.startsWith('&') && part.length >= 2) {
-            let code = part[1].toLowerCase();
-            let textContent = part.substring(2);
-            
-            if (colorMap[code]) { 
-              currentStyles.color = colorMap[code]; 
-            } else if (code === 'l') { 
-              currentStyles.bold = true; 
-            } else if (code === 'o') { 
-              currentStyles.italic = true; 
-            } else if (code === 'm') { 
-              currentStyles.strike = true; 
-            } else if (code === 'n') { 
-              currentStyles.underline = true; 
-            } else if (code === 'k') { 
-              currentStyles.magic = true; 
-            } else if (code === 'r') { 
-              currentStyles = { color: '#AAAAAA', bold: false, italic: false, strike: false, underline: false, magic: false }; 
-            }
-            
-            let classes = [];
-            if (currentStyles.magic) classes.push('obfuscated');
-            if (currentStyles.strike) classes.push('no-shadow');
-            let classStr = classes.length > 0 ? ` class="${classes.join(' ')}"` : '';
-            
-            html += `<span style="${buildStyleString(currentStyles)}"${classStr}>${textContent}</span>`;
-        } else {
-            let classes = [];
-            if (currentStyles.magic) classes.push('obfuscated');
-            if (currentStyles.strike) classes.push('no-shadow');
-            let classStr = classes.length > 0 ? ` class="${classes.join(' ')}"` : '';
-            
-            html += `<span style="${buildStyleString(currentStyles)}"${classStr}>${part}</span>`;
-        }
-    }
-    return html;
   }
 
   function showTooltip(e, index) {

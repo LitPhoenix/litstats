@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "label": "tuned in playground",
+ "exported": "2026-10-26T19:40:55.425Z",
+ "params": {
+  "statMeanP": 2,
+  "scoreGamma": 1.2,
+  "popExponent": 0,
+  "gameDecay": 0.93,
+  "peakShare": 0.17,
+  "gameCap": 0.6,
+  "capSlope": 0.3,
+  "scoreFlatten": 1.8,
+  "networkShare": 0.1,
+  "fieldShrink": 0.5,
+  "unboardedFactor": 0.5,
+  "nRef": 100000
+ },
+ "gameWeight": {
+  "network": 0.9,
+  "speeduhc": 0.8,
+  "smash": 0.8,
+  "woolgames": 0.9,
+  "vampirez": 0.8,
+  "paintball": 0.85,
+  "arena": 0.8,
+  "walls": 0.8,
+  "skyblock": 0.85
+ },
+ "gameGamma": {
+  "skywars": 1,
+  "bedwars": 1,
+  "megawalls": 1
+ },
+ "gamePop": {
+  "bedwars": 136000
+ },
+ "gameSpecialist": {
+  "arcade": {
+   "peak": 0.1,
+   "decay": 0.9
+  },
+  "tnt": {
+   "peak": 0.3,
+   "decay": 0.85
+  }
+ },
+ "statWeight": {
+  "achievement_points": 1.95,
+  "sw_kills": 1.003,
+  "bw_finals": 1.002,
+  "party_games": 0.9,
+  "mini_walls": 1.65,
+  "hypixel_says": 2.4,
+  "galaxy_wars": 2.1,
+  "hitw": 2.45,
+  "creeper_attack": 1.2,
+  "disasters": 2.8,
+  "pvp_run": 0.65,
+  "gtb_wins": 0.4,
+  "uhc_kills": 1.003,
+  "blitz_kills": 1.003,
+  "suhc_kills": 1.003,
+  "cvc_kills": 1.003,
+  "cvc_bombs": 0.996,
+  "wl_wins": 0.6,
+  "wl_kills": 1.65,
+  "smash_wins": 0.65,
+  "smash_kills": 3,
+  "smash_level": 0.5,
+  "mm_wins": 0.55,
+  "mm_kills": 1.65,
+  "vz_human": 1.003,
+  "vz_vamp": 1.003,
+  "walls_wins": 0.4,
+  "walls_kills": 1.5,
+  "ctw_wools": 0.15,
+  "ctw_kills": 0.15,
+  "sb_level": 0.2
+ },
+ "disabledStats": [],
+ "curve": {},
+ "caps": {},
+ "statPopulation": {},
+ "statRef": {}
+}

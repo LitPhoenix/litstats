@@ -1,8 +1,10 @@
-@font-face { font-family: 'Vanilla'; src: url('../fonts/Minecraft.ttf'); }
+/* mc-gui.css: the Minecraft inventory look (container, slots, counts, durability, tooltip) for every page that shows
+   items. Dark-theme colours for containers and slots live in themes.css. The Minecraft font (--font-mc, declared in
+   global.css) is never bold. */
 
 :root {
   --slot-size: 36px;
-  --mc-font: 'Faithful', 'Vanilla', 'Minecraft', monospace;
+  --mc-font: var(--font-mc);
   --grid-gap: 0px;
 }
 
@@ -16,32 +18,27 @@
   user-select: none;
   transform-origin: top center;
 }
-
 @media (min-width: 768px) {
-  .mc-scale-engine {
-    zoom: 1.25;
-  }
+  .mc-scale-engine { zoom: 1.25; }
 }
 
+/* ---------------- container ---------------- */
 .mc-container {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 12px;
   background: #c6c6c6;
   border: 4px solid #fff;
   border-right-color: #555;
   border-bottom-color: #555;
-  padding: 12px;
-  box-shadow: 0 0 0 2px #000, 0 10px 40px rgba(0,0,0,.5);
-  box-sizing: border-box;
-  display: inline-block;
+  box-shadow: 0 0 0 2px #000, 0 10px 40px rgba(0, 0, 0, .5);
 }
-
 .mc-title {
+  margin: -6px 0 6px 1px;
   color: #404040;
   font-family: var(--mc-font);
   font-size: 16px;
-  margin: -6px 0 6px 1px;
-  font-weight: normal !important;
 }
-
 .mc-grid {
   display: grid !important;
   grid-template-columns: repeat(var(--cols, 9), var(--slot-size)) !important;
@@ -49,85 +46,51 @@
   gap: var(--grid-gap) !important;
   width: fit-content !important;
 }
+.mc-container,
+.mc-container *,
+.mc-tooltip,
+.mc-tooltip *,
+.mc-title,
+.count,
+.tt-name,
+.tt-line { font-weight: normal !important; }
 
+/* ---------------- slots ---------------- */
 .slot {
-  width: var(--slot-size);
-  height: var(--slot-size);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  cursor: pointer;
+  box-sizing: border-box;
+  width: var(--slot-size);
+  height: var(--slot-size);
   background: #8b8b8b;
   border: 2px solid #373737;
   border-right-color: #fff;
   border-bottom-color: #fff;
-  box-sizing: border-box;
+  cursor: pointer;
 }
-
-.slot:hover {
-  background: #bebebe;
-  z-index: 10;
-}
-
-/* ==========================================================================
-   SLOT HEATMAP TIERS & COLOURBLIND MAPPINGS
-   ========================================================================== */
-
-/* 1. Default Palette (Red -> Orange -> Yellow -> Green -> Aqua -> Purple) */
-.slot.lvl-1, .slot.lvl-2, .slot.lvl-3 { background-color: rgba(255, 85, 85, 0.4) !important; }
-.slot.lvl-4, .slot.lvl-5, .slot.lvl-6 { background-color: rgba(255, 151, 54, 0.4) !important; }
-.slot.lvl-7, .slot.lvl-8             { background-color: rgba(255, 196, 0, 0.3) !important; }
-.slot.lvl-9                           { background-color: rgba(208, 255, 0, 0.3) !important; }
-.slot.lvl-10                          { background-color: rgba(0, 170, 0, 0.35) !important; }
-.slot.lvl-p1                          { background-color: rgba(0, 170, 170, 0.4) !important; }
-.slot.lvl-p2                          { background-color: rgba(160, 65, 255, 0.3) !important; }
-.slot.locked-star-slot                { background-color: rgba(255, 85, 85, 0.4) !important; }
-
-/* 2. Red-Green Assist (Protan / Deutan: Deep Navy -> Royal -> Sky -> Cyan -> Gold -> Starlight White) */
-html[data-a11y="protan-deutan"] .slot.lvl-1,
-html[data-a11y="protan-deutan"] .slot.lvl-2,
-html[data-a11y="protan-deutan"] .slot.lvl-3 { background-color: rgba(59, 130, 246, 0.35) !important; }
-
-html[data-a11y="protan-deutan"] .slot.lvl-4,
-html[data-a11y="protan-deutan"] .slot.lvl-5,
-html[data-a11y="protan-deutan"] .slot.lvl-6 { background-color: rgba(96, 165, 250, 0.35) !important; }
-
-html[data-a11y="protan-deutan"] .slot.lvl-7,
-html[data-a11y="protan-deutan"] .slot.lvl-8 { background-color: rgba(56, 189, 248, 0.35) !important; }
-
-html[data-a11y="protan-deutan"] .slot.lvl-9  { background-color: rgba(125, 211, 252, 0.4) !important; }
-html[data-a11y="protan-deutan"] .slot.lvl-10 { background-color: rgba(165, 243, 252, 0.45) !important; }
-html[data-a11y="protan-deutan"] .slot.lvl-p1 { background-color: rgba(251, 191, 36, 0.45) !important; }
-html[data-a11y="protan-deutan"] .slot.lvl-p2 { background-color: rgba(255, 255, 255, 0.5) !important; }
-
-/* 3. Blue-Yellow Assist (Tritan: Crimson -> Red -> Rose -> Light Pink -> Teal -> Neon Lime) */
-html[data-a11y="tritan"] .slot.lvl-1,
-html[data-a11y="tritan"] .slot.lvl-2,
-html[data-a11y="tritan"] .slot.lvl-3 { background-color: rgba(159, 18, 57, 0.4) !important; }
-
-html[data-a11y="tritan"] .slot.lvl-4,
-html[data-a11y="tritan"] .slot.lvl-5,
-html[data-a11y="tritan"] .slot.lvl-6 { background-color: rgba(225, 29, 72, 0.4) !important; }
-
-html[data-a11y="tritan"] .slot.lvl-7,
-html[data-a11y="tritan"] .slot.lvl-8 { background-color: rgba(244, 63, 94, 0.35) !important; }
-
-html[data-a11y="tritan"] .slot.lvl-9  { background-color: rgba(251, 113, 133, 0.4) !important; }
-html[data-a11y="tritan"] .slot.lvl-10 { background-color: rgba(254, 205, 211, 0.45) !important; }
-html[data-a11y="tritan"] .slot.lvl-p1 { background-color: rgba(20, 184, 166, 0.45) !important; }
-html[data-a11y="tritan"] .slot.lvl-p2 { background-color: rgba(132, 204, 22, 0.45) !important; }
-
-.item-wrapper {
-  width: 32px;
-  height: 32px;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.slot:empty { cursor: default; }
+/* The white wash Minecraft draws over the hovered slot. An overlay, so it shows on tinted and dark-theme slots too,
+   and it is instant (no transition). */
+.slot:hover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(255, 255, 255, .35);
   pointer-events: none;
 }
 
+.item-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
 .item-wrapper img {
   max-width: 100%;
   max-height: 100%;
@@ -135,99 +98,162 @@ html[data-a11y="tritan"] .slot.lvl-p2 { background-color: rgba(132, 204, 22, 0.4
   image-rendering: pixelated;
   pointer-events: none;
 }
+.item-wrapper img.slot-ghost { width: 100%; height: 100%; opacity: .3; }   /* empty armour outline */
+/* Heads (Shark, Shadow Knight's wither skull) are drawn a little smaller, centred, like the game's head items. */
+.slot.mc-head .item-wrapper { transform: scale(.85); }
+
+/* Enchantment glint: a purple band swept across the item, masked to the item's own pixels (mc-engine.js sets the
+   mask to the item image). Only a transform animates, so it runs on the compositor and many glints stay smooth. */
+.mc-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;                 /* brightens like the game's additive glint instead of tinting */
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+}
+.mc-glint::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100%;
+  width: 300%;
+  background: linear-gradient(65deg, transparent 32%, rgba(178, 96, 255, .7) 50%, transparent 68%);
+  animation: mc-glint 2.5s linear infinite paused;
+  will-change: transform;
+}
+/* runs only while on screen (mc-engine.js marks visible glints .live) */
+.mc-glint.live::before,
+.mc-glint-always .mc-glint::before { animation-play-state: running; }
+@keyframes mc-glint { from { transform: translateX(33.34%); } to { transform: translateX(-33.34%); } }
+@media (prefers-reduced-motion: reduce) { .mc-glint::before { animation: none; } }
 
 .count {
   position: absolute;
   right: -2px;
   bottom: -4px;
-  font-size: 16px;
+  z-index: 5;
   color: #fff;
+  font-family: var(--mc-font);
+  font-size: 16px;
   text-shadow: 2px 2px 0 #3f3f3f;
   pointer-events: none;
-  z-index: 5;
-  font-family: var(--mc-font);
-  font-weight: normal !important;
 }
 
-/* Dark Mode */
-[data-theme="dark"],[data-theme="midnight"] .mc-container {
-  background: rgba(35,35,35,.95);
-  border-color: rgba(255,255,255,.15);
-  border-right-color: rgba(0,0,0,.8);
-  border-bottom-color: rgba(0,0,0,.8);
+.durability-bar {
+  position: absolute;
+  bottom: 2px;
+  left: 5%;
+  width: 90%;
+  height: 4px;
+  overflow: hidden;
+  background: #000;
+  border-bottom: 2px solid #000;
+  border-radius: 2px;
+  pointer-events: none;
 }
-[data-theme="dark"],[data-theme="midnight"] .mc-title { color: #ddd; text-shadow: 2px 2px 0 #000; }
-[data-theme="dark"],[data-theme="midnight"] #crafting-arrow { color: #aaa; text-shadow: 2px 2px 0 #000; }
-[data-theme="dark"],[data-theme="midnight"] .slot { border-color: rgba(0,0,0,.8); border-right-color: rgba(255,255,255,.1); border-bottom-color: rgba(255,255,255,.1); }
-[data-theme="dark"],[data-theme="midnight"] .slot:not([class*="lvl-"]):not(.locked-star-slot) { background: rgba(80,80,80,.3); }
-[data-theme="dark"],[data-theme="midnight"] .inv-player-box {
-  background-color: rgba(20,20,20,.8);
-  border-color: rgba(0,0,0,.8);
-  border-right-color: rgba(255,255,255,.1);
-  border-bottom-color: rgba(255,255,255,.1);
-}
+.durability-bar > i { display: block; height: 100%; }
 
-/* Tooltip Settings */
+/* ---------------- slot heatmap tiers (+ colour-assist palettes) ---------------- */
+/* Default: red -> orange -> yellow -> green -> aqua -> purple */
+.slot.lvl-1, .slot.lvl-2, .slot.lvl-3 { background-color: rgba(255, 85, 85, .4) !important; }
+.slot.lvl-4, .slot.lvl-5, .slot.lvl-6 { background-color: rgba(255, 151, 54, .4) !important; }
+.slot.lvl-7, .slot.lvl-8              { background-color: rgba(255, 196, 0, .3) !important; }
+.slot.lvl-9                           { background-color: rgba(208, 255, 0, .3) !important; }
+.slot.lvl-10                          { background-color: rgba(0, 170, 0, .35) !important; }
+.slot.lvl-p1                          { background-color: rgba(0, 170, 170, .4) !important; }
+.slot.lvl-p2                          { background-color: rgba(160, 65, 255, .3) !important; }
+.slot.locked-star-slot                { background-color: rgba(255, 85, 85, .4) !important; }
+
+/* Red-green assist: navy -> royal -> sky -> cyan -> gold -> white */
+html[data-a11y="protan-deutan"] .slot.lvl-1, html[data-a11y="protan-deutan"] .slot.lvl-2, html[data-a11y="protan-deutan"] .slot.lvl-3 { background-color: rgba(59, 130, 246, .35) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-4, html[data-a11y="protan-deutan"] .slot.lvl-5, html[data-a11y="protan-deutan"] .slot.lvl-6 { background-color: rgba(96, 165, 250, .35) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-7, html[data-a11y="protan-deutan"] .slot.lvl-8 { background-color: rgba(56, 189, 248, .35) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-9  { background-color: rgba(125, 211, 252, .4) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-10 { background-color: rgba(165, 243, 252, .45) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-p1 { background-color: rgba(251, 191, 36, .45) !important; }
+html[data-a11y="protan-deutan"] .slot.lvl-p2 { background-color: rgba(255, 255, 255, .5) !important; }
+
+/* Blue-yellow assist: crimson -> red -> rose -> pink -> teal -> lime */
+html[data-a11y="tritan"] .slot.lvl-1, html[data-a11y="tritan"] .slot.lvl-2, html[data-a11y="tritan"] .slot.lvl-3 { background-color: rgba(159, 18, 57, .4) !important; }
+html[data-a11y="tritan"] .slot.lvl-4, html[data-a11y="tritan"] .slot.lvl-5, html[data-a11y="tritan"] .slot.lvl-6 { background-color: rgba(225, 29, 72, .4) !important; }
+html[data-a11y="tritan"] .slot.lvl-7, html[data-a11y="tritan"] .slot.lvl-8 { background-color: rgba(244, 63, 94, .35) !important; }
+html[data-a11y="tritan"] .slot.lvl-9  { background-color: rgba(251, 113, 133, .4) !important; }
+html[data-a11y="tritan"] .slot.lvl-10 { background-color: rgba(254, 205, 211, .45) !important; }
+html[data-a11y="tritan"] .slot.lvl-p1 { background-color: rgba(20, 184, 166, .45) !important; }
+html[data-a11y="tritan"] .slot.lvl-p2 { background-color: rgba(132, 204, 22, .45) !important; }
+
+/* ---------------- pathfinding highlights (Dreamfeast / Angel's Descent / Descent Into Madness) ---------------- */
+.slot.target-node {
+  z-index: 3 !important;
+  background-color: rgba(85, 255, 255, .6) !important;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, .6) !important;
+}
+.slot.path-node {
+  z-index: 2 !important;
+  background-color: rgba(85, 255, 85, .45) !important;
+}
+html[data-a11y="protan-deutan"] .slot.target-node { background-color: rgba(251, 191, 36, .7) !important; }
+html[data-a11y="protan-deutan"] .slot.path-node   { background-color: rgba(96, 165, 250, .55) !important; }
+html[data-a11y="tritan"] .slot.target-node        { background-color: rgba(132, 204, 22, .7) !important; }
+html[data-a11y="tritan"] .slot.path-node          { background-color: rgba(244, 63, 94, .55) !important; }
+
+/* ---------------- tooltip ---------------- */
+/* Positioned by mc-engine.js with a transform (compositor only). The 4 offset shadows leave the corners open, like
+   the game's tooltip. */
 .mc-tooltip {
-  display: none;
   position: fixed;
   top: 0;
   left: 0;
   z-index: 99999;
-  pointer-events: none;
-  padding: 6px 10px;
-  max-width: min(480px, calc(100vw - 20px)) !important;
-  width: max-content;
-  color: #fff;
-  background: rgba(16,0,16,.96);
-  letter-spacing: .05em;
-  border: 2px solid #2d0064;
-  font-family: var(--mc-font);
-  box-shadow: 2px 0 0 0 #000, -2px 0 0 0 #000, 0 2px 0 0 #000, 0 -2px 0 0 #000;
-  word-break: break-word;
-  word-wrap: break-word !important;
-  white-space: normal;
-  line-height: 1.35;
+  display: none;
   box-sizing: border-box !important;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 20px)) !important;
+  padding: 6px 10px;
+  color: #fff;
+  background: rgba(16, 0, 16, .96);
+  border: 2px solid #2d0064;
+  box-shadow: 2px 0 0 0 #000, -2px 0 0 0 #000, 0 2px 0 0 #000, 0 -2px 0 0 #000;
+  font-family: var(--mc-font);
+  line-height: 1.35;
+  letter-spacing: .05em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  will-change: transform;
 }
-
-.mc-tooltip.show {
-  display: block;
-}
-
-.mc-container,
-.mc-container *,
-.mc-tooltip,
-.mc-tooltip *,
-.tt-name,
-.tt-line {
-  font-weight: normal !important;
-}
+.mc-tooltip.show { display: block; }
 
 .tt-name {
-  font-size: 16px;
   display: block;
-  line-height: 1.35;
   margin-bottom: 4px;
   font-family: var(--mc-font);
+  font-size: 16px;
+  line-height: 1.35;
 }
-
 .tt-line {
   display: block;
   min-height: 1.15em;
   line-height: 1.25;
 }
 
-.r-common{color:#fff} .r-uncommon{color:#55ff55} .r-rare{color:#5555ff} .r-epic{color:#ff55ff} .r-legendary{color:#ffaa00}
-.c-grey{color:#aaa} .c-yellow{color:#ffff55} .c-red{color:#ff5555}
+/* Minecraft chat colours */
+.r-common { color: #fff } .r-uncommon { color: #55ff55 } .r-rare { color: #5555ff } .r-epic { color: #ff55ff } .r-legendary { color: #ffaa00 }
+.c-grey { color: #aaa } .c-dgrey { color: #555 } .c-white { color: #fff } .c-yellow { color: #ffff55 } .c-gold { color: #ffaa00 }
+.c-red { color: #ff5555 } .c-green { color: #55ff55 } .c-aqua { color: #55ffff }
 
 .tt-p2-star,
 .tt-p1-star {
-  height: 12px;
+  display: inline-block;
   width: auto;
-  vertical-align: middle;
+  height: 12px;
   margin: 0 1px;
   padding-bottom: 2px;
+  vertical-align: middle;
   image-rendering: pixelated;
-  display: inline-block;
 }

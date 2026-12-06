@@ -2,133 +2,186 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  
-  <title>LitStats - Questers by Country</title>
-  <meta name="title" content="LitStats - Questers by Country">
-  <meta name="description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LitStats - Questing</title>
+  <meta name="description" content="Track your Hypixel daily and weekly quests, see your questing history on a calendar, and find the top questers in every game.">
   <meta name="theme-color" content="#ff5100">
 
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://litstats.com/quest.html">
-  <meta property="og:title" content="LitStats - Questers by Country">
-  <meta property="og:description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
-  <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
-
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://litstats.com/quest.html">
-  <meta property="twitter:title" content="LitStats - Questers by Country">
-  <meta property="twitter:description" content="Get instant access to comprehensive Hypixel player stats, rankings, and performance analytics.">
-  <meta property="twitter:image" content="https://litstats.com/img/lq-opengraph.jpg">
-
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://minotar.net">
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=504f482c">      <!-- profile card, search bar, pin -->
+  <link rel="stylesheet" href="assets/css/leaderboard.css?v=77478aae">  <!-- table shell for the top questers tab -->
+  <link rel="stylesheet" href="assets/css/maxgames.css?v=d370cb4b">     <!-- game list + results layout (reused) -->
+  <link rel="stylesheet" href="assets/css/questing.css?v=a9537617">
   <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
-
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css">
-  <link rel="stylesheet" href="assets/css/leaderboard.css">
 </head>
 <body>
 
-  <script src="assets/js/components.js"></script>
+  <script src="assets/js/components.js?v=36fd7526"></script>
 
-  <main>
-    <div class="hero">
-      <h1><img src="img/xp.png" alt="EXP" style="width: 36px; height: 36px; object-fit: contain; vertical-align: middle; margin-right: 12px; margin-bottom: 4px;">Quest Leaderboard</h1>
-      <p>Tracking top Hypixel questers worldwide. Click a player to view their top 3 games.</p>
-    </div>
-
-    <div class="search-container">
-      <input type="text" id="searchInput" class="search-input" placeholder="Search players or countries...">
-      <div id="searchResults" class="search-results-info hidden"></div>
-    </div>
-
-    <div class="shortcuts-panel">
-      <div class="shortcut-item"><kbd>/</kbd> Search</div>
-      <div class="shortcut-item"><kbd>Esc</kbd> Escape</div>
-      <div class="shortcut-item"><kbd>1</kbd> Players Tab</div>
-      <div class="shortcut-item"><kbd>2</kbd> Countries Tab</div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="players">Players</button>
-      <button class="tab-btn" data-tab="countries">Countries</button>
-    </div>
-
-    <div id="panel-players">
-      <div class="section-header">
-        <span class="section-title">Global Players</span>
-        <span class="section-hint">Click column headers to sort ↑↓</span>
+<main>
+  <div class="top-lookup-bar">
+    <div class="search-group">
+      <div class="search-wrapper">
+        <input type="text" id="top-search-input" data-player-search placeholder="Search Player Username..." onkeydown="if(event.key==='Enter')handleTopSearch()">
+        <button class="clear-btn" onclick="clearSearch('top-search-input')">×</button>
       </div>
-      <div class="table-wrap">
-        <div class="spark-bg"></div>
-        <div class="table-inner">
-          <div class="loading-msg" id="players-loading">Loading leaderboard data...</div>
-          <div class="error-msg hidden" id="players-error">Failed to load data. Ensure questers_data.json exists.</div>
-          <table id="players-table" class="hidden">
-            <thead>
-              <tr>
-                <th class="rank sort-desc" data-col="rank">#</th>
-                <th data-col="player">Player</th>
-                <th data-col="country">Country</th>
-                <th data-col="quests" style="text-align: right;">Quests</th>
-                <th data-col="gain" style="text-align: right;">Gain</th>
-              </tr>
-            </thead>
-            <tbody id="players-tbody"></tbody>
-            <tbody id="players-sentinel-body">
-              <tr id="players-sentinel" class="sentinel-row hidden">
-                <td colspan="5"><span class="spinner"></span> Loading more players...</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="table-footer"><span class="dot"></span>Updated: <span class="last-updated-time">-</span></div>
+      <button class="primary-btn search-icon-btn" onclick="handleTopSearch()" aria-label="Search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </button>
+    </div>
+    <div class="pin-group">
+      <button class="settings-btn pin-btn" onclick="pinCurrentPlayer()" title="Pin this player">📌</button>
+      <div id="pinned-player-container" class="hidden"></div>
+
+    </div>
+  </div>
+
+  <div id="errorBox" class="loading-msg hidden" style="color: var(--red); text-align: center; margin: 20px auto;"></div>
+
+  <!-- ============ PLAYER TAB ============ -->
+  <section id="panel-player">
+    <div id="qt-empty" class="qt-empty">
+      <strong>Look up a player</strong>
+      See what they have left today and this week, their progress, and a calendar of every quest they have ever finished.
+    </div>
+
+    <div id="qt-content" class="hidden">
+      <div class="profile-card qt-profile">
+        <div class="profile-bg-flag" id="p-bg-flag" style="display:none;"></div>
+        <div class="profile-top">
+          <img id="p-avatar" class="player-avatar" src="" alt="Avatar">
+          <div class="player-info-container">
+            <div class="player-name-row">
+              <span class="mc-rank" id="p-rank" style="display:none;"></span>
+              <h1 id="p-name" style="margin:0;">Loading...</h1>
+              <span class="qt-total-pill" id="qt-total-pill"></span>
+              <span id="qt-fresh" aria-live="polite"></span>
+            </div>
+            <div class="stat-row" id="qt-reset-row"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qt-totals" id="qt-totals"></div>
+
+      <div id="qt-board">
+      <div class="qt-head">
+        <div class="qt-head-left">
+          <h2 class="qt-title">Quests</h2>
+          <div class="qt-seg" id="qt-kind" role="tablist" aria-label="Quest type">
+            <button type="button" class="active" data-kind="all">All</button>
+            <button type="button" data-kind="daily">Daily</button>
+            <button type="button" data-kind="weekly">Weekly</button>
+            <button type="button" data-kind="monthly" class="hidden">Monthly</button>
+            <button type="button" data-kind="special" class="hidden">Special</button>
+          </div>
+        </div>
+        <div class="qt-head-right">
+          <select id="qt-sort" class="todo-select qt-select" aria-label="Sort quests">
+            <option value="game">Group by game</option>
+            <option value="easy">Easiest first</option>
+            <option value="close">Closest to done</option>
+            <option value="xp">Most XP first</option>
+          </select>
+          <button type="button" id="qt-toggle-easy" class="qt-toggle" aria-pressed="false">Easy only</button>
+          <button type="button" id="qt-toggle-done" class="qt-toggle" aria-pressed="false"></button>
+          <div class="settings-wrapper">
+        <button class="settings-btn" id="qt-custom-open" onclick="toggleCustomize(event)" type="button" title="Page settings" aria-label="Page settings" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+        <div id="qt-custom" class="settings-menu qt-settings hidden" role="menu" aria-label="Page settings"></div>
+      </div>
+        </div>
+      </div>
+
+      <div class="qt-chips" id="qt-chips" aria-label="Filter by game"></div>
+      <select id="qt-game" class="hidden" aria-hidden="true" tabindex="-1"></select>
+
+      <div class="qt-searchrow">
+        <div class="search-bar-container search-wrapper qt-search">
+          <input type="text" id="qt-filter" placeholder="Scan quests by name or description..." autocomplete="off">
+          <button class="clear-btn" id="qt-filter-clear" type="button" aria-label="Clear search">×</button>
+        </div>
+        <div class="qt-viewbtns">
+          <button type="button" class="btn-toggle-view" id="qt-bm-btn">Bookmarks (0)</button>
+          <button type="button" class="btn-toggle-view" id="qt-ign-btn">Ignored (0)</button>
+        </div>
+      </div>
+
+      <div class="qt-fast" id="qt-fast"></div>
+
+      <div id="qt-lists"></div>
+      </div>
+
+      <!-- secondary: quests per game -->
+      <div class="qt-card qt-games" id="qt-games">
+        <button type="button" class="qt-games-head" id="qt-games-toggle" aria-expanded="false">
+          <h2>Quests by game</h2><span class="qt-games-total" id="qt-games-total"></span><span class="qt-chev" aria-hidden="true"></span>
+        </button>
+        <div class="qt-games-body hidden" id="qt-games-body"></div>
+      </div>
+
+      <div class="qt-card" id="qt-calendar-card">
+        <div class="qt-card-head">
+          <h2>Questing calendar</h2>
+          <div class="qt-card-actions">
+            <select id="qt-year" class="qt-select hidden" aria-label="Year"></select>
+            <button type="button" id="qt-cal-open" class="qt-toggle" style="margin-left:0">Show calendar</button>
+          </div>
+        </div>
+        <div id="qt-cal-body" class="hidden">
+          <div class="qt-cal-stats" id="qt-cal-stats"></div>
+          <div class="qt-cal-scroll"><div id="qt-cal"></div></div>
+          <div class="qt-cal-legend"><span>Less</span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>More</span></div>
+          <div id="qt-day" class="qt-day"></div>
         </div>
       </div>
     </div>
+  </section>
 
-    <div id="panel-countries" class="hidden">
-      <div class="section-header">
-        <span class="section-title">Country Leaderboard</span>
-        <span class="section-hint">Click a country row to expand top players</span>
-      </div>
-      <div class="table-wrap">
-        <div class="spark-bg"></div>
-        <div class="table-inner">
-          <div class="loading-msg" id="countries-loading">Loading country data...</div>
-          <table id="countries-table" class="hidden">
-            <thead>
-              <tr>
-                <th class="rank" style="width: 60px;">#</th>
-                <th style="width: 30%;">Country</th>
-                <th style="text-align: right; width: 25%;">Score</th>
-                <th style="padding-left: 40px; width: 35%;">Top Player</th>
-                <th style="width: 50px;"></th>
-              </tr>
-            </thead>
-            <tbody id="countries-tbody"></tbody>
-            <tbody id="countries-sentinel-body">
-              <tr id="countries-sentinel" class="sentinel-row hidden">
-                <td colspan="5"><span class="spinner"></span> Loading more countries...</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="table-footer"><span class="dot"></span>Updated: <span class="last-updated-time">-</span></div>
-        </div>
-      </div>
+  <!-- ============ TOP QUESTERS TAB ============ -->
+  <section id="panel-top" class="hidden">
+    <div class="loading-msg" id="top-loading">Loading top questers...</div>
+    <div class="qt-empty hidden" id="top-missing">
+      <strong>No per-game rankings yet</strong>
+      Rankings fill in automatically as players are looked up on this page.
     </div>
-  </main>
+    <div class="mg-layout hidden" id="top-layout">
+      <aside class="mg-picker" id="top-picker" aria-label="Choose a game"></aside>
+      <section class="mg-results">
+        <div class="mg-results-head" id="top-head"></div>
+        <div class="search-container" style="margin-bottom:12px;"><input type="text" id="top-filter" class="search-input" placeholder="Search players..." autocomplete="off"></div>
+        <div class="table-wrap">
+          <div class="spark-bg"></div>
+          <div class="table-inner">
+            <table style="table-layout: fixed; width: 100%;">
+              <thead><tr>
+                <th class="rank" style="width:12%;">#</th><th style="width:58%;">Player</th><th style="text-align:right;width:30%;">Quests</th>
+              </tr></thead>
+              <tbody id="top-tbody"></tbody>
+            </table>
+            <div class="table-footer"><span class="dot"></span>Updated: <span id="top-updated">-</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
 
-  <div class="bottom-fade"></div>
-  <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
-  <script src="assets/js/global.js"></script>
-  <script src="assets/js/credits.js"></script>
-  <script src="assets/js/quest.js"></script>
 
+
+<div class="bottom-fade"></div>
+<div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
+
+<script src="assets/js/global.js?v=adc36b35"></script>
+<script src="assets/js/credits.js?v=96994d80"></script>
+<script src="assets/js/flags.js?v=1c4a0a9a"></script>
+<script src="assets/js/quest-overrides.js?v=d8f99d82"></script>
+<script src="assets/js/questing.js?v=66c86393"></script>
 </body>
 </html>

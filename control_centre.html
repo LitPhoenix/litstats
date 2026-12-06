@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LitStats - Control Centre</title>
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   
-  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
 
   <style>
     main { max-width: 1400px; margin: 0 auto; padding: 24px; flex: 1; display: flex; flex-direction: column; gap: 24px; width: 100%; }
@@ -43,7 +45,7 @@
 
     .textarea-wrap textarea {
       width: 100%; height: 120px; background: var(--input-bg); border: 1px solid var(--border-strong);
-      border-radius: 8px; padding: 12px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; resize: vertical; margin-bottom: 12px;
+      border-radius: 8px; padding: 12px; color: var(--text); font-family: var(--font-num); font-size: 12px; resize: vertical; margin-bottom: 12px;
     }
     .textarea-wrap textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
@@ -65,12 +67,12 @@
       border-radius: 4px; color: var(--text); font-family: inherit; font-size: 13px; transition: all 0.2s;
     }
     .edit-input:hover, .edit-input:focus { background: var(--input-bg); border-color: var(--accent); outline: none; }
-    .mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+    .mono { font-family: var(--font-num); font-size: 12px; }
 
     .flag-wrap { display: flex; align-items: center; gap: 8px; }
     .flag-img { width: 24px; height: 16px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border-strong); }
 
-    .gain-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 600; }
+    .gain-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-family: var(--font-num); font-size: 12px; font-weight: 600; }
     .gain-pos { color: var(--green); background: var(--green-soft); }
     .gain-neg { color: var(--red); background: var(--red-soft); }
     .gain-zero { color: var(--text-3); }
@@ -115,7 +117,7 @@
 </head>
 <body>
 
-  <script src="assets/js/components.js"></script>
+  <script src="assets/js/components.js?v=36fd7526"></script>
 
   <main>
     <div class="panel actions-panel" id="actionsPanel">
@@ -182,7 +184,7 @@
     </div>
   </main>
 
-  <script src="assets/js/global.js"></script>
+  <script src="assets/js/global.js?v=adc36b35"></script>
 
   <script>
     const countryFlags = {

@@ -1,0 +1,4 @@
+GNU Unifont 16.0.04 (https://unifoundry.com/unifont/), subset into unifont-*.woff for LitStats.
+Unifont is dual-licensed: GNU GPL v2+ with the GNU font embedding exception, and the SIL Open Font License 1.1.
+Used here as a fallback for characters the Minecraft font does not have (Latin Extended, Greek, Cyrillic, symbols).
+Rebuild: python -m fontTools.subset unifont-16.0.04.otf --unicodes=<range> --flavor=woff --output-file=unifont-<name>.woff

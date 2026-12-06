@@ -16,7 +16,7 @@ let allPlayersList = [];
 let processedCountries = [];
 let currentTab = 'players';
 let sortCol = 'rank', sortDir = 1;
-let playerQuestCache = {}; 
+let playerQuestCache = {};
 
 const BATCH_SIZE = 25;
 let currentFilteredPlayers = [];
@@ -41,7 +41,8 @@ function getRankClass(r) { return r === 1 ? 'rank-1' : r === 2 ? 'rank-2' : r ==
 function getFlagHTML(c) {
   if (c === 'youtubers') return `<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/YouTube_full-color_icon_%282017%29.svg/1280px-YouTube_full-color_icon_%282017%29.svg.png" class="flag-img" alt="YT" style="object-fit: contain;">`;
   if (c === 'staff') return `<img src="https://fiverr-res.cloudinary.com/images/t_main1,q_auto,f_auto,q_auto,f_auto/gigs2/317699597/original/fb21937c8742ee5d3de5c9e02b4d340d80a39513/setup-minecraft-server-that-you-pay.jpg" class="flag-img" alt="Staff" style="object-fit: cover;">`;
-  if (countryFlags[c]) return `<img src="https://flagcdn.com/w40/${countryFlags[c]}.png" class="flag-img" alt="${c} flag">`;
+  const fc = countryFlags[c] || window.LitFlags?.code(c);
+  if (fc) return `<img src="https://flagcdn.com/w40/${fc}.png" class="flag-img" alt="${c} flag">`;
   return `<img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Flag_of_None.svg" class="flag-img" alt="Unknown flag">`;
 }
 
@@ -67,31 +68,22 @@ async function togglePlayerExpand(uuid) {
   container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">Loading quest stats from network...</span>`;
 
   try {
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const apiUrl = isLocal 
-        ? `/api/player?uuid=${uuid}` 
-        : `https://api.litstats.com/api/player?uuid=${uuid}`;
+    const data = await LitAPI.player(uuid);
 
-    const res = await fetch(apiUrl);
-    if (res.status === 429) throw new Error('RATE_LIMIT');
-    
-    const data = await res.json();
-    if (data.error) throw new Error(data.error); 
-    
     playerQuestCache[uuid] = data;
     renderQuestStatsHTML(container, data, uuid);
   } catch (e) {
-    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.message === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${e.message}`}</span>`;
+    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.code === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${escHTML(e.message)}`}</span>`;
   }
 }
 
 function renderQuestStatsHTML(container, data, uuid) {
   let html = `<div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">`;
-  
+
   if (data.topQuests && data.topQuests.length > 0) {
     // FIX A: Filter out 'Other' quests
     const filteredQuests = data.topQuests.filter(q => q.game !== "Other").slice(0, 3);
-    
+
     if (filteredQuests.length > 0) {
         filteredQuests.forEach((q) => {
           // FIX B: Replace medal emojis with the xp image
@@ -103,8 +95,8 @@ function renderQuestStatsHTML(container, data, uuid) {
   } else {
     html += `<span style="color:var(--text-3); font-size:12px;">Detailed quest stats pending API sync.</span>`;
   }
-  
-  html += `</div><a href="cabinet?uuid=${uuid}" class="cabinet-btn">Enter Player Hub ➔</a>`;
+
+  html += `</div><a href="ap?uuid=${uuid}" class="cabinet-btn">Enter Player Hub ➔</a>`;
   container.innerHTML = html;
 }
 
@@ -113,7 +105,7 @@ function initPlayersRender(players) {
   playersRenderCount = 0;
   const tbody = document.getElementById('players-tbody');
   tbody.innerHTML = '';
-  
+
   if (!players.length) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 30px; color: var(--text-3);">No players found.</td></tr>`;
     document.getElementById('players-sentinel').classList.add('hidden');
@@ -132,13 +124,13 @@ function renderNextPlayersBatch() {
   toRender.forEach(p => {
     // This correctly uses p.globalRank for players
     const rc = getRankClass(p.globalRank);
-    let gainHTML = p.monthly_gain === "NEW" ? `<span class="gain-new">NEW</span>` : 
-                   p.monthly_gain > 0 ? `<span class="gain-pos">+${fmt(p.monthly_gain)}</span>` : 
-                   p.monthly_gain < 0 ? `<span class="gain-neg">${fmt(p.monthly_gain)}</span>` : 
+    let gainHTML = p.monthly_gain === "NEW" ? `<span class="gain-new">NEW</span>` :
+                   p.monthly_gain > 0 ? `<span class="gain-pos">+${fmt(p.monthly_gain)}</span>` :
+                   p.monthly_gain < 0 ? `<span class="gain-neg">${fmt(p.monthly_gain)}</span>` :
                    `<span class="gain-zero">-</span>`;
 
-    let posHTML = p.posChange > 0 ? `<span class="position-indicator pos-up">▲ ${p.posChange}</span>` : 
-                  p.posChange < 0 ? `<span class="position-indicator pos-down">▼ ${Math.abs(p.posChange)}</span>` : 
+    let posHTML = p.posChange > 0 ? `<span class="position-indicator pos-up">▲ ${p.posChange}</span>` :
+                  p.posChange < 0 ? `<span class="position-indicator pos-down">▼ ${Math.abs(p.posChange)}</span>` :
                   p.previousRank > 0 ? `<span class="position-indicator pos-same">=</span>` : '';
 
     const tr = document.createElement('tr');
@@ -149,7 +141,7 @@ function renderNextPlayersBatch() {
         <td>
           <div class="player-cell">
             <img class="player-avatar" src="https://minotar.net/helm/${p.username}/100" alt="${p.username} avatar" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://vzge.me/face/${p.uuid || ''}.png'">
-            <span class="player-name">${p.username}</span>
+            <span class="player-name" data-cos="${p.uuid || ''}">${p.username}</span>
           </div>
         </td>
         <td><div class="flag-cell">${getFlagHTML(p.country)}<span class="country-name">${p.country}</span></div></td>
@@ -200,7 +192,7 @@ function renderNextCountriesBatch() {
     // This correctly uses c.globalRank for countries
     const rank = c.globalRank;
     const topP = c.top_players[0] || {};
-    
+
     const tr = document.createElement('tr');
     tr.className = 'country-row';
     tr.innerHTML = `
@@ -257,17 +249,18 @@ function renderNextCountriesBatch() {
 async function loadData() {
   try {
     const currentHour = Math.floor(Date.now() / (1000 * 60 * 60));
-    
+
     // FIX: Added the leading slash so it explicitly looks in the root directory
     const res = await fetch(`questers_data.json?v=${currentHour}`);
-    
+
     if (!res.ok) throw new Error(`HTTP Error ${res.status}: File missing or blocked`);
     currentData = await res.json();
-    
-    const tempPlayers = currentData.country_leaderboard.flatMap(c => c.top_players.map(p => ({...p, country: c.country})));
+
+    const tempPlayers = currentData.country_leaderboard.flatMap(c => c.top_players.map(p => ({...p, country: c.country})))
+      .filter(p => p.username && p.username !== 'Unknown');   // players the data job couldn't look up
     const sortedByQuests = [...tempPlayers].sort((a,b) => b.current_quests - a.current_quests);
     const sortedByPrev = [...tempPlayers].sort((a,b) => (b.last_month_quests||0) - (a.last_month_quests||0));
-    
+
     const prevIdxMap = new Map(); sortedByPrev.forEach((op, i) => { if (!prevIdxMap.has(op.uuid)) prevIdxMap.set(op.uuid, i); });
     allPlayersList = sortedByQuests.map((p, idx) => {
       const prevIdx = prevIdxMap.has(p.uuid) ? prevIdxMap.get(p.uuid) : -1;
@@ -282,7 +275,7 @@ async function loadData() {
     const cMap = {};
     allPlayersList.forEach(p => { if(!cMap[p.country]) cMap[p.country] = []; cMap[p.country].push(p); });
 
-    const weights = [1.0, 0.50, 0.25, 0.10, 0.05]; 
+    const weights = [1.0, 0.50, 0.25, 0.10, 0.05];
     let minScore = Math.min(...allPlayersList.map(p => p.current_quests)) - 100;
     const baseline = Math.max(0, minScore);
 
@@ -312,7 +305,7 @@ async function loadData() {
     // FIX: Print the exact Javascript error to the screen so we stop guessing
     console.error(err);
     document.getElementById('players-loading').classList.add('hidden');
-    
+
     const errBox = document.getElementById('players-error');
     errBox.textContent = `System Error: ${err.message}. Check console for details.`;
     errBox.classList.remove('hidden');
@@ -389,14 +382,14 @@ document.querySelectorAll('#players-table th[data-col]').forEach(th => {
 
     document.querySelectorAll('#players-table th').forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
     th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
-    
+
     runLocalSearch(document.getElementById('searchInput').value.toLowerCase().trim());
   });
 });
 
 async function fetchLivePlayer(username) {
   const qLower = username.toLowerCase();
-  const cacheKey = `litstats_live_${qLower}`;
+  const cacheKey = `litstats_live_q_${qLower}`;
   const searchBox = document.getElementById('searchResults');
 
   if (typeof window.showLoader === 'function') {
@@ -409,52 +402,36 @@ async function fetchLivePlayer(username) {
       const parsedCache = JSON.parse(cached);
       if (Date.now() - parsedCache.timestamp < 10 * 60 * 1000) {
         displayLiveResult(parsedCache.data);
-        if (searchBox) searchBox.textContent = `Showing cached live data for ${parsedCache.data.actualName}`;
+        if (searchBox) { searchBox.textContent = `Showing cached live data for ${parsedCache.data.actualName}`; if (parsedCache.data.fetchedAt) searchBox.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(parsedCache.data.fetchedAt)); }
         return;
       }
     }
 
-    const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${username}`);
-    if (dbRes.status === 429) throw new Error('RATE_LIMIT');
-    const dbData = await dbRes.json();
-    if (dbData.code !== 'player.found') throw new Error('NOT_FOUND');
-    
-    const uuid = dbData.data.player.raw_id;
-    const actualName = dbData.data.player.username;
-
-    if (searchBox) searchBox.textContent = `Loading live stats for ${actualName}...`;
-    
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const apiUrl = isLocal 
-        ? `/api/player?uuid=${uuid}` 
-        : `https://api.litstats.com/api/player?uuid=${uuid}`;
-        
-    const vRes = await fetch(apiUrl);
-    
-    if (vRes.status === 429) throw new Error('RATE_LIMIT');
-    const vData = await vRes.json();
-    if (vData.error === "Player not found on Hypixel") throw new Error('NOT_FOUND');
-    if (vData.error) throw new Error('API_ERROR');
+    if (searchBox) searchBox.textContent = `Loading live stats for ${username}...`;
+    const vData = await LitAPI.player(username);
+    const uuid = LitAPI.clean(vData.uuid);
+    const actualName = vData.username || username;
 
     const finalData = {
       actualName: actualName,
       uuid: uuid,
+      fetchedAt: vData.fetchedAt,
       current_quests: vData.questsCompleted || 0,
       topQuests: vData.topQuests || []
     };
 
     sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: finalData }));
-    playerQuestCache[uuid] = finalData; 
+    playerQuestCache[uuid] = finalData;
 
     displayLiveResult(finalData);
-    if (searchBox) searchBox.textContent = `Showing live data for ${actualName}`;
+    if (searchBox) { searchBox.textContent = `Showing live data for ${actualName}`; searchBox.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(finalData.fetchedAt)); }
 
   } catch (e) {
     if (searchBox) {
-      if (e.message === 'NOT_FOUND') {
+      if (e.code === 'NOT_FOUND' || e.code === 'BAD_NAME') {
         searchBox.textContent = `Player "${username}" not found on Hypixel.`;
-      } else if (e.message === 'RATE_LIMIT') {
-        searchBox.textContent = `Slow down! You are being rate-limited. Try again in a minute.`;
+      } else if (e.code === 'RATE_LIMIT' || e.code === 'HYPIXEL_DOWN' || e.code === 'LOOKUP_DOWN') {
+        searchBox.textContent = e.message;
       } else {
         searchBox.textContent = `Error fetching data for "${username}". Try again later.`;
       }
@@ -469,14 +446,14 @@ async function fetchLivePlayer(username) {
 function displayLiveResult(data) {
   const score = data.current_quests;
   const tbody = document.getElementById('players-tbody');
-  
+
   const trHTML = `
     <tr class="player-row" style="background: var(--accent-soft); border-left: 3px solid var(--accent);" onclick="togglePlayerExpand('${data.uuid}')">
       <td style="text-align: center;"><span class="rank" style="color: var(--accent); font-weight: bold;">LIVE</span></td>
       <td>
         <div class="player-cell">
           <img class="player-avatar" src="https://minotar.net/helm/${data.actualName}/100">
-          <span class="player-name">${data.actualName}</span>
+          <span class="player-name" data-cos="${data.uuid || ''}">${data.actualName}</span>
         </div>
       </td>
       <td><div class="flag-cell"><span class="country-name" style="color: var(--text-3); font-style: italic;">Unknown</span></div></td>
@@ -487,7 +464,7 @@ function displayLiveResult(data) {
       <td colspan="5"><div class="maxes-container" id="maxes-${data.uuid}"></div></td>
     </tr>
   `;
-  
+
   tbody.insertAdjacentHTML('afterbegin', trHTML);
   document.querySelector('[data-tab="players"]').click();
 }

@@ -211,7 +211,7 @@
    "kind": "game",
    "gamma": 1,
    "pop": 100000,
-   "strength": 0.9,
+   "strength": 0.84,
    "weight": 1.1
   },
   {
@@ -241,10 +241,10 @@
    "kind": "game",
    "spec": {
     "peak": 0.2,
-    "decay": 0.85
+    "decay": 0.93
    },
    "pop": 50000,
-   "strength": 1.1
+   "strength": 1.05
   },
   {
    "id": "tnt",
@@ -302,7 +302,8 @@
    "name": "Cops and Crims",
    "game": "Cops and Crims",
    "kind": "game",
-   "pop": 50000
+   "pop": 50000,
+   "strength": 0.9
   },
   {
    "id": "warlords",
@@ -4087,7 +4088,7 @@
    "population": 100000,
    "L": 5,
    "w": 0.3,
-   "points": 300,
+   "points": 353,
    "scale": {
     "type": "empirical",
     "knots": [
@@ -4257,8 +4258,8 @@
    "ref": 352525,
    "population": 100000,
    "L": 5,
-   "w": 0.3,
-   "points": 300,
+   "w": 0.25,
+   "points": 294,
    "scale": {
     "type": "template"
    },
@@ -4274,7 +4275,7 @@
    "population": 100000,
    "L": 5,
    "w": 0.1,
-   "points": 100,
+   "points": 118,
    "scale": {
     "type": "template"
    },
@@ -5881,8 +5882,8 @@
    "ref": 20000,
    "population": 50000,
    "L": 4.849,
-   "w": 0.3,
-   "points": 300,
+   "w": 0.2,
+   "points": 235,
    "scale": {
     "type": "template"
    },

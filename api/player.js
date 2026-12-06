@@ -2,6 +2,9 @@
 let registerPlayer = async () => {};
 try { ({ registerPlayer } = require('./_maxgames_registry')); } catch (e) { /* registry file not deployed */ }
 
+const { guard } = require('./_lib/guard');
+const { resolveUuid, rememberPlayer, cleanUuid } = require('./_lib/players');
+
 let cachedTemplate = null;
 let templateFetchTime = 0;
 
@@ -300,8 +303,9 @@ function formatBedwarsLevel(level, scheme, activeStar, activeBracket, toggles) {
   return res;
 }
 
+// Every Hypixel call gives up after 8 s, so a hung API can't keep the function (and its CPU budget) busy.
 async function safeFetchJSON(url, options = {}) {
-  const res = await fetch(url, options);
+  const res = await fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(8000) });
   if (res.status === 429) return { rateLimited: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   
@@ -314,50 +318,21 @@ async function safeFetchJSON(url, options = {}) {
 }
 
 module.exports = async (req, res) => {
-  const allowedOrigins = ['https://www.litstats.com', 'https://litstats.com', 'http://localhost:3000', 'http://127.0.0.1:3000'];
-  const requestOrigin = req.headers.origin || req.headers.referer || '';
-
-  const isAllowed = allowedOrigins.some(origin => requestOrigin.startsWith(origin));
-  const corsOrigin = isAllowed ? requestOrigin : '*';
-
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', corsOrigin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, X-Litstats-Auth');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const secureToken = req.headers['x-litstats-auth'];
-  const expectedToken = process.env.CLOUDFLARE_AUTH_TOKEN;
-  const isLocalDev = !process.env.VERCEL_ENV || process.env.NODE_ENV === 'development';
-
-  if (!isLocalDev && expectedToken) {
-    if (secureToken && secureToken !== expectedToken) {
-      return res.status(403).json({ error: "Access Denied: Invalid Auth Token" });
-    }
-    if (requestOrigin && !isAllowed) {
-      return res.status(403).json({ error: "Access Denied: Direct browser origin blocked." });
-    }
-  }
+  // CORS, origin lock, rate limit and caching live in one place (api/_lib/guard.js).
+  if (!guard(req, res, { cache: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' })) return;
 
   const { uuid, name } = req.query;
-  let targetUuid = uuid;
-
-  if (name && !uuid) {
-    try {
-      const mojangRes = await fetch(`https://api.mojang.com/users/profiles/minecraft/${name}`);
-      if (!mojangRes.ok) return res.status(404).json({ error: "Player not found on Mojang" });
-      const mojangData = await mojangRes.json();
-      targetUuid = mojangData.id;
-    } catch (e) {
-      return res.status(500).json({ error: "Mojang API error" });
+  let targetUuid = uuid ? cleanUuid(uuid) : null;
+  if (!targetUuid && name) {
+    try { targetUuid = await resolveUuid(name); }
+    catch (e) {
+      if (e.status === 404 || e.status === 400) { res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600'); return res.status(e.status).json({ error: e.status === 404 ? 'Player not found' : 'Invalid username', code: e.status === 404 ? 'NOT_FOUND' : 'BAD_NAME' }); }
+      return res.status(503).json({ error: "Couldn't look up that name right now (Mojang isn't answering). Try again in a minute.", code: 'LOOKUP_DOWN' });
     }
   }
-
   if (!targetUuid) return res.status(400).json({ error: "Missing UUID or Name" });
 
-  const API_KEY = process.env.HYPIXEL_API_KEY;
+  const API_KEY = require('./_lib/hypixelkey').key();
   if (!API_KEY) return res.status(500).json({ error: "Server missing API Key" });
 
   try {
@@ -373,11 +348,17 @@ module.exports = async (req, res) => {
       }
     }
 
-    const pData = await safeFetchJSON(`https://api.hypixel.net/v2/player?uuid=${targetUuid}`, { headers: { 'API-Key': API_KEY } });
-    
-    if (pData.rateLimited) return res.status(429).json({ error: "Hypixel API Rate Limit. Try again shortly." });
-    if (!pData.success) return res.status(400).json({ error: pData.cause || "Hypixel API Error" });
-    if (!pData.player) return res.status(404).json({ error: "Player not found on Hypixel" });
+    let pData;
+    try { pData = await safeFetchJSON(`https://api.hypixel.net/v2/player?uuid=${targetUuid}`, { headers: { 'API-Key': API_KEY } }); }
+    catch (e) { console.error('hypixel player fetch failed:', e.message); pData = null; }
+
+    // code lets the site show a clear message (see LitAPI in assets/js/global.js); error responses are never CDN-cached (guard).
+    if (pData && pData.rateLimited) { res.setHeader('Retry-After', '60'); return res.status(429).json({ error: "Hypixel is limiting lookups right now. Try again in a minute.", code: 'HYPIXEL_RATE_LIMIT' }); }
+    if (!pData || !pData.success) {
+      if (pData) console.error('hypixel said:', pData.cause);
+      return res.status(503).json({ error: "Hypixel's API isn't answering right now, so stats can't load. Try again in a minute.", code: 'HYPIXEL_DOWN' });
+    }
+    if (!pData.player) return res.status(404).json({ error: "Player not found on Hypixel", code: 'NOT_FOUND' });
 
     const profile = pData.player;
     const rawOneTime = profile.achievementsOneTime || [];
@@ -407,8 +388,12 @@ module.exports = async (req, res) => {
     const fkdr = finalDeaths > 0 ? (finalKills / finalDeaths).toFixed(2) : finalKills.toFixed(2);
 
     const mwStats = profile.stats?.Walls3 || {};
+    const MW_CLS = ["angel","arcanist","assassin","automaton","blaze","cow","creeper","dragon","dreadlord","enderman","golem","herobrine","hunter","moleman","phoenix","pigman","pirate","renegade","shaman","shark","sheep","skeleton","snowman","spider","squid","werewolf","zombie"];
+    const mwN = (...keys) => { for (const k of keys) if (typeof mwStats[k] === 'number') return mwStats[k]; return 0; };
+    const mwRaw = Object.fromEntries(Object.entries(mwStats).filter(([k]) => k !== 'packages' && k !== 'classes'));
 
     const responseData = {
+      fetchedAt: Date.now(),            // when Hypixel was asked; CDN-cached copies keep it, so pages can say "updated 3 min ago"
       username: profile.displayname || "Unknown",
       uuid: profile.uuid,
       rank: getPlayerRank(profile),
@@ -463,6 +448,26 @@ module.exports = async (req, res) => {
       },
 
       megaWalls: {
+        stats: {
+          coins: mwN('coins'), mythic_favor: mwN('mythic_favor'), games_played: mwN('games_played'),
+          wins: mwN('wins'), losses: mwN('losses'), kills: mwN('kills'), deaths: mwN('deaths'), assists: mwN('assists'),
+          final_kills: mwN('final_kills'), final_deaths: mwN('final_deaths'), final_assists: mwN('final_assists'),
+          wither_damage: mwN('wither_damage'), wither_kills: mwN('wither_kills'), defender_kills: mwN('defender_kills')
+        },
+        perClass: Object.fromEntries(MW_CLS.map(c => [c, {
+          games_played: mwN(c + '_games_played', c + '_games'),
+          wins: mwN(c + '_wins', c + '_wins_standard'), losses: mwN(c + '_losses', c + '_losses_standard'),
+          kills: mwN(c + '_kills', c + '_kills_standard'), deaths: mwN(c + '_deaths', c + '_deaths_standard'),
+          assists: mwN(c + '_assists', c + '_assists_standard'),
+          final_kills: mwN(c + '_final_kills', c + '_final_kills_standard'), final_deaths: mwN(c + '_final_deaths', c + '_final_deaths_standard'),
+          final_assists: mwN(c + '_final_assists', c + '_final_assists_standard')
+        }])),
+        classes: mwStats.classes || {},
+        chosenClass: mwStats.chosen_class || null,
+        chosenSkins: Object.fromEntries(Object.entries(mwStats).filter(([k]) => k.startsWith('chosen_skin_')).map(([k, v]) => [k.slice(12).toLowerCase(), v])),
+        packages: Array.isArray(mwStats.packages) ? mwStats.packages : [],
+        raw: mwRaw,
+        oneTime: cleanOneTime.filter(a => a.startsWith('walls3_')),
         skins: {
           cow: {
             moo_brawl: mwStats.cow_bucket_barriers_broken || 0,
@@ -844,7 +849,8 @@ module.exports = async (req, res) => {
         exp_ranger: hg.exp_ranger || 0,
         exp_warrior: hg.exp_warrior || 0,
         exp_donkeytamer: hg.exp_donkeytamer || 0,
-        exp_phoenix: hg.exp_phoenix || 0
+        exp_phoenix: hg.exp_phoenix || 0,
+        exp_milkman: hg.exp_milkman || 0
     };
 
     const starCosts = {
@@ -921,19 +927,22 @@ module.exports = async (req, res) => {
     responseData.blitzPrestiges = blitzPrestiges;
     responseData.kitStats = kitStats;
 
-    // Add this player to the shared max-games list (waits briefly; never blocks or breaks the response).
+    try { await require('./_identity').withGuild(responseData, responseData.uuid); } catch (e) {}   // guild tag from Redis if /ranking has it
+
+    // Keep Redis up to date (max-games list, player summary, name-search index). Runs in parallel, waits at most
+    // 1.5 s, and never blocks or breaks the response.
     try {
       const outcome = await Promise.race([
-        registerPlayer(responseData).catch(err => ({ error: err.message })),
+        Promise.allSettled([registerPlayer(responseData), rememberPlayer(responseData)]),
         new Promise(r => setTimeout(() => r({ timeout: true }), 1500)),
       ]);
-      if (outcome && (outcome.error || outcome.timeout)) console.error('max games register:', outcome);
+      if (outcome && outcome.timeout) console.error('redis writes timed out');
+      else if (Array.isArray(outcome)) outcome.filter(o => o.status === 'rejected').forEach(o => console.error('redis write:', o.reason && o.reason.message));
     } catch (e) {}
-
-    try { await require('./_identity').withGuild(responseData, responseData.uuid); } catch (e) {}   // guild tag from Redis if /ranking has it
     return res.status(200).json(responseData);
 
   } catch (error) {
-    return res.status(500).json({ error: error.message || "Internal Server Error" });
+    console.error('player handler failed:', error && error.stack || error);
+    return res.status(500).json({ error: "Something went wrong loading this player. Try again in a minute.", code: 'API_ERROR' });
   }
 };

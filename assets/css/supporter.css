@@ -1,0 +1,354 @@
+/* supporter.css: the /supporter landing page and shop. Uses the site tokens (themes.css) and the real cosmetics
+   classes (cosmetics.css), so every preview is exactly what other players will see. Pixel art is never smoothed. */
+main.sp {
+  --sp-card: color-mix(in srgb, var(--surface-block) 95%, transparent);
+  --sp-discord: #5865f2;
+  width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px 110px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 34px;
+}
+.sp h1 { margin: 0; font-size: clamp(34px, 5.4vw, 60px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; color: var(--text); text-wrap: balance; }
+.sp h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: var(--text); display: flex; align-items: center; gap: 10px; }
+.sp h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text); }
+.sp-muted { margin: 0; color: var(--text-3); font-size: 13.5px; line-height: 1.5; }
+.sp-px, .sp img[src*="/cosmetics/"], .sp img[src*="/badges/"] { image-rendering: pixelated; }
+.sp code { font-family: var(--font-num); font-size: .92em; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.sp-center { text-align: center; }
+.sp [hidden] { display: none !important; }
+
+/* ---------------- account strip (sticky under the site header) ---------------- */
+.sp-bar {
+  position: sticky; top: 61px; z-index: 50; margin: 0 -20px; padding: 10px 20px; min-height: 52px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--hair);
+  font-size: 13.5px; color: var(--text-2);
+}
+.sp-bar img { image-rendering: pixelated; }
+.sp-bar-brand, .sp-bar-user, .sp-bar-mc { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sp-bar-brand { font-weight: 700; color: var(--text); }
+.sp-bar-user img { border-radius: 50%; image-rendering: auto; }
+.sp-bar-user b { color: var(--text); }
+.sp-bar-mc img { border-radius: 3px; }
+.sp-bar-gap { flex: 1; }
+.sp-bar-credit b { font-family: var(--font-num); color: var(--text); margin-left: 4px; }
+.sp-bar select { height: 30px; border-radius: 6px; border: 1px solid var(--hair); background: var(--sp-card); color: var(--text); font: inherit; }
+.sp-bar-tier { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.sp-chip-free { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--medal-gold) 65%, transparent); background: transparent; color: var(--gold-text); font: 700 12.5px var(--font-ui, inherit); }
+
+/* ---------------- hero ---------------- */
+.sp-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 28px; }
+.sp-eyebrow { margin: 0 0 16px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--medal-gold) 45%, var(--hair)); color: var(--gold-text); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.sp-glow { background: linear-gradient(90deg, var(--accent), #ffb347 55%, var(--medal-gold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.sp-lead { margin: 18px 0 24px; max-width: 520px; color: var(--text-2); font-size: 17px; line-height: 1.55; }
+.sp-lead b { color: var(--text); }
+.sp-hero-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.sp-trust { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-3); }
+.sp-trust li { display: inline-flex; align-items: center; gap: 7px; }
+.sp-trust li::before { content: ''; width: 8px; height: 4px; border-left: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(-45deg) translateY(-2px); }
+
+/* live preview card with floating pixel badges */
+.sp-hero-try { position: relative; }
+.sp-try-card { position: relative; z-index: 1; padding: 14px; border-radius: 16px; background: var(--sp-card); border: 1px solid var(--hair);
+  box-shadow: var(--edge-hi), 0 30px 70px -30px rgba(0,0,0,.65); }
+.sp-try-card.flash { animation: sp-flash .6s ease-out; }
+@keyframes sp-flash { 0% { box-shadow: var(--edge-hi), 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: var(--edge-hi), 0 30px 70px -30px rgba(0,0,0,.65); } }
+.sp-try-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sp-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+.sp-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent); }
+.sp-try-head input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font: inherit; font-size: 14px; }
+.sp-try-head input:focus { outline: none; border-color: var(--accent); }
+.sp-try-hint { margin: 10px 2px 0; font-size: 12.5px; color: var(--text-3); }
+.sp-try-hint b { color: var(--text); }
+.sp-board { display: flex; flex-direction: column; gap: 4px; }
+.sp-float img { position: absolute; z-index: 0; width: 32px; height: 32px; image-rendering: pixelated; opacity: .9; filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); animation: sp-bob 6s ease-in-out infinite; }
+.sp-float img:nth-child(1) { left: -22px; top: -26px; }
+.sp-float img:nth-child(2) { right: 18%; top: -38px; animation-delay: -1.5s; width: 40px; height: 40px; }
+.sp-float img:nth-child(3) { right: -18px; top: 26%; animation-delay: -3s; }
+.sp-float img:nth-child(4) { left: -30px; bottom: 18%; animation-delay: -2.2s; }
+.sp-float img:nth-child(5) { right: -12px; bottom: -24px; animation-delay: -4s; }
+.sp-float img:nth-child(6) { left: 30%; bottom: -34px; animation-delay: -.7s; }
+@keyframes sp-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+
+/* a leaderboard row, as everyone will see it */
+.sp-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 8px; text-align: left; box-sizing: border-box; overflow: hidden;
+  background: color-mix(in srgb, var(--text) 3%, transparent); }
+.sp-head { border-radius: 3px; image-rendering: pixelated; flex: none; }
+.sp-pos { width: 22px; flex: none; font: 600 13px/1 var(--font-num); color: var(--text-3); }
+.sp-pname { font-size: 16px; font-weight: 700; white-space: nowrap; color: var(--text); }
+.sp-val { margin-left: auto; font: 600 14px/1 var(--font-num); color: var(--text-2); white-space: nowrap; position: relative; }
+.sp-row .ls-badges { margin-left: 0; }
+
+/* recently (real purchases) */
+.sp-ticker { display: flex; align-items: center; gap: 22px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; white-space: nowrap;
+  border-radius: 12px; border: 1px solid var(--hair); background: var(--sp-card); font-size: 13px; color: var(--text-2); }
+.sp-ticker::-webkit-scrollbar { display: none; }
+.sp-ticker-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.sp-ticker-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.sp-tick { display: inline-flex; align-items: center; gap: 7px; }
+.sp-tick b { color: var(--text); } .sp-tick em { font-style: normal; color: var(--text-3); }
+.sp-tick-plate { width: 34px; height: 12px; flex: none; border-radius: 3px; background: right center / cover no-repeat; image-rendering: pixelated; }
+
+/* member's free pick */
+.sp-freebanner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; font-size: 14px; color: var(--text-2);
+  border: 1px solid color-mix(in srgb, var(--medal-gold) 55%, transparent); background: color-mix(in srgb, var(--sp-card) 90%, transparent); }
+.sp-freebanner b { color: var(--text); }
+.sp-freebanner span { flex: 1; }
+
+/* ---------------- what's what: one example row with the badge (1) and the nameplate (2) marked ---------------- */
+.sp-kinds { gap: 14px; }
+.sp-anatomy { position: relative; max-width: 760px; padding-top: 14px; }
+.sp-anatomy .sp-row { min-height: 66px; padding: 0 18px; overflow: visible; }
+.sp-anatomy .sp-pname { font-size: 19px; }
+.sp-anatomy .ls-badges { position: relative; margin-left: 2px; outline: 1.5px dashed color-mix(in srgb, var(--text) 55%, transparent); outline-offset: 5px; border-radius: 3px; }
+.sp-mark-n, .sp-mark-plate i, .sp-kind-n {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
+  font: 700 12px/1 var(--font-num); font-style: normal; color: var(--bg); background: var(--text); }
+.sp-mark-n { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); }
+/* as wide as the scene itself: the row-height picture is 160:28 */
+.sp-mark-plate { position: absolute; top: 14px; right: 0; bottom: 0; aspect-ratio: 160 / 28; max-width: 62%; box-sizing: border-box; pointer-events: none;
+  border: 1.5px dashed color-mix(in srgb, var(--text) 55%, transparent); border-radius: 8px; }
+.sp-mark-plate i { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); }
+.sp-kinds-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sp-kinds-list li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--hair); background: var(--sp-card); }
+.sp-kinds-list li > div { display: flex; flex-direction: column; gap: 4px; }
+.sp-kinds-list b { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
+.sp-kinds-list span:not(.sp-price-tag):not(.sp-kind-n) { color: var(--text-3); font-size: 13.5px; line-height: 1.45; }
+.sp-kind-n { flex: none; margin-top: 1px; }
+.sp-kind-both { font-size: 11px; }
+@media (max-width: 860px) { .sp-kinds-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .sp-anatomy .sp-pname { font-size: 16px; }
+  .sp-mark-plate { max-width: 36%; }
+  .sp-mark-plate i { left: auto; right: 10px; transform: none; }
+}
+
+/* ---------------- sections + cards ---------------- */
+.sp-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 130px; }
+.sp-sec-head { display: flex; align-items: center; gap: 14px; }
+.sp-sec-head img { width: 28px; height: 28px; flex: none; }
+.sp-sec-head p { margin: 4px 0 0; color: var(--text-3); font-size: 14px; }
+.sp-sec-head p b { color: var(--text); }
+.sp-price-tag { padding: 2px 8px; border-radius: 6px; font: 700 13px var(--font-num); color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.sp-grid { display: grid; gap: 12px; }
+.sp-grid-sets { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.sp-grid-badges { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
+.sp-grid-plates { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.sp-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; cursor: pointer;
+  background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift);
+  transition: transform .18s ease, border-color .18s, box-shadow .18s; }
+.sp-card:hover { transform: translateY(-3px); border-color: var(--hair-strong); box-shadow: var(--edge-hi), var(--lift-hover); }
+.sp-card.trying { border-color: var(--accent); box-shadow: var(--edge-hi), 0 0 0 1px var(--accent), var(--lift-hover); }
+.sp-card-badge { align-items: center; text-align: center; padding: 16px 12px 12px; }
+.sp-card-badge .sp-card-text { flex: 1; }            /* Buy buttons line up along each row of cards */
+.sp-card-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; border-radius: 10px;
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--text) 7%, transparent), transparent 70%); }
+.sp-card-art img { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.28)); transition: transform .2s ease; }
+.sp-card:hover .sp-card-art img { transform: translateY(-4px) scale(1.08); }
+.sp-card-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
+.sp-card-text b { color: var(--text); }
+.sp-card-text span { font-size: 12px; color: var(--text-3); }
+.sp-card .sp-btn { width: 100%; }
+.sp-card-foot { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.sp-card-foot .sp-card-text { flex: 1; min-width: 0; }
+.sp-card-foot .sp-btn { width: auto; flex: none; }
+/* showcase rows have the scene's own shape (160:28), so the whole nameplate shows instead of a cropped slice */
+.sp-card-plate .sp-row, .sp-card-set .sp-row, .sp-tier-demo .sp-row, .sp-plate-pick .sp-row { aspect-ratio: 160 / 28; min-height: 40px; height: auto; }
+/* members: Wear (included or owned) with a small Keep link under it */
+.sp-acts { display: flex; flex-direction: column; align-items: stretch; gap: 5px; text-align: center; }
+.sp-card-foot .sp-acts { align-items: flex-end; text-align: right; }
+.sp-card-foot .sp-acts .sp-btn { width: auto; }
+.sp-card-badge .sp-acts { align-self: stretch; }
+.sp-btn.sp-btn-wear { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); background: color-mix(in srgb, var(--accent) 12%, var(--sp-card)); }
+.sp-btn.sp-btn-wear:hover { border-color: var(--accent); }
+.sp-keep { border: 0; background: none; padding: 1px 0; font: 600 12.5px var(--font-ui, inherit); color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.sp-keep:hover { color: var(--text); }
+.sp-keep-free { color: var(--gold-text); }
+.sp-act-note { font-size: 12px; color: var(--text-3); }
+.sp-tag { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 2px 7px; border-radius: 5px; font: 700 10.5px var(--font-ui, inherit); letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text); background: color-mix(in srgb, var(--text) 12%, transparent); }
+.sp-tag + .sp-tag { left: auto; right: 10px; }
+/* on nameplate and set cards the tags sit after the name, never on top of the scene */
+.sp-card-foot .sp-tag { position: static; display: inline-block; margin-left: 8px; vertical-align: 2px; }
+.sp-tag-hot { color: #fff; background: var(--accent); }
+.sp-tag-soon { color: var(--gold-text); background: color-mix(in srgb, var(--medal-gold) 16%, transparent); }
+.sp-owned { color: var(--green) !important; border-color: color-mix(in srgb, var(--green) 45%, var(--hair)) !important; }
+.sp-link-btn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------------- memberships ---------------- */
+.sp-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; align-items: stretch; }
+.sp-tier { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 18px 18px; border-radius: 14px; overflow: hidden;
+  background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift); }
+.sp-tier::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--tc, var(--hair-strong)); }
+.sp-tier-supporter { --tc: var(--ls-supporter); } .sp-tier-champion { --tc: var(--ls-champion); } .sp-tier-legend { --tc: var(--ls-legend); } .sp-tier-once { --tc: var(--hair-strong); }
+.sp-tier-champion { border-color: color-mix(in srgb, var(--ls-champion) 55%, var(--hair)); box-shadow: var(--edge-hi), var(--lift), 0 0 0 1px color-mix(in srgb, var(--ls-champion) 30%, transparent); }
+.sp-ribbon { position: absolute; top: 14px; right: 14px; padding: 3px 9px; border-radius: 99px; font: 700 11px var(--font-ui, inherit); letter-spacing: .04em; color: #fff; background: #8d55ee; }
+.sp-ribbon-mine { color: var(--text); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1px solid var(--tc); }
+.sp-tier.is-mine { border-color: color-mix(in srgb, var(--tc) 60%, var(--hair)); }
+.sp-tier-head { display: flex; align-items: center; gap: 12px; }
+.sp-tier-head img { width: 32px; height: 32px; }
+.sp-price { margin: 3px 0 0; font-size: 13px; color: var(--text-3); }
+.sp-price b { font: 700 20px var(--font-num); color: var(--text); }
+.sp-tier-free { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; color: var(--text-2);
+  border: 1px dashed color-mix(in srgb, var(--medal-gold) 60%, transparent); }
+.sp-tier-free b { color: var(--gold-text); }
+.sp-tier-demo { cursor: pointer; border-radius: 8px; }
+.sp-tier-demo .sp-row { padding: 0 12px; transition: box-shadow .15s; }
+.sp-tier-demo:hover .sp-row { box-shadow: inset 3px 0 0 var(--tc), 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent); }
+.sp-tier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--text-2); flex: 1; }
+.sp-tier li { padding-left: 20px; position: relative; }
+.sp-tier li::before { content: ''; position: absolute; left: 2px; top: .45em; width: 9px; height: 5px; border-left: 2px solid var(--tc, var(--accent)); border-bottom: 2px solid var(--tc, var(--accent)); transform: rotate(-45deg); }
+.sp-tier .sp-cta { width: 100%; height: 44px; font-size: 15px; }
+.sp-tier .sp-cta:not(.sp-btn-primary) { border-color: color-mix(in srgb, var(--tc) 60%, var(--hair)); }
+.sp-tier .sp-cta:not(.sp-btn-primary):hover { border-color: var(--tc); }
+/* Arcane's button: a slightly deeper purple than the tier colour so white text reads (4.5:1), and its glow is purple too */
+.sp-tier-champion { --arcane-ink: #8d55ee; }
+.sp-tier-champion .sp-cta.sp-btn-primary { --accent: var(--arcane-ink); background: var(--arcane-ink); }
+.sp-tier-once { gap: 10px; }
+
+/* ---------------- my looks ---------------- */
+.sp-panel { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; border-radius: 14px; background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift); }
+.sp-signin { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.sp-signin b { color: var(--text); font-size: 16px; }
+.sp-user { display: flex; align-items: center; gap: 12px; } .sp-user img { border-radius: 50%; }
+.sp-user div { display: flex; flex-direction: column; } .sp-user b { color: var(--text); } .sp-user button { margin-left: auto; }
+.sp-acct { border-top: 1px solid var(--hair); padding-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.sp-acct-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .sp-acct-head img { border-radius: 4px; image-rendering: pixelated; }
+.sp-acct-head > div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.sp-acct-name { font-size: 17px; color: var(--text); }
+.sp-acct-meta { font-size: 12.5px; color: var(--text-3); }
+/* live preview of the look being edited: stays in view (under the site header and the account strip) while you scroll
+   through the editor, so every pick shows up at once */
+.sp-look { position: sticky; top: 122px; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;
+  margin: 0 -10px; padding: 10px; border-radius: 12px; background: var(--surface-block); border: 1px solid var(--hair); box-shadow: var(--lift); }
+.sp-look-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sp-look-cap { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.sp-look .sp-row { flex: 1; min-height: 72px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.sp-prof { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 16px; box-sizing: border-box;
+  border-radius: 8px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+/* the profile card's scene, as tall as the box and only as wide as the picture, fading in from its own left edge */
+.sp-prof.ls-plate::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 512 / 224; max-width: 100%; z-index: -1; pointer-events: none;
+  background: var(--plate-card) right center / cover no-repeat; opacity: .9;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 65%); mask-image: linear-gradient(to right, transparent, #000 65%); }
+.sp-prof-head { width: 56px; height: 56px; flex: none; image-rendering: pixelated; }
+.sp-prof-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sp-prof-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
+.sp-prof-name { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.sp-prof .ls-title { color: var(--ls-c, var(--text-3)); }
+@media (max-width: 760px) { .sp-look { grid-template-columns: 1fr; position: static; margin: 0; } }
+.sp-status.on { color: var(--green); } .sp-status.gold { color: var(--gold-text); }
+.sp-field { display: flex; flex-direction: column; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.sp-field em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.sp-field select { height: 36px; border-radius: var(--r-sm); border: 1px solid var(--hair); background: var(--sp-card); color: var(--text); font: inherit; font-size: 13.5px; text-transform: none; letter-spacing: 0; padding: 0 8px; }
+.sp-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.sp-badge-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-bp { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 9px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); cursor: pointer; }
+.sp-bp img { width: 32px; height: 32px; }
+.sp-bp.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sp-bp.incl:not(.on) { border-style: dashed; }
+.sp-bp i { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 11px/18px var(--font-num); font-style: normal; text-align: center; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-chip { height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); color: var(--text); font: 700 15px var(--font-ui, inherit); cursor: pointer; text-transform: none; letter-spacing: 0; }
+.sp-chip.on, .sp-plate-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sp-plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.sp-plate-pick { padding: 3px; border: 1px solid var(--hair); border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; text-transform: none; letter-spacing: 0; font: inherit; }
+.sp-plate-cap { display: block; padding: 5px 4px 2px; text-align: left; font: 600 12px var(--font-ui, inherit); color: var(--text-3); }
+.sp-plate-pick.on .sp-plate-cap { color: var(--text); }
+.sp-accents { display: flex; gap: 6px; flex-wrap: wrap; }
+.sp-acc { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }
+.sp-acc.on { border-color: var(--text); }
+.sp-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sp-msg { margin: 0; font-size: 13px; color: var(--text-2); }
+.sp-link-wrap { border-top: 1px solid var(--hair); padding-top: 14px; }
+.sp-linkform { display: flex; flex-direction: column; gap: 8px; }
+.sp-linkform label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.sp-lf-row { display: flex; gap: 8px; }
+.sp-lf-row input { flex: 1; max-width: 280px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font: inherit; }
+.sp-lf-row input:focus { outline: none; border-color: var(--accent); }
+
+/* ---------------- keeping LitStats free ---------------- */
+.sp-thanks { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
+.sp-thanks b { color: var(--gold-text); }
+
+/* ---------------- FAQ ---------------- */
+.sp-faq details { border-bottom: 1px solid var(--hair); }
+.sp-faq summary { padding: 14px 2px; cursor: pointer; font-weight: 700; color: var(--text); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.sp-faq summary::-webkit-details-marker { display: none; }
+.sp-faq summary::after { content: '+'; font: 700 18px/1 var(--font-num); color: var(--text-3); }
+.sp-faq details[open] summary::after { content: '−'; }
+.sp-faq details p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height: 1.6; max-width: 760px; }
+.sp-fine { margin: 0; text-align: center; font-size: 12px; color: var(--text-3); }
+
+/* ---------------- dialog ---------------- */
+.sp-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--surface-block); color: var(--text);
+  box-shadow: 0 40px 100px -24px rgba(0,0,0,.7); }
+.sp-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.sp-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.sp-dialog p { margin: 0 0 14px; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.sp-dialog-x { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 2; }
+.sp-dialog-x button { width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); font-size: 22px; cursor: pointer; }
+.sp-dialog-x button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.sp-dialog-art { margin: 6px 0 16px; }
+.sp-dialog-icon { display: grid; place-items: center; height: 104px; margin: 0 0 14px; border-radius: 12px; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--text) 8%, transparent), transparent 70%); }
+.sp-dialog-icon img { width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0,0,0,.28)); }
+.sp-steps { margin: 0 0 18px; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.sp-steps b { color: var(--text); }
+.sp-code-btn { padding: 3px 10px; border: 1px dashed var(--hair-strong); border-radius: 6px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: 700 15px var(--font-num); cursor: copy; }
+.sp-code-btn.copied { border-color: var(--green); color: var(--green); }
+.sp-code-btn.copied::after { content: ' copied'; font: 600 11px var(--font-ui, inherit); }
+.sp-wide { width: 100%; }
+
+/* ---------------- buttons ---------------- */
+.sp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 9px; box-sizing: border-box;
+  border: 1px solid var(--hair); background: var(--sp-card); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap;
+  text-decoration: none; cursor: pointer; box-shadow: var(--edge-hi); transition: border-color .15s, filter .15s, transform .15s; }
+.sp-btn:hover { border-color: var(--hair-strong); }
+.sp-btn:active { transform: translateY(1px); }
+.sp-btn:disabled { opacity: .6; cursor: default; }
+.sp-btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.sp-btn-lg { height: 48px; padding: 0 22px; font-size: 15.5px; border-radius: 11px; }
+.sp-btn-primary { border-color: transparent; color: #fff; background: var(--accent); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 22px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+.sp-btn-primary:hover { filter: brightness(1.08); border-color: transparent; }
+.sp-btn-soft { border-color: color-mix(in srgb, var(--accent) 50%, var(--hair)); background: color-mix(in srgb, var(--accent) 10%, var(--sp-card)); }
+.sp-btn-soft:hover { border-color: var(--accent); }
+.sp-btn-gold { border-color: transparent !important; color: #2a1a00 !important; background: linear-gradient(180deg, #f8d77c, #e2a83a) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 26px -12px rgba(226,168,58,.8); }
+.sp-btn-gold:hover { filter: brightness(1.06); }
+.sp-discord { border-color: transparent !important; color: #fff !important; background: var(--sp-discord) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 10px 26px -12px rgba(88,101,242,.8); }
+.sp-discord:hover { filter: brightness(1.08); }
+.sp-dc { width: 18px; height: 18px; flex: none; }
+.sp-buy:hover { border-color: var(--accent); }
+
+/* ---------------- toast (after Wear) ---------------- */
+.sp-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 1000; box-sizing: border-box; max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 16px; border-radius: 12px; border: 1px solid var(--hair-strong); background: var(--surface-block); color: var(--text-2); font-size: 14px; line-height: 1.45;
+  box-shadow: 0 20px 50px -20px rgba(0,0,0,.6); opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s, transform .2s; }
+.sp-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.sp-toast b { color: var(--text); }
+
+/* ---------------- responsive + motion ---------------- */
+@media (max-width: 900px) {
+  .sp-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 18px; }
+  .sp-float img:nth-child(n+4) { display: none; }
+}
+@media (max-width: 600px) {
+  main.sp { gap: 28px; }
+  .sp-bar { gap: 8px 10px; }
+  .sp-grid-sets, .sp-grid-plates, .sp-plates { grid-template-columns: minmax(0, 1fr); }
+  .sp-grid-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sp-hero-cta .sp-btn { flex: 1 1 100%; }
+  .sp-float { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-float img, .sp-try-card.flash { animation: none; }
+  .sp-card, .sp-card-art img, .sp-btn, .sp-toast { transition: none; }
+  .sp-card:hover, .sp-card:hover .sp-card-art img { transform: none; }
+}
+html[data-theme="minecraft"] .sp-panel, html[data-theme="minecraft"] .sp-tier, html[data-theme="minecraft"] .sp-card, html[data-theme="minecraft"] .sp-try-card { background: var(--surface-block); border-radius: 0; }
+
+/* The leaderboard preview: the nameplate scene ends before the score column, so the number stays readable. */
+.sp-board .sp-row.ls-row::after { right: 84px; }
+.sp-look .sp-row.ls-row::after { right: 84px; }
+
+/* a set with a piece already owned: why its price is lower */
+.sp-set-owned { display: block; margin-top: 2px; font-size: 12px; color: var(--green, #3fb950); }

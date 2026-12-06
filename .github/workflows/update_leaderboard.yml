@@ -1,4 +1,4 @@
-name: Daily Leaderboards Update
+name: Leaderboards Update (every 2 hours)
 
 on:
   schedule:

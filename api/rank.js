@@ -20,7 +20,7 @@ const identity = require('./_identity');
 const PFX = process.env.RANK_PREFIX || 'litstats:rank';                           // a different prefix = a separate pool (staging / safe re-seeding)
 const K = { total: PFX + ':total', players: PFX + ':players' };
 const COOLDOWN_MS = (parseInt(process.env.RANK_COOLDOWN_MIN) || 360) * 60000;   // re-lookup of a player inside this window: no Hypixel call, no writes
-const POOL_TTL_MS = (parseInt(process.env.RANK_POOL_TTL_MIN) || 30) * 60000;     // in-memory snapshot of the whole pool per server instance
+const POOL_TTL_MS = (parseInt(process.env.RANK_POOL_TTL_MIN) || 180) * 60000;    // in-memory snapshot of the whole pool per server instance (~1 MB per load, so not too often)
 const RESP_TTL_MS = 10 * 60000;                                                  // identical lookups answered from memory: 0 commands
 const memo = { pool: { t: 0, map: null, refs: {} }, resp: new Map(), names: new Map() };
 
@@ -89,36 +89,20 @@ async function pool(req, res) {
 async function resolveUuid(req) {
   let uuid = req.query.uuid;
   if (req.query.name && !uuid) {
-    const key = String(req.query.name).toLowerCase(), hit = memo.names.get(key);
-    if (hit && Date.now() - hit.t < 3600000) uuid = hit.uuid;
-    else {
-      const m = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(req.query.name)}`);
-      if (!m.ok) throw new core.HttpError(404, 'Player not found on Mojang');
-      uuid = (await m.json()).id; memo.names.set(key, { t: Date.now(), uuid });
-      if (memo.names.size > 500) memo.names.delete(memo.names.keys().next().value);
-    }
+    // shared resolver: memory -> Redis -> Mojang -> playerdb (api/_lib/players.js)
+    try { uuid = await require('./_lib/players').resolveUuid(req.query.name); }
+    catch (e) { throw new core.HttpError(e.status || 500, e.status === 404 ? 'Player not found' : e.message); }
   }
   if (!uuid) throw new core.HttpError(400, 'Missing UUID or Name');
   return String(uuid).replace(/-/g, '');
 }
 
 module.exports = async (req, res) => {
-  const allowedOrigins = ['https://www.litstats.com', 'https://litstats.com', 'http://localhost:3000', 'http://127.0.0.1:3000'];
-  const requestOrigin = req.headers.origin || req.headers.referer || '';
-  const isAllowed = allowedOrigins.some(o => requestOrigin.startsWith(o));
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', isAllowed ? requestOrigin : '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With, Accept, Content-Type, X-Litstats-Auth');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');   // identical player lookups are served by the CDN
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
+  // CORS, origin lock, rate limit: api/_lib/guard.js. Identical player lookups are served by the CDN.
+  if (!require('./_lib/guard').guard(req, res, { cache: 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600' })) return;
   const secureToken = req.headers['x-litstats-auth'], expectedToken = process.env.CLOUDFLARE_AUTH_TOKEN;
-  const isLocalDev = !process.env.VERCEL_ENV || process.env.NODE_ENV === 'development';
-  if (!isLocalDev && expectedToken) {
-    if (secureToken && secureToken !== expectedToken) return res.status(403).json({ error: 'Access Denied: Invalid Auth Token' });
-    if (requestOrigin && !isAllowed) return res.status(403).json({ error: 'Access Denied: Direct browser origin blocked.' });
-  }
+  // ?force=1 skips the 6-hour reuse window (3 Hypixel calls + Redis writes): only for token holders / admins.
+  if (req.query.force && !(adminOk(req) || require('./_lib/guard').isAdmin(req))) delete req.query.force;
 
   if (req.query.inspect) {   // admin only, fails closed: needs the auth token, or ALLOW_INSPECT=1 (set it in .env.local only, never in production)
     const ok = process.env.ALLOW_INSPECT === '1' || (expectedToken && secureToken === expectedToken);

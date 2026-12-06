@@ -1,13 +1,189 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/maxgames",
+      "destination": "/aplb?tab=maxgames",
+      "permanent": true
+    },
+    {
+      "source": "/maxgames.html",
+      "destination": "/aplb?tab=maxgames",
+      "permanent": true
+    },
+    {
+      "source": "/blitzstars/:name([A-Za-z0-9_]{1,16})",
+      "destination": "/blitz?tab=stars&player=:name",
+      "permanent": false
+    },
+    {
+      "source": "/:page(ap|quest|bedwars|skywars|mm|megawalls|blitz|ranking|cabinet|angel)/:name([A-Za-z0-9_]{1,16})",
+      "destination": "/:page?player=:name",
+      "permanent": false
+    },
+    {
+      "source": "/cabinet",
+      "destination": "/ap",
+      "permanent": true
+    },
+    {
+      "source": "/cabinet.html",
+      "destination": "/ap",
+      "permanent": true
+    },
+    {
+      "source": "/angel",
+      "destination": "/skywars",
+      "permanent": true
+    },
+    {
+      "source": "/angel.html",
+      "destination": "/skywars",
+      "permanent": true
+    },
+    {
+      "source": "/armour",
+      "destination": "/armor",
+      "permanent": true
+    },
+    {
+      "source": "/armour.html",
+      "destination": "/armor",
+      "permanent": true
+    },
+    {
+      "source": "/kitlb",
+      "destination": "/blitz?tab=protection",
+      "permanent": true
+    },
+    {
+      "source": "/kitlb.html",
+      "destination": "/blitz?tab=protection",
+      "permanent": true
+    },
+    {
+      "source": "/blitzstars",
+      "destination": "/blitz?tab=stars",
+      "permanent": true
+    },
+    {
+      "source": "/blitzstars.html",
+      "destination": "/blitz?tab=stars",
+      "permanent": true
+    },
+    {
+      "source": "/p/:name([A-Za-z0-9_]{1,16})",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|redditbot|Mastodon|SkypeUriPreview|Iframely|Embedly|vkShare|Pinterest|Cardyb|Bluesky|Snapchat|Valve/Steam|Viber|KakaoTalk).*"
+        }
+      ],
+      "destination": "/ap?player=:name",
+      "permanent": false
+    },
+    {
+      "source": "/p/:name([A-Za-z0-9_]{1,16})/:page(ap|cabinet|quest|megawalls|blitz|blitzstars|skywars|angel|bedwars|mm)",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|redditbot|Mastodon|SkypeUriPreview|Iframely|Embedly|vkShare|Pinterest|Cardyb|Bluesky|Snapchat|Valve/Steam|Viber|KakaoTalk).*"
+        }
+      ],
+      "destination": "/:page?player=:name",
+      "permanent": false
+    },
+    {
+      "source": "/questing",
+      "destination": "/quest",
+      "permanent": true
+    },
+    {
+      "source": "/questing.html",
+      "destination": "/quest",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/card/:name([A-Za-z0-9_]{1,16}).png",
+      "destination": "/api/card?player=:name"
+    },
+    {
+      "source": "/p/:name([A-Za-z0-9_]{1,16})",
+      "destination": "/api/card?html=1&player=:name"
+    },
+    {
+      "source": "/p/:name([A-Za-z0-9_]{1,16})/:page(ap|cabinet|quest|megawalls|blitz|blitzstars|skywars|angel|bedwars|mm)",
+      "destination": "/api/card?html=1&player=:name&page=:page"
+    }
+  ],
+  "functions": {
+    "api/card.js": {
+      "includeFiles": "assets/fonts/Minecraft.ttf"
+    }
+  },
   "headers": [
     {
-      "source": "/api/(.*)",
+      "source": "/assets/fonts/(.*)",
       "headers": [
-        { "key": "Access-Control-Allow-Credentials", "value": "true" },
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Allow-Methods", "value": "GET,OPTIONS,PATCH,DELETE,POST,PUT" },
-        { "key": "Access-Control-Allow-Headers", "value": "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(js|css)/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/img/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/sounds/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=31536000"
+        }
+      ]
+    },
+    {
+      "source": "/img/megawalls/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/(ap_hunters_data|questers_data|max_games_data|ap_history_archive).json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=600, stale-while-revalidate=3600"
+        }
       ]
     }
   ]

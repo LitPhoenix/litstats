@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="address=no">
+  <title>LitStats - Player Hub</title>
+  <meta name="description" content="Every Hypixel achievement for any player: tier progress, achievement points and completion for every game, plus side-by-side comparison.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://litstats.com/ap">
+  <meta property="og:title" content="LitStats - Player Hub">
+  <meta property="og:description" content="Every Hypixel achievement for any player: tier progress, achievement points and completion for every game, plus side-by-side comparison.">
+  <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=504f482c">
+  <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
+  <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <script src="assets/js/components.js?v=36fd7526"></script>
+  <script src="assets/js/pin.js?v=72a38582"></script>
+
+<main>
+  <div class="top-lookup-bar">
+    <div class="search-group">
+      <div class="search-wrapper">
+        <input type="text" id="top-search-input" data-player-search placeholder="Search Player Username..." onkeydown="if(event.key==='Enter')handleTopSearch()">
+        <button class="clear-btn" onclick="clearSearch('top-search-input')">×</button>
+      </div>
+      <button class="primary-btn search-icon-btn" onclick="handleTopSearch()" aria-label="Search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </button>
+    </div>
+    <div class="pin-group">
+      <button class="settings-btn pin-btn" onclick="pinCurrentPlayer()" title="Pin this player" aria-label="Pin this player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+      <div id="pinned-player-container" class="hidden"></div>
+    </div>
+  </div>
+
+  <div id="errorBox" class="ap-alert hidden" role="alert"></div>
+
+  <div id="cabinet-content" class="hidden">
+    
+    <div class="profile-card">
+      <div id="p-bg-flag" class="profile-bg-flag"></div>
+      <div class="profile-top">
+        <img id="p-avatar" class="player-avatar" src="" alt="">
+        <div class="player-info-container">
+          <div class="player-name-row">
+            <img id="p-helm" class="p-helm" alt="" onerror="this.style.display='none'">
+            <span class="mc-rank" id="p-rank" style="display:none;"></span>
+            <h1 id="p-name"></h1>
+            <img id="p-mini-flag" class="p-mini-flag" alt="" data-ok="0">
+            <div id="p-custom-badges"></div>
+          </div>
+          <div class="stat-row">
+            <div id="p-ap-container"></div>
+            <span id="p-top-rank-pill" style="display:none;" class="rank-num-pill"></span>
+            <div class="stat-pill maxed-stat-pill" title="Games with every achievement done">
+              <span id="p-max-count">0 / 23</span>
+            </div>
+          </div>
+        </div>
+        <div class="pc-corner"><span id="p-fresh" aria-live="polite"></span>
+        <button type="button" id="p-share" class="p-share" hidden title="Copy a link that shows this player's stats card in Discord, X, WhatsApp...">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Share</span>
+        </button></div>
+      </div>
+
+      <div class="ap-progress-container">
+        <div class="ap-labels-flex">
+          <div class="ap-mode-row">
+            <span id="p-progress-label">Points Progress</span>
+            <button type="button" class="ap-mode-seg" onclick="toggleProgressMode()" aria-label="Switch between points and achievements"><span data-m="points">Points</span><span data-m="achs">Achievements</span></button>
+          </div>
+          <span id="p-ap-percent">0%</span>
+        </div>
+        <div class="ap-bar-bg">
+          <div class="ap-bar-fill fancy-bar" id="p-ap-bar" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-layout">
+      
+      <div id="dashboard-column" class="dash-col-main">
+        
+        <!-- Left rail: section title above the game list (sticky on wide screens) -->
+        <aside id="cab-rail" class="cab-rail">
+          <div class="dynamic-title-box" id="dynamic-dash-box" style="margin: 0;">
+              <div class="dynamic-title-top" id="dynamic-dash-title" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('incomplete-filters-wrapper', 'dynamic-dash-title')" style="cursor: pointer; user-select: none;">
+                <h2 id="main-section-title">Games</h2>
+                <span class="chevron-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </div>
+            </div>
+          <div id="incomplete-filters-wrapper">
+            <div id="gameFilterContainer"></div>
+          </div>
+        </aside>
+
+        <div class="todo-header-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 20px; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            
+            <details class="view-menu" id="view-menu">
+              <summary class="settings-btn">View <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
+              <div class="view-menu-pop" role="group" aria-label="What to show">
+                <button class="settings-btn" id="toggle-completed-btn" onclick="toggleShowCompleted()" title="Also list achievements you have already done">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                  Completed
+                </button>
+                <button class="settings-btn" id="toggle-legacy-btn" onclick="toggleLegacyMode()" title="Achievements Hypixel retired: they still count toward AP but can no longer be earned">Legacy</button>
+              </div>
+            </details>
+          </div>
+          
+          <div class="header-controls" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1; justify-content: flex-end;">
+            <div class="view-switch" id="view-switch" role="group" aria-label="Layout">
+              <button type="button" data-density="comfortable" aria-pressed="false" onclick="changeDensity('comfortable')" title="Cards: roomy cards with full details">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Cards</span>
+              </button>
+              <button type="button" data-density="compact" aria-pressed="false" onclick="changeDensity('compact')" title="Compact: denser cards">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg><span>Compact</span>
+              </button>
+              <button type="button" data-density="list" aria-pressed="false" onclick="changeDensity('list')" title="List: one achievement per row, the fastest way to scan">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg><span>List</span>
+              </button>
+            </div>
+
+            
+            <div class="settings-wrapper">
+              <button class="settings-btn" onclick="toggleSettingsMenu(event)" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              </button>
+              
+              <div id="settings-menu" class="settings-menu hidden">
+                <div class="set-group">
+                  <div class="set-title">Essentials</div>
+                <label class="set-row">
+                  <span class="set-label"><span>Show tips</span><small>Shows hints under achievements.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-tips" checked onchange="toggleDisplayPref('tips', this.checked)"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>Show highest tier only</span><small>Tiered achievements show only their final tier.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="highestTierToggle" onchange="toggleHighestTier()"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>Hide competitive games</span><small>Mega Walls, UHC and Pit.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="excludeComp" onchange="toggleExcludeComp()"><span class="slider"></span></span>
+                </label>
+                </div>
+                <details class="set-group">
+                  <summary>Game filters</summary>
+                <div class="set-body">
+                <label class="set-row">
+                  <span class="set-label"><span>Select several games</span><small>Pick more than one game to show at once.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="multiSelectToggle" onchange="toggleMultiSelect()"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>Hide several games</span><small>Pick games to hide instead of show.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="multiExcludeToggle" onchange="toggleMultiExclude()"><span class="slider"></span></span>
+                </label>
+                <div class="set-row set-col">
+                  <span class="set-label"><span>Badge label</span></span>
+                  <select id="filterLabelSelect" class="todo-select" onchange="changeFilterLabelMode(this.value)"><option value="percent">Percentage (%)</option><option value="points">Points (X / X)</option><option value="achs">Achievements (X / X)</option><option value="none">Hidden</option></select>
+                </div>
+                <div class="set-row set-col">
+                  <span class="set-label"><span>Filter style</span></span>
+                  <select id="filterStyleSelect" class="todo-select" onchange="changeFilterStyle(this.value)"><option value="auto">Auto (chips in List layout)</option><option value="grid">Grid (6 per row)</option><option value="chips">Compact chips</option></select>
+                </div>
+                </div>
+                </details>
+                <details class="set-group">
+                  <summary>Card details</summary>
+                <div class="set-body">
+                <label class="set-row">
+                  <span class="set-label"><span>Gold AP icons</span><small>Swap the AP diamonds for gold.</small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="goldApToggle" onchange="toggleGoldApRewards()"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>% complete (header)</span><small></small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-heroPct" checked onchange="toggleDisplayPref('heroPct', this.checked)"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>AP reward on cards</span><small></small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-cardAp" checked onchange="toggleDisplayPref('cardAp', this.checked)"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>% complete on tiered cards</span><small></small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-tierPct" onchange="toggleDisplayPref('tierPct', this.checked)"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>% complete on challenge cards</span><small></small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-chalPct" checked onchange="toggleDisplayPref('chalPct', this.checked)"><span class="slider"></span></span>
+                </label>
+                <label class="set-row">
+                  <span class="set-label"><span>Rarity % on cards</span><small></small></span>
+                  <span class="toggle-switch"><input type="checkbox" id="disp-rarity" checked onchange="toggleDisplayPref('rarity', this.checked)"><span class="slider"></span></span>
+                </label>
+                <div class="set-row set-col">
+                  <span class="set-label"><span>Tier indicator (List layout)</span></span>
+                  <select id="tierStyleSelect" class="todo-select" onchange="changeTierStyle(this.value)"><option value="chip">Number chip (3/4)</option><option value="dots">Colour dots</option></select>
+                </div>
+                </div>
+                </details>
+                <div class="set-row">
+                  <span class="set-label"><span>Feature tour</span><small>A quick walk through everything on this page.</small></span>
+                  <button type="button" class="set-mini-btn" onclick="toggleSettingsMenu(event); startCabinetTour(true)">Start tour</button>
+                </div>
+                <button type="button" class="set-reset" onclick="resetDisplaySettings()">Reset display settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="layout-hint" class="layout-hint hidden">
+          <span>💡 <b>New:</b> List layout shows one achievement per row, so you can scan far more at once.</span>
+          <button type="button" class="lh-go" onclick="changeDensity('list')">Try List layout</button>
+          <button type="button" class="lh-x" onclick="dismissLayoutHint()" aria-label="Dismiss">×</button>
+        </div>
+        
+        <!-- Sub-filters for the selected game (Mega Walls classes, Arcade / TNT / Wool modes): full width in the results column -->
+        <div id="sub-filters" class="sub-filters">
+          <div id="mw-class-filter" class="hidden filter-sub-container"></div>
+          <div id="arcade-game-filter" class="hidden filter-sub-container"></div>
+          <div id="tnt-game-filter" class="hidden filter-sub-container"></div>
+          <div id="wool-game-filter" class="hidden filter-sub-container"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 16px 0 20px 0; gap: 16px;">
+          <div class="ach-search-row">
+            <div class="search-bar-container search-wrapper" style="flex-grow: 1; max-width: none; margin: 0;">
+              <input type="text" id="achSearch" placeholder="Scan for achievements by name or description..." oninput="handleAchSearch()">
+              <button class="clear-btn" onclick="clearSearch('achSearch')">×</button>
+            </div>
+            <select id="tagFilter" class="todo-select" onchange="renderDashboard()">
+              <option value="All">All Tags</option>
+              <option value="Secret">Secret</option>
+              <option value="Broken">Broken</option>
+              <option value="Map">Map</option>
+              <option value="Renown">Renown</option>
+              <option value="Cost">Cost</option>
+              <option value="Prestige">Prestige</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px; flex-shrink: 0;" id="action-btn-group">
+            <button class="btn-toggle-view" onclick="toggleViewMode('bookmarks')" id="bookmarkToggleBtn">Bookmarks (0)</button>
+            <button class="btn-toggle-view" onclick="toggleViewMode('ignored')" id="ignoredToggleBtn">Ignored (0)</button>
+          </div>
+        </div>
+        
+        <div id="view-banner" class="view-banner hidden"></div>
+
+        <div class="dashboard-grid" id="main-dash-grid">
+          
+          <div class="dash-col" id="col-tiered-section">
+            <div class="col-header" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('col-tiered-wrapper', 'col-tiered-section')">
+              <h3><img src="img/diamond_block.png" alt="" style="width:18px;">Tiered 
+              <span class="chevron-icon" id="chevron-tiered">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </h3>
+              <select id="sortTiered" class="todo-select" onclick="event.stopPropagation()" onchange="renderDashboard()">
+                <option value="closest">Closest</option>
+                <option value="furthest">Furthest</option>
+              </select>
+            </div>
+            <div id="col-tiered-wrapper">
+              <div class="ach-grid-col" id="col-tiered"></div>
+              <button class="show-more-btn" id="btn-more-tiered" onclick="limits.tiered += 48; renderDashboard();">Show More</button>
+            </div>
+          </div>
+
+          <div class="dash-col" id="col-challenge-section">
+            <div class="col-header" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('col-challenge-wrapper', 'col-challenge-section')">
+              <h3><img src="img/diamond.png" alt="" style="width:18px;">Challenge 
+              <span class="chevron-icon" id="chevron-chal">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </h3>
+              <select id="sortChallenge" class="todo-select" onclick="event.stopPropagation()" onchange="renderDashboard()">
+                <option value="easiest">Most Achieved</option>
+                <option value="hardest">Least Achieved</option>
+              </select>
+            </div>
+            <div id="col-challenge-wrapper">
+              <div class="ach-grid-col" id="col-challenge"></div>
+              <button class="show-more-btn" id="btn-more-chal" onclick="limits.challenge += 48; renderDashboard();">Show More</button>
+            </div>
+          </div>
+
+          <div class="dash-col history-col" id="history-column-wrapper">
+            <div class="section-separator"></div>
+            <div class="col-header" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('col-recent-wrapper', 'history-column-wrapper')">
+              <h3>History 
+              <span class="chevron-icon" id="chevron-hist">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </h3>
+              <select id="sortRecent" class="todo-select" onclick="event.stopPropagation()" onchange="renderDashboard()">
+                <option value="newest">Most Recent</option>
+                <option value="oldest">Earliest</option>
+              </select>
+            </div>
+            <div id="col-recent-wrapper">
+              <div class="ach-grid-col history-grid" id="col-recent"></div>
+              <button class="show-more-btn" id="btn-more-rec" onclick="limits.recent += 60; renderDashboard();">Show More</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="overview-section" id="maxed-column">
+        <h2 class="overview-title" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('overview-grid-wrapper', 'maxed-column')">
+          Game Completion Overview 
+              <span class="chevron-icon" id="chevron-max">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+        </h2>
+        <div id="overview-grid-wrapper">
+          <div class="cabinet-wrapper" id="cabinet-grid"></div>
+        </div>
+      </div>
+
+      <div class="overview-section" id="analytics-section">
+        <div class="analytics-header">
+          <h2 class="overview-title" style="margin: 0;" role="button" tabindex="0" aria-expanded="true" onclick="toggleSection('analytics-content-wrapper', 'analytics-section')">
+            AP Progression Analytics 
+              <span class="chevron-icon" id="chevron-ana">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+          </h2>
+          <div class="compare-box">
+            <input type="text" id="compare-player-input" data-player-search placeholder="Compare player (max 8)...">
+            <button class="pill-btn compare-btn" onclick="addComparisonPlayer()">Compare</button>
+          </div>
+        </div>
+        <div id="analytics-content-wrapper" style="margin-top: 16px;">
+          <div id="compare-error" class="compare-error hidden"></div>
+          <div id="compare-chips" class="compare-chips"></div>
+          <div class="ana-toolbar" id="ana-toolbar">
+            <div class="ana-group">
+              <span class="ana-label">Show</span>
+              <div class="seg" id="ana-mode">
+                <button type="button" data-mode="claims" title="Every achievement reward claim, connected over time">Claims</button>
+                <button type="button" data-mode="history" title="Archived AP snapshots plus live AP">History</button>
+              </div>
+            </div>
+            <div class="ana-group">
+              <span class="ana-label">Range</span>
+              <div class="ana-dates" id="ana-custom-dates">
+                <input type="date" id="ana-from" aria-label="From date">
+                <span>to</span>
+                <input type="date" id="ana-to" aria-label="To date">
+              </div>
+              <button type="button" class="ana-btn" id="ana-full" title="Show the full timeline">Full range</button>
+            </div>
+          </div>
+          <div class="ana-toolbar ana-opts">
+            <label class="ana-tog" data-only="claims" title="Highlight and label the 5k / 10k / 15k / 20k / 25k reward claims"><input type="checkbox" id="ana-ms"><span>Milestones</span></label>
+            <label class="ana-tog" data-only="claims" title="Include late claims in the main line (dips down and back up)"><input type="checkbox" id="ana-late"><span>Late claims</span></label>
+            <label class="ana-tog" title="Start the AP axis at zero instead of fitting to the data"><input type="checkbox" id="ana-yzero"><span>Y from 0</span></label>
+            <button type="button" class="ana-reset" id="ana-reset" title="Restore default view and show all players">Reset</button>
+          </div>
+          <div class="chart-container-box bp-marks">
+            <canvas id="apHistoryChart"></canvas>
+            <div id="ap-chart-empty" class="chart-empty hidden"></div>
+          </div>
+          <div class="ana-slider" id="ana-slider" title="Drag the handles to crop the timeline, drag the bar to pan">
+            <div class="ana-track"></div>
+            <div class="ana-sel" id="ana-sel" data-h="m"></div>
+            <div class="ana-handle" id="ana-hl" data-h="l"></div>
+            <div class="ana-handle" id="ana-hr" data-h="r"></div>
+          </div>
+          <div class="ana-info" id="ana-info"></div>
+          <div id="ap-claims-wrapper" class="ap-claims"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+  <div class="bottom-fade"></div>
+  <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
+
+  <script src="assets/js/global.js?v=adc36b35"></script>
+  <script src="assets/js/tour.js?v=8bd28ae3"></script>
+  <script src="assets/js/credits.js?v=96994d80"></script>
+  <script src="assets/js/tips.js?v=083a80f6"></script>
+  <script src="assets/js/mw-data.js?v=1240bfdc"></script>
+  <script src="assets/js/flags.js?v=1c4a0a9a"></script>
+<script src="assets/js/cabinet.js?v=11616589"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.vercel
+.env*
+my.env
+*.env
+node_modules/
+*-progress.json
+data/analysis_bundle.json
+data/keys_*.json
+# personal notes and local tooling: never published
+.LITSTATS-CONTEXT.txt
+HANDOFF.md
+.vscode/
+.impeccable/
+*.bak

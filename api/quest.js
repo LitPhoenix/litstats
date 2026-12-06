@@ -1,4 +1,4 @@
-// GET /api/quest?uuid=...  (or ?name=...)  -> a lean quest payload for questing.html.
+// GET /api/quest?uuid=...  (or ?name=...)  -> a lean quest payload for quest.html (Quest Tracker).
 // Lighter than /api/player (no raw achievement/stat dumps) and cached for less time, so progress feels live.
 // If _quest_lib.js is missing from the deploy, answer with a readable JSON error instead of crashing the function.
 let buildQuestResponse = null, libError = null;
@@ -9,7 +9,7 @@ let defsCache = null, defsTime = 0, gamesCache = null, gamesTime = 0;
 const playerCache = new Map();
 
 async function safeFetchJSON(url, options = {}) {
-  const res = await fetch(url, options);
+  const res = await fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(8000) });   // never wait on a hung Hypixel for long
   if (res.status === 429) return { rateLimited: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
@@ -28,39 +28,23 @@ function getPlayerRank(player) {
 }
 
 module.exports = async (req, res) => {
-  const allowedOrigins = ['https://www.litstats.com', 'https://litstats.com', 'http://localhost:3000', 'http://127.0.0.1:3000'];
-  const requestOrigin = req.headers.origin || req.headers.referer || '';
-  const isAllowed = allowedOrigins.some(origin => requestOrigin.startsWith(origin));
-
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', isAllowed ? requestOrigin : '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, X-Litstats-Auth');
-  res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const secureToken = req.headers['x-litstats-auth'];
-  const expectedToken = process.env.CLOUDFLARE_AUTH_TOKEN;
-  const isLocalDev = !process.env.VERCEL_ENV || process.env.NODE_ENV === 'development';
-  if (!isLocalDev && expectedToken) {
-    if (secureToken && secureToken !== expectedToken) return res.status(403).json({ error: 'Access Denied: Invalid Auth Token' });
-    if (requestOrigin && !isAllowed) return res.status(403).json({ error: 'Access Denied: Direct browser origin blocked.' });
-  }
+  // CORS, origin lock, rate limit and caching: api/_lib/guard.js
+  if (!require('./_lib/guard').guard(req, res, { cache: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' })) return;
 
   if (!buildQuestResponse) return res.status(500).json({ error: `Quest library failed to load: ${libError}` });
 
   const { uuid, name } = req.query;
   let targetUuid = uuid;
-  if (name && !uuid) {
-    try {
-      const m = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`);
-      if (!m.ok) return res.status(404).json({ error: 'Player not found on Mojang' });
-      targetUuid = (await m.json()).id;
-    } catch (e) { return res.status(500).json({ error: 'Mojang API error' }); }
+  if (name && !uuid) {   // shared resolver: memory -> Redis -> Mojang -> playerdb (api/_lib/players.js)
+    try { targetUuid = await require('./_lib/players').resolveUuid(name); }
+    catch (e) {
+      if (e.status === 404 || e.status === 400) return res.status(e.status).json({ error: e.status === 404 ? 'Player not found' : 'Invalid username', code: e.status === 404 ? 'NOT_FOUND' : 'BAD_NAME' });
+      return res.status(503).json({ error: "Couldn't look up that name right now (Mojang isn't answering). Try again in a minute.", code: 'LOOKUP_DOWN' });
+    }
   }
   if (!targetUuid && req.query.debug !== 'summary') return res.status(400).json({ error: 'Missing UUID or Name' });
 
-  const API_KEY = process.env.HYPIXEL_API_KEY;
+  const API_KEY = require('./_lib/hypixelkey').key();
   if (!API_KEY) return res.status(500).json({ error: 'Server missing API Key' });
 
   try {
@@ -75,23 +59,30 @@ module.exports = async (req, res) => {
         if (g && g.success) { gamesCache = g; gamesTime = Date.now(); }
       } catch (e) { /* retired flags are optional */ }
     }
-    if (!defsCache) return res.status(502).json({ error: 'Quest definitions unavailable' });
+    if (!defsCache) return res.status(503).json({ error: "Hypixel's API isn't answering right now, so quests can't load. Try again in a minute.", code: 'HYPIXEL_DOWN' });
 
     // ?debug=summary -> how the site classifies quests (daily/weekly/special per game). No player needed.
     if (req.query.debug === 'summary') return res.status(200).json(require('./_quest_lib').summarizeDefs(defsCache, gamesCache));
 
     let pData;
     const hit = playerCache.get(targetUuid);
-    if (hit && Date.now() - hit.t < 45000) pData = hit.data;
+    let fetchedAt = Date.now();
+    if (hit && Date.now() - hit.t < 45000) { pData = hit.data; fetchedAt = hit.t; }
     else {
-      pData = await safeFetchJSON(`https://api.hypixel.net/v2/player?uuid=${targetUuid}`, { headers: { 'API-Key': API_KEY } });
+      try { pData = await safeFetchJSON(`https://api.hypixel.net/v2/player?uuid=${targetUuid}`, { headers: { 'API-Key': API_KEY } }); }
+      catch (e) { console.error('hypixel player fetch failed:', e.message); pData = null; }
       if (pData && pData.success && pData.player) {
-        playerCache.set(targetUuid, { t: Date.now(), data: pData });
+        playerCache.set(targetUuid, { t: fetchedAt, data: pData });
         if (playerCache.size > 100) playerCache.delete(playerCache.keys().next().value);
       }
     }
-    if (pData.rateLimited) return res.status(429).json({ error: 'Hypixel rate limit reached. Try again shortly.' });
-    if (!pData.success || !pData.player) return res.status(404).json({ error: 'Player not found on Hypixel' });
+    // Error responses are never CDN-cached (guard); code lets the page show a clear message.
+    if (pData && pData.rateLimited) { res.setHeader('Retry-After', '60'); return res.status(429).json({ error: 'Hypixel is limiting lookups right now. Try again in a minute.', code: 'HYPIXEL_RATE_LIMIT' }); }
+    if (!pData || !pData.success) {
+      if (pData) console.error('hypixel said:', pData.cause);
+      return res.status(503).json({ error: "Hypixel's API isn't answering right now, so quests can't load. Try again in a minute.", code: 'HYPIXEL_DOWN' });
+    }
+    if (!pData.player) return res.status(404).json({ error: 'Player not found on Hypixel', code: 'NOT_FOUND' });
 
     // ?debug=<questId> returns the raw definition + this player's raw entry, for checking field names / reset times
     if (req.query.debug) {
@@ -104,6 +95,7 @@ module.exports = async (req, res) => {
     }
     const body = buildQuestResponse(pData.player, defsCache, gamesCache, { history: req.query.history === '1', streak: req.query.streak === '1' });
     body.uuid = pData.player.uuid || targetUuid;
+    body.fetchedAt = fetchedAt;
     body.rank = getPlayerRank(pData.player);
     body.rankPlusColor = pData.player.rankPlusColor || 'RED';
     body.monthlyRankColor = pData.player.monthlyRankColor || 'GOLD';
@@ -116,6 +108,6 @@ module.exports = async (req, res) => {
     return res.status(200).json(body);
   } catch (error) {
     console.error('quest api error:', error);
-    return res.status(500).json({ error: `Failed to load quest data: ${error.message}` });
+    return res.status(500).json({ error: 'Something went wrong loading quests. Try again in a minute.', code: 'API_ERROR' });
   }
 };

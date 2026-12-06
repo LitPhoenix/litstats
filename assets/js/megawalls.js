@@ -1,0 +1,535 @@
+/* megawalls.js: Overview (player stats) | Classes (kit, upgrades, prestige) | Skins (3D viewer) | Prestige planner.
+   Data: mw-data.js, mw-classes.js, optional mw-skins.js (node build-mw-manifest.js).
+   Open with ?debug to see the raw Walls3 keys the page is reading. */
+(() => {
+  const CLASSES = ["Angel","Arcanist","Assassin","Automaton","Blaze","Cow","Creeper","Dragon","Dreadlord","Enderman","Golem","Herobrine","Hunter","Moleman","Phoenix","Pigman","Pirate","Renegade","Shaman","Shark","Sheep","Skeleton","Snowman","Spider","Squid","Werewolf","Zombie"];
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, DEBUG = new URLSearchParams(location.search).has('debug');
+  const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const titleCase = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
+  const n0 = v => v == null ? '—' : Math.round(v).toLocaleString();
+  const ratio = (a, b) => (b ? a / b : a).toFixed(2);
+  const ROM = ['—', 'I', 'II', 'III', 'IV', 'V'];
+  const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+  /* ================= images ================= */
+  const iconUrls = c => [`img/megawalls/classes/${c}.png`, `img/megawalls/classes/${c.toLowerCase()}.png`, `img/megawalls/${c.toLowerCase()}/${c}.png`];
+  window.__mwIc = im => { const u = iconUrls(im.dataset.c), i = +im.dataset.i + 1; if (u[i]) { im.dataset.i = i; im.src = u[i]; } else im.style.visibility = 'hidden'; };
+  const icon = (c, cl = 'mw-ic') => `<img class="${cl}" src="${iconUrls(c)[0]}" data-c="${c}" data-i="0" alt="" onerror="__mwIc(this)">`;
+
+  /* ================= skin catalogue ================= */
+  const BY = Object.fromEntries(CLASSES.map(c => [c, []])), ALL = new Map();
+  const REW = {};   // normalised skin name -> achievement info
+  Object.entries(customSkinRewards).forEach(([title, p]) => {
+    const t = title.replace(/ tiered$/, ''), file = p.split('/').pop().replace(/\.png$/, ''), cls = p.split('/')[2];
+    if (!REW[norm(file)]) REW[norm(file)] = { cls, ach: titleCase(t), an: norm(t), ...(MWSkinData[norm(t)] || {}) };
+  });
+  const INFO = typeof MW_SKIN_INFO !== 'undefined' ? MW_SKIN_INFO : {};
+  const addSkin = (C, name, extra = {}) => {
+    const info = INFO[C.toLowerCase() + '/' + norm(name)]; if (info) name = info.n;           // exact name from the catalogue
+    const key = C + '/' + norm(name); if (ALL.has(key)) return Object.assign(ALL.get(key), extra);
+    const r = REW[norm(name)], s = { cls: C, name, key, info, ach: r?.ach, an: r?.an, ...extra };
+    ALL.set(key, s); BY[C].push(s); return s;
+  };
+  CLASSES.forEach(C => addSkin(C, C, { def: true }));
+  if (typeof MW_SKINS !== 'undefined') Object.entries(MW_SKINS).forEach(([C, l]) => BY[C] && l.forEach(e => addSkin(C, e.n, { f: e.f, t: e.t })));
+  Object.entries(customSkinRewards).forEach(([title, p]) => { const C = CLASSES.find(c => c.toLowerCase() === p.split('/')[2]); if (C) addSkin(C, p.split('/').pop().replace(/\.png$/, '')); });
+
+  Object.entries(INFO).forEach(([k, v]) => { const C = CLASSES.find(c => c.toLowerCase() === k.split('/')[0]); if (C) addSkin(C, v.n); });   // make sure all 328 exist
+
+  const faceUrls = s => { const d = `img/megawalls/${s.cls.toLowerCase()}/`, a = []; if (s.f) a.push(d + encodeURIComponent(s.f));
+    a.push(d + encodeURIComponent(s.name.replace(/ /g, '') + '.png'), d + encodeURIComponent(s.name + '.png')); return a; };
+  window.__mwF = im => { const u = faceUrls(ALL.get(im.dataset.k)), i = +im.dataset.i + 1; if (u[i]) { im.dataset.i = i; im.src = u[i]; } else im.style.visibility = 'hidden'; };
+  const face = s => `<span class="mw-fw"><img class="mw-face" src="${faceUrls(s)[0]}" data-k="${esc(s.key)}" data-i="0" alt="" decoding="async" onerror="__mwF(this)"></span>`;
+
+  /* Textures. The files on disk are literally named like "Angel%20of%20Death.png" (percent signs in the name), so the
+     browser URL must encode the % again (Angel%2520of%2520Death.png). Real-space file names are tried as a fallback. */
+  const SKD = 'img/megawalls/skins/', enc = f => SKD + encodeURIComponent(f);
+  const texUrls = s => { const lit = encodeURIComponent(s.name) + '.png', man = s.t ? [enc(s.t)] : [];
+    return [...new Set([...man, enc(lit), enc(s.name + '.png'), enc(s.name.replace(/ /g, '') + '.png'), ...(s.t ? [SKD + s.t] : [])])]; };
+
+  /* Alex (3px arms) vs Steve (4px arms). Many of these files fill the unused arm pixels with a flat colour
+     instead of leaving them transparent, which fools skinview3d's own check. We look at the four filler
+     zones: a zone counts as filler when it is transparent, or one flat colour that differs from the arm next
+     to it. The two big back-of-arm zones count double; 3+ points = Alex. Legacy 64x32 skins are always Steve. */
+  function skinModel(img) {
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    if (!W || H * 2 === W) return 'default';
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 64, 64);
+    const d = g.getImageData(0, 0, 64, 64).data, at = (x, y) => (y * 64 + x) * 4;
+    const key = (x, y) => { const i = at(x, y); return d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ',' + d[i + 3]; };
+    const filler = (x, y, w, h, nx) => {
+      let first = null, flat = true;
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
+        if (d[at(x + i, y + j) + 3] < 255) return true;
+        const k = key(x + i, y + j); if (first === null) first = k; else if (k !== first) flat = false;
+      }
+      if (!flat) return false;
+      for (let j = 0; j < h; j++) if (key(nx, y + j) !== first) return true;   // flat, and different from the arm beside it
+      return false;                                                             // a plain one-colour Steve arm
+    };
+    const score = 2 * filler(54, 20, 2, 12, 53) + 2 * filler(46, 52, 2, 12, 45) + filler(50, 16, 2, 4, 49) + filler(42, 48, 2, 4, 41);
+    return score >= 3 ? 'slim' : 'default';
+  }
+  const probe = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+  const TEX = new Map(), TEXI = new Map();            // TEX: key -> promise of {url,img}; TEXI: key -> resolved result (sync fast path)
+  const loadTex = s => { if (!TEX.has(s.key)) TEX.set(s.key, (async () => { for (const u of texUrls(s)) { try { const img = await probe(u); let model = 'default'; try { model = skinModel(img); } catch {} const r = { url: u, img, model }; TEXI.set(s.key, r); return r; } catch {} } console.warn('[mw] no 3D texture for', s.name, texUrls(s)); throw new Error('no texture'); })()); return TEX.get(s.key); };
+  /* Background preloading: strictly one image at a time, only while the browser is idle, and abandoned when the class changes. */
+  let warmId = 0;
+  const warm = (list, lanes = 4) => { const id = ++warmId, q = list.filter(s => !TEX.has(s.key));
+    const next = () => { if (id !== warmId || !q.length) return; loadTex(q.shift()).catch(() => {}).then(next); };
+    for (let i = 0; i < lanes; i++) next(); };
+
+  /* ================= player data ================= */
+  let player = null, MW = null, CD = {}, compl = new Set();
+  const F = MW_FIELDS;
+  function classData(c) {
+    const lc = c.toLowerCase(), o = MW.classes?.[lc] || MW.classes?.[c] || {}, r = MW.raw || {};
+    const get = keys => { for (const k of keys) { if (typeof o[k] === 'number') return o[k]; for (const kk of [lc + '_' + k, k + '_' + lc]) if (typeof r[kk] === 'number') return r[kk]; } return null; };
+    const prestige = get(F.prestige) || 0;
+    return { prestige, cp: get(F.classPoints), ec: get(F.enderchest), lv: upgrades(prestige, Object.fromEntries(Object.entries(F.slots).map(([k, v]) => [k, get(v.keys)])), o.unlocked === true && !/^(angel|dragon)$/.test(lc)), pc: MW.perClass?.[lc] || {}, tag: o.prestige_tag && typeof o.prestige_tag === 'object' ? o.prestige_tag : null, raw: o };
+  }
+  /* Class tag (Prestige IV+): [PHX] in the colour the player picked, or else the best colour their class points unlock.
+     Colours are theme tokens (global.js MC_COL) so light themes stay readable. */
+  const MCC = typeof MC_COL === 'object' ? MC_COL : {};
+  const tagBest = cp => MW_TAGS.filter(t => cp >= t[1] && t[3] in MCC).pop() || MW_TAGS[0];
+  function tagOf(c) {
+    const d = CD[c]; if (!d || d.prestige < 4) return null;
+    const type = String(d.tag?.type || '').toUpperCase(), t = MW_TAGS.find(x => x[3] === type) || tagBest(d.cp || 0);
+    return { abbr: MW_TAG_ABBR[c] || c.slice(0, 3).toUpperCase(), t, chosen: !!type };
+  }
+  const tagHtml = (c, extra = '') => { const g = tagOf(c); if (!g) return '';
+    return `<span class="mw-tag${g.t[3] === 'CHROMA' ? ' chroma' : ''}${extra}" style="${MCC[g.t[3]] ? `color:${MCC[g.t[3]]}` : ''}" title="${g.t[0]} class tag">[${g.abbr}]</span>`; };
+  /* Prestige pill, gold that strengthens with each prestige: PI, PII faint, PIII medium, PIV strong, PV solid. */
+  const prPill = (p, extra = '') => `<span class="mw-prs mw-prs-${p}${extra}" title="Prestige ${ROM[p]}">P${ROM[p]}</span>`;
+  /* Upgrade levels as the game has them. Prestige I+ needs every upgrade maxed, so a prestiged class is maxed even when
+     the API has no levels for it (Angel, Dragon). A class with some levels: the missing ones are the base level (I).
+     An unlocked class with no levels was never upgraded: all I. Otherwise (Angel and Dragon are never reported):
+     unknown (null), shown as "—" rather than a guess. */
+  function upgrades(prestige, raw, unlocked) {
+    const keys = Object.keys(F.slots);
+    if (prestige >= 1) return { ...Object.fromEntries(keys.map(k => [k, F.slots[k].max])), inferred: 'prestige' };
+    if (unlocked || keys.some(k => raw[k] != null)) return Object.fromEntries(keys.map(k => [k, raw[k] ?? 1]));
+    return null;
+  }
+  const equipped = c => { const v = MW?.chosenSkins?.[c.toLowerCase()] ?? MW?.raw?.['chosen_skin_' + c]; if (v) { const f = BY[c].find(s => norm(s.name) === norm(v)); if (f) return f; } return BY[c][0]; };
+  const curStat = s => { const q = s.info; return (MW && q?.t === 'tier') ? Number(MW.raw?.[q.p]) || 0 : null; };
+  const pkgs = () => (MW?.packages || []).map(norm);
+  const KICON = { crown: 'img/crown.png', diamond: 'img/diamond.png', ingot: 'img/gold_ingot.png', book: 'img/book.png' };
+  const KIND = { default: ['Default skin'], ach: ['Achievement skin', 'book'], legendary: ['Legendary skin', 'diamond'], comp: ['Completionist skin', 'crown'], buy: ['Shop skin', 'ingot'], p3: ['Prestige III skin', 'III'], p5: ['Master skin (Prestige V)', 'V'] };
+  const TK = { tier: 'ach', one: 'ach', buy: 'buy', p3: 'p3', p5: 'p5', comp: 'comp' };
+  const kindOf = s => s.def ? 'default' : s.info ? (/legendary/.test(s.info.p) ? 'legendary' : TK[s.info.t]) : s.ach ? (/^legendary /i.test(s.ach) ? 'legendary' : 'ach') : null;
+  const kindIcon = s => { const k = KIND[kindOf(s)]; if (!k || !k[1]) return '';
+    return KICON[k[1]] ? `<img class="mw-kind" src="${KICON[k[1]]}" alt="" title="${k[0]}" onerror="this.style.display='none'">` : `<span class="mw-kind mw-pr" title="${k[0]}">${k[1]}</span>`; };
+  const oneTime = () => new Set(MW?.oneTime || []);
+  const achOwned = s => { const q = s.info; if (!q) return !!(s.an && compl.has(s.an));
+    const ot = oneTime(); return ot.has(q.p) || (q.b && ot.has(q.b)) || (q.t === 'tier' && curStat(s) >= q.q) || !!(s.an && compl.has(s.an)); };
+  const others = s => BY[s.cls].filter(x => !x.def && x !== s);
+  const owns = s => { const k = kindOf(s), d = CD[s.cls];
+    if (k === 'default') return true;
+    if (k === 'ach' || k === 'legendary') return achOwned(s);
+    if (k === 'p3') return (d?.prestige ?? 0) >= 3;
+    if (k === 'p5') return (d?.prestige ?? 0) >= 5;
+    if (k === 'comp') return others(s).filter(x => kindOf(x) !== 'comp').every(x => owns(x));
+    if (k === 'buy') return pkgs().includes(norm(s.info.p)) || pkgs().includes(norm(s.name));
+    return false; };
+  /* equipped | owned | locked | unknown (a non-achievement skin whose unlock type isn't in MW_SKIN_META yet) */
+  const stateOf = s => !MW ? '' : equipped(s.cls) === s ? 'equipped' : owns(s) ? 'owned' : (kindOf(s) ? 'locked' : 'unknown');
+  const have = s => ['equipped', 'owned'].includes(stateOf(s));
+  /* What it takes to get a skin: { text, prog, pct } */
+  function reqOf(s) {
+    const k = kindOf(s), d = CD[s.cls], P = MW_PRESTIGE, q = s.info;
+    if (k === 'default') return { text: 'Default skin for this class.' };
+    if (k === 'ach' || k === 'legendary') { const c = curStat(s), tier = q?.t === 'tier';
+      return { text: q?.r || `Complete the “${s.ach}” achievement.`, prog: tier && c !== null ? `${n0(c)} / ${n0(q.q)}` : '', pct: tier && c !== null ? c / q.q * 100 : null }; }
+    if (k === 'p3') return { text: `Reach Prestige III on ${s.cls} (${n0(P[3].coins)} coins, ${n0(P[3].cp)} class points).`, prog: d ? `Prestige ${ROM[d.prestige]} / III` : '', pct: d ? Math.min(100, d.prestige / 3 * 100) : null };
+    if (k === 'p5') return { text: `Reach Prestige V on ${s.cls} (${n0(P[5].coins)} coins, ${n0(P[5].cp)} class points). This is the Master skin.`, prog: d ? `Prestige ${ROM[d.prestige]} / V` : '', pct: d ? Math.min(100, d.prestige / 5 * 100) : null };
+    if (k === 'comp') { const a = others(s).filter(x => kindOf(x) !== 'comp'), n = MW ? a.filter(owns).length : 0;
+      return { text: `Unlock every other skin for ${s.cls} (${a.length} skins).`, prog: MW ? `${n} / ${a.length} skins` : '', pct: MW && a.length ? n / a.length * 100 : null }; }
+    if (k === 'buy') return { text: `Buy it in the Mega Walls shop for ${n0(q.q)} coins.` };
+    return { text: 'Requirement unknown.' };
+  }
+
+  /* ================= tabs ================= */
+  let tab = 'overview', selCls = store.get('litstats_mw_class', 'Enderman');
+  if (!CLASSES.includes(selCls)) selCls = 'Enderman';
+  function show(v, cls) {
+    if (cls && CLASSES.includes(cls)) selCls = cls;
+    tab = ['overview', 'classes', 'skins', 'planner'].includes(v) ? v : 'overview';
+    $$('#mw-tabs [data-v]').forEach(b => { b.setAttribute('aria-selected', b.dataset.v === tab); b.tabIndex = b.dataset.v === tab ? 0 : -1; });
+    $('#mw-keyhint').textContent = tab === 'classes' ? '↑ ↓ switch class' : tab === 'skins' ? '← → ↑ ↓ browse skins' : '';
+    $$('.mw-view').forEach(s => s.hidden = s.id !== 'v-' + tab);
+    history.replaceState(null, '', location.search + '#' + tab + (tab === 'classes' || tab === 'skins' ? '/' + selCls : ''));
+    if (typeof viewer !== 'undefined' && viewer) viewer.renderPaused = tab !== 'skins';
+    ({ overview: renderOverview, classes: renderClasses, skins: renderSkins, planner: renderPlanner })[tab]();
+    if (tab === 'skins') fitSkins();
+    store.set('litstats_mw_class', selCls);
+  }
+  // The Skins view is a full-height app: bring the tab bar up under the site header so the 3D stage fits on screen.
+  function fitSkins() {
+    requestAnimationFrame(() => {
+      const head = document.querySelector('.site-header'), y = $('#mw-tabs').getBoundingClientRect().top + scrollY - (head ? head.offsetHeight : 60) - 6;
+      if (Math.abs(scrollY - y) > 8) window.scrollTo({ top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth' });
+    });
+  }
+  $('#mw-tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
+
+  /* ================= overview ================= */
+  let ovFilter = 'all', ovSort = { k: 'cp', d: -1 };
+  const tile = (l, v, s) => `<div class="mw-tile"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+  function renderOverview() {
+    const S = MW?.stats;
+    $('#ov-tiles').innerHTML = !S ? '<p class="mw-empty">Look up a player to see their Mega Walls stats.</p>' : [
+      tile('Coins', n0(S.coins)), tile('Mythic favor', n0(S.mythic_favor)), tile('Games played', n0(S.games_played)),
+      tile('Wins', n0(S.wins), `W/L ${ratio(S.wins, S.losses)}`), tile('Kills', n0(S.kills), `K/D ${ratio(S.kills, S.deaths)}`),
+      tile('Final kills', n0(S.final_kills), `FKDR ${ratio(S.final_kills, S.final_deaths)}`), tile('Final assists', n0(S.final_assists)),
+      tile('Wither damage', n0(S.wither_damage))
+    ].join('');
+    $('#ov-filter').innerHTML = [['all', 'All'], ['Default', 'Default'], ['Regular', 'Regular'], ['Mythic', 'Mythic'], ['prestiged', 'Prestiged']].map(([k, l]) => `<button type="button" class="mw-chipbtn" data-f="${k}" aria-pressed="${ovFilter === k}">${l}</button>`).join('');
+    const cols = [['name', 'Class'], ['prestige', 'Prestige'], ['cp', 'Class points'], ['up', 'Upgrades'], ['games', 'Games'], ['fk', 'Finals'], ['fkdr', 'FKDR'], ['wins', 'Wins'], ['wl', 'W/L'], ['kills', 'Kills'], ['kd', 'K/D']];
+    let rows = CLASSES.map(c => { const d = CD[c], pc = d?.pc || {}, up = d ? classLevel(d.lv) : null;   // 5 = MAX
+      return { c, name: c, type: MW_KIT[c]?.type, prestige: d?.prestige ?? null, cp: d?.cp ?? null, up, games: pc.games_played ?? null, wins: pc.wins ?? null, wl: d ? pc.wins / (pc.losses || 1) : null, kills: pc.kills ?? null, kd: d ? pc.kills / (pc.deaths || 1) : null, fk: pc.final_kills ?? null, fkdr: d ? pc.final_kills / (pc.final_deaths || 1) : null }; });
+    rows = rows.filter(r => ovFilter === 'all' || r.type === ovFilter || (ovFilter === 'prestiged' && r.prestige > 0));
+    rows.sort((a, b) => ovSort.k === 'name' ? a.c.localeCompare(b.c) * ovSort.d : ((b[ovSort.k] ?? -1) - (a[ovSort.k] ?? -1)) * -ovSort.d);
+    $('#ov-table').innerHTML = `<thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" ${ovSort.k === k ? `aria-sort="${ovSort.d < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-c="${r.c}"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}${tagHtml(r.c)}</span></td>
+      <td>${r.prestige ? prPill(r.prestige) : '<span class="mw-muted">—</span>'}</td><td>${n0(r.cp)}</td><td title="${esc(levelTitle(CD[r.c]?.lv, r.c))}">${r.up == null ? '<span class="mw-muted">—</span>' : `<span class="mw-uplv${r.up >= 5 ? ' max' : ''}">${lvLabel(r.up)}</span>`}</td><td>${n0(r.games)}</td><td>${n0(r.fk)}</td><td>${r.fkdr == null ? '—' : r.fkdr.toFixed(2)}</td><td>${n0(r.wins)}</td><td>${r.wl == null ? '—' : r.wl.toFixed(2)}</td><td>${n0(r.kills)}</td><td>${r.kd == null ? '—' : r.kd.toFixed(2)}</td></tr>`).join('')}</tbody>`;
+  }
+  $('#ov-filter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { ovFilter = b.dataset.f; renderOverview(); } });
+  $('#ov-table').addEventListener('click', e => {
+    const th = e.target.closest('th'); if (th) { const k = th.dataset.k; ovSort = { k, d: ovSort.k === k ? -ovSort.d : (k === 'name' ? 1 : -1) }; return renderOverview(); }
+    const tr = e.target.closest('tr[data-c]'); if (tr) show('classes', tr.dataset.c);
+  });
+
+  /* Class upgrade level: I, II, III = every upgrade is at least that level; IV = Kit and Ability at IV or higher (the
+     other three stop at III); 5 = every upgrade maxed (Kit V, Ability V, the rest III), shown as MAX. null = unknown. */
+  function classLevel(lv) {
+    if (!lv) return null;
+    const keys = Object.keys(F.slots), v = keys.map(k => lv[k] || 0);
+    if (v.every(x => !x)) return null;
+    if (keys.every(k => (lv[k] || 0) >= F.slots[k].max)) return 5;
+    let L = 0;
+    for (let n = 1; n <= 3; n++) if (v.every(x => x >= n)) L = n;
+    if (L === 3 && lv.kit >= 4 && lv.ability >= 4) L = 4;
+    return L || null;
+  }
+  const lvLabel = n => (n >= 5 ? 'MAX' : ROM[n] || '—');
+  const levelTitle = (lv, c) => !lv
+    ? (/^(angel|dragon)$/i.test(c || '') ? "Hypixel's API doesn't include Angel and Dragon upgrades (shown as maxed once prestiged)" : 'No upgrade data for this class')
+    : Object.entries(F.slots).map(([k, s]) => `${s.label} ${lv[k] ? ROM[lv[k]] : '—'}`).join(' · ') + (lv.inferred ? ' (maxed: prestiging needs every upgrade)' : '');
+  /* ================= upgrade slots ================= */
+  /* Each upgrade is a row of inventory slots, like the in-game menu: the class icon is tier I, then one glass pane per
+     tier, and the max tier is a full glass block. Green = owned. Yellow = the next tier and the player can buy it now
+     (coins; mythic classes also need Finals/Final assists and wins on the class). A mythic max tier can instead be
+     bought with Mythic Favor: one favor per upgrade still to buy. Red = not yet. Gray = no upgrade data (no player
+     loaded, or Angel/Dragon before prestige). Hover for the price. */
+  const glass = (col, block) => `img/mc/${col}_stained_glass${block ? '' : '_pane'}.png`;
+  const priceTable = (c, key) => MW_UPGRADES[{ Mythic: 'mythic', Default: 'default' }[MW_KIT[c]?.type] || 'regular'][key === 'kit' || key === 'ability' ? key : 'passive'];
+  const tick = ok => ok ? ' <span class="c-green">✔</span>' : ' <span class="c-red">✖</span>';
+  function upgradeSlots(c, key, name) {
+    const sl = F.slots[key], d = CD[c], lv = d?.lv?.[key] ?? null, P = priceTable(c, key);
+    const S = MW?.stats || {}, pc = d?.pc || {}, finals = (pc.final_kills || 0) + (pc.final_assists || 0), wins = pc.wins || 0;
+    const title = key === 'kit' ? `${c} Kit` : name || `${c} ${sl.label}`;
+    const slots = [];
+    for (let t = 1; t <= sl.max; t++) {
+      const max = t === sl.max, lines = [];
+      let state = lv == null ? 'gray' : t <= lv ? 'lime' : 'red';
+      if (t === 1 || (lv != null && t <= lv)) lines.push(lv == null ? { text: 'Starting level', cls: 'c-grey' } : { text: 'Unlocked', cls: 'c-green' });
+      else {
+        const cost = P.coins[t - 2], need = P.need?.[t - 2], next = lv != null && t === lv + 1;
+        const coinsOk = S.coins != null && S.coins >= cost, needOk = !need || (finals >= need[0] && wins >= need[1]);
+        const favor = lv == null ? P.mf : sl.max - lv, favorOk = !!(max && P.mf && (S.mythic_favor || 0) >= favor);
+        lines.push({ text: `Cost: <span class="c-gold">${n0(cost)} coins</span>${next ? tick(coinsOk) : ''}`, cls: 'c-grey' });
+        if (need) {
+          lines.push({ text: `Finals/Final assists: <span class="c-white">${n0(need[0])}</span>${next ? ` (${n0(finals)})${tick(finals >= need[0])}` : ''}`, cls: 'c-grey' });
+          lines.push({ text: `Wins: <span class="c-white">${n0(need[1])}</span>${next ? ` (${n0(wins)})${tick(wins >= need[1])}` : ''}`, cls: 'c-grey' });
+        }
+        if (max && P.mf) lines.push({ text: `Or: <span class="c-yellow">${favor} Mythic Favor</span>${next ? ` (${n0(S.mythic_favor || 0)})${tick(favorOk)}` : ''}`, cls: 'c-grey' });
+        lines.push({ text: ' ' });
+        if (lv == null) lines.push({ text: d ? esc(levelTitle(null, c)) : 'Look up a player to see their progress.', cls: 'c-grey' });
+        else if (!next) lines.push({ text: `Unlock ${esc(title)} ${ROM[t - 1]} first.`, cls: 'c-red' });
+        else if ((coinsOk && needOk) || favorOk) { state = 'yellow'; lines.push({ text: 'Ready to buy!', cls: 'c-yellow' }); }
+        else lines.push({ text: !needOk ? (coinsOk ? 'Stats not reached yet.' : 'Not enough coins or stats yet.') : `${n0(cost - (S.coins || 0))} more coins needed.`, cls: 'c-red' });
+      }
+      const col = { lime: 'c-green', yellow: 'c-yellow', red: 'c-red', gray: 'c-white' }[state];
+      const item = { name: `<span class="${col}">${esc(title)} ${ROM[t]}</span>`, lines, ...(t === 1 ? { customImg: iconUrls(c)[1] } : { id: `${state}_stained_glass${max ? '' : '_pane'}` }) };
+      slots.push(MCEngine.makeSlotHtml(item, t === 1 ? iconUrls(c)[1] : glass(state, max)));
+    }
+    return `<div class="mw-slots" role="img" aria-label="${esc(sl.label)}: ${lv == null ? 'level unknown' : `level ${ROM[lv]} of ${ROM[sl.max]}`}">${slots.join('')}</div>`;
+  }
+
+  /* Energy per hit, drawn as Minecraft's XP bar (the bar that shows energy in game): the number is the energy one hit
+     gives, the fill how much of the 100 that is. One row when melee and bow give the same. */
+  function energyRows(c) {
+    const e = MW_KIT[c]?.energy; if (!e) return '';
+    const row = (label, v) => `<div class="mw-skill mw-energy"><div><small>Energy per hit</small><b>${label}</b></div>
+      <div class="lv"><span class="mw-xp" role="meter" aria-label="${label}: ${v} energy of 100" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><span class="mw-xp-lv">${v}</span><span class="mw-xp-bar"><i style="width:${Math.min(100, v)}%"></i></span></span></div></div>`;
+    return e[0] === e[1] ? row('Melee hits &amp; bow shots', e[0]) : row('Melee hits', e[0]) + row('Bow shots', e[1]);
+  }
+
+  /* The class's Kit V items in a hotbar of 9 slots (mw-classes.js MW_KIT kit). Potions glint, as they do in 1.8. */
+  const KIT_ART = { potion_heal: 'img/mc/potion_healing.png', potion_speed: 'img/blitz/items/Potion_of_Swiftness.png', potion_regen: 'img/blitz/items/potion.png', splash_slow: 'img/blitz/items/Splash_Potion_of_Slowness.png', cooked_salmon: 'img/mc/cooked_salmon.png' };
+  function kitRow(c) {
+    const kit = MW_KIT[c]?.kit || [];
+    const cells = Array.from({ length: 9 }, (_, i) => {
+      if (!kit[i]) return MCEngine.makeSlotHtml(null);
+      const [art, name, n = 1, ench = ''] = kit[i], potion = /^(potion|splash)_/.test(art);
+      const item = { id: potion ? (art.startsWith('splash') ? 'splash_potion' : 'potion') : art, name: `<span class="${ench ? 'c-aqua' : 'c-white'}">${esc(name)}</span>`,
+        lines: ench ? ench.split(', ').map(t => ({ text: esc(t), cls: 'c-grey' })) : [], stack: n, enchanted: !!ench || potion };
+      return MCEngine.makeSlotHtml(item, KIT_ART[art] || `img/blitz/items/${art}.png`);
+    });
+    return `<div class="mw-skill mw-kit"><div><small>Kit items</small><b>${kit.length ? 'Kit V' : 'Not added yet'}</b><a class="mw-armour-link" href="armor.html?mw=${encodeURIComponent(c)}${CD[c]?.prestige ? '&p=1' : ''}">Check this armor</a></div><div class="lv"><div class="mw-slots mw-hotbar">${cells.join('')}</div></div></div>`;
+  }
+
+  /* ================= classes ================= */
+  function renderClasses() {
+    /* Rail badge: the prestige as a gold pill (PIV), or before the first prestige the Kit upgrade level (IV). */
+    $('#cl-rail').innerHTML = CLASSES.map(c => { const d = CD[c], pr = d?.prestige ?? 0, nx = pr < 5 ? MW_PRESTIGE[pr + 1] : null, kit = d?.lv?.kit;
+      const pct = !d ? 0 : !nx ? 100 : Math.min(100, (d.cp || 0) / nx.cp * 100);
+      const badge = !d ? '' : pr ? prPill(pr, ' mw-cr-p') : `<span class="mw-cr-p" title="${kit ? `Kit ${ROM[kit]}` : 'Kit level unknown'}">${kit ? ROM[kit] : '–'}</span>`;
+      return `<button type="button" class="mw-cr${d && pr >= 5 ? ' maxed' : ''}" data-c="${c}" style="--p:${pct.toFixed(1)}%" ${c === selCls ? 'aria-current="true"' : ''} title="${d ? `${c} · ${pr ? `Prestige ${ROM[pr]}` : kit ? `Kit ${ROM[kit]}` : 'No prestige'}${nx ? ` · ${n0(d.cp)} / ${n0(nx.cp)} class points to Prestige ${ROM[pr + 1]}` : ' · maxed'}` : c}">${face(equipped(c))}<span class="nm">${c}</span>${badge}</button>`; }).join('');
+    const c = selCls, k = MW_KIT[c] || {}, d = CD[c], p = d?.prestige ?? 0, next = p < 5 ? p + 1 : null, nx = next && MW_PRESTIGE[next];
+    const coins = MW?.stats?.coins ?? null, eq = equipped(c);
+    const skill = (key, name, desc) => { const sl = F.slots[key], lv = d?.lv?.[key]; return `<div class="mw-skill"><div><small>${sl.label}</small><b>${esc(name || (key === 'kit' ? `${c} kit` : 'Not added yet'))}</b></div>
+      <div class="lv">${lv == null ? '' : lv >= sl.max ? '<span class="mw-badge ok">Maxed</span>' : `<span class="mw-num">${ROM[lv] || lv} / ${ROM[sl.max]}</span>`}${upgradeSlots(c, key, name)}</div>${desc ? `<p class="mw-muted">${esc(desc)}</p>` : ''}</div>`; };
+    const need = (label, have, want, fmtv = n0) => { const pct = have == null ? 0 : Math.min(100, have / want * 100), ok = have != null && have >= want;
+      return `<div class="mw-need ${ok ? 'ok' : ''}"><div class="row"><span>${label}</span><span>${have == null ? '—' : fmtv(have)} / ${fmtv(want)}</span></div><div class="mw-bar"><i style="width:${pct.toFixed(1)}%"></i></div><p class="mw-muted" style="font-size:12px">${have == null ? 'Not available' : ok ? 'Requirement met' : fmtv(want - have) + ' to go'}</p></div>`; };
+    const stat = (l, v) => `<div>${l}<b>${v}</b></div>`, pc = d?.pc || {};
+    const tg = tagOf(c), tagName = MW_TAG_ABBR[c] || c.slice(0, 3).toUpperCase(), tagOk = t => d && p >= 4 && d.cp != null && d.cp >= t[1], tagCur = tg?.t || MW_TAGS[0];
+    $('#cl-main').innerHTML = `
+      <div class="mw-panel mw-chead">${face(eq)}<div class="grow"><h2>${icon(c)}${c}${d?.cp != null ? `<span class="mw-cp-dash" title="Class points"> - ${n0(d.cp)}</span>` : ''}</h2><div class="mw-sub"><span class="mw-badge mw-type-${(k.type || 'class').toLowerCase()}">${k.type || 'Class'}</span>${d ? `${p ? prPill(p, ' mw-prs-lg') : '<span>No prestige</span>'}${tagHtml(c)}${classLevel(d.lv) ? `<span title="${esc(levelTitle(d.lv, c))}">Upgrades <span class="mw-uplv${classLevel(d.lv) >= 5 ? ' max' : ''}">${lvLabel(classLevel(d.lv))}</span></span>` : ''}${d.ec != null ? `<span>${d.ec} Ender Chest rows</span>` : ''}` : '<span>Look up a player to see their upgrades</span>'}</div></div>
+        ${d ? `<div class="mw-mini">${stat('FKDR', ratio(pc.final_kills || 0, pc.final_deaths || 0))}${stat('WLR', ratio(pc.wins || 0, pc.losses || 0))}${stat('Class points', `<span class="mw-cp">${n0(d.cp)}</span>`)}${stat('Games', n0(pc.games_played))}${stat('Wins', n0(pc.wins))}</div>` : ''}
+        <button class="settings-btn" type="button" data-go="skins">View skins in 3D</button></div>
+      <div class="mw-panel"><div class="mw-panel-bar"><h2>Kit &amp; upgrades</h2>${d ? '' : '<span class="mw-muted">Not loaded</span>'}</div>
+        ${skill('kit', '', '')}${skill('ability', k.ability, '')}${skill('p1', k.p1, '')}${skill('p2', k.p2, '')}${skill('gt', k.gt, '')}${energyRows(c)}${kitRow(c)}</div>
+      <div class="mw-panel"><div class="mw-panel-bar"><h2>Prestige progress</h2>${d ? `<span class="mw-badge ${p === 5 ? 'ok' : ''}">${p === 5 ? 'Maxed' : 'Prestige ' + ROM[p]}</span>` : ''}</div>
+        <div class="mw-steps">${[1, 2, 3, 4, 5].map(i => `${i > 1 ? `<i class="${i <= p ? 'done' : ''}"></i>` : ''}<span class="mw-step ${i <= p ? 'done' : i === next ? 'next' : ''}">${ROM[i]}</span>`).join('')}</div>
+        ${nx ? `<b style="font-weight:500">Next goal: Prestige ${ROM[next]}</b>${need('Class points', d?.cp ?? null, nx.cp)}${need('Coins (you have)', coins, nx.coins)}` : d ? '<p class="mw-muted">Every prestige unlocked on this class.</p>' : ''}
+        ${!d ? '<p class="mw-muted">Look up a player to see their progress. Requirements by prestige:</p>' : ''}
+        <ul class="mw-perks">${[1, 2, 3, 4, 5].map(i => `<li class="${i <= p ? 'done' : ''}"><span class="n">${ROM[i]}</span><span><b>${n0(MW_PRESTIGE[i].coins)} coins · ${n0(MW_PRESTIGE[i].cp)} class points</b><br>${MW_PRESTIGE[i].perk}</span></li>`).join('')}</ul>
+        <div class="mw-master">${face(BY[c].find(s => /master/i.test(s.name)) || eq)}<div><b style="font-weight:500">Master Skin</b><div class="mw-muted" style="font-size:12.5px">Unlocked with Prestige V ${p >= 5 ? '(unlocked)' : ''}</div></div></div></div>
+      <div class="mw-panel mw-tags"><h2>Class tag</h2><span class="mw-tag-prev${tagCur[3] === 'CHROMA' ? ' chroma' : ''}" style="color:${MCC[tagCur[3]] || 'var(--mc-gray)'}">[${tagName}] ${esc(player?.username || 'Player')}</span>
+        <div class="mw-sw">${MW_TAGS.map(t => `<i class="${t[2] === 'chroma' ? 'chroma' : t[2] === 'custom' ? 'custom' : ''} ${tagOk(t) ? '' : 'lock'}${tg && t === tagCur ? ' cur' : ''}" style="${t[2].startsWith('#') ? 'background:' + t[2] : ''}" title="${t[0]} · ${n0(t[1])} class points${tg && t === tagCur ? (tg.chosen ? ' · selected' : ' · best unlocked') : ''}"></i>`).join('')}</div>
+        <span class="mw-muted" style="font-size:12.5px">${tg ? `${tg.chosen ? 'Selected' : 'Best unlocked'}: ${tagCur[0]}. ` : ''}Tags unlock at Prestige IV. Colours unlock with class points.</span></div>
+      ${DEBUG ? `<div class="mw-debug mw-panel"><b>Debug:</b> keys on classes.${c.toLowerCase()} and the raw object<pre>${esc(JSON.stringify({ classObj: d?.raw, rawKeys: Object.keys(MW?.raw || {}).filter(x => x.includes(c.toLowerCase())), resolved: d && { prestige: d.prestige, cp: d.cp, lv: d.lv } }, null, 1))}</pre></div>` : ''}`;
+  }
+  $('#cl-rail').addEventListener('click', e => { const b = e.target.closest('.mw-cr'); if (b) show('classes', b.dataset.c); });
+  $('#cl-main').addEventListener('click', e => { if (e.target.closest('[data-go="skins"]')) show('skins', selCls); });
+
+  /* ================= skins (3D) ================= */
+  let hover = null, pinned = null, viewer, spin = !calm, pose = 0, token = 0, lastImg = null, leaveT = 0, skCls = selCls, skBuilt = false;
+  const current = () => hover || pinned || equipped(skCls);
+  const rail = $('#sk-rail');
+  function renderSkins() {
+    skCls = selCls;
+    if (!skBuilt || MW !== renderSkins.mw) {
+      renderSkins.mw = MW; skBuilt = true;
+      rail.innerHTML = CLASSES.map(c => { const e = equipped(c); return `<button type="button" class="mw-sr" data-c="${c}">${face(e)}<span class="nm">${icon(c)}${c}</span><small>${esc(e.name)}</small></button>`; }).join('');
+      $('#mw-legend').innerHTML = ['legendary', 'comp', 'p3', 'p5', 'buy', 'ach'].map(k => { const s = { cls: '', name: '', ach: k === 'ach' ? 'x' : k === 'legendary' ? 'Legendary x' : '' };
+        const ic = k === 'ach' || k === 'legendary' ? kindIcon(s) : (KIND[k][1].length > 1 && !KICON[KIND[k][1]] ? `<span class="mw-kind mw-pr">${KIND[k][1]}</span>` : `<img class="mw-kind" src="${KICON[KIND[k][1]]}" alt="">`);
+        return `<span>${ic}${k === 'p3' ? 'Prestige III' : k === 'p5' ? 'Master (P5)' : KIND[k][0].replace(' skin', '')}</span>`; }).join('');
+    }
+    paintSkins(); centerRail(true);
+  }
+  /* One wheel notch = exactly one class. The rail no longer scrolls natively, so it can't overshoot. */
+  function stepClass(dir) {
+    const i = CLASSES.indexOf(skCls), n = Math.max(0, Math.min(CLASSES.length - 1, i + dir)); if (n === i) return false;
+    skCls = selCls = CLASSES[n]; pinned = hover = null; paintSkins(); centerRail(); store.set('litstats_mw_class', selCls);
+    history.replaceState(null, '', location.search + '#skins/' + selCls); window.LitSFX?.tick?.(700 + n * 25, 18); return true;
+  }
+  function centerRail(instant) {
+    const b = $(`.mw-sr[data-c="${skCls}"]`); if (!b) return;
+    if (getComputedStyle(rail).flexDirection === 'column') rail.scrollTo({ top: b.offsetTop - rail.clientHeight / 2 + b.offsetHeight / 2, behavior: instant || calm ? 'auto' : 'smooth' });
+    else rail.scrollTo({ left: b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2, behavior: instant || calm ? 'auto' : 'smooth' });
+  }
+  let wAcc = 0;
+  rail.addEventListener('wheel', e => {
+    if (getComputedStyle(rail).flexDirection !== 'column') return;           // phone layout scrolls sideways natively
+    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY, dir = Math.sign(dy);
+    if (!dir) return;
+    const i = CLASSES.indexOf(skCls); if ((dir < 0 && i === 0) || (dir > 0 && i === CLASSES.length - 1)) return;   // at an end: let the page scroll
+    e.preventDefault();
+    if (Math.abs(dy) >= 50) { wAcc = 0; stepClass(dir); return; }            // mouse wheel: every notch = one class, no cooldown
+    wAcc += dy; while (Math.abs(wAcc) >= 45) { if (!stepClass(Math.sign(wAcc))) { wAcc = 0; break; } wAcc -= 45 * Math.sign(wAcc); }   // trackpad: one class per 45px
+  }, { passive: false });
+  rail.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepClass(e.key === 'ArrowDown' ? 1 : -1); $(`.mw-sr[data-c="${skCls}"]`)?.focus({ preventScroll: true }); } });
+
+  function paintSkins() {
+    $$('.mw-sr').forEach(b => b.dataset.c === skCls ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    const list = BY[skCls], got = MW ? list.filter(have).length : 0;
+    $('#sk-title').textContent = skCls + ' skins'; $('#sk-count').textContent = (MW ? got + ' / ' : '') + list.length;
+    $('#sk-grid').innerHTML = list.map(s => { const st = stateOf(s), r = reqOf(s), locked = st === 'locked';
+      const sb = st === 'equipped' ? 'Equipped' : locked ? (r.prog || 'Locked') : st === 'owned' ? 'Unlocked' : s.def ? 'Default' : st === 'unknown' ? 'Special' : '';
+      return `<button type="button" class="mw-ski" role="gridcell" tabindex="-1" data-k="${esc(s.key)}" data-st="${st}" title="${esc(s.name + (s.def ? '' : ' · ' + r.text))}">${kindIcon(s)}${face(s)}<span class="nm">${esc(s.name)}</span><span class="sb">${esc(sb)}</span>${locked && r.pct != null ? `<span class="mw-bar"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i></span>` : ''}</button>`; }).join('');
+    paintStage();
+    const i = CLASSES.indexOf(skCls), near = [CLASSES[i - 1], CLASSES[i + 1]].filter(Boolean).map(equipped);
+    warm([...list, ...near]);                                                      // after the visible skin: the rest of this class + neighbours
+  }
+  function paintStage() {
+    const s = current(), st = stateOf(s), my = ++token, r = reqOf(s), kd = KIND[kindOf(s)];
+    $('#mw-stage').dataset.st = st; $('#mw-st-ic').innerHTML = icon(s.cls); $('#mw-st-class').textContent = s.cls;
+    $('#mw-skin-name').textContent = s.name; $('#mw-skin-sub').innerHTML = (kindIcon(s) ? kindIcon(s) : '') + esc(kd ? kd[0] : 'Special skin');
+    const rq = $('#mw-req'); rq.hidden = !!s.def; rq.dataset.st = st; rq.innerHTML = s.def ? '' : `<b>${st === 'locked' || st === 'unknown' ? 'How to unlock' : 'Requirement'}</b>${esc(r.text)}`;
+    const bd = $('#mw-badge'); bd.hidden = !st; bd.dataset.st = st; bd.textContent = st === 'locked' && r.prog ? `Locked · ${r.prog}` : st;
+    const bar = $('#mw-st-bar'), showBar = st === 'locked' && r.pct != null; bar.hidden = !showBar; if (showBar) bar.firstElementChild.style.width = Math.min(100, r.pct) + '%';
+    $$('.mw-ski').forEach(b => { const on = b.dataset.k === s.key; b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-selected', on); });
+    if (!viewer) return;
+    const apply = t => { if (my !== token) return; $('#mw-canvas').hidden = false; $('#mw-note').hidden = true;
+      if (t.img !== lastImg) { lastImg = t.img; viewer.loadSkin(t.img, { model: t.model || 'auto-detect' }); } const st = $('#mw-stage'); st.dataset.model = t.model || ''; st.dataset.ready = s.key; };                  // cached, already-decoded image: no network
+    const hit = TEXI.get(s.key); if (hit) return apply(hit);
+    loadTex(s).then(apply).catch(() => { if (my === token) { $('#mw-canvas').hidden = true; $('#mw-note').hidden = false; } });
+  }
+  const skinOf = e => { const b = e.target.closest('.mw-ski'); return b && ALL.get(b.dataset.k); };
+  const grid = $('#sk-grid');
+  grid.addEventListener('mouseover', e => { const s = skinOf(e); if (!s) return; clearTimeout(leaveT); if (hover !== s) { hover = s; paintStage(); window.LitSFX?.tick?.(900 + BY[s.cls].indexOf(s) * 40, 20); } });
+  grid.addEventListener('mouseout', e => { const b = e.target.closest('.mw-ski'); if (!b || e.relatedTarget?.closest?.('.mw-ski') === b) return; clearTimeout(leaveT); leaveT = setTimeout(() => { hover = null; paintStage(); }, 90); });
+  grid.addEventListener('click', e => { const s = skinOf(e); if (s) { pinned = s; hover = null; paintStage(); } });
+  rail.addEventListener('click', e => { const b = e.target.closest('.mw-sr'); if (!b || b.dataset.c === skCls) return; skCls = selCls = b.dataset.c; pinned = hover = null; paintSkins(); centerRail(); window.LitSFX?.play?.('click'); });
+  $('#mw-spin').addEventListener('click', e => { spin = !spin; if (viewer) viewer.autoRotate = spin; e.currentTarget.setAttribute('aria-pressed', spin); });
+  $('#mw-pose').addEventListener('click', e => { pose = (pose + 1) % 3; if (!viewer) return; viewer.animation = [new skinview3d.IdleAnimation(), new skinview3d.WalkingAnimation(), new skinview3d.RunningAnimation()][pose]; e.currentTarget.textContent = 'Pose: ' + ['idle', 'walk', 'run'][pose]; });
+  function init3d() {
+    const canvas = $('#mw-canvas'), box = canvas.parentElement;
+    viewer = new skinview3d.SkinViewer({ canvas, width: box.clientWidth || 600, height: box.clientHeight || 600, zoom: 0.75, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
+    viewer.fov = 38; viewer.controls.enableZoom = false; viewer.controls.enablePan = false; viewer.autoRotate = spin; viewer.autoRotateSpeed = 1.2; viewer.animation = new skinview3d.IdleAnimation();
+    viewer.renderPaused = tab !== 'skins';
+    new ResizeObserver(() => { if (box.clientWidth) viewer.setSize(box.clientWidth, box.clientHeight); }).observe(box);
+    if (tab === 'skins') paintStage();
+  }
+  (function boot() { window.skinview3d ? init3d() : setTimeout(boot, 60); })();
+
+  /* ================= planner ================= */
+  let goals = store.get('litstats_mw_goals', {}), cpg = store.get('litstats_mw_cpg', 8);
+  const saveGoals = () => store.set('litstats_mw_goals', goals);
+  function renderPlanner() {
+    const rows = Object.keys(goals).filter(c => CLASSES.includes(c)).map(c => {
+      const d = CD[c], p = d?.prestige ?? 0, t = Math.max(goals[c], p), coins = Array.from({ length: Math.max(0, t - p) }, (_, i) => MW_PRESTIGE[p + i + 1].coins).reduce((a, b) => a + b, 0);
+      const cp = t > p ? Math.max(0, MW_PRESTIGE[t].cp - (d?.cp ?? 0)) : 0;
+      return { c, p, t, coins, cp, known: d?.cp != null, done: t <= p };
+    });
+    const tc = rows.reduce((a, r) => a + r.coins, 0), tp = rows.reduce((a, r) => a + r.cp, 0), have = MW?.stats?.coins ?? null;
+    $('#pl-root').innerHTML = `<div class="mw-panel"><div class="mw-panel-bar"><h2>Goals</h2><div class="mw-chips"><button type="button" class="mw-chipbtn" id="pl-near">Add closest 5</button><button type="button" class="mw-chipbtn" id="pl-clear">Clear</button></div></div>
+        ${rows.length ? `<div class="mw-scroll"><table class="mw-table"><thead><tr><th>Class</th><th>Now</th><th>Goal</th><th>Coins needed</th><th>Class points needed</th><th>Games</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="mw-goal" data-c="${r.c}" style="cursor:default"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}</span></td><td>${r.p ? prPill(r.p) : 'None'}${CD[r.c]?.cp != null ? ` · ${n0(CD[r.c].cp)} CP` : ''}</td>
+          <td><select data-c="${r.c}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}" ${i === goals[r.c] ? 'selected' : ''}>Prestige ${ROM[i]}</option>`).join('')}</select></td>
+          <td>${r.done ? 'Done' : n0(r.coins)}</td><td>${r.done ? 'Done' : n0(r.cp)}${r.known || r.done ? '' : ' <span class="mw-muted" title="Class points unknown, showing full requirement">*</span>'}</td><td>${r.done ? '—' : n0(Math.ceil(r.cp / (cpg || 1)))}</td><td><button class="mw-x" type="button" data-rm="${r.c}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mw-empty">Pick classes below to set prestige goals.</p>'}
+        <h2 style="margin-top:18px">Add a class</h2><div class="mw-pick">${CLASSES.map(c => `<button type="button" class="mw-pk" data-c="${c}" title="${c}" aria-pressed="${c in goals}">${face(equipped(c))}</button>`).join('')}</div></div>
+      <div class="mw-panel mw-sum"><h2>Totals</h2><dl>
+        <dt>Coins needed</dt><dd>${n0(tc)}</dd>
+        <dt>Coins you have</dt><dd>${have == null ? '—' : n0(have)}${have != null && tc ? `<br><small>${have >= tc ? 'Enough for every goal' : n0(tc - have) + ' short'}</small>` : ''}</dd>
+        <dt>Class points needed</dt><dd>${n0(tp)}</dd>
+        <dt>Estimated games</dt><dd>${n0(Math.ceil(tp / (cpg || 1)))}<br><small>at <input type="number" id="pl-cpg" min="1" max="40" value="${cpg}"> class points per game</small></dd></dl>
+        <p class="mw-muted" style="font-size:12px;margin-top:14px">Class points are a requirement, only coins are spent. Wins give 10, being in the game when it ends gives 2, plus small bonuses.</p></div>`;
+  }
+  $('#pl-root').addEventListener('click', e => {
+    const pk = e.target.closest('.mw-pk'), rm = e.target.closest('[data-rm]');
+    if (pk) { const c = pk.dataset.c; if (c in goals) delete goals[c]; else goals[c] = Math.min(5, (CD[c]?.prestige ?? 0) + 1); }
+    else if (rm) delete goals[rm.dataset.rm];
+    else if (e.target.id === 'pl-clear') goals = {};
+    else if (e.target.id === 'pl-near') CLASSES.filter(c => CD[c] && CD[c].prestige < 5 && CD[c].cp != null).sort((a, b) => (CD[b].cp / MW_PRESTIGE[CD[b].prestige + 1].cp) - (CD[a].cp / MW_PRESTIGE[CD[a].prestige + 1].cp)).slice(0, 5).forEach(c => goals[c] = CD[c].prestige + 1);
+    else return; saveGoals(); renderPlanner();
+  });
+  $('#pl-root').addEventListener('change', e => { if (e.target.matches('select[data-c]')) goals[e.target.dataset.c] = +e.target.value; else if (e.target.id === 'pl-cpg') { cpg = Math.max(1, +e.target.value || 8); store.set('litstats_mw_cpg', cpg); } else return; saveGoals(); renderPlanner(); });
+
+  /* ================= lookup (same endpoints as the cabinet) ================= */
+  const api = () => LitAPI.base;
+  const status = (t, bad) => { const p = $('#mw-status'); p.hidden = !t; p.textContent = t || ''; p.classList.toggle('bad', !!bad); };
+  const isUuid = v => /^[0-9a-f]{32}$/i.test(v.replace(/-/g, ''));
+  async function lookup(name) {
+    name = name.trim(); if (!name) return; status('Loading…'); $('#mw-hero').classList.add('loading');
+    try {
+      const q = isUuid(name) ? 'uuid=' + encodeURIComponent(name.replace(/-/g, '')) : 'name=' + encodeURIComponent(name);
+      const r = await fetch(`${api()}/api/player?${q}`);
+      if (r.status === 404) throw new Error('Player not found'); if (!r.ok) throw new Error('Could not load stats (' + r.status + ')');
+      const data = await r.json(); if (data.error) throw new Error(data.error);
+      player = data; MW = data.megaWalls || null; hover = pinned = null; skBuilt = false;
+      compl = new Set((data.completedAchievements || []).filter(a => a.game.replace('Max ', '') === 'Mega Walls').map(a => norm(a.title)));
+      CD = Object.fromEntries(CLASSES.map(c => [c, MW ? classData(c) : null]));
+      status(''); renderHero();
+      if (typeof window.syncNavigationLinks === 'function') window.syncNavigationLinks(data.username || name);
+      history.replaceState(null, '', '?' + (DEBUG ? 'debug&' : '') + 'player=' + encodeURIComponent(data.username || name) + location.hash);
+      show(tab); window.LitSFX?.play?.('xp');
+    } catch (e) { status(e.message, true); }
+    finally { $('#mw-hero').classList.remove('loading'); }
+  }
+  $('#mw-form').addEventListener('submit', e => { e.preventDefault(); lookup($('#mw-user').value); });
+  $('#mw-clear').addEventListener('click', () => { const i = $('#mw-user'); i.value = ''; i.focus(); });
+
+  /* ================= player card (same look as the AP tracker's profile card) ================= */
+  const heroStat = (label, value, sub) => `<div class="mw-stat"><span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  function renderHero() {
+    const d = player, av = $('#mw-avatar');
+    av.hidden = false; $('#mw-intro-icon').hidden = true;
+    av.onerror = function () { this.onerror = null; this.src = `https://vzge.me/bust/256/${d.uuid}.png`; };
+    av.src = `https://visage.surgeplay.com/bust/256/${d.uuid}`;
+    const rank = $('#mw-rank'), tag = typeof formatRankText === 'function' ? formatRankText(d.rank, d.rankPlusColor, d.monthlyRankColor) : '';
+    rank.hidden = !tag; rank.innerHTML = tag;
+    const nm = $('#mw-name'); nm.textContent = d.username; nm.dataset.cos = d.uuid || ''; nm.setAttribute('data-cos-profile', '');
+    const col = typeof rankNameColour === 'function' ? rankNameColour(d.rank, d.monthlyRankColor) : '';
+    nm.style.color = col || ''; nm.classList.toggle('ranked', !!col);
+    $('#mw-guild').innerHTML = d.guildTag && typeof guildTagHTML === 'function' ? guildTagHTML(d.guildTag, d.guildColor) : '';
+    if (!MW) { $('#mw-subline').textContent = 'No Mega Walls stats for this player yet.'; $('#mw-hero-stats').innerHTML = ''; $('#mw-hero-foot').hidden = true; return; }
+    const chosen = MW.chosenClass ? CLASSES.find(c => c.toLowerCase() === String(MW.chosenClass).toLowerCase()) : null;
+    const pres = CLASSES.reduce((a, c) => a + (CD[c]?.prestige || 0), 0), maxP = CLASSES.length * 5;
+    const cp = CLASSES.reduce((a, c) => a + (CD[c]?.cp || 0), 0), skins = [...ALL.values()].filter(have).length;
+    const S = MW.stats || {};
+    $('#mw-subline').innerHTML = chosen ? `Playing <b>${icon(chosen, 'mw-ic mw-ic-inline')}${chosen}</b>${CD[chosen]?.prestige ? ` ${prPill(CD[chosen].prestige)}` : ''}` : 'Mega Walls';
+    if (d.fetchedAt) $('#mw-subline').insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(d.fetchedAt));
+    $('#mw-hero-stats').innerHTML = heroStat('Coins', n0(S.coins)) + heroStat('Prestiges', `${pres}<i> / ${maxP}</i>`)
+      + heroStat('Class points', n0(cp)) + heroStat('Skins', `${skins}<i> / ${ALL.size}</i>`) + heroStat('FKDR', ratio(S.final_kills || 0, S.final_deaths || 0));
+    const pct = pres / maxP * 100;
+    $('#mw-hero-foot').hidden = false;
+    $('#mw-prest-label').textContent = `${pres} / ${maxP} · ${pct.toFixed(1)}%`;
+    $('#mw-prest-bar').style.width = pct.toFixed(2) + '%';
+  }
+
+  /* ================= keyboard ================= */
+  // Classes tab: arrows go to the previous / next class. Skins tab: arrows move through the skin grid
+  // (right = next skin, down = the skin below), and running off the top / bottom switches class.
+  // Runs in the capture phase so the site-wide shortcut handler (global.js) leaves these keys alone.
+  const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  function stepClassView(dir) {
+    const i = CLASSES.indexOf(selCls), n = Math.max(0, Math.min(CLASSES.length - 1, i + dir)); if (n === i) return;
+    show('classes', CLASSES[n]); window.LitSFX?.tick?.(700 + n * 25, 18);
+    const b = $(`.mw-cr[data-c="${CLASSES[n]}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+  }
+  function gridCols(btns) { const top = btns[0].offsetTop; const k = btns.findIndex(b => b.offsetTop !== top); return k === -1 ? btns.length : k; }
+  function selectSkinAt(i) {
+    const btns = $$('#sk-grid .mw-ski'); if (!btns.length) return;
+    const b = btns[Math.max(0, Math.min(btns.length - 1, i))]; pinned = ALL.get(b.dataset.k); hover = null; paintStage();
+    b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); window.LitSFX?.tick?.(900 + (+i % 12) * 40, 20);
+  }
+  function moveSkin(key) {
+    const btns = $$('#sk-grid .mw-ski'); if (!btns.length) return;
+    const cur = current(), cols = gridCols(btns);
+    let i = btns.findIndex(b => b.dataset.k === cur.key); if (i < 0) i = 0;
+    const col = i % cols, lastRow = Math.floor((btns.length - 1) / cols);
+    if (key === 'ArrowRight') { if (i + 1 < btns.length) return selectSkinAt(i + 1); if (stepClass(1)) selectSkinAt(0); return; }
+    if (key === 'ArrowLeft') { if (i > 0) return selectSkinAt(i - 1); if (stepClass(-1)) selectSkinAt(1e9); return; }
+    if (key === 'ArrowDown') {
+      if (Math.floor(i / cols) < lastRow) return selectSkinAt(Math.min(i + cols, btns.length - 1));
+      if (stepClass(1)) selectSkinAt(col); return;
+    }
+    if (key === 'ArrowUp') {
+      if (i - cols >= 0) return selectSkinAt(i - cols);
+      if (stepClass(-1)) { const nb = $$('#sk-grid .mw-ski'), c2 = gridCols(nb), lr = Math.floor((nb.length - 1) / c2); selectSkinAt(Math.min(lr * c2 + col, nb.length - 1)); }
+    }
+  }
+  window.addEventListener('keydown', e => {
+    if (!ARROWS.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('input, select, textarea, [contenteditable="true"], #mw-tabs')) return;
+    if (tab === 'classes') { e.preventDefault(); stepClassView(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1); }
+    else if (tab === 'skins' && !(a && a.closest && a.closest('#sk-rail'))) { e.preventDefault(); moveSkin(e.key); }
+  }, true);
+  // Tabs: left / right between tabs (standard tablist behaviour)
+  $('#mw-tabs').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = $$('#mw-tabs [data-v]'), i = tabs.findIndex(t => t.dataset.v === tab), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    e.preventDefault(); show(n.dataset.v); n.focus();
+  });
+
+  /* ================= start ================= */
+  const [h0, h1] = location.hash.slice(1).split('/'); if (h1 && CLASSES.includes(h1)) selCls = h1;
+  show(h0 || 'overview');
+  const q = new URLSearchParams(location.search).get('player'); if (q) { $('#mw-user').value = q; lookup(q); }
+})();

@@ -1,0 +1,51 @@
+name: Checks
+
+# On every push / pull request: cache stamps are current, unit tests pass, and every page opens in a real browser
+# without errors (scripts/smoke.mjs). Takes about 2 minutes. Uses no secrets: the smoke test answers the API from
+# tests/fixtures with an in-memory database, so it never calls Hypixel or touches Redis.
+# The leaderboard bot's commits don't trigger this (pushes made with GITHUB_TOKEN never start workflows).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*_data.json'
+      - 'ap_history_archive.json'
+      - 'data/**'
+      - '**.md'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Only a warning: Vercel re-stamps on every deploy, so edits made on github.com are still served correctly.
+      - name: Cache stamps are up to date
+        run: node scripts/stamp.js --check || echo "::warning::Cache stamps are out of date. Vercel fixes this on deploy; run 'node scripts/stamp.js' locally to tidy the repo."
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Every page opens without errors
+        run: node scripts/smoke.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

@@ -8,7 +8,7 @@ const SB_STATS = ['sb_level', 'sb_lily'];                       // stats fed by 
 const playerCache = new Map();
 
 async function getJSON(url) {
-  const res = await fetch(url, { headers: { 'API-Key': process.env.HYPIXEL_API_KEY } });
+  const res = await fetch(url, { headers: { 'API-Key': require('./_lib/hypixelkey').key() } });
   if (res.status === 429) return { rateLimited: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return JSON.parse(await res.text());
@@ -61,7 +61,7 @@ function lilyOf(m, player, full) {
     console.warn('lily: non-finite weight with cleaned floors, retrying without floor completions');
     w = run({}, {});
   }
-  return full ? w : w.total;   // full = the whole breakdown (see debug-lily.js)
+  return full ? w : w.total;   // full = the whole breakdown (for debugging)
 }
 /** One profiles call -> { exp: best leveling.experience, lily: best Lily weight } (each number | null = no profiles) | undefined = call failed: keep old values. */
 async function fetchSkyblock(uuid, player) {

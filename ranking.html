@@ -5,22 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LitStats - Global Ranking</title>
   <meta name="description" content="A global Hypixel ranking from stats across the whole network. Filter, re-weight and sort it any way you like, break down any player, or compare two head to head.">
-  <meta name="theme-color" content="#ff5100">
+  <meta name="theme-color" content="#ff621a">
 
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://minotar.net">
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/css/global.css">
-  <link rel="stylesheet" href="assets/css/cabinet.css">      <!-- profile card, pills, buttons, search bar -->
-  <link rel="stylesheet" href="assets/css/leaderboard.css">  <!-- table shell + player cells -->
-  <link rel="stylesheet" href="assets/css/ranking.css">
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=504f482c">      <!-- profile card, pills, buttons, search bar -->
+  <link rel="stylesheet" href="assets/css/leaderboard.css?v=77478aae">  <!-- table shell + player cells -->
+  <link rel="stylesheet" href="assets/css/ranking.css?v=9becaf1c">
 </head>
 <body>
 
-  <script src="assets/js/components.js"></script>
+  <script src="assets/js/components.js?v=36fd7526"></script>
 
 <main>
   <div class="rk-top">
@@ -31,7 +32,7 @@
     <div class="top-lookup-bar" id="rk-lookup">
     <div class="search-group">
       <div class="search-wrapper">
-        <input type="text" id="top-search-input" placeholder="Search Player Username..." onkeydown="if(event.key==='Enter')handleTopSearch()">
+        <input type="text" id="top-search-input" data-player-search placeholder="Search Player Username..." onkeydown="if(event.key==='Enter')handleTopSearch()">
         <button class="clear-btn" onclick="clearSearch('top-search-input')">×</button>
       </div>
       <button class="primary-btn search-icon-btn" onclick="handleTopSearch()" aria-label="Search">
@@ -39,6 +40,18 @@
       </button>
     </div>
   </div>
+    <div class="rk-cmp-inputs hidden" id="rk-cmp-bar">
+      <div class="search-wrapper"><input type="text" id="cmp-a" data-player-search placeholder="Player 1" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-a')" aria-label="Clear">×</button></div>
+      <span class="rk-plus hidden" id="cmp-plus">+</span>
+      <div class="search-wrapper hidden" id="cmp-a2-wrap"><input type="text" id="cmp-a2" data-player-search placeholder="Teammate" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-a2')" aria-label="Clear">×</button></div>
+      <button type="button" class="settings-btn rk-duo-btn" id="cmp-duo" aria-pressed="false" title="Add a second player: their stats are added together and take on the other player">+ Duo</button>
+      <span class="rk-vs">vs</span>
+      <div class="search-wrapper"><input type="text" id="cmp-b" data-player-search placeholder="Player 2" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-b')" aria-label="Clear">×</button></div>
+      <span class="rk-plus hidden" id="cmp-plus-b">+</span>
+      <div class="search-wrapper hidden" id="cmp-b2-wrap"><input type="text" id="cmp-b2" data-player-search placeholder="Teammate" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-b2')" aria-label="Clear">×</button></div>
+      <button type="button" class="settings-btn rk-duo-btn" id="cmp-duo-b" aria-pressed="false" title="Give Player 2 a teammate too: their stats are added together">+ Duo</button>
+      <button type="button" id="cmp-go" class="primary-btn rk-go">Compare</button>
+    </div>
   </div>
 
   <div class="rk-nav">
@@ -53,7 +66,7 @@
     </div>
   </div>
 
-  <div id="errorBox" class="loading-msg hidden" style="color: var(--red); text-align: center; margin: 0 auto 12px;"></div>
+  <div id="errorBox" class="rk-alert hidden" role="alert"><span id="errorText"></span><button type="button" class="settings-btn hidden" id="errorRetry">Try again</button></div>
 
   <div class="rk-custom hidden" id="rk-custom" role="status">
     <span class="rk-cbadge">Custom scoring</span>
@@ -66,11 +79,12 @@
 
   <!-- ============ LEADERBOARD ============ -->
   <section id="panel-board">
-    <div class="rk-off hidden" id="board-off"><strong>Rankings aren't connected yet</strong><span id="board-off-msg">The ranking pool needs the Redis database on the API project.</span></div>
+    <div class="rk-off" id="board-loading" role="status"><strong>Loading the leaderboard…</strong><span>Every tracked player is scored in your browser, so this takes a few seconds. You can search a player meanwhile.</span></div>
+    <div class="rk-off hidden" id="board-off"><strong>The leaderboard is being refreshed</strong><span id="board-off-msg">Check back in a few minutes. Player look-ups and Compare still work.</span></div>
     <div id="board-ui" class="hidden">
             <div class="rk-bar-row">
         <div class="rk-btns">
-          <button type="button" class="settings-btn" id="bd-add">＋ Filter</button>
+          <button type="button" class="settings-btn" id="bd-add">+ Filter</button>
           <button type="button" class="settings-btn" data-pop="columns">Columns</button>
           <button type="button" class="settings-btn" data-pop="scoring" id="bd-scoring-btn">Scoring</button>
           <button type="button" class="settings-btn" data-pop="views">Views</button>
@@ -103,26 +117,27 @@
   <section id="panel-player" class="hidden">
     <div id="pl-empty" class="rk-off"><strong>Look up a player</strong>Search a username above to see their score, where they stand and every stat behind it.</div>
     <div id="pl-content" class="hidden">
-            <div class="profile-card">
-        <div class="profile-top">
-          <img id="pl-avatar" class="player-avatar" src="" alt="Avatar">
-          <div class="player-info-container">
-            <div class="rk-id">
-              <div class="player-name-row">
-                <span class="mc-rank" id="pl-rank" style="display:none;"></span>
-                <h1 id="pl-name" style="margin:0;"></h1>
-                <span id="pl-guild"></span>
-              </div>
-              <div class="stat-row" id="pl-pills"></div>
+      <div class="profile-card rk-hero" id="pl-card">
+        <div class="rk-hero-top">
+          <img id="pl-avatar" class="player-avatar" src="" alt="">
+          <div class="rk-hero-id">
+            <div class="player-name-row">
+              <span class="mc-rank" id="pl-rank" style="display:none;"></span>
+              <h2 id="pl-name"></h2>
+              <span id="pl-guild"></span>
             </div>
-            <div class="rk-bigscore"><b id="pl-score">0</b><span id="pl-outof"></span></div>
+            <div class="rk-tiles" id="pl-tiles"></div>
+          </div>
+          <div class="rk-hero-radar" id="pl-radar" title="Percent of the best, per game"></div>
+          <div class="rk-hero-score">
+            <span class="rk-k" id="pl-bar-label">Score</span>
+            <b id="pl-score">0</b>
+            <span class="rk-muted" id="pl-outof"></span>
+            <div class="rk-meter" title="Share of a perfect score"><i id="pl-bar"></i></div>
+            <span class="rk-muted"><b id="pl-bar-pct">0%</b> of a perfect score</span>
           </div>
         </div>
-        <div class="ap-progress-container" style="cursor:default;">
-          <div class="ap-labels-flex"><span id="pl-bar-label">Score</span><span id="pl-bar-pct">0%</span></div>
-          <div class="ap-bar-bg"><div class="ap-bar-fill fancy-bar" id="pl-bar" style="width:0%"></div></div>
-        </div>
-        <div id="pl-contrib"></div>
+        <div class="rk-hero-foot" id="pl-contrib"></div>
       </div>
 
       <div class="rk-bar-row">
@@ -133,22 +148,27 @@
         </div>
         <button type="button" id="pl-compare" class="btn-toggle-view">Compare with someone</button>
       </div>
-      <div class="rk-pills" id="pl-groups"></div>
+      <div class="rk-games-row">
+        <div class="rk-pills" id="pl-groups"></div>
+        <div class="rk-net-card" id="pl-net"></div>
+      </div>
       <div class="table-wrap">
         <div class="spark-bg"></div>
         <div class="table-inner">
           <div class="rk-scroll"><table id="pl-table">
             <thead><tr>
-              <th data-sort="label" style="width:30%;">Stat</th>
+              <th data-sort="label" style="width:34%;">Stat</th>
               <th data-sort="value" class="r">Value</th>
               <th data-sort="ref" class="r rk-hide-sm">#1 value</th>
-              <th data-sort="fraction" style="width:20%;">Percent</th>
+              <th data-sort="fraction" style="width:24%;">Percent</th>
               <th data-sort="earned" class="r" title="Share of this game's 1000 points. Not comparable across games: sort by Percent for that.">Game pts</th>
-              <th data-sort="gpos" class="r rk-hide-sm" title="Estimated rank among all Hypixel players">Global rank</th>
             </tr></thead>
             <tbody id="pl-tbody"></tbody>
           </table></div>
-          <div class="table-footer"><span id="pl-foot">-</span></div>
+          <div class="table-footer"><span id="pl-foot">-</span><span class="rk-tip" tabindex="0" aria-label="About these numbers">i<span class="rk-tip-body" role="tooltip">
+          <b>Percent</b> is how close you are to the best known player in that stat (on the scoring curve). <b>Game pts</b> is that stat's share of the game's 1,000 points.<br><br>
+          <b>≈ Global rank</b> (hover a value) is a guess: your value is placed between a few real leaderboard points on a log scale.
+          <span class="rk-tip-warn">It is very rough and can be off by several times, especially mid-pack and for stats marked <i>est</i>. It is not an official Hypixel rank and doesn't affect your score.</span></span></span></div>
         </div>
       </div>
     </div>
@@ -156,25 +176,22 @@
 
   <!-- ============ COMPARE ============ -->
   <section id="panel-compare" class="hidden">
-        <div class="rk-cmp-inputs">
-      <div class="search-wrapper"><input type="text" id="cmp-a" placeholder="Player 1" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-a')" aria-label="Clear">×</button></div>
-      <span class="rk-vs">vs</span>
-      <div class="search-wrapper"><input type="text" id="cmp-b" placeholder="Player 2" autocomplete="off"><button type="button" class="clear-btn" onclick="clearSearch('cmp-b')" aria-label="Clear">×</button></div>
-      <button type="button" id="cmp-go" class="primary-btn rk-go">Compare</button>
-    </div>
     <div id="cmp-empty" class="rk-off"><strong>Pick two players</strong>See who wins overall, game by game and stat by stat.</div>
     <div id="cmp-content" class="hidden">
       <div class="rk-cmp-head" id="cmp-head"></div>
-      <div class="rk-summary" id="cmp-summary"></div>
+      <div class="rk-h2h">
+        <div class="rk-h2h-main" id="cmp-summary"></div>
+        <div class="rk-cmp-radar" id="cmp-viz"></div>
+      </div>
       <div class="rk-bar-row">
         <div class="rk-btns">
           <select id="cmp-group" class="todo-select" aria-label="Game"></select>
           <select id="cmp-sort" class="todo-select" aria-label="Sort games"><option value="swing">Biggest swing first</option><option value="order">Game order</option></select>
-          <button type="button" id="cmp-expand" class="settings-btn">Expand all</button>
           <button type="button" class="settings-btn" data-pop="scoring">Scoring</button>
         </div>
-        <div class="rk-btns"><button type="button" id="cmp-replay" class="settings-btn rk-primary">▶ Replay battle</button><button type="button" id="cmp-share" class="btn-toggle-view">Copy link</button></div>
+        <div class="rk-btns"><button type="button" id="cmp-replay" class="settings-btn rk-primary">▶ Replay battle</button><button type="button" id="cmp-share" class="settings-btn">Copy link</button></div>
       </div>
+      <div class="rk-list-head"><span class="rk-k">Game by game</span><button type="button" id="cmp-expand" class="rk-linkbtn">Expand all</button></div>
       <div class="rk-cmp-list" id="cmp-list"></div>
     </div>
   </section>
@@ -189,8 +206,8 @@
 <div class="bottom-fade"></div>
 <div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
 
-<script src="assets/js/global.js"></script>
-<script src="assets/js/credits.js"></script>
-<script src="assets/js/ranking.js"></script>
+<script src="assets/js/global.js?v=adc36b35"></script>
+<script src="assets/js/credits.js?v=96994d80"></script>
+<script src="assets/js/ranking.js?v=bae6660b"></script>
 </body>
 </html>

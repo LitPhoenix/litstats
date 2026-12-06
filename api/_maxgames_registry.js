@@ -20,30 +20,14 @@ const TRACKED = new Set([
   'Max General', 'Max Summer', 'Max Christmas', 'Max Easter', 'Max Halloween', 'Max Crazy Walls', 'Max SkyClash',
 ]);
 
-function findEnvName(suffixes) {
-  return Object.keys(process.env).find(k => !k.includes('READ_ONLY') && suffixes.some(sfx => k.endsWith(sfx)) && process.env[k]);
-}
-const urlName = () => findEnvName(['REST_API_URL', 'REDIS_REST_URL']);
-const tokenName = () => findEnvName(['REST_API_TOKEN', 'REDIS_REST_TOKEN']);
-const endpoint = () => process.env[urlName()];
-const token = () => process.env[tokenName()];
-const isConfigured = () => !!(urlName() && tokenName());
+// One Upstash client for the whole API (api/_kv.js).
+const kv = require('./_kv');
+const isConfigured = () => kv.isConfigured();
 
-/** Safe to expose: variable NAMES only, never values. */
-function status() {
-  return { configured: isConfigured(), urlVariable: urlName() || null, tokenVariable: tokenName() || null };
-}
+/** Public status: whether storage is on. Never exposes variable names or values. */
+function status() { return { configured: isConfigured() }; }
 
-async function redis(command) {
-  const res = await fetch(endpoint(), {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command),
-  });
-  const json = await res.json();
-  if (!res.ok || json.error) throw new Error(json.error || `Redis HTTP ${res.status}`);
-  return json.result;
-}
+const redis = (command) => kv.redis(command);
 
 /** Pure: build the stored record. Badges the player still has keep their original firstSeen. */
 function buildRecord(prev, player, badges, now) {
@@ -71,7 +55,7 @@ async function registerPlayer(player) {
   const prev = prevRaw ? JSON.parse(prevRaw) : null;
 
   if (!badges.length) {
-    if (prev) await redis(['HDEL', KEY, field]);
+    if (prev) { await redis(['HDEL', KEY, field]); if (listMemo) delete listMemo.players[field]; }
     return { removed: !!prev };
   }
   const record = buildRecord(prev, player, badges, new Date().toISOString());
@@ -79,17 +63,25 @@ async function registerPlayer(player) {
     return { unchanged: true };
   }
   await redis(['HSET', KEY, field, JSON.stringify(record)]);
+  if (listMemo) listMemo.players[field] = record;
   return { saved: true };
 }
 
+// The whole hash is ~400 KB, so it is read from Redis at most once per LIST_TTL_MS per server instance
+// (plus the CDN cache in api/maxgames.js). Lookups on this instance patch the copy in place, so it stays current.
+const LIST_TTL_MS = 15 * 60000;
+let listMemo = null;                                       // { t, players }
 async function listPlayers() {
   if (!isConfigured()) return { ...status(), players: {} };
-  const flat = (await redis(['HGETALL', KEY])) || [];
-  const players = {};
-  for (let i = 0; i < flat.length; i += 2) {
-    try { players[flat[i]] = JSON.parse(flat[i + 1]); } catch (e) { /* skip bad record */ }
+  if (!listMemo || Date.now() - listMemo.t > LIST_TTL_MS) {
+    const flat = (await redis(['HGETALL', KEY])) || [];
+    const players = {};
+    for (let i = 0; i < flat.length; i += 2) {
+      try { players[flat[i]] = JSON.parse(flat[i + 1]); } catch (e) { /* skip bad record */ }
+    }
+    listMemo = { t: Date.now(), players };
   }
-  return { ...status(), count: Object.keys(players).length, players };
+  return { ...status(), count: Object.keys(listMemo.players).length, players: listMemo.players };
 }
 
 module.exports = { registerPlayer, listPlayers, buildRecord, status, TRACKED };

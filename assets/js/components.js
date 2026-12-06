@@ -1,385 +1,378 @@
-const sunIcon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`;
-const moonIcon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
-const navChevron = `<svg class="chevron-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+/* ==========================================================================
+   components.js: site header, footer, settings menu and the settings store.
+   This file is the ONLY owner of user settings (theme, colour assist, contrast,
+   font, icon style, sound, shortcuts). Pages react to changes by listening for:
+     document.addEventListener('lit:settings', e => { e.detail.key, e.detail.value })
+   lit-boot.js (in <head>) applies the saved values before first paint.
+   ========================================================================== */
+(function () {
+  if (window.__litComponents) return;           // never wire things twice
+  window.__litComponents = true;
 
-const litHeader = `
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <img src="img/lq-favicon.png" alt="LitStats" style="width: 30px; height: 30px; border-radius: 6px;">
-        <span class="logo-text">LitStats</span>
-      </a>
+  const ICON = {
+    sun: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`,
+    moon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    soundOn: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+    soundOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+    cog: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    heart: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.3 5 6.8 5c2 0 3.4 1 4.2 2.3h2C13.8 6 15.2 5 17.2 5c3.5 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>`,
+    chevron: `<svg class="chevron-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`,
+  };
+  // Older page code reads these globals.
+  window.sunIcon = ICON.sun; window.moonIcon = ICON.moon;
 
-      <!-- Desktop Nav with Hover Dropdowns -->
-      <nav class="nav-links desktop-nav">
-        <div class="nav-dropdown-wrapper">
-          <button type="button" class="nav-btn nav-dropdown-btn">
-            Trackers ${navChevron}
-          </button>
-          <div id="nav-trackers-menu" class="nav-dropdown-menu">
-            <a href="cabinet.html"><img src="img/diamond.png" alt=""> AP Tracker</a>
-            <a href="questing.html"><img src="img/xp.png" alt=""> Quest Tracker</a>
-          </div>
-        </div>
-        
-        <!-- Leaderboards Dropdown -->
-        <div class="nav-dropdown-wrapper">
-          <button type="button" class="nav-btn nav-dropdown-btn">
-            Leaderboards ${navChevron}
-          </button>
-          <div id="nav-leaderboard-menu" class="nav-dropdown-menu">
-            <a href="leaderboard.html"><img src="img/diamond.png" alt=""> AP Leaderboard</a>
-            <a href="quest.html"><img src="img/xp.png" alt=""> Quest Leaderboard</a>
-            <a href="maxgames.html"><img src="img/games/Arcade-64.png" alt=""> Max Games</a>
-            <a href="ranking.html"><img src="img/diamond.png" alt=""> Global Ranking</a>
-          </div>
-        </div>
+  /* ---------------- settings store ---------------- */
+  const LIGHT_THEMES = ['light', 'cherry'];
+  const DEFAULTS = { theme: 'dark', a11y: 'default', contrast: 'off', font: 'default', icons: 'theme', sfx: 'on', shortcuts: 'on' };
+  const KEYS = { theme: 'litstats_theme', a11y: 'site-a11y', contrast: 'site-a11y-contrast', font: 'litstats_font_mode', icons: 'litstats_icon_mode', sfx: 'litstats_sfx', shortcuts: 'litstats_shortcuts' };
 
-        <!-- Blitz Dropdown -->
-        <div class="nav-dropdown-wrapper">
-          <button type="button" class="nav-btn nav-dropdown-btn">
-            Blitz ${navChevron}
-          </button>
-          <div id="nav-blitz-menu" class="nav-dropdown-menu">
-            <a href="blitz.html"><img src="https://api.minecraftitems.xyz/api/item/emerald?size=2&glint=false" alt=""> Kit Kingdom</a>
-            <a href="blitzstars.html"><img src="https://api.minecraftitems.xyz/api/item/nether_star?size=2&glint=false" alt=""> Blitz Stars</a>
-            <a href="kitlb.html"><img src="https://api.minecraftitems.xyz/api/item/diamond_chestplate?size=2&glint=false" alt=""> Protection Leaderboard</a>
-          </div>
-        </div>
-
-        <a href="angel.html" class="nav-btn">SkyWars</a>
-        <a href="bedwars.html" class="nav-btn">Bed Wars</a>
-        <a href="mm.html" class="nav-btn">MM Tracker</a>
-      </nav>
-
-      <div class="header-controls">
-        <!-- Settings Popout -->
-        <div class="settings-menu-container">
-          <button id="global-settings-btn" class="icon-btn settings-toggle-btn" aria-label="Site Settings" title="Site Settings" type="button" onclick="toggleGlobalSettings(event)">
-            <svg style="pointer-events: none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-          
-          <div id="global-settings-dropdown" class="settings-dropdown-menu hidden">
-            <div class="settings-item">
-              <label for="theme-selector">Site Theme</label>
-              <select id="theme-selector" class="todo-select" style="width: 100%;">
-                <option value="dark">Dark Ember</option>
-                <option value="midnight">Stealth</option>
-                <option value="amethyst">Amethyst</option>
-                <option value="light">Light Ember</option>
-                <option value="cherry">Cherry Blossom</option>
-                <option value="minecraft">Minecraft</option>
-              </select>
-            </div>
-            <div class="settings-item">
-              <label for="a11y-palette-select">Colour Assist</label>
-              <select id="a11y-palette-select" class="todo-select" style="width: 100%;">
-                <option value="default">Default</option>
-                <option value="protan-deutan">Red-Green Assist</option>
-                <option value="tritan">Blue-Yellow Assist</option>
-              </select>
-            </div>
-            <div class="settings-item">
-              <label for="global-icon-mode">Game Icon Style</label>
-              <select id="global-icon-mode" class="todo-select" style="width: 100%;">
-                <option value="theme">Theme Default</option>
-                <option value="classic">Classic Minecraft Items</option>
-                <option value="modern">Modern Badges</option>
-              </select>
-            </div>
-            <div class="settings-item">
-              <label for="global-font-mode">Font Style</label>
-              <select id="global-font-mode" class="todo-select" style="width: 100%;">
-                <option value="default">Default Modern</option>
-                <option value="minecraft">Minecraft Pixel</option>
-              </select>
-            </div>
-            <div class="settings-item-row">
-              <span>High Contrast</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="a11y-contrast-toggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <button class="theme-toggle" id="themeBtn" aria-label="Toggle Light/Dark Theme" type="button" onclick="if(typeof toggleTheme==='function')toggleTheme()"></button>
-        <button class="mobile-menu-btn" type="button" aria-label="Toggle Navigation Menu" onclick="toggleMobileNav(event)">☰</button>
-      </div>
-    </div>
-
-    <!-- Mobile Navigation -->
-    <nav class="mobile-nav" id="mobileNav">
-      <!-- Mobile Trackers Accordion -->
-      <div class="mobile-accordion">
-        <button type="button" class="nav-btn mobile-accordion-header" onclick="toggleMobileAccordion(this)">
-          <span>Trackers</span>
-          ${navChevron}
-        </button>
-        <div class="mobile-accordion-body hidden">
-          <a href="cabinet.html" class="nav-btn sub-link"><img src="img/diamond.png" alt=""> AP Tracker</a>
-          <a href="questing.html" class="nav-btn sub-link"><img src="img/xp.png" alt=""> Quest Tracker</a>
-        </div>
-      </div>
-      
-      <div class="mobile-accordion">
-        <button type="button" class="nav-btn mobile-accordion-header" onclick="toggleMobileAccordion(this)">
-          <span>Leaderboards</span>
-          ${navChevron}
-        </button>
-        <div class="mobile-accordion-body hidden">
-          <a href="leaderboard.html" class="nav-btn sub-link"><img src="img/diamond.png" alt=""> AP Leaderboard</a>
-          <a href="quest.html" class="nav-btn sub-link"><img src="img/xp.png" alt=""> Quest Leaderboard</a>
-          <a href="maxgames.html" class="nav-btn sub-link"><img src="img/games/Arcade-64.png" alt=""> Max Games</a>
-          <a href="ranking.html" class="nav-btn sub-link"><img src="img/diamond.png" alt=""> Global Ranking</a>
-        </div>
-      </div>
-
-      <div class="mobile-accordion">
-        <button type="button" class="nav-btn mobile-accordion-header" onclick="toggleMobileAccordion(this)">
-          <span>Blitz</span>
-          ${navChevron}
-        </button>
-        <div class="mobile-accordion-body hidden">
-          <a href="blitz.html" class="nav-btn sub-link"><img src="https://api.minecraftitems.xyz/api/item/emerald?size=2&glint=false" alt=""> Kit Kingdom</a>
-          <a href="blitzstars.html" class="nav-btn sub-link"><img src="https://api.minecraftitems.xyz/api/item/nether_star?size=2&glint=false" alt=""> Blitz Stars</a>
-          <a href="kitlb.html" class="nav-btn sub-link"><img src="https://api.minecraftitems.xyz/api/item/diamond_chestplate?size=2&glint=false" alt=""> Protection Leaderboard</a>
-        </div>
-      </div>
-
-      <a href="angel.html" class="nav-btn">SkyWars</a>
-      <a href="bedwars.html" class="nav-btn">Bed Wars</a>
-      <a href="mm.html" class="nav-btn">MM Tracker</a>
-    </nav>
-  </header>
-`;
-
-const litFooter = `
-  <footer class="site-footer">
-    <div class="footer-content">
-      <div class="footer-brand">
-        <img src="img/lq-favicon.png" alt="LitStats" class="footer-logo">
-        <span style="color: var(--text-2);">LitStats</span>
-      </div>
-      <div class="footer-links">
-        <a href="index.html" class="nav-btn">Home</a>
-        <a href="leaderboard.html" class="nav-btn">AP Leaderboard</a>
-        <a href="quest.html" class="nav-btn">Quest Leaderboard</a>
-        <a href="maxgames.html" class="nav-btn">Max Games</a>
-        <a href="ranking.html" class="nav-btn">Global Ranking</a>
-        <a href="blitz.html" class="nav-btn">Blitz</a>
-        <a href="angel.html" class="nav-btn">SkyWars</a>
-        <a href="bedwars.html" class="nav-btn">Bed Wars</a>
-        <a href="mm.html" class="nav-btn">MM Tracker</a>
-      </div>
-      <div class="footer-copyright">
-        &copy; 2026 LitPhoenix. All rights reserved.
-      </div>
-    </div>
-  </footer>
-`;
-
-window.toggleMobileAccordion = function(btn) {
-  const body = btn.nextElementSibling;
-  const arrow = btn.querySelector('.chevron-arrow');
-  if (body) {
-    body.classList.toggle('hidden');
-    if (arrow) {
-      arrow.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
-    }
+  function read(key) {
+    try {
+      const v = localStorage.getItem(KEYS[key]);
+      if (key === 'contrast') return v === 'high' ? 'high' : 'off';
+      return v || DEFAULTS[key];
+    } catch (e) { return DEFAULTS[key]; }
   }
-};
-
-window.toggleMobileNav = function(e) {
-  if (e) { e.preventDefault(); e.stopPropagation(); }
-  const settingsMenu = document.getElementById('global-settings-dropdown');
-  if (settingsMenu) settingsMenu.classList.add('hidden');
-
-  const nav = document.getElementById('mobileNav');
-  if (nav) nav.classList.toggle('open');
-};
-
-window.toggleGlobalSettings = function(e) {
-  if (e) { e.preventDefault(); e.stopPropagation(); }
-  const mobNav = document.getElementById('mobileNav');
-  if (mobNav) mobNav.classList.remove('open');
-
-  const menu = document.getElementById('global-settings-dropdown');
-  if (menu) menu.classList.toggle('hidden');
-};
-
-document.addEventListener('click', (e) => {
-  const settingsMenu = document.getElementById('global-settings-dropdown');
-  const settingsBtn = document.getElementById('global-settings-btn');
-  if (settingsMenu && !settingsMenu.classList.contains('hidden')) {
-    if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
-      settingsMenu.classList.add('hidden');
+  function store(key, value) {
+    try {
+      const isDefault = value === DEFAULTS[key] && key !== 'theme' && key !== 'sfx';
+      if (key === 'contrast') value === 'high' ? localStorage.setItem(KEYS.contrast, 'high') : localStorage.removeItem(KEYS.contrast);
+      else if (isDefault) localStorage.removeItem(KEYS[key]);
+      else localStorage.setItem(KEYS[key], value);
+    } catch (e) {}
+  }
+  // Faithful Pixel is a members' font: it applies while litstats_member_until is in the future (lit-cosmetics.js keeps
+  // that up to date), otherwise the saved choice shows as Minecraft Pixel until the membership is back.
+  const isMember = () => { try { return Number(localStorage.getItem('litstats_member_until') || 0) > Date.now(); } catch (e) { return false; } };
+  const effectiveFont = (v) => (v === 'faithful' && !isMember() ? 'minecraft' : v);
+  // Put a setting on <html> so CSS can react. Mirrors lit-boot.js.
+  function reflect(key, value) {
+    const d = document.documentElement;
+    if (key === 'theme') {
+      d.setAttribute('data-theme', value);
+      d.classList.toggle('light-theme', LIGHT_THEMES.includes(value));
+    } else if (key === 'a11y') {
+      value === 'default' ? d.removeAttribute('data-a11y') : d.setAttribute('data-a11y', value);
+    } else if (key === 'contrast') {
+      value === 'high' ? d.setAttribute('data-a11y-contrast', 'high') : d.removeAttribute('data-a11y-contrast');
+    } else if (key === 'font') {
+      // "faithful" reuses every Minecraft-font rule (data-font="minecraft") and swaps the face (data-font-face)
+      const f = effectiveFont(value);
+      f === 'default' ? d.removeAttribute('data-font') : d.setAttribute('data-font', 'minecraft');
+      f === 'faithful' ? d.setAttribute('data-font-face', 'faithful') : d.removeAttribute('data-font-face');
+    } else if (key === 'icons') {
+      d.setAttribute('data-icons', value);
     }
   }
 
-  const mobNav = document.getElementById('mobileNav');
-  const mobBtn = document.querySelector('.mobile-menu-btn');
-  if (mobNav && mobNav.classList.contains('open')) {
-    if (!mobNav.contains(e.target) && (!mobBtn || !mobBtn.contains(e.target))) {
-      mobNav.classList.remove('open');
-    }
-  }
-});
+  const LitSettings = {
+    get: read,
+    isLightTheme: (t) => LIGHT_THEMES.includes(t || read('theme')),
+    set(key, value) {
+      if (!(key in KEYS) || read(key) === value) return;
+      store(key, value);
+      reflect(key, value);
+      syncControls();
+      document.dispatchEvent(new CustomEvent('lit:settings', { detail: { key, value } }));
+    },
+    onChange(fn) { document.addEventListener('lit:settings', (e) => fn(e.detail.key, e.detail.value)); },
+  };
+  window.LitSettings = LitSettings;
 
-function initLoader() {
-  if (!document.getElementById('global-loader')) {
+  // Legacy entry points kept so old inline handlers keep working.
+  window.applyTheme = (t) => LitSettings.set('theme', t);
+  window.toggleTheme = () => LitSettings.set('theme', LitSettings.isLightTheme() ? 'dark' : 'light');
+  window.toggleSfx = () => {
+    const on = read('sfx') === 'off';
+    LitSettings.set('sfx', on ? 'on' : 'off');
+    if (on && window.LitSFX) window.LitSFX.play('pop');
+  };
+
+  /* ---------------- navigation (one source for desktop, mobile and footer) ---------------- */
+  const MI = (item) => `https://api.minecraftitems.xyz/api/item/${item}?size=2&glint=false`;
+  const NAV = [
+    { label: 'Trackers', items: [
+      { href: 'ap.html', icon: 'img/diamond.png', label: 'AP Tracker', player: true },
+      { href: 'quest.html', icon: 'img/xp.png', label: 'Quest Tracker', player: true },
+      { href: 'megawalls.html', icon: 'img/games/MegaWalls-64.png', label: 'Mega Walls', player: true },
+      { href: 'skywars.html', icon: 'img/games/Skywars-64.png', label: 'SkyWars', player: true },
+      { href: 'bedwars.html', icon: 'img/games/BedWars-64.png', label: 'Bed Wars', player: true },
+      { href: 'mm.html', icon: 'img/games/MurderMystery-64.png', label: 'Murder Mystery', player: true },
+      { href: 'blitz.html', icon: 'img/games/SG-64.png', label: 'Blitz SG', player: true },
+    ] },
+    { label: 'Leaderboards', items: [
+      { href: 'aplb.html', icon: 'img/diamond_block.png', label: 'Achievements' },
+      { href: 'questlb.html', icon: 'img/xp.png', label: 'Quests' },
+      { href: 'ranking.html', icon: 'img/mm/iron_sword.png', label: 'Global Ranking', player: true },
+    ] },
+    { href: 'armor.html', label: 'Armor Checker' },
+  ];
+  // Footer columns: the menu groups, plus one "Tools" column for the single links.
+  const FOOTER = [
+    ...NAV.filter((n) => n.items),
+    { label: 'Tools', items: NAV.filter((n) => !n.items) },
+  ];
+
+  const here = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
+  const isHere = (href) => href.replace(/\.html(\?.*)?$/, '') === here && (href.split('?')[1] || '') === (new URLSearchParams(location.search).get('tab') ? 'tab=' + new URLSearchParams(location.search).get('tab') : '');
+  const linkAttrs = (l) => `href="${l.href}"${l.player ? ' data-player-link' : ''}${isHere(l.href) ? ' aria-current="page"' : ''}`;
+  const img = (src) => `<img src="${src}" alt="" loading="lazy" decoding="async">`;
+
+  const desktopNav = NAV.map((n) => n.items
+    ? `<div class="nav-dropdown-wrapper">
+        <button type="button" class="nav-btn nav-dropdown-btn${n.items.some((i) => isHere(i.href)) ? ' active' : ''}" aria-haspopup="true">${n.label} ${ICON.chevron}</button>
+        <div class="nav-dropdown-menu">${n.items.map((i) => `<a ${linkAttrs(i)}>${img(i.icon)} ${i.label}</a>`).join('')}</div>
+      </div>`
+    : `<a class="nav-btn${isHere(n.href) ? ' active' : ''}" ${linkAttrs(n)}>${n.label}</a>`).join('');
+
+  const mobileNav = NAV.map((n) => n.items
+    ? `<div class="mobile-accordion">
+        <button type="button" class="nav-btn mobile-accordion-header" onclick="toggleMobileAccordion(this)" aria-expanded="false"><span>${n.label}</span>${ICON.chevron}</button>
+        <div class="mobile-accordion-body hidden">${n.items.map((i) => `<a class="nav-btn sub-link" ${linkAttrs(i)}>${img(i.icon)} ${i.label}</a>`).join('')}</div>
+      </div>`
+    : `<a class="nav-btn" ${linkAttrs(n)}>${n.label}</a>`).join('');
+
+  const select = (id, label, opts) => `
+    <div class="settings-item">
+      <label for="${id}">${label}</label>
+      <select id="${id}" class="todo-select" style="width:100%">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+    </div>`;
+  const toggle = (id, label) => `
+    <div class="settings-item-row">
+      <label for="${id}">${label}</label>
+      <label class="toggle-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>
+    </div>`;
+
+  function headerHTML() {
+    const sfxOn = read('sfx') !== 'off';
+    const light = LitSettings.isLightTheme();
+    return `
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="logo" href="index.html">
+          <img src="img/lq-favicon.png" alt="" style="width:30px;height:30px;border-radius:6px">
+          <span class="logo-text">LitStats</span>
+        </a>
+        <nav class="nav-links desktop-nav" aria-label="Main">${desktopNav}</nav>
+        <div class="header-controls">
+          <a class="support-btn" id="supportBtn" href="supporter.html" title="Support LitStats: name effects, badges and more">${ICON.heart}<span>Support</span></a>
+          <div class="settings-menu-container">
+            <button id="global-settings-btn" class="icon-btn settings-toggle-btn" aria-label="Site settings" title="Site settings" aria-expanded="false" aria-controls="global-settings-dropdown" type="button" onclick="toggleGlobalSettings(event)">${ICON.cog}</button>
+            <div id="global-settings-dropdown" class="settings-dropdown-menu hidden" role="dialog" aria-label="Site settings">
+              <div class="settings-account hidden" id="settings-account">
+                <span class="settings-account-who" id="settings-account-who"></span>
+                <button type="button" class="settings-signout" id="settings-signout">Sign out</button>
+              </div>
+              ${select('theme-selector', 'Site Theme', [['dark', 'Dark Ember'], ['midnight', 'Stealth'], ['amethyst', 'Amethyst'], ['light', 'Light Ember'], ['cherry', 'Cherry Blossom'], ['minecraft', 'Minecraft']])}
+              ${select('a11y-palette-select', 'Colour Assist', [['default', 'Default'], ['protan-deutan', 'Red-Green Assist'], ['tritan', 'Blue-Yellow Assist']])}
+              ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
+              ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
+              ${toggle('sfx-toggle', 'Sound Effects')}
+              ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
+              ${toggle('a11y-contrast-toggle', 'High Contrast')}
+            </div>
+          </div>
+          <button class="theme-toggle sfx-toggle${sfxOn ? '' : ' is-muted'}" id="sfxBtn" type="button" onclick="toggleSfx()"
+            aria-pressed="${!sfxOn}" aria-label="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}" title="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}">${sfxOn ? ICON.soundOn : ICON.soundOff}</button>
+          <button class="theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle light/dark theme">${light ? ICON.moon : ICON.sun}</button>
+          <button class="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" onclick="toggleMobileNav(event)">☰</button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobileNav" aria-label="Main">${mobileNav}</nav>
+    </header>`;
+  }
+
+  function footerHTML() {
+    return `
+    <footer class="site-footer">
+      <div class="footer-content">
+        <div class="footer-top">
+          <div class="footer-about">
+            <a class="footer-brand" href="index.html"><img src="img/lq-favicon.png" alt="" class="footer-logo"><span>LitStats</span></a>
+            <p class="footer-tagline">Hypixel stats, trackers and leaderboards.</p>
+            <a class="footer-support" href="supporter.html"${isHere('supporter.html') ? ' aria-current="page"' : ''}>${ICON.heart}<span>Support LitStats</span></a>
+          </div>
+          <nav class="footer-cols" aria-label="Footer">${FOOTER.map((g) => `
+            <div class="footer-col"><p class="footer-heading">${g.label}</p>${g.items.map((l) => `<a ${linkAttrs(l)}>${l.label}</a>`).join('')}</div>`).join('')}
+          </nav>
+        </div>
+        <div class="footer-bottom">&copy; ${new Date().getFullYear()} LitPhoenix. Not affiliated with Hypixel or Mojang.</div>
+      </div>
+    </footer>`;
+  }
+
+  /* ---------------- menus ---------------- */
+  window.toggleMobileAccordion = function (btn) {
+    const body = btn.nextElementSibling;
+    if (!body) return;
+    const open = body.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', String(open));
+    const arrow = btn.querySelector('.chevron-arrow');
+    if (arrow) arrow.style.transform = open ? 'rotate(180deg)' : '';
+  };
+
+  function closeSettings() {
+    const menu = document.getElementById('global-settings-dropdown');
+    if (menu) menu.classList.add('hidden');
+    const btn = document.getElementById('global-settings-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  window.toggleMobileNav = function (e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    closeSettings();
+    const nav = document.getElementById('mobileNav');
+    if (!nav) return;
+    const open = nav.classList.toggle('open');
+    const btn = document.querySelector('.mobile-menu-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+  };
+
+  window.toggleGlobalSettings = function (e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const mobNav = document.getElementById('mobileNav');
+    if (mobNav) mobNav.classList.remove('open');
+    const menu = document.getElementById('global-settings-dropdown');
+    if (!menu) return;
+    const open = menu.classList.toggle('hidden') === false;
+    const btn = document.getElementById('global-settings-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+  };
+
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('global-settings-dropdown');
+    const btn = document.getElementById('global-settings-btn');
+    if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !(btn && btn.contains(e.target))) closeSettings();
+    const mobNav = document.getElementById('mobileNav');
+    const mobBtn = document.querySelector('.mobile-menu-btn');
+    if (mobNav && mobNav.classList.contains('open') && !mobNav.contains(e.target) && !(mobBtn && mobBtn.contains(e.target))) mobNav.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const menu = document.getElementById('global-settings-dropdown');
+    if (menu && !menu.classList.contains('hidden')) { closeSettings(); document.getElementById('global-settings-btn')?.focus(); }
+  });
+
+  /* ---------------- player-aware links ---------------- */
+  // Rewrites nav/footer links to tracker pages so they open the player being viewed.
+  window.syncNavigationLinks = function (name) {
+    const n = String(name || '').trim();
+    document.querySelectorAll('a[data-player-link]').forEach((a) => {
+      const [base, qs] = a.getAttribute('href').split('?');
+      const q = new URLSearchParams(qs || '');
+      if (n) q.set('player', n); else q.delete('player');
+      const rest = q.toString();
+      a.setAttribute('href', rest ? `${base}?${rest}` : base);
+    });
+  };
+
+  /* ---------------- account / support button ---------------- */
+  const escText = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function setAccount(u) {
+    const b = document.getElementById('supportBtn'); if (!b) return;
+    if (u) { b.innerHTML = (u.avatar ? `<img src="${escText(u.avatar)}" alt="">` : ICON.heart) + `<span>${escText(u.name || 'Account')}</span>`; b.title = 'Your supporter perks'; b.classList.add('signed-in'); }
+    else { b.innerHTML = ICON.heart + '<span>Support</span>'; b.title = 'Support LitStats: name effects, badges and more'; b.classList.remove('signed-in'); }
+    // settings menu: who is signed in + Sign out
+    const box = document.getElementById('settings-account'), who = document.getElementById('settings-account-who');
+    if (!box || !who) return;
+    box.classList.toggle('hidden', !u);
+    who.innerHTML = u ? `${u.avatar ? `<img src="${escText(u.avatar)}" alt="" width="28" height="28">` : ''}<span><b>${escText(u.name || 'Account')}</b><small>Signed in with Discord</small></span>` : '';
+    const out = document.getElementById('settings-signout');
+    if (out) { out.disabled = false; out.textContent = 'Sign out'; }
+  }
+  function paintAccount(n = 0) {
+    if (!window.LitAuth) { if (n < 40) setTimeout(() => paintAccount(n + 1), 250); return; }
+    window.LitAuth.getUser().then(setAccount); window.LitAuth.onChange(setAccount);
+  }
+  document.addEventListener('click', async (e) => {
+    const out = e.target.closest('#settings-signout');
+    if (!out || !window.LitAuth) return;
+    out.disabled = true; out.textContent = 'Signing out…';
+    await window.LitAuth.logout();                     // fires litauth:change -> setAccount(null) hides this row
+    if (window.LitSFX) window.LitSFX.play('pop');
+  });
+
+  /* ---------------- loader ---------------- */
+  function initLoader() {
+    if (document.getElementById('global-loader')) return;
     const loader = document.createElement('div');
     loader.id = 'global-loader';
-    loader.innerHTML = `
-      <img src="img/loading.gif" alt="Loading..." class="litstats-loader-gif">
-      <span id="global-loader-text">Loading...</span>
-    `;
+    loader.innerHTML = `<img src="img/loading.gif" alt="" class="litstats-loader-gif"><span id="global-loader-text">Loading...</span>`;
     document.body.appendChild(loader);
   }
-}
+  window.showLoader = (text = 'Loading...') => {
+    initLoader();
+    const label = document.getElementById('global-loader-text');
+    if (label) label.textContent = text;
+    document.getElementById('global-loader')?.classList.add('active');
+  };
+  window.hideLoader = () => document.getElementById('global-loader')?.classList.remove('active');
 
-window.showLoader = (text = 'Loading...') => {
-  initLoader();
-  const el = document.getElementById('global-loader');
-  const label = document.getElementById('global-loader-text');
-  if (label) label.textContent = text;
-  if (el) el.classList.add('active');
-};
+  /* ---------------- controls <-> settings ---------------- */
+  function syncControls() {
+    const $ = (id) => document.getElementById(id);
+    if ($('theme-selector')) $('theme-selector').value = read('theme');
+    if ($('a11y-palette-select')) $('a11y-palette-select').value = read('a11y');
+    if ($('global-icon-mode')) $('global-icon-mode').value = read('icons');
+    if ($('global-font-mode')) {
+      const fs = $('global-font-mode'), faithful = fs.querySelector('option[value="faithful"]');
+      if (faithful) { faithful.disabled = !isMember(); faithful.title = isMember() ? '' : 'For LitStats members (litstats.com/supporter)'; }
+      fs.value = effectiveFont(read('font'));
+    }
+    if ($('sfx-toggle')) $('sfx-toggle').checked = read('sfx') !== 'off';
+    if ($('shortcuts-toggle')) $('shortcuts-toggle').checked = read('shortcuts') !== 'off';
+    if ($('a11y-contrast-toggle')) $('a11y-contrast-toggle').checked = read('contrast') === 'high';
 
-window.hideLoader = () => {
-  const el = document.getElementById('global-loader');
-  if (el) el.classList.remove('active');
-};
-
-window.toggleTheme = function() {
-  const current = localStorage.getItem('litstats_theme') || 'dark';
-  const next = current === 'dark' ? 'light' : 'dark';
-  if (typeof applyTheme === 'function') {
-    applyTheme(next);
-  } else {
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('litstats_theme', next);
-  }
-  const themeSelect = document.getElementById('theme-selector');
-  if (themeSelect) themeSelect.value = next;
-  updateThemeToggleIcon(next);
-};
-
-window.applyTheme = function(themeName) {
-  document.documentElement.setAttribute('data-theme', themeName);
-  localStorage.setItem('litstats_theme', themeName);
-  updateThemeToggleIcon(themeName);
-};
-
-window.initTheme = function() {
-  const saved = localStorage.getItem('litstats_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', saved);
-  updateThemeToggleIcon(saved);
-};
-
-function updateThemeToggleIcon(themeName) {
-  const btn = document.getElementById('themeBtn');
-  if (btn) {
-    btn.innerHTML = (themeName === 'light' || themeName === 'cherry') ? moonIcon : sunIcon;
-  }
-}
-
-window.setupControls = function() {
-  if (typeof initTheme === 'function') initTheme();
-
-  const themeSelect = document.getElementById('theme-selector');
-  if (themeSelect) {
-    themeSelect.value = localStorage.getItem('litstats_theme') || 'dark';
-    themeSelect.onchange = (e) => {
-      if (typeof applyTheme === 'function') applyTheme(e.target.value);
-    };
+    const sfxOn = read('sfx') !== 'off';
+    const sfxBtn = $('sfxBtn');
+    if (sfxBtn) {
+      sfxBtn.innerHTML = sfxOn ? ICON.soundOn : ICON.soundOff;
+      const label = sfxOn ? 'Mute sounds' : 'Unmute sounds';
+      sfxBtn.title = label; sfxBtn.setAttribute('aria-label', label);
+      sfxBtn.setAttribute('aria-pressed', String(!sfxOn));
+      sfxBtn.classList.toggle('is-muted', !sfxOn);
+    }
+    const themeBtn = $('themeBtn');
+    if (themeBtn) themeBtn.innerHTML = LitSettings.isLightTheme() ? ICON.moon : ICON.sun;
   }
 
-  const a11ySelect = document.getElementById('a11y-palette-select');
-  const savedA11y = localStorage.getItem('site-a11y') || 'default';
-  if (savedA11y !== 'default') {
-    document.documentElement.setAttribute('data-a11y', savedA11y);
-  }
-  if (a11ySelect) {
-    a11ySelect.value = savedA11y;
-    a11ySelect.onchange = (e) => {
-      const val = e.target.value;
-      if (val === 'default') {
-        document.documentElement.removeAttribute('data-a11y');
-        localStorage.removeItem('site-a11y');
-      } else {
-        document.documentElement.setAttribute('data-a11y', val);
-        localStorage.setItem('site-a11y', val);
-      }
-    };
+  function wireControls() {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('change', fn); };
+    on('theme-selector', (e) => LitSettings.set('theme', e.target.value));
+    on('a11y-palette-select', (e) => LitSettings.set('a11y', e.target.value));
+    on('global-icon-mode', (e) => LitSettings.set('icons', e.target.value));
+    on('global-font-mode', (e) => LitSettings.set('font', e.target.value));
+    on('sfx-toggle', (e) => { LitSettings.set('sfx', e.target.checked ? 'on' : 'off'); if (e.target.checked && window.LitSFX) window.LitSFX.play('pop'); });
+    on('shortcuts-toggle', (e) => LitSettings.set('shortcuts', e.target.checked ? 'on' : 'off'));
+    on('a11y-contrast-toggle', (e) => LitSettings.set('contrast', e.target.checked ? 'high' : 'off'));
+    syncControls();
   }
 
-  const contrastToggle = document.getElementById('a11y-contrast-toggle');
-  const savedContrast = localStorage.getItem('site-a11y-contrast') === 'high';
-  if (savedContrast) document.documentElement.setAttribute('data-a11y-contrast', 'high');
-  if (contrastToggle) {
-    contrastToggle.checked = savedContrast;
-    contrastToggle.onchange = (e) => {
-      if (e.target.checked) {
-        document.documentElement.setAttribute('data-a11y-contrast', 'high');
-        localStorage.setItem('site-a11y-contrast', 'high');
-      } else {
-        document.documentElement.removeAttribute('data-a11y-contrast');
-        localStorage.removeItem('site-a11y-contrast');
-      }
-    };
+  // Apply everything once (covers pages that don't load lit-boot.js yet).
+  Object.keys(KEYS).forEach((k) => reflect(k, read(k)));
+  // membership checked or changed (sign-in, sign-out, a new month on Ko-fi): re-apply the font and the menu
+  document.addEventListener('lit:member', () => { reflect('font', read('font')); syncControls(); });
+
+  function injectLayout() {
+    if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML());
+    if (!document.querySelector('.site-footer')) document.body.insertAdjacentHTML('beforeend', footerHTML());
+    initLoader();
+    wireControls();
+    // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.
+    if (document.querySelector('input[data-player-search]') && !window.LitSearch && !document.querySelector('script[data-lit-search]')) {
+      const s = document.createElement('script'); s.src = 'assets/js/lit-search.js?v=0278c0e9'; s.defer = true; s.dataset.litSearch = '1';
+      document.head.appendChild(s);
+    }
+    // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
+    if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=f72c1b8d'; s.defer = true; s.dataset.litCosmetics = '1';
+      document.head.appendChild(s);
+    }
+    paintAccount();
+    const p = new URLSearchParams(location.search).get('player');
+    if (p) window.syncNavigationLinks(p);
   }
 
-  const fontSelect = document.getElementById('global-font-mode');
-  const savedFont = localStorage.getItem('litstats_font_mode') || 'default';
-  if (savedFont !== 'default') document.documentElement.setAttribute('data-font', savedFont);
-  if (fontSelect) {
-    fontSelect.value = savedFont;
-    fontSelect.onchange = (e) => {
-      const val = e.target.value;
-      if (val === 'default') {
-        document.documentElement.removeAttribute('data-font');
-        localStorage.removeItem('litstats_font_mode');
-      } else {
-        document.documentElement.setAttribute('data-font', val);
-        localStorage.setItem('litstats_font_mode', val);
-      }
-    };
-  }
-
-  const iconModeSelect = document.getElementById('global-icon-mode');
-  if (iconModeSelect) {
-    iconModeSelect.value = localStorage.getItem('litstats_icon_mode') || 'theme';
-    iconModeSelect.onchange = (e) => {
-      localStorage.setItem('litstats_icon_mode', e.target.value);
-      if (typeof populateFilters === 'function') populateFilters();
-      if (typeof renderDashboard === 'function') renderDashboard();
-      if (typeof renderCabinet === 'function' && typeof globalPlayerData !== 'undefined' && globalPlayerData) {
-        renderCabinet(globalPlayerData, true);
-      }
-    };
-  }
-
-  if (typeof initBanner === 'function') initBanner();
-};
-
-function injectLayout() {
-  if (!document.querySelector('.site-header')) {
-    document.body.insertAdjacentHTML('afterbegin', litHeader);
-  }
-  if (!document.querySelector('.site-footer')) {
-    document.body.insertAdjacentHTML('beforeend', litFooter);
-  }
-  initLoader();
-  window.setupControls();
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', injectLayout);
-} else {
-  injectLayout();
-}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectLayout);
+  else injectLayout();
+})();

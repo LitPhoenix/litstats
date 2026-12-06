@@ -1,6 +1,5 @@
 (() => {
-  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
-  const API = isLocal ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const API = LitAPI.base;
   const NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
   const PAGE = 50;
   const $ = (id) => document.getElementById(id);
@@ -9,12 +8,16 @@
   const fmt = (n) => (Number.isInteger(n) ? n.toLocaleString() : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }));
   const num = (n) => (typeof tabNum === 'function' ? tabNum(Math.round(n * 100) / 100) : fmt(n));
   const withLoader = async (text, fn) => { if (window.showLoader) window.showLoader(text); try { return await fn(); } finally { if (window.hideLoader) window.hideLoader(); } };
-  const showError = (msg) => { const b = $('errorBox'); b.textContent = msg || ''; b.classList.toggle('hidden', !msg); };
+  const showError = (msg, retry) => {
+    $('errorText').textContent = msg || ''; $('errorBox').classList.toggle('hidden', !msg);
+    const r = $('errorRetry'); r.classList.toggle('hidden', !retry); r.onclick = retry ? () => { showError(''); retry(); } : null;
+  };
 
   /* ================= icons (same logic as cabinet's getGameIconUrl) ================= */
   const MC_ICONS = { 'Arcade': 'slime_ball.png', 'Bed Wars': 'bed.png', 'SkyWars': 'eye_of_ender.png', 'Murder Mystery': 'bow.png', 'TNT Games': 'tnt.png', 'Build Battle': 'crafting_table.png', 'Duels': 'fishing_rod.png', 'UHC': 'golden_apple.png', 'Speed UHC': 'golden_carrot.png', 'Cops and Crims': 'iron_bars.png', 'Mega Walls': 'soul_sand.png', 'Smash Heroes': 'smash.png', 'Warlords': 'stone_axe.png', 'Blitz': 'diamond_sword.png', 'VampireZ': 'wither_skeleton_skull.png', 'Quake': 'firework.png', 'Paintball': 'snowball.png', 'Arena Brawl': 'blaze_powder.png', 'Walls': 'sand.png', 'TKR': 'minecart.png' };
   const GAME_ICONS = { 'Arcade': 'Arcade-64.png', 'Bed Wars': 'BedWars-64.png', 'Build Battle': 'BuildBattle-64.png', 'Cops and Crims': 'CVC-64.png', 'Duels': 'Duels-64.png', 'Mega Walls': 'MegaWalls-64.png', 'Murder Mystery': 'MurderMystery-64.png', 'Blitz': 'SG-64.png', 'SkyWars': 'Skywars-64.png', 'Smash Heroes': 'SmashHeroes-64.png', 'Speed UHC': 'SpeedUHC-64.png', 'TNT Games': 'TNT-64.png', 'UHC': 'UHC-64.png', 'Warlords': 'Warlords-64.png', 'Arena Brawl': 'Arena-64.png', 'Paintball': 'Paintball-64.png', 'Quake': 'Quakecraft-64.png', 'VampireZ': 'VampireZ-64.png', 'Walls': 'Walls-64.png', 'The Pit': 'Pit-64.png', 'TKR': 'TurboKartRacers-64.png' };
   function gameIcon(name) {
+    if (window.LitIcons) return LitIcons.game(name);
     const pref = localStorage.getItem('litstats_icon_mode') || 'theme';
     const classic = pref === 'classic' || (pref === 'theme' && document.documentElement.getAttribute('data-theme') === 'minecraft');
     if (classic && MC_ICONS[name]) return `/img/mc/${MC_ICONS[name]}`;
@@ -146,13 +149,13 @@
   const verdict = (W, L) => {
   const a = `<b>${esc(W.username)}</b>`, b = `<b>${esc(L.username)}</b>`;
   const t = tier(W.score - L.score, [3, 10, 20, 40, 80, 160, 320]);
-  
+
   const tierOptions = [                           // FINAL SUMMARY MESSAGES
     [                                             // Tier 0 (< 3)
       `${a} just about beats ${b}`,
       `${a} is almost even with ${b}`,
       `${b} is catching up to ${a}`,
-    ],                   
+    ],
     [                                             // Tier 1 (3+)
       `${a} beats ${b}`,
       `${a} cooked ${b}`,
@@ -160,28 +163,28 @@
     [                                             // Tier 2 (10+)
       `${a} is better than ${b}`,
       `${a} clipped ${b}`,
-    ],                 
+    ],
     [                                             // Tier 3 (20+)
       `${a} destroys ${b}`,
       `${a} humbled ${b}`,
       `${a} quickdropped ${b}`,
-    ],                       
+    ],
     [                                             // Tier 4 (40+)
       `${a} mogs ${b}`,
       `${a} put ${b} in a blender!`,
       `${a} is on a higher level than ${b}`,
       `${a} rules over ${b}`,
-    ],                           
+    ],
     [                                             // Tier 5 (80+)
       `${a} absolutely mogs ${b}`,
       `${a} sent ${b} back to the lobby!`,
       `${a} folded ${b} like a lawn chair!`,
-    ],                
+    ],
     [                                             // Tier 6 (160+)
       `${a} is a king, ${b} is a peasant!`,
       `${a} is a master, ${b} is a noob!`,
       `${b} unplugged their keyboard!`,
-    ],         
+    ],
     [                                             // Tier 7 (320+)
       `${a} is in creative mode!`,
       `${a} is a god compared to ${b}`,
@@ -189,7 +192,7 @@
       `${b} uninstalled Minecraft after losing to ${a}!`,
     ]
   ];
-  
+
   const options = tierOptions[t] || tierOptions[tierOptions.length - 1];
   return options[Math.floor(Math.random() * options.length)];
 };
@@ -198,7 +201,7 @@
     const w = r.pa > r.pb ? A : B, l = w === A ? B : A, hi = Math.max(r.pa, r.pb), lo = Math.min(r.pa, r.pb);
     const a = `<b>${esc(w.username)}</b>`, b = `<b>${esc(l.username)}</b>`;
     if (!(lo > 0)) return `${b} forgot to play this`;
-    
+
     const t = tier(1 - lo / hi, [0.05, 0.2, 0.4, 0.6, 0.8, 0.92]);
     const tierOptions = [             // ROUND BY ROUND MESSAGES
       [`Close one, ${a} by a hair`],  // Tier 0
@@ -213,15 +216,23 @@
         `${b} is questioning their life choices!`
       ]
     ];
-    
+
     const options = tierOptions[t] || tierOptions[tierOptions.length - 1];
     return options[Math.floor(Math.random() * options.length)];
   };
-  const HOW = `<details class="rk-how"><summary>How are these calculated?</summary><div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text-2);">
-    <div>Every game gets a score out of 1,000 from that player's stats.</div>
-    <div>A player's games are ranked best to worst. Their #1 game counts for far more than their #10.</div>
-    <div>Points = game score × that weight. So having more stats in a game can still earn fewer points if it falls lower on your list.</div>
-  </div></details>`;
+  const HOW = `<span class="rk-tip" tabindex="0" aria-label="How are these calculated?">i<span class="rk-tip-body" role="tooltip">
+          <b>How the score works</b><br>Every game gets a score out of 1,000 from the player's stats. Their games are then ranked best to worst, and the #1 game counts for far more than the #10. Points = game score × that weight, so more stats in a lower game can still earn fewer points.</span></span>`;
+  /** Two players as one: their numbers added together (records like "best wave" or levels take the higher one). */
+  const MAX_LIKE = /best|highest|fastest|level|prestige|wave|streak|star/i;
+  function combine(x, y) {
+    const yb = Object.fromEntries(y.rows.map(r => [r.id, r]));
+    const rows = x.rows.map(r => { const o = yb[r.id], v2 = o ? o.value : 0; return { ...r, value: MAX_LIKE.test(r.label) ? Math.max(r.value, v2) : r.value + v2 }; });
+    return { ...x, rows, username: `${x.username} + ${y.username}`, duo: [x, y], guildTag: null, rank: null, uuid: x.uuid };
+  }
+  /** Avatar(s): a duo shows both busts overlapping. */
+  const avatarHTML = (d, cls) => (d.duo ? `<span class="rk-duo-av">${d.duo.map(p => `<img class="${cls}" src="https://visage.surgeplay.com/bust/${p.uuid}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/${p.uuid}.png'">`).join('')}</span>`
+    : `<img class="${cls}" src="https://visage.surgeplay.com/bust/${d.uuid}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/${d.uuid}.png'">`);
+  const cosAttr = (d) => (d.duo ? '' : ` data-cos="${esc(d.uuid)}"`);
   function minorIds(A, B) {
     const all = Object.keys(A.parts), mx = (id) => Math.max(A.parts[id] || 0, B.parts[id] || 0), mean = all.reduce((s, id) => s + mx(id), 0) / (all.length || 1);
     const out = all.filter(id => id !== A.peakId && id !== B.peakId && mx(id) < 0.6 * mean);
@@ -261,13 +272,13 @@
   }
 
   /* ================= small renderers ================= */
-  const GUILD_COL = { BLACK: '#555555', DARK_BLUE: '#0000AA', DARK_GREEN: '#00AA00', DARK_AQUA: '#00AAAA', DARK_RED: '#AA0000', DARK_PURPLE: '#AA00AA', GOLD: '#FFAA00', GRAY: '#AAAAAA', DARK_GRAY: '#555555', BLUE: '#5555FF', GREEN: '#55FF55', AQUA: '#55FFFF', RED: '#FF5555', LIGHT_PURPLE: '#FF55FF', YELLOW: '#FFFF55', WHITE: '#FFFFFF' };
+  // GUILD_COL comes from global.js (theme-aware Minecraft colours)
   const guildHTML = (t, c) => (t ? ` <span class="rk-guild" style="color:${GUILD_COL[c] || GUILD_COL.GRAY}">[${esc(t)}]</span>` : '');
   function nameHTML(p, href) {
     const col = typeof getRankBaseColourHex === 'function' ? getRankBaseColourHex(p.rank, p.monthlyRankColor) : '';
     const tag = typeof formatRankText === 'function' ? formatRankText(p.rank, p.rankPlusColor, p.monthlyRankColor) : '';
-    const colored = col && col.startsWith('#');
-    return `<a class="rk-name-link${colored ? ' ranked' : ''}" ${href ? `href="${href}"` : ''} style="${colored ? `color:${col}` : 'color:var(--text)'}">${tag ? `<span class="rk-rank-tag">${tag}</span>` : ''}${esc(p.name || p.username)}</a>${guildHTML(p.guildTag, p.guildColor)}`;
+    const colored = isRankColour(col);
+    return `<a class="rk-name-link${colored ? ' ranked' : ''}" data-cos="${esc(p.uuid || p.id || '')}" ${href ? `href="${href}"` : ''} style="${colored ? `color:${col}` : 'color:var(--text)'}">${tag ? `<span class="rk-rank-tag">${tag}</span>` : ''}${esc(p.name || p.username)}</a>${guildHTML(p.guildTag, p.guildColor)}`;
   }
   const avatarSrc = (name) => `https://minotar.net/helm/${encodeURIComponent(name)}/100`;
   const onErr = (uuid) => `this.onerror=null;this.src='https://vzge.me/face/${esc(uuid)}.png'`;
@@ -331,7 +342,7 @@
     ROWS.forEach(r => { const k = hrankOf(r.p); counts[k] = (counts[k] || 0) + 1; sample[k] = sample[k] || r.p; });
     $('ff-ranks-list').innerHTML = Object.keys(counts).sort((x, y) => rankSort(x) - rankSort(y)).map(k => {
       const c = typeof getRankBaseColourHex === 'function' && k !== 'NON' ? getRankBaseColourHex(sample[k].rank, sample[k].monthlyRankColor) : '';
-      return `<label class="rk-opt"><input type="checkbox" value="${esc(k)}"><span style="${c && c.startsWith('#') ? `color:${c}` : ''}">${esc(rankLabel(k))}</span><em>${counts[k].toLocaleString()}</em></label>`;
+      return `<label class="rk-opt"><input type="checkbox" value="${esc(k)}"><span style="${isRankColour(c) ? `color:${c}` : ''}">${esc(rankLabel(k))}</span><em>${counts[k].toLocaleString()}</em></label>`;
     }).join('');
   }
   const pickedRanks = () => [...document.querySelectorAll('#ff-ranks-list input:checked')].map(i => i.value);
@@ -507,20 +518,21 @@
   $('bd-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-name]'); if (tr) { e.preventDefault(); openPlayer(tr.dataset.name); } });
 
   /* ================= fetching a player ================= */
-  async function fetchRank(name) {
+  function fetchRank(name) {
     const key = name.toLowerCase();
     if (cache.has(key)) return cache.get(key);
+    const p = fetchRankNow(name).catch((e) => { cache.delete(key); throw e; });
+    cache.set(key, p);
+    return p;
+  }
+  async function fetchRankNow(name) {
     if (!NAME_RE.test(name)) throw new Error('That does not look like a Minecraft username.');
-    const db = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(name)}`);
-    if (db.status === 429) throw new Error('Rate limited. Try again in a minute.');
-    const dj = await db.json();
-    if (dj.code !== 'player.found') throw new Error(`Player "${name}" not found.`);
-    const uuid = dj.data.player.raw_id;
-    const res = await fetch(`${API}/api/rank?uuid=${uuid}`);
+    const res = await fetch(`${API}/api/rank?name=${encodeURIComponent(name)}`);   // the API resolves the name (no playerdb call)
     const body = await res.json().catch(() => ({}));
-    if (res.status === 429) throw new Error('Hypixel rate limit reached. Try again shortly.');
+    if (res.status === 404) throw new Error(`Player "${name}" not found.`);
+    if (res.status === 429) throw new Error('Rate limit reached. Try again shortly.');
     if (!res.ok || body.error) throw new Error(body.error || 'Could not build this ranking right now.');
-    cache.set(key, body); cache.set(body.username.toLowerCase(), body);
+    cache.set(body.username.toLowerCase(), Promise.resolve(body));
     return body;
   }
   /** Re-score a server payload with the current curve / weights / reference choice. */
@@ -545,16 +557,76 @@
     return { ...d, rows, groups, score, parts: C.parts, mult: C.mult, peakId: C.peakId, position: better === null ? null : better + 1, poolN: POOL.loaded ? ROWS.length + (known ? 0 : 1) : null };
   }
 
+
+  /* ================= charts: radar (games) + score network (stats -> games -> score). Plain SVG, no library. ================= */
+  const gFrac = (d, id) => { const g = d.groups.find(x => x.id === id); return g && g.points ? Math.min(1, g.earned / g.points) : 0; };
+  /** Radar of each player's per-game percent; the axes are the games where any of them scores most (up to 10). */
+  function radarSVG(list, mini = false) {
+    const ids = list[0].d.groups.filter(g => g.points).map(g => g.id)
+      .map(id => ({ id, m: Math.max(...list.map(p => gFrac(p.d, id))) })).filter(x => x.m > 0)
+      .sort((a, b) => b.m - a.m).slice(0, 10).map(x => x.id);
+    if (ids.length < 3) return '';
+    const S = mini ? 160 : 320, C = S / 2, Rr = mini ? 58 : 112, n = ids.length;
+    const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [C + Math.cos(a) * Rr * v, C + Math.sin(a) * Rr * v]; };
+    const ring = (r) => `<polygon class="rk-rd-grid" points="${ids.map((_, i) => pt(i, r).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
+    let s = `<svg class="rk-radar${mini ? ' mini' : ''}" viewBox="0 0 ${S} ${S}" role="img" aria-label="Radar of game percentages">${[0.25, 0.5, 0.75, 1].map(ring).join('')}`;
+    ids.forEach((id, i) => {
+      const [x2, y2] = pt(i, 1), [tx, ty] = pt(i, 1.2), anc = Math.abs(tx - C) < 8 ? 'middle' : tx > C ? 'start' : 'end';
+      // mini radar: a small game icon at the end of each axis instead of the name
+      const [ix, iy] = pt(i, 1.2), isz = 14;
+      s += `<line class="rk-rd-grid" x1="${C}" y1="${C}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>` + (mini ? `<image class="rk-rd-ico" href="${esc(groupIcon(id))}" x="${(ix - isz / 2).toFixed(1)}" y="${(iy - isz / 2).toFixed(1)}" width="${isz}" height="${isz}"><title>${esc(gname(id))}</title></image>` : `<text class="rk-rd-lbl" x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" text-anchor="${anc}">${esc(gname(id))}</text>`);
+    });
+    list.forEach(p => {
+      const pts = ids.map((id, i) => pt(i, Math.max(0.02, gFrac(p.d, id))).map(v => v.toFixed(1)).join(','));
+      s += `<polygon class="rk-rd-area" style="--c:${p.c}" points="${pts.join(' ')}"><title>${esc(p.d.username)}</title></polygon>`;
+      s += pts.map((q, i) => `<circle class="rk-rd-dot" style="--c:${p.c}" cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="3"><title>${esc(p.d.username)} · ${esc(gname(ids[i]))}: ${Math.round(gFrac(p.d, ids[i]) * 100)}%</title></circle>`).join('');
+    });
+    return s + '</svg>';
+  }
+  /** Where the score comes from, drawn like a small neural network: the top stats feed their games, the games feed the score.
+   *  Line thickness = points that path carries. */
+  function netSVG(d, max = 8) {
+    const gameEarned = {};
+    d.rows.forEach(r => { if (r.earned > 0) gameEarned[r.group] = (gameEarned[r.group] || 0) + r.earned; });
+    const stats = d.rows.filter(r => r.earned > 0 && (d.parts[r.group] || 0) > 0)
+      .map(r => ({ r, c: (d.parts[r.group] || 0) * r.earned / gameEarned[r.group] })).sort((a, b) => b.c - a.c).slice(0, max);
+    if (stats.length < 2) return '';
+    const games = [...new Set(stats.map(x => x.r.group))].sort((a, b) => (d.parts[b] || 0) - (d.parts[a] || 0));
+    const W = 460, H = 170, xs = 140, xg = 300, xo = 430;
+    const ys = (i, n) => 12 + (H - 24) * (n === 1 ? 0.5 : i / (n - 1));
+    const gy = Object.fromEntries(games.map((g, i) => [g, ys(i, games.length)]));
+    const maxC = stats[0].c, maxP = Math.max(...games.map(g => d.parts[g] || 0)), oy = H / 2;
+    const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1},${y1.toFixed(1)} C${m},${y1.toFixed(1)} ${m},${y2.toFixed(1)} ${x2},${y2.toFixed(1)}`; };
+    let e = '', n = '';
+    stats.forEach((x, i) => {
+      const y = ys(i, stats.length), k = x.c / maxC;
+      e += `<path class="rk-nn-edge" d="${curve(xs, y, xg, gy[x.r.group])}" style="stroke-width:${(0.8 + k * 4.2).toFixed(2)};opacity:${(0.22 + k * 0.6).toFixed(2)}"><title>${esc(x.r.label)} → ${esc(gname(x.r.group))}: ${p1(x.c)} pts</title></path>`;
+      n += `<circle class="rk-nn-node" cx="${xs}" cy="${y.toFixed(1)}" r="${(2.5 + k * 3).toFixed(1)}"/><text class="rk-nn-lbl" x="${xs - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${esc(x.r.label.length > 21 ? x.r.label.slice(0, 20) + '…' : x.r.label)}</text>`;
+    });
+    games.forEach(g => {
+      const k = (d.parts[g] || 0) / maxP;
+      e += `<path class="rk-nn-edge rk-nn-out" d="${curve(xg, gy[g], xo, oy)}" style="stroke-width:${(1 + k * 6).toFixed(2)};opacity:${(0.3 + k * 0.6).toFixed(2)}"><title>${esc(gname(g))} adds ${p1(d.parts[g] || 0)} pts</title></path>`;
+      n += `<circle class="rk-nn-node rk-nn-game" cx="${xg}" cy="${gy[g].toFixed(1)}" r="${(5 + k * 5).toFixed(1)}"/><text class="rk-nn-lbl rk-nn-glbl" x="${xg}" y="${(gy[g] - 12 - k * 4).toFixed(1)}" text-anchor="middle">${esc(gname(g))}</text>`;
+    });
+    n += `<circle class="rk-nn-node rk-nn-score" cx="${xo}" cy="${oy}" r="11"/><text class="rk-nn-lbl rk-nn-slbl" x="${xo}" y="${oy + 26}" text-anchor="middle">${p1(d.score)}</text>`;
+    return `<svg class="rk-net" viewBox="0 0 ${W} ${H}" role="img" aria-label="Which stats and games make up the score">${e}${n}</svg>`;
+  }
+  const vizCard = (title, sub, svg, cls = '') => svg ? `<div class="rk-viz-card ${cls}"><div class="rk-viz-head"><b>${title}</b><span>${sub}</span></div>${svg}</div>` : '';
+
+  document.addEventListener('click', (e) => { const a = document.activeElement; if (a && a.classList && a.classList.contains('rk-tip') && !a.contains(e.target)) a.blur(); });
+  document.addEventListener('keydown', (e) => { const a = document.activeElement; if (e.key === 'Escape' && a && a.classList && a.classList.contains('rk-tip')) a.blur(); });
+
   /* ================= tabs + url ================= */
   function showTab(tab, push = true) {
     S.tab = tab; closePop();
     document.querySelectorAll('.rk-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     ['board', 'player', 'compare'].forEach(x => $(`panel-${x}`).classList.toggle('hidden', x !== tab));
-    $('rk-lookup').classList.toggle('hidden', tab === 'compare');           // compare has its own two inputs
+    $('rk-lookup').classList.toggle('hidden', tab === 'compare');          // Compare's two inputs take its place
+    $('rk-cmp-bar').classList.toggle('hidden', tab !== 'compare');           // compare has its own two inputs
     if (push) {
       const u = new URL(location.href); u.search = '';
       if (tab === 'player' && S.player) u.searchParams.set('player', S.player.username);
-      if (tab === 'compare' && S.cmp.a && S.cmp.b) { u.searchParams.set('a', S.cmp.a.username); u.searchParams.set('b', S.cmp.b.username); }
+      if (tab === 'compare' && S.cmp.a && S.cmp.b) { const n = S.cmp.names || { a: S.cmp.a.username, b: S.cmp.b.username }; u.searchParams.set('a', n.a); if (n.a2) u.searchParams.set('a2', n.a2); u.searchParams.set('b', n.b); if (n.b2) u.searchParams.set('b2', n.b2); }
       history.replaceState(null, '', u);
     }
   }
@@ -569,9 +641,11 @@
     $('pl-content').classList.add('hidden'); $('pl-empty').classList.add('hidden');      // never leave the previous player on screen
     $('top-search-input').value = name;
     try {
-      S.player = await withLoader('Calculating ranking...', () => fetchRank(name));
+      $('pl-empty').innerHTML = `<strong>Loading ${esc(name)}…</strong>Scoring their stats.`; $('pl-empty').classList.remove('hidden');
+      S.player = await fetchRank(name);
+      $('pl-empty').classList.add('hidden');
       S.pl.group = 'all'; renderPlayer(); showTab('player', push);
-    } catch (e) { showError(e.message); $('pl-empty').classList.remove('hidden'); }
+    } catch (e) { $('pl-empty').innerHTML = '<strong>Look up a player</strong>Search a username above to see their score, where they stand and every stat behind it.'; showError(e.message, () => openPlayer(name, push)); $('pl-empty').classList.remove('hidden'); }
   }
   function renderPlayer() {
     const d = scorePayload(S.player);
@@ -583,17 +657,26 @@
     const rankEl = $('pl-rank');
     if (d.rank && d.rank !== 'NON' && typeof formatRankText === 'function') { rankEl.innerHTML = formatRankText(d.rank, d.rankPlusColor, d.monthlyRankColor); rankEl.style.display = 'inline-block'; } else rankEl.style.display = 'none';
 
+    nameEl.dataset.cos = d.uuid; nameEl.setAttribute('data-cos-profile', '');                       // cosmetics like on the AP tracker
+    window.LitCosmetics?.decorate?.(nameEl, d.uuid);
     const best = d.groups.find(g => g.id === d.peakId) || d.groups.slice().sort((a, b) => (b.points ? b.earned / b.points : 0) - (a.points ? a.earned / a.points : 0))[0];
-    const posCls = !d.position ? '' : d.position <= 10 ? 'rank-top10' : d.position <= 25 ? 'rank-top25' : d.position <= 50 ? 'rank-top50' : d.position <= 100 ? 'rank-top100' : '';
-    $('pl-pills').innerHTML = (d.position ? `<span class="rank-num-pill ${posCls}" title="Position among tracked players with your current scoring">#${d.position.toLocaleString()} of ${d.poolN.toLocaleString()}</span>` : '') +
-      (best && best.points ? `<span class="rk-pill" title="The game that counts the most toward your score">Best game <b>${esc(best.name)}</b></span>` : '') + `<a class="rk-pill" href="/cabinet?player=${encodeURIComponent(d.username)}">Open cabinet ➔</a>` + customBadge();
+    const top = d.position && d.poolN ? Math.max(0.1, (d.position / d.poolN) * 100) : null;
+    const played = d.groups.filter(g => g.points && g.earned > 0).length;
+    const tile = (k, v, sub, cls = '') => `<div class="rk-tile ${cls}"><span class="rk-k">${k}</span><b>${v}</b>${sub ? `<span class="rk-muted">${sub}</span>` : ''}</div>`;
+    $('pl-tiles').innerHTML =
+      (d.position ? tile('Ranking', `#${d.position.toLocaleString()}`, `of ${d.poolN.toLocaleString()} tracked · top ${top < 1 ? top.toFixed(1) : Math.round(top)}%`, d.position <= 10 ? 'gold' : d.position <= 100 ? 'hi' : '')
+        : !POOL.loaded && !POOL.off ? tile('Ranking', '<span class="rk-dots" aria-label="loading">…</span>', 'working out your place') : '') +
+      (best && best.points ? tile('Best game', `${ico(groupIcon(best.id))}${esc(best.name)}`, `${Math.round((best.earned / best.points) * 100)}% of its 1,000`) : '') +
+      tile('Games scoring', `${played}`, `of ${d.groups.filter(g => g.points).length}`) + customBadge();
     $('pl-score').textContent = d.score.toLocaleString(undefined, { maximumFractionDigits: 2 });
     $('pl-outof').textContent = `out of ${d.perfectScore.toLocaleString()}`;
     const pct = Math.min(100, (d.score / d.perfectScore) * 100);
     $('pl-contrib').innerHTML = contribBar(d, 'a');
-    $('pl-bar').style.width = pct + '%'; $('pl-bar-pct').textContent = pct.toFixed(1) + '%';
-    $('pl-bar-label').textContent = CFG.model === 'classic' ? (CFG.curve === 1 ? 'Score (% of #1)' : `Score (% of #1, curve ${CFG.curve.toFixed(2)})`) : 'Score (rank-based percentile)';
-    const pctTh = document.querySelector('#pl-table th[data-sort="fraction"]'); if (pctTh) pctTh.textContent = CFG.model === 'classic' ? '% of #1' : 'Percentile';
+    $('pl-radar').innerHTML = radarSVG([{ d, c: 'var(--rk-hi)' }], true);
+    $('pl-net').innerHTML = vizCard('Where the points come from', 'Top stats → games → score', netSVG(d));
+    $('pl-bar').style.width = pct + '%'; $('pl-bar-pct').textContent = pct < 1 ? 'under 1%' : pct.toFixed(1) + '%';
+    $('pl-bar-label').textContent = CFG.model === 'classic' ? (CFG.curve === 1 ? 'Score (% of #1)' : `Score (% of #1, curve ${CFG.curve.toFixed(2)})`) : 'Score';
+    const pctTh = document.querySelector('#pl-table th[data-sort="fraction"]'); if (pctTh) pctTh.textContent = CFG.model === 'classic' ? '% of #1' : 'Percent';
 
     $('pl-group').innerHTML = `<option value="all">All games</option>` + d.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
     $('pl-group').value = S.pl.group;
@@ -606,20 +689,40 @@
     const { key, dir } = S.pl.sort;
     const rows = d.rows.filter(r => r.outOf > 0 && (S.pl.group === 'all' || r.group === S.pl.group) && (!S.pl.hideZero || r.value > 0))
       .sort((a, b) => { const x = key === 'label' ? a.label : (a[key] ?? Infinity), y = key === 'label' ? b.label : (b[key] ?? Infinity); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || (b.fraction - a.fraction); });
-    $('pl-tbody').innerHTML = rows.map(r => {
+    const rowHTML = (r, sub) => {
       const p = Math.round(r.fraction * 1000) / 10;
-      return `<tr><td><div class="rk-statcell">${ico(statIcon(r.st || r))}<span>${esc(r.label)}${r.estimate || (r.st && r.st.verify) ? '<span class="rk-flag" title="The #1 value for this stat is an estimate, not read from a real leaderboard">est</span>' : ''}</span></div></td>
-        <td class="r rk-num">${num(r.value)}</td><td class="r rk-dim rk-hide-sm">${r.st && r.st.verify ? '~' : ''}${num(r.ref)}</td>
+      return `<tr${sub ? ' class="rk-sub"' : ''}><td><div class="rk-statcell">${ico(statIcon(r.st || r))}<span>${esc(r.label)}${r.estimate || (r.st && r.st.verify) ? '<span class="rk-flag" title="The #1 value for this stat is an estimate, not read from a real leaderboard">est</span>' : ''}</span></div></td>
+        <td class="r rk-num"${r.gpos ? ` title="≈ #${Math.round(r.gpos).toLocaleString()} globally (a rough estimate)"` : ''}>${num(r.value)}</td><td class="r rk-dim rk-hide-sm">${r.st && r.st.verify ? '~' : ''}${num(r.ref)}</td>
         <td><div class="rk-pct"><div class="rk-track"><i style="width:${Math.min(100, p)}%"></i></div><em>${p}%</em></div></td>
-        <td class="r rk-num">${num(r.earned)} <span class="rk-dim" style="font-weight:500">/ ${fmt(r.outOf)}</span></td>
-        <td class="r rk-dim rk-hide-sm" title="${r.position ? `Among tracked players: #${r.position.toLocaleString()}` : ''}">${r.gpos ? '≈#' + Math.round(r.gpos).toLocaleString() : '-'}</td></tr>`;
-    }).join('') || `<tr><td colspan="6" class="rk-off" style="margin:0;padding:30px;">Nothing to show.</td></tr>`;
+        <td class="r rk-num">${num(r.earned)} <span class="rk-dim" style="font-weight:500">/ ${fmt(r.outOf)}</span></td></tr>`;
+    };
+    // Arcade has ~20 minigames: in "All games" they sit in one row that opens like a dropdown.
+    const arc = S.pl.group === 'all' ? rows.filter(r => r.group === 'arcade') : [];
+    let html = '';
+    if (arc.length > 1) {
+      let done = false;
+      rows.forEach(r => {
+        if (r.group !== 'arcade') { html += rowHTML(r); return; }
+        if (done) return; done = true;
+        const earned = arc.reduce((s, x) => s + x.earned, 0), out = arc.reduce((s, x) => s + x.outOf, 0);
+        const open = !!S.pl.arcadeOpen, pb = out ? Math.round((earned / out) * 1000) / 10 : 0;     // share of Arcade's points earned
+        html += `<tr class="rk-fold${open ? ' open' : ''}" data-fold="arcade" tabindex="0" role="button" aria-expanded="${open}"><td><div class="rk-statcell">${ico(groupIcon('arcade'))}<span><b>Arcade games</b> <span class="rk-dim">(${arc.length})</span> <span class="rk-fold-chev" aria-hidden="true">▸</span></span></div></td>
+          <td class="r rk-dim">${arc.filter(x => x.value > 0).length} played</td><td class="r rk-dim rk-hide-sm"></td>
+          <td><div class="rk-pct"><div class="rk-track"><i style="width:${Math.min(100, pb)}%"></i></div><em>${pb}%</em></div></td>
+          <td class="r rk-num">${num(earned)} <span class="rk-dim" style="font-weight:500">/ ${fmt(out)}</span></td></tr>`;
+        if (open) html += arc.map(x => rowHTML(x, true)).join('');
+      });
+    } else html = rows.map(r => rowHTML(r)).join('');
+    $('pl-tbody').innerHTML = html || `<tr><td colspan="5" class="rk-off" style="margin:0;padding:30px;">Nothing to show.</td></tr>`;
     document.querySelectorAll('#pl-table th[data-sort]').forEach(th => { th.classList.toggle('sorted', th.dataset.sort === key); th.classList.toggle('asc', th.dataset.sort === key && dir === 1); });
-    $('pl-foot').textContent = 'Global rank is estimated from real leaderboard data (≈). Points use your current scoring.';
+    $('pl-foot').textContent = 'Points use your current scoring. Hover a value for its rough global rank.';
   }
   $('pl-group').addEventListener('change', (e) => { S.pl.group = e.target.value; renderPlayer(); });
   $('pl-groups').addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (b) { S.pl.group = S.pl.group === b.dataset.group ? 'all' : b.dataset.group; renderPlayer(); } });
   $('pl-zero').addEventListener('click', () => { S.pl.hideZero = !S.pl.hideZero; renderPlayer(); });
+  const toggleFold = (e) => { const f = e.target.closest('tr[data-fold]'); if (!f) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); S.pl.arcadeOpen = !S.pl.arcadeOpen; renderPlayer(); };
+  $('pl-tbody').addEventListener('click', toggleFold); $('pl-tbody').addEventListener('keydown', toggleFold);
+
   $('pl-table').querySelector('thead').addEventListener('click', (e) => {
     const th = e.target.closest('th[data-sort]'); if (!th) return;
     S.pl.sort = { key: th.dataset.sort, dir: S.pl.sort.key === th.dataset.sort ? -S.pl.sort.dir : (['label', 'gpos'].includes(th.dataset.sort) ? 1 : -1) };
@@ -629,14 +732,28 @@
 
   /* ================= compare ================= */
   let CMPV = null;
-  async function runCompare(a, b, push = true) {
+  // Either side can bring a teammate ("duo"): their numbers are added together.
+  const DUO = { a: { plus: 'cmp-plus', wrap: 'cmp-a2-wrap', btn: 'cmp-duo', inp: 'cmp-a2' }, b: { plus: 'cmp-plus-b', wrap: 'cmp-b2-wrap', btn: 'cmp-duo-b', inp: 'cmp-b2' } };
+  S.cmp.duoUi = { a: false, b: false };
+  function setDuo(side, on) {
+    const x = DUO[side]; S.cmp.duoUi[side] = on;
+    [x.plus, x.wrap].forEach(id => $(id).classList.toggle('hidden', !on));
+    $(x.btn).setAttribute('aria-pressed', on); $(x.btn).textContent = on ? '× Duo' : '+ Duo';
+    if (!on) $(x.inp).value = '';
+  }
+  ['a', 'b'].forEach(side => $(DUO[side].btn).addEventListener('click', () => { setDuo(side, !S.cmp.duoUi[side]); if (S.cmp.duoUi[side]) $(DUO[side].inp).focus(); }));
+  async function runCompare(a, b, push = true, a2 = '', b2 = '') {
     showError('');
     if (!a || !b) { showError('Enter two usernames.'); return; }
-    $('cmp-a').value = a; $('cmp-b').value = b; showTab('compare', false);
+    $('cmp-a').value = a; $('cmp-b').value = b;
+    if (a2) { setDuo('a', true); $('cmp-a2').value = a2; }
+    if (b2) { setDuo('b', true); $('cmp-b2').value = b2; }
+    showTab('compare', false);
     $('cmp-content').classList.add('hidden'); $('cmp-empty').classList.add('hidden');
     try {
-      const [da, db] = await withLoader('Comparing players...', () => Promise.all([fetchRank(a), fetchRank(b)]));
-      S.cmp.a = da; S.cmp.b = db; S.cmp.group = 'all'; S.cmp.open = new Set(); S.cmp.minorOpen = false; renderCompare(); showTab('compare', push); playFight();
+      const [da, db, da2, db2] = await withLoader('Comparing players...', () => Promise.all([fetchRank(a), fetchRank(b), a2 ? fetchRank(a2) : null, b2 ? fetchRank(b2) : null]));
+      S.cmp.names = { a: da.username, a2: da2 ? da2.username : '', b: db.username, b2: db2 ? db2.username : '' };
+      S.cmp.a = da2 ? combine(da, da2) : da; S.cmp.b = db2 ? combine(db, db2) : db; S.cmp.group = 'all'; S.cmp.open = new Set(); S.cmp.minorOpen = false; renderCompare(); showTab('compare', push); playFight();
     } catch (e) { showError(e.message); $('cmp-empty').classList.remove('hidden'); }
   }
   function renderCompare() {
@@ -646,11 +763,12 @@
     const card = (d, win, side) => {
       const col = typeof getRankBaseColourHex === 'function' ? getRankBaseColourHex(d.rank, d.monthlyRankColor) : '';
       const tag = d.rank && d.rank !== 'NON' && typeof formatRankText === 'function' ? `<span class="mc-rank" style="font-size:18px">${formatRankText(d.rank, d.rankPlusColor, d.monthlyRankColor)}</span>` : '';
-      return `<div class="rk-cmp-card ${side} ${win ? 'win' : ''}">${win ? '<span class="rk-crown">Winner</span>' : ''}<img class="player-avatar" src="https://visage.surgeplay.com/bust/${d.uuid}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/${d.uuid}.png'">
-        <div><div class="player-name-row" style="gap:6px">${tag}<h2 style="${col && col.startsWith('#') ? `color:${col}` : ''}">${esc(d.username)}</h2>${guildHTML(d.guildTag, d.guildColor)}</div><div class="rk-muted" style="margin-top:6px">${d.position ? `#${d.position.toLocaleString()} of ${d.poolN.toLocaleString()}` : ''} ${customBadge()}</div></div>
+      return `<div class="rk-cmp-card ${side} ${win ? 'win' : ''}" data-cos-row>${win ? '<span class="rk-crown">Winner</span>' : ''}${avatarHTML(d, 'player-avatar')}
+        <div><div class="player-name-row" style="gap:6px">${tag}<h2${cosAttr(d)} style="${isRankColour(col) ? `color:${col}` : ''}">${esc(d.username)}</h2>${guildHTML(d.guildTag, d.guildColor)}</div><div class="rk-muted" style="margin-top:6px">${d.duo ? 'Duo: stats added together' : d.position ? `#${d.position.toLocaleString()} of ${d.poolN.toLocaleString()}` : ''} ${customBadge()}</div></div>
         <div class="rk-bigscore"><b>${p2(d.score)}</b><span>score</span></div>${contribBar(d, side)}</div>`;
     };
     $('cmp-head').innerHTML = card(A, A.score > B.score, 'a') + card(B, B.score > A.score, 'b');
+    $('cmp-viz').innerHTML = radarSVG([{ d: A, c: 'var(--rk-hi)' }, { d: B, c: 'var(--rk-b)' }]) + `<div class="rk-rd-key"><span><i class="rk-key" style="--c:var(--rk-hi)"></i>${esc(A.username)}</span><span><i class="rk-key" style="--c:var(--rk-b)"></i>${esc(B.username)}</span></div>`;
 
     const byId = Object.fromEntries(B.rows.map(r => [r.id, r]));
     const pairs = A.rows.filter(r => r.outOf > 0).map(r => ({ id: r.id, label: r.label, group: r.group, st: r.st || r, a: r, b: byId[r.id] }));
@@ -658,8 +776,30 @@
     pairs.forEach(p => { if (p.a.value > p.b.value) aLead++; else if (p.b.value > p.a.value) bLead++; else tie++; });
     CMPV.pairs = pairs;
     const diff = A.score - B.score;
-    $('cmp-summary').innerHTML = (diff === 0 ? '' : `<div class="rk-verdict" style="font-size: 1.35rem; font-weight: 800; margin-bottom: 10px; color: var(--accent);">${verdict(diff > 0 ? A : B, diff > 0 ? B : A)}</div>`) + 
-      `<div><b>${esc(A.username)}</b> leads in <b>${aLead}</b> stats, <b>${esc(B.username)}</b> leads in <b>${bLead}</b>${tie ? `, ${tie} even` : ''}. ${diff === 0 ? 'Dead even overall.' : `<b>${esc(diff > 0 ? A.username : B.username)}</b> is ahead by <b>${p2(Math.abs(diff))}</b> points.`}</div>` + HOW;
+    // The real maths: the score gap is the sum of each game's point difference (parts add up to the score).
+    const ids = [...new Set([...Object.keys(A.parts), ...Object.keys(B.parts)])]
+      .map(id => ({ id, d: (A.parts[id] || 0) - (B.parts[id] || 0) })).filter(x => Math.abs(x.d) > 0.005)
+      .sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+    const topN = ids.slice(0, 5), rest = ids.slice(5), restD = rest.reduce((s, x) => s + x.d, 0);
+    const maxD = Math.max(0.01, ...topN.map(x => Math.abs(x.d)), Math.abs(restD));
+    const lead = diff >= 0 ? A : B, totS = (A.score + B.score) || 1;
+    const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + p1(Math.abs(v));
+    const row = (icon, name, v) => `<div class="rk-gap-row"><span class="rk-gap-name">${icon}${name}</span>
+        <span class="rk-gap-bar"><i class="${v >= 0 ? 'a' : 'b'}" style="width:${(Math.abs(v) / maxD) * 50}%"></i></span>
+        <b class="rk-gap-v ${v >= 0 ? 'a' : 'b'}">${sgn(Math.abs(v))}</b></div>`;
+    $('cmp-summary').innerHTML = `<div class="rk-sum-head"><span class="rk-k">Head to head</span>${HOW}${diff === 0 ? '' : `<span class="rk-verdict">${verdict(diff > 0 ? A : B, diff > 0 ? B : A)}</span>`}</div>
+      <div class="rk-tug" title="Total scores">
+        <span class="rk-tug-n a"><b>${p2(A.score)}</b> ${esc(A.username)}</span>
+        <span class="rk-tug-bar"><i class="a" style="width:${(A.score / totS) * 100}%"></i><i class="b" style="width:${(B.score / totS) * 100}%"></i></span>
+        <span class="rk-tug-n b">${esc(B.username)} <b>${p2(B.score)}</b></span>
+      </div>
+      <div class="rk-gap">
+        <div class="rk-gap-cap"><span>Where the gap comes from</span><span class="rk-gap-key"><i class="a"></i>ahead · <i class="b"></i>ahead</span></div>
+        ${topN.map(x => row(ico(groupIcon(x.id)), esc(gname(x.id)), x.d)).join('')}
+        ${rest.length ? row('', `Other ${rest.length} games`, restD) : ''}
+        <div class="rk-gap-total"><span>${diff === 0 ? 'Dead even' : `= <b>${p1(Math.abs(diff))}</b> point gap`}</span>${diff === 0 ? '' : `<b class="${diff > 0 ? 'a' : 'b'}">${esc(lead.username)} wins</b>`}</div>
+      </div>
+      <div class="rk-h2h-foot">Stats led: <i class="rk-sw a"></i><b>${aLead}</b> · <i class="rk-sw b"></i><b>${bLead}</b>${tie ? ` · ${tie} even` : ''}</div>`;
     $('cmp-group').innerHTML = `<option value="all">All games</option>` + A.groups.filter(g => g.points).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
     $('cmp-group').value = S.cmp.group; $('cmp-sort').value = S.cmp.sort;
     renderCmpList();
@@ -698,8 +838,8 @@
     const all = games.length && games.every(g => S.cmp.open.has(g.id));
     $('cmp-expand').textContent = all ? 'Collapse all' : 'Expand all';
   }
-  $('cmp-go').addEventListener('click', () => runCompare($('cmp-a').value.trim(), $('cmp-b').value.trim()));
-  ['cmp-a', 'cmp-b'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cmp-go').click(); }));
+  $('cmp-go').addEventListener('click', () => runCompare($('cmp-a').value.trim(), $('cmp-b').value.trim(), true, S.cmp.duoUi.a ? $('cmp-a2').value.trim() : '', S.cmp.duoUi.b ? $('cmp-b2').value.trim() : ''));
+  ['cmp-a', 'cmp-a2', 'cmp-b', 'cmp-b2'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cmp-go').click(); }));
   $('cmp-group').addEventListener('change', (e) => { S.cmp.group = e.target.value; renderCmpList(); });
   $('cmp-sort').addEventListener('change', (e) => { S.cmp.sort = e.target.value; renderCmpList(); });
   $('cmp-expand').addEventListener('click', () => {
@@ -713,7 +853,8 @@
   });
   $('cmp-replay').addEventListener('click', () => playFight());
   const shareCompare = async (btn, idle) => {
-    const u = new URL(location.href); u.search = ''; u.searchParams.set('a', S.cmp.a.username); u.searchParams.set('b', S.cmp.b.username);
+    const n = S.cmp.names || { a: S.cmp.a.username, b: S.cmp.b.username };
+    const u = new URL(location.href); u.search = ''; u.searchParams.set('a', n.a); if (n.a2) u.searchParams.set('a2', n.a2); u.searchParams.set('b', n.b); if (n.b2) u.searchParams.set('b2', n.b2);
     if (isCustom()) u.searchParams.set('v', encode(CFG));      // custom scoring travels with the link
     try { await navigator.clipboard.writeText(u.toString()); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Copy failed'; }
     setTimeout(() => { btn.textContent = idle; }, 1500);
@@ -729,7 +870,7 @@
   function closeArena() { stopFight(); arena.classList.add('hidden'); document.body.style.overflow = ''; $('cmp-replay').focus(); }
   const fighterHTML = (d, side) => {
     const col = typeof getRankBaseColourHex === 'function' ? getRankBaseColourHex(d.rank, d.monthlyRankColor) : '';
-    return `<div class="ar-f ${side}" id="ar-f${side}"><span class="ar-crown">Winner</span><div class="ar-fp"><img class="ar-av" src="https://visage.surgeplay.com/bust/${d.uuid}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/${d.uuid}.png'"><div class="ar-fn"><span class="ar-name" style="${col && col.startsWith('#') ? `color:${col}` : ''}">${esc(d.username)}</span>${guildHTML(d.guildTag, d.guildColor)}</div></div>
+    return `<div class="ar-f ${side}" id="ar-f${side}" data-cos-row><span class="ar-crown">Winner</span><div class="ar-fp">${avatarHTML(d, 'ar-av')}<div class="ar-fn"><span class="ar-name"${cosAttr(d)} style="${isRankColour(col) ? `color:${col}` : ''}">${esc(d.username)}</span>${d.duo ? '<span class="ar-duo">Duo · stats added together</span>' : ''}${guildHTML(d.guildTag, d.guildColor)}</div></div>
       <div class="ar-tot" id="ar-t${side}">0.00</div><div class="ar-meter"><i id="ar-m${side}"></i></div><div class="ar-sub" id="ar-s${side}">0 rounds won</div></div>`;
   };
   const sideHTML = (side, d, r, pk) => {
@@ -809,28 +950,42 @@
   /* ================= init ================= */
   async function init() {
     const q = new URLSearchParams(location.search);
-    try {
-      await withLoader('Loading rankings...', async () => {
-        const [m, p] = await Promise.all([
-          fetch(`${API}/api/rank?meta=1`).then(r => { if (!r.ok) throw new Error('Could not load ranking info.'); return r.json(); }),
-          fetch(`${API}/api/rank?pool=1`).then(r => (r.ok ? r.json() : { configured: false })).catch(() => ({ configured: false })),
-        ]);
-        META = { groups: m.groups, stats: m.stats, perfect: m.perfectScore, population: m.population || 36411202, params: m.params, template: m.template, templateTail: m.templateTail };
-        G = Object.fromEntries(m.groups.map(g => [g.id, g])); ST = Object.fromEntries(m.stats.map(s => [s.id, s]));
-        if (p.configured && p.players.length) {
-          IDX = Object.fromEntries(p.ids.map((id, i) => [id, i]));
-          POOL.players = p.players.map(([uuid, name, rank, rp, mr, v, , gt, gc]) => ({ uuid, name, rank, rankPlusColor: rp, monthlyRankColor: mr, v, guildTag: gt, guildColor: gc }));
-          POOL.ids = p.ids; POOL.refs = p.refs; POOL.size = p.size; POOL.stale = p.stale; POOL.loaded = true;
-        } else { POOL.off = true; POOL.stale = p.stale || 0; POOL.msg = p.configured ? `${p.stale || 0} players need re-scoring. Run the seeding job to refresh them.` : 'The ranking pool needs the Redis database on the API project.'; }
-      });
-    } catch (e) { showError(e.message); $('board-off').classList.remove('hidden'); return; }
+    const metaP = fetch(`${API}/api/rank?meta=1`).then(r => { if (!r.ok) throw new Error('Rankings are not responding right now.'); return r.json(); });
+    const poolP = fetch(`${API}/api/rank?pool=1`).then(r => (r.ok ? r.json() : { configured: false })).catch(() => ({ configured: false }));
+    const wantCmp = q.get('a') && q.get('b'), wantPl = !wantCmp && q.get('player');
+    // start the deep-linked look-ups now, in parallel with the meta and the pool
+    [wantCmp && q.get('a'), wantCmp && q.get('b'), wantCmp && q.get('a2'), wantCmp && q.get('b2'), wantPl].filter(Boolean).forEach(n => fetchRank(n).catch(() => {}));
+    if (wantPl) { showTab('player', false); $('pl-empty').innerHTML = `<strong>Loading ${esc(wantPl)}…</strong>Scoring their stats.`; }
+    if (wantCmp) showTab('compare', false);
 
+    let m;
+    try { m = await metaP; }
+    catch (e) { $('board-loading').classList.add('hidden'); showError('Rankings could not load. Check your connection, then try again.', () => location.reload()); return; }
+    META = { groups: m.groups, stats: m.stats, perfect: m.perfectScore, population: m.population || 36411202, params: m.params, template: m.template, templateTail: m.templateTail };
+    G = Object.fromEntries(m.groups.map(g => [g.id, g])); ST = Object.fromEntries(m.stats.map(s => [s.id, s]));
     updateCustomUI(); $('ff-field').innerHTML = fieldOptions(); $('ff-field').value = 's:achievement_points'; setOps('s:achievement_points'); renderTry();
-    if (POOL.loaded) { rebuild(); $('board-ui').classList.remove('hidden'); renderBoard(); }
-    else { $('board-off-msg').textContent = POOL.msg; $('board-off').classList.remove('hidden'); }
 
-    if (q.get('a') && q.get('b')) runCompare(q.get('a'), q.get('b'), false);
-    else if (q.get('player')) openPlayer(q.get('player'), false);
+    if (wantCmp) runCompare(q.get('a'), q.get('b'), false, q.get('a2') || '', q.get('b2') || '');
+    else if (wantPl) openPlayer(wantPl, false);
+
+    const p = await poolP;
+    $('board-loading').classList.add('hidden');
+    if (p.configured && p.players && p.players.length) {
+      IDX = Object.fromEntries(p.ids.map((id, i) => [id, i]));
+      POOL.players = p.players.map(([uuid, name, rank, rp, mr, v, , gt, gc]) => ({ uuid, name, rank, rankPlusColor: rp, monthlyRankColor: mr, v, guildTag: gt, guildColor: gc }));
+      POOL.ids = p.ids; POOL.refs = p.refs; POOL.size = p.size; POOL.stale = p.stale; POOL.loaded = true;
+      rebuild(); $('board-ui').classList.remove('hidden'); renderBoard();
+    } else { POOL.off = true; POOL.stale = p.stale || 0; $('board-off').classList.remove('hidden'); }
+    // positions ("#12 of 1,870") need the pool: refresh whatever is on screen
+    if (S.player && !$('pl-content').classList.contains('hidden')) renderPlayer();
+    if (S.cmp && S.cmp.a && S.cmp.b && CMPV) renderCompare();
   }
+  // Settings > Theme / Game Icon Style: redraw what's on screen once.
+  document.addEventListener('lit:settings', (e) => {
+    if (e.detail.key !== 'icons' && e.detail.key !== 'theme') return;
+    renderBoard();
+    if (S.player) renderPlayer();
+    if (S.cmp && S.cmp.a && S.cmp.b) renderCompare();
+  });
   init();
 })();

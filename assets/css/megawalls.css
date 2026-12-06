@@ -1,0 +1,334 @@
+/* megawalls.css: Mega Walls hub (Overview | Classes | Skins | Prestige planner).
+   Built on the same tokens as the AP tracker: glass panels (--panel-glass), hairlines (--hair),
+   bevel + lift (--edge-hi, --lift), Geist Mono numbers (--font-num). --mw-top = sticky offset below the nav. */
+main.mw { --mw-top: 76px; width: 100%; max-width: var(--page-max, 1180px); margin-inline: auto; box-sizing: border-box; background: none !important; box-shadow: none !important; border: 0 !important; display: block !important; }
+.mw > * { width: 100%; min-width: 0; box-sizing: border-box; }
+.mw h2 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.mw-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--text-3); font-size: 12px; }
+.mw-muted { color: var(--text-3); }
+.mw-empty { color: var(--text-3); font-size: 13px; padding: 12px 0; }
+
+/* one panel style everywhere */
+.mw-panel, .mw-tile, .mw-stage, .mw-sk-side, .mw-cls-rail, .mw-sk-rail {
+  background: var(--panel-glass); border: 1px solid var(--hair); border-radius: var(--r);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--edge-hi), var(--lift);
+}
+.mw-panel { padding: 18px; }
+.mw-panel-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.mw-label, .mw-tile span, .mw-stat span, .mw-mini div, .mw-sum dt, .mw-skill small {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3);
+}
+
+/* ---------------- player card ---------------- */
+.mw .top-lookup-bar { margin-bottom: 18px; }
+.mw-hero { position: relative; overflow: hidden !important; margin-bottom: 18px !important; transition: opacity .2s; }
+.mw-hero.loading { opacity: .65; }
+.mw-hero-art {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(560px 200px at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(420px 180px at 100% 100%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 70%);
+}
+html[data-theme="minecraft"] .mw-hero-art { display: none; }
+.mw-hero .profile-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 22px; padding: 18px 22px; }
+.mw-hero .mw-avatar { width: 92px; height: 92px; object-fit: contain; flex: none; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+.mw-hero .mw-avatar[hidden] { display: none; }
+.mw-intro-icon { width: 72px; height: 72px; flex: none; display: grid; place-items: center; border-radius: var(--r); border: 1px solid var(--hair); background: color-mix(in srgb, var(--accent) 10%, var(--panel-glass)); box-shadow: var(--edge-hi); }
+.mw-intro-icon img { width: 44px; height: 44px; image-rendering: pixelated; }
+.mw-intro-icon[hidden] { display: none; }
+.mw-hero .player-info-container { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px 24px; flex-wrap: wrap; min-width: 0; }
+.mw-id { min-width: 0; }
+.mw-hero .player-name-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mw-hero h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.mw-hero .mc-rank { font-size: 26px; line-height: 1.1; }
+.mw-hero .mc-rank[hidden] { display: none; }
+.mw-hero .guild-tag { font-size: 18px; }
+.mw-subline { margin: 6px 0 0; color: var(--text-3); font-size: 13.5px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.mw-subline b { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.mw-ic-inline { width: 16px; height: 16px; display: inline-block; }
+.mw-hero-stats { display: flex; align-items: stretch; flex-wrap: wrap; }
+.mw-hero-stats:empty { display: none; }
+.mw-stat { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 2px 22px; border-left: 1px solid var(--hair); min-width: 104px; }
+.mw-stat b { font: 600 21px/1 var(--font-num); letter-spacing: -0.03em; color: var(--text); white-space: nowrap; }
+.mw-stat b i { font-style: normal; font-weight: 400; font-size: 14px; color: var(--text-3); }
+.mw-stat small { font-size: 11.5px; color: var(--text-3); }
+.mw-hero-foot { position: relative; z-index: 1; padding: 12px 22px 16px; border-top: 1px solid var(--hair); }
+.mw-hero-foot[hidden] { display: none; }
+.mw-hero-bar-label { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.mw-hero-bar-label span:last-child { font-family: var(--font-num); font-weight: 500; color: var(--text-3); }
+.mw-status { margin: -6px 0 14px; font-size: 13px; color: var(--text-3); text-align: center; }
+.mw-status.bad { color: var(--red); }
+
+/* ---------------- tabs ---------------- */
+.mw-tabs { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--hair); margin-bottom: 18px; flex-wrap: wrap; }
+.mw-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 11px 14px; color: var(--text-3); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s; }
+.mw-tabs button:hover { color: var(--text-2); }
+.mw-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.mw-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-sm); }
+.mw-keyhint { margin-left: auto; font: 500 11.5px/1 var(--font-num); color: var(--text-3); letter-spacing: .04em; padding-bottom: 4px; }
+.mw-view[hidden] { display: none; }
+
+/* ---------------- shared bits ---------------- */
+.mw-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mw-chipbtn { background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--hair); border-radius: 999px; padding: 5px 12px; color: var(--text-3); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s, background-color .15s; }
+.mw-chipbtn:hover { color: var(--text-2); border-color: var(--hair-strong); }
+.mw-chipbtn[aria-pressed="true"] { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mw-bar { height: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); border-radius: 999px; overflow: hidden; }
+.mw-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.mw-badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--hair-strong); color: var(--text-2); white-space: nowrap; }
+.mw-badge[data-st="equipped"], .mw-badge.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mw-badge[data-st="locked"] { color: var(--text-3); }
+.mw-face { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+.mw-ic { object-fit: contain; image-rendering: pixelated; display: block; }
+.mw-fw { position: relative; display: block; flex: none; }
+
+/* ---------------- overview ---------------- */
+.mw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.mw-tile { padding: 14px 16px; }
+.mw-tile span { display: block; margin-bottom: 8px; }
+.mw-tile b { font: 600 22px/1 var(--font-num); letter-spacing: -0.03em; }
+.mw-tile small { display: block; margin-top: 6px; font: 400 12px/1 var(--font-num); color: var(--text-3); }
+.mw-scroll { overflow-x: auto; }
+.mw-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.mw-table th { text-align: right; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--hair-strong); cursor: pointer; white-space: nowrap; user-select: none; }
+.mw-table th:first-child, .mw-table td:first-child { text-align: left; }
+.mw-table th[aria-sort] { color: var(--text); }
+.mw-table th[aria-sort="descending"]::after { content: ' ↓'; } .mw-table th[aria-sort="ascending"]::after { content: ' ↑'; }
+.mw-table td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--hair); font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mw-table td:first-child { font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; }
+.mw-table tbody tr { cursor: pointer; transition: background-color .12s; }
+.mw-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.mw-cn { display: inline-flex; align-items: center; gap: 10px; }
+.mw-cn .mw-fw { width: 26px; height: 26px; } .mw-cn .mw-ic { width: 16px; height: 16px; opacity: .85; }
+
+/* ---------------- classes ---------------- */
+.mw-cls { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; align-items: start; }
+.mw-cls-rail { display: flex; flex-direction: column; gap: 3px; padding: 8px; max-height: calc(100dvh - var(--mw-top) - 24px); overflow-y: auto; scrollbar-width: thin; position: sticky; top: var(--mw-top); }
+.mw-cr {
+  position: relative; isolation: isolate; overflow: hidden; flex: none;
+  display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; min-height: 40px; padding: 5px 10px 5px 6px;
+  background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid transparent; border-radius: var(--r-sm);
+  color: var(--text-2); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+/* fill = class points toward the next prestige */
+.mw-cr::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent), color-mix(in srgb, var(--accent) 18%, transparent)); }
+.mw-cr.maxed::before { background: color-mix(in srgb, var(--text) 4%, transparent); box-shadow: inset 2px 0 0 var(--medal-gold), inset 0 -2px 0 color-mix(in srgb, var(--medal-gold) 70%, transparent); }   /* gold edge, no brown wash */
+.mw-cr .mw-fw { width: 28px; height: 28px; }
+.mw-cr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-cr-p { font: 600 11px/1 var(--font-num); color: var(--text-3); padding: 3px 6px; border-radius: 4px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+
+/* Prestige pills (PI to PV): gold that strengthens with each prestige so they tell apart at a glance. PI and PII are
+   faint, PIII medium, PIV strong, PV solid gold. The text mixes toward --text on III/IV so it stays readable on light
+   themes. */
+.mw-prs { display: inline-block; padding: 3px 6px; border-radius: 4px; font: 600 11px/1 var(--font-num); letter-spacing: .02em; white-space: nowrap; color: var(--gold-text); }
+.mw-prs-1 { color: color-mix(in srgb, var(--gold-text) 45%, var(--text-3)); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.mw-prs-2 { color: color-mix(in srgb, var(--gold-text) 70%, var(--text-3)); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.mw-prs-3 { color: color-mix(in srgb, var(--gold-text) 85%, var(--text)); background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent); }
+.mw-prs-4 { color: color-mix(in srgb, var(--gold-text) 80%, var(--text)); background: color-mix(in srgb, var(--gold) 40%, transparent); box-shadow: inset 0 0 0 1px var(--gold); }
+.mw-prs-5 { color: #1c1404; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 72%, #fff), var(--gold)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 70%, #000), 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent); }
+.mw-prs-lg { padding: 4px 8px; font-size: 12.5px; }
+
+/* Class tag ([PHX], Prestige IV+) in its Minecraft colour. Pixel font: never bold. */
+.mw-tag { font-family: var(--font-mc); font-size: 14px; font-weight: normal; line-height: 1; white-space: nowrap; }
+.mw-tag.chroma, .mw-tag-prev.chroma { background: linear-gradient(90deg, #f55, #fa5, #ff5, #5f5, #5ff, #55f, #f5f); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.mw-cn .mw-tag { margin-left: -4px; }
+.mw-cr:hover { color: var(--text); border-color: var(--hair-strong); }
+.mw-cr[aria-current="true"] { color: var(--text); border-color: color-mix(in srgb, var(--accent) 75%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.mw-cr:focus-visible, .mw-ski:focus-visible, .mw-pk:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.mw-cls-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; }
+.mw-chead { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 18px 20px;
+  background: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel-glass); }
+.mw-chead > .mw-fw { width: 72px; height: 72px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+.mw-chead h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+.mw-chead h2 .mw-ic { width: 24px; height: 24px; }
+.mw-chead .mw-sub { color: var(--text-3); font-size: 13px; margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mw-chead .grow { flex: 1 1 220px; }
+.mw-mini { display: flex; flex-wrap: wrap; }
+.mw-mini div { padding: 2px 18px; border-left: 1px solid var(--hair); }
+.mw-mini b { display: block; margin-top: 6px; font: 600 18px/1 var(--font-num); letter-spacing: -0.02em; color: var(--text); text-transform: none; }
+.mw-skill { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--hair); align-items: center; }
+.mw-skill:first-of-type { border-top: 0; }
+.mw-skill b { display: block; margin-top: 3px; font-weight: 600; font-size: 14.5px; }
+.mw-skill .lv { display: flex; align-items: center; gap: 10px; justify-self: end; }
+.mw-skill p { grid-column: 1 / -1; margin: 0; }
+/* upgrade tiers as Minecraft slots (mc-gui.css): class icon, glass panes, max tier a glass block */
+.mw-slots { display: flex; flex-shrink: 0; image-rendering: pixelated; }
+.mw-slots .slot { cursor: default; }
+
+/* class points in Minecraft yellow (theme-aware): next to the class name and in the stats */
+.mw-cp-dash { font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--mc-yellow); font-family: var(--font-num); }
+.mw-mini b .mw-cp { color: var(--mc-yellow); }
+/* class type tag: Mythic is pink-purple */
+.mw-badge.mw-type-mythic {
+  --mythic: color-mix(in srgb, var(--mc-pink) 70%, var(--mc-dark-purple));
+  color: var(--mythic); border-color: color-mix(in srgb, var(--mythic) 60%, transparent); background: color-mix(in srgb, var(--mythic) 12%, transparent);
+}
+
+/* energy per hit as the Minecraft XP bar: green level number over a segmented green bar */
+.mw-xp { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; width: 180px; }
+.mw-xp-lv {
+  font-family: var(--font-mc); font-size: 16px; line-height: 1; color: #80ff20;
+  text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 1px 1px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000;
+}
+.mw-xp-bar { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; background: #2b2b2b; box-shadow: 0 0 0 1px #000; }
+.mw-xp-bar i { display: block; height: 100%; background: linear-gradient(#b7ff6c 0 25%, #80ff20 25% 75%, #4f9e12 75%); }
+.mw-xp-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, .5) 9px 10px); }
+
+/* Kit V items: a hotbar of 9 slots */
+.mw-hotbar { flex-wrap: wrap; }   /* one row of 9; wraps only on the narrowest phones */
+.mw-armour-link { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.mw-armour-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  .mw-skill { grid-template-columns: 1fr; }
+  .mw-skill .lv { justify-self: start; flex-direction: row-reverse; }
+}
+.mw-steps { display: flex; align-items: center; margin: 14px 0 14px; }
+.mw-step { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--hair-strong); display: grid; place-items: center; font: 600 12px/1 var(--font-num); color: var(--text-3); flex: none; background: var(--panel-glass); }
+.mw-step.done { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-glass)); }
+.mw-step.next { border-color: var(--text-2); color: var(--text); }
+.mw-steps i { flex: 1; height: 2px; background: var(--hair-strong); } .mw-steps i.done { background: var(--accent); }
+.mw-need { margin: 12px 0; }
+.mw-need .row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
+.mw-need .row span:last-child { font-family: var(--font-num); font-size: 12.5px; color: var(--text-3); }
+.mw-need p { margin: 5px 0 0; }
+.mw-need.ok .mw-bar i { background: var(--green); }
+.mw-perks { list-style: none; margin: 10px 0 0; padding: 0; }
+.mw-perks li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hair); font-size: 13px; color: var(--text-2); }
+.mw-perks li b { font-weight: 600; color: var(--text); }
+.mw-perks li.done .n { border-color: var(--accent); color: var(--accent); }
+.mw-perks .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--hair-strong); display: grid; place-items: center; font: 600 10.5px/1 var(--font-num); color: var(--text-3); }
+.mw-master { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--hair)); border-radius: var(--r-sm); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.mw-master .mw-fw { width: 44px; height: 44px; }
+.mw-tags { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mw-tag-prev { font-family: var(--font-mc); font-size: 18px; }
+.mw-sw { display: flex; gap: 6px; flex-wrap: wrap; }
+.mw-sw i { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--hair-strong); display: block; }
+.mw-sw i.lock { opacity: .28; }
+.mw-sw i.cur { outline: 2px solid var(--text); outline-offset: 2px; }
+.mw-sw i.chroma { background: linear-gradient(90deg, #f55, #fa5, #ff5, #5f5, #5ff, #55f, #f5f); }
+.mw-sw i.custom { background: repeating-linear-gradient(45deg, #555 0 3px, #222 3px 6px); }
+.mw-debug { grid-column: 1 / -1; font-size: 12px; color: var(--text-3); }
+.mw-debug pre { white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; margin: 8px 0 0; }
+
+/* ---------------- skins (fixed-height app, never a long page) ---------------- */
+.mw-sk { display: grid; grid-template-columns: 210px minmax(0, 1fr) 340px; gap: 14px; height: clamp(520px, calc(100dvh - var(--mw-top) - 72px), 820px); }
+.mw-sk-rail::-webkit-scrollbar { display: none; }
+.mw-sk-rail { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding-inline: 6px; display: flex; flex-direction: column; gap: 6px;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  padding-block: max(210px, calc(50vh - 180px)); }
+.mw-sr { flex: none; display: grid; grid-template-columns: 46px 1fr; gap: 4px 10px; align-items: center; padding: 8px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text-3); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
+.mw-sr .mw-fw { width: 46px; height: 46px; grid-row: 1 / span 2; }
+.mw-sr .nm { display: flex; align-items: center; gap: 6px; } .mw-sr .nm .mw-ic { width: 14px; height: 14px; }
+.mw-sr small { font-size: 11.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-sr:hover { color: var(--text-2); }
+.mw-sr[aria-current="true"] { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mw-stage { position: relative; overflow: hidden;
+  background:
+    radial-gradient(55% 30% at 50% 86%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
+    radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--text) 5%, transparent), transparent 70%),
+    var(--panel-glass); }
+.mw-stage::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 13%; height: 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.35), transparent); pointer-events: none; }
+#mw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; transition: filter .25s; z-index: 1; }
+#mw-canvas:active { cursor: grabbing; } #mw-canvas[hidden] { display: none; }
+.mw-stage[data-st="locked"] #mw-canvas { filter: grayscale(.9) brightness(.5) contrast(.9); }
+.mw-stage-top { position: absolute; left: 16px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+.mw-stage-top img { width: 20px; height: 20px; }
+.mw-stage-meta { position: absolute; left: 18px; bottom: 16px; right: 130px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
+#mw-skin-name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+#mw-skin-sub { font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
+#mw-skin-sub .mw-kind { position: static; width: 15px; height: 15px; image-rendering: pixelated; object-fit: contain; }
+.mw-stage-meta .mw-bar { width: 180px; }
+.mw-stage-note { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; font-size: 12.5px; color: var(--text-3); z-index: 2; }
+.mw-stage-tools { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; }
+.mw-stage-tools .settings-btn { font-size: 12px; padding: 5px 10px; }
+.mw-stage-tools [aria-pressed="false"] { color: var(--text-3); }
+.mw-lock { position: absolute; right: 14px; top: 12px; z-index: 2; display: none; color: var(--text-3); }
+.mw-stage[data-st="locked"] .mw-lock { display: block; }
+.mw-sk-side { display: flex; flex-direction: column; padding: 14px; min-height: 0; }
+.mw-sk-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.mw-sk-side .mw-grid { overflow-y: auto; flex: 1; align-content: start; scrollbar-width: thin; padding: 3px; }
+.mw-hint { margin: 10px 0 0; font-size: 11.5px; color: var(--text-3); }
+.mw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.mw-ski { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 4px 9px;
+  background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--hair); border-radius: var(--r-sm);
+  color: var(--text-2); font: inherit; font-size: 12px; text-align: center; cursor: pointer; transition: border-color .12s, transform .12s, background-color .12s; }
+.mw-ski:hover { border-color: var(--hair-strong); transform: translateY(-2px); }
+.mw-ski.on { border-color: color-mix(in srgb, var(--accent) 80%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.mw-ski .mw-fw { width: 48px; height: 48px; }
+.mw-ski .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
+.mw-ski .sb { font-size: 10.5px; color: var(--text-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-ski .mw-bar { width: 80%; height: 3px; }
+.mw-ski[data-st="equipped"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); } .mw-ski[data-st="equipped"] .sb { color: var(--accent); font-weight: 600; }
+.mw-ski[data-st="locked"] { background: transparent; }
+.mw-ski[data-st="locked"] .mw-face { filter: grayscale(1) brightness(.45); }
+.mw-ski[data-st="locked"] .nm { color: var(--text-3); }
+.mw-ski[data-st="locked"] .mw-fw::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: var(--text-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.mw-ski[data-st="unknown"] { border-style: dotted; }
+.mw-ski .mw-kind { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; image-rendering: pixelated; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.mw-ski[data-st="locked"] .mw-kind { opacity: .55; }
+.mw-pr { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: var(--gold); color: #1a1200; font: 700 9.5px/1 var(--font-num); letter-spacing: .02em; }
+.mw-req { margin: 6px 0 0; max-width: 380px; padding: 9px 12px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text-2); font-size: 12.5px; line-height: 1.45; pointer-events: none; }
+.mw-req[hidden] { display: none; }
+.mw-req b { display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.mw-req[data-st="locked"] { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); color: var(--text); }
+.mw-req[data-st="locked"] b { color: var(--accent); }
+.mw-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; color: var(--text-3); font-size: 11.5px; }
+.mw-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.mw-legend .mw-kind { width: 14px; height: 14px; image-rendering: pixelated; object-fit: contain; }
+.mw-legend .mw-pr { height: 14px; min-width: 14px; font-size: 9px; }
+
+/* ---------------- planner ---------------- */
+.mw-plan { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+.mw-plan h2 + .mw-pick { margin-top: 10px; }
+.mw-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; margin-top: 10px; }
+.mw-pk { position: relative; aspect-ratio: 1; padding: 5px; background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--hair); border-radius: var(--r-sm); cursor: pointer; transition: border-color .15s, transform .12s; }
+.mw-pk:hover { border-color: var(--hair-strong); transform: translateY(-1px); }
+.mw-pk[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.mw-pk .mw-fw { width: 100%; height: 100%; }
+.mw-goal select, .mw-plan input[type="number"] { background: var(--panel-glass); color: var(--text); border: 1px solid var(--hair); border-radius: var(--r-sm); padding: 5px 8px; font: inherit; font-size: 13px; }
+.mw-plan input[type="number"] { width: 84px; font-family: var(--font-num); }
+.mw-sum { position: sticky; top: var(--mw-top); }
+.mw-sum dl { margin: 0; } .mw-sum dt { margin-top: 14px; } .mw-sum dt:first-child { margin-top: 4px; }
+.mw-sum dd { margin: 6px 0 0; font: 600 21px/1.1 var(--font-num); letter-spacing: -0.03em; }
+.mw-sum dd small { font: 400 12px/1.4 var(--font-ui); letter-spacing: 0; color: var(--text-3); }
+.mw-x { background: none; border: 0; color: var(--text-3); cursor: pointer; font-size: 16px; }
+.mw-x:hover { color: var(--red); }
+
+/* ---------------- Minecraft theme: solid GUI panels (no frosted glass over the grass ribbon) ---------------- */
+html[data-theme="minecraft"] .mw-panel, html[data-theme="minecraft"] .mw-tile, html[data-theme="minecraft"] .mw-stage,
+html[data-theme="minecraft"] .mw-sk-side, html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-rail,
+html[data-theme="minecraft"] .mw-req { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme="minecraft"] .mw-panel, html[data-theme="minecraft"] .mw-tile, html[data-theme="minecraft"] .mw-sk-side,
+html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-rail { background: var(--surface-block); }
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 1000px) {
+  .mw-sk { grid-template-columns: 1fr; height: auto; }
+  .mw-stage { height: 360px; order: -1; }
+  .mw-sk-rail { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 6px; -webkit-mask-image: none; mask-image: none; }
+  .mw-sr { grid-template-columns: 40px auto; min-width: 150px; } .mw-sr .mw-fw { width: 40px; height: 40px; }
+  .mw-sk-side { max-height: 440px; }
+  .mw-req { max-width: 70%; }
+}
+@media (max-width: 860px) {
+  .mw-cls { grid-template-columns: 1fr; }
+  .mw-cls-rail { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; position: static; }
+  .mw-cr { grid-template-columns: 26px auto; } .mw-cr .mw-cr-p { display: none; }
+  .mw-cls-main, .mw-plan { grid-template-columns: 1fr; }
+  .mw-sum { position: static; }
+  .mw-hero .profile-top { flex-wrap: wrap; padding: 16px; gap: 14px; }
+  .mw-hero h1 { font-size: 24px; } .mw-hero .mc-rank { font-size: 21px; }
+  .mw-stat { padding: 2px 14px; min-width: 0; } .mw-stat:first-child { border-left: 0; padding-left: 0; }
+  .mw-keyhint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mw-ski, .mw-pk, #mw-canvas, .mw-cr, .mw-hero { transition: none; } .mw-ski:hover, .mw-pk:hover { transform: none; } }
+
+/* Upgrades column: class level I-IV (IV = Kit and Ability at IV, the rest at III) */
+.mw-uplv { font-weight: 700; letter-spacing: .02em; }
+.mw-uplv.max { color: var(--gold-text, var(--gold)); }

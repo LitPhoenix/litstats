@@ -14,6 +14,9 @@
 //   icon: "halloween"         use img/games/<icon>.png instead of the game icon
 //   hide: true                remove it from the page
 window.QUEST_OVERRIDES = {
+  "skywars_monthly_earn_opals": {
+    info: ["Opals cost 1250/1500 SkyWars Souls to craft."],
+  },
   "warlords_objectives": {
     desc: ["Earn 100 points"],
     info: [
@@ -34,7 +37,7 @@ window.QUEST_OVERRIDES = {
     icon: "halloween"
   },
 
-  // Examples:
+  // easies:
   "arcade_winner": { easy: true },
   "arcade_gamer": { easy: true },
   "bedwars_daily_one_more": { easy: true },

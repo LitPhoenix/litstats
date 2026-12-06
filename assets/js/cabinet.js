@@ -13,20 +13,20 @@ let isHighestTierOnly = localStorage.getItem('litstats_highestTier') === 'true';
 let isHistoryHidden = localStorage.getItem('litstats_historyHidden') === 'true';
 let isMaxesHidden = localStorage.getItem('litstats_maxesHidden') === 'true';
 let isGoldApEnabled = localStorage.getItem('litstats_gold_ap') === 'true';
-const DEFAULT_DENSITY = 'comfortable';   // set to 'list' to make the streamlined list the default for new visitors
+const DEFAULT_DENSITY = 'list';   // set to 'list' to make the streamlined list the default for new visitors
 let uiDensity = localStorage.getItem('litstats_density') || DEFAULT_DENSITY;   // 'comfortable' | 'compact' | 'list'
 let uiFilterStyle = localStorage.getItem('litstats_filterStyle') || 'auto';  // 'auto' (compact chips in list layout) | 'grid' | 'chips'
 if (!['auto', 'grid', 'chips'].includes(uiFilterStyle)) uiFilterStyle = 'auto';
-const DISPLAY_DEFAULTS = { tips: true, heroPct: true, cardAp: true, tierPct: false, chalPct: true, rarity: true };
-let uiTierStyle = localStorage.getItem('litstats_tierStyle') === 'dots' ? 'dots' : 'chip';   // List layout: numbered chip or colour dots
+const DISPLAY_DEFAULTS = { tips: true, heroPct: true, cardAp: true, tierPct: false, chalPct: false, rarity: true };
+let uiTierStyle = localStorage.getItem('litstats_tierStyle') !== 'chip' ? 'dots' : 'chip';   // List layout: numbered chip or colour dots
 let displayPrefs = { ...DISPLAY_DEFAULTS };
 try { Object.assign(displayPrefs, JSON.parse(localStorage.getItem('litstats_display') || '{}')); } catch (e) {}
 
 let showSecretTags = localStorage.getItem('litstats_showSecret') !== 'false';
 let showBrokenTags = localStorage.getItem('litstats_showBroken') !== 'false';
 
-let progressDisplayMode = localStorage.getItem('litstats_progressMode') || 'points'; 
-let filterLabelMode = localStorage.getItem('litstats_filterLabelMode') || 'percent'; 
+let progressDisplayMode = localStorage.getItem('litstats_progressMode') || 'points';
+let filterLabelMode = localStorage.getItem('litstats_filterLabelMode') || 'percent';
 
 let isShowCompleted = localStorage.getItem('litstats_showCompleted') === 'true';
 let isLegacyMode = false;
@@ -201,7 +201,7 @@ function getTntGameForAchievement(title, desc) {
 
   const combined = `${title} ${desc || ''}`.toLowerCase();
   if (combined.includes('wizard')) return 'TNT Wizards';
-  if (combined.includes('tag')) return 'TNT Tag';
+  if (/\btag\b/.test(combined)) return 'TNT Tag';   // whole word: 'sabotage' is PVP Run, not TNT Tag
   if (combined.includes('bow spleef') || combined.includes('spleef')) return 'Bow Spleef';
   if (combined.includes('pvp run')) return 'PVP Run';
   if (combined.includes('tnt run')) return 'TNT Run';
@@ -263,7 +263,7 @@ window.clearSearch = function(id) {
 window.pinCurrentPlayer = function() {
   if (!globalPlayerData) return;
   const currentPinned = localStorage.getItem('litstats_pinnedPlayer');
-  
+
   if (currentPinned === globalPlayerData.username) {
     localStorage.removeItem('litstats_pinnedPlayer');
     document.getElementById('pinned-player-container').classList.add('hidden');
@@ -279,15 +279,15 @@ function loadPinnedPlayer() {
   if (pinned) {
     container.innerHTML = `📌 ${pinned}`;
     container.classList.remove('hidden');
-    container.onclick = () => window.location.href = `/cabinet?player=${pinned}`;
+    container.onclick = () => window.location.href = `/ap?player=${pinned}`;
   }
 }
 
 const compGames = ["Mega Walls", "Pit", "UHC"];
 
-window.activeTierView = {}; 
+window.activeTierView = {};
 window.limits = { tiered: 48, challenge: 48, recent: 20 };
-let viewMode = 'all'; 
+let viewMode = 'all';
 let ignoredAchs = JSON.parse(localStorage.getItem('litstats_ignored')) || [];
 let bookmarkedAchs = JSON.parse(localStorage.getItem('litstats_bookmarked')) || [];
 
@@ -323,7 +323,8 @@ function getFlagUrl(c) {
   const clean = c.toLowerCase().trim().replace(/_/g, ' ');
   if (clean === 'youtubers') return 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/YouTube_full-color_icon_%282017%29.svg/1280px-YouTube_full-color_icon_%282017%29.svg.png';
   if (clean === 'staff') return 'https://fiverr-res.cloudinary.com/images/t_main1,q_auto,f_auto,q_auto,f_auto/gigs2/317699597/original/fb21937c8742ee5d3de5c9e02b4d340d80a39513/setup-minecraft-server-that-you-pay.jpg';
-  if (countryFlags[clean]) return `https://flagcdn.com/w640/${countryFlags[clean]}.png`;
+  const fc = countryFlags[clean] || window.LitFlags?.code(clean);
+  if (fc) return `https://flagcdn.com/w640/${fc}.png`;
   return null;
 }
 
@@ -331,7 +332,7 @@ window.handleTopSearch = function() {
   const input = document.getElementById('top-search-input');
   const term = (input?.value || '').trim();
   if (term) {
-    window.location.href = `/cabinet?player=${encodeURIComponent(term)}`;
+    window.location.href = `/ap?player=${encodeURIComponent(term)}`;
   }
 };
 
@@ -341,6 +342,9 @@ window.toggleSection = function(wrapperId, sectionId) {
   if(wrap && sec) {
     const isHidden = wrap.classList.toggle('hidden');
     sec.classList.toggle('collapsed-section');
+    const hdr = document.activeElement && document.activeElement.matches('[role="button"][aria-expanded]') ? document.activeElement
+      : document.querySelector(`[role="button"][aria-expanded][onclick*="'${wrapperId}'"]`);
+    if (hdr) hdr.setAttribute('aria-expanded', String(!isHidden));
     localStorage.setItem('litstats_collapse_' + wrapperId, isHidden);
     syncDashLayout();
   }
@@ -397,13 +401,16 @@ window.toggleWoolGame = function(game) {
 };
 
 function updateProgressDisplay() {
+  document.querySelector('.ap-progress-container')?.setAttribute('data-mode', progressDisplayMode);
   if(!globalPlayerData) return;
-  const glTotals = isLegacyMode ? globalPlayerData.legacyGlobalTotals : globalPlayerData.globalTotals;
+  // Legacy view: show the player's whole total (normal + legacy), since legacy AP still counts on Hypixel.
+  const g0 = globalPlayerData.globalTotals || {}, gl = globalPlayerData.legacyGlobalTotals || {};
+  const glTotals = isLegacyMode ? Object.fromEntries(['possibleAP', 'possibleAchs', 'unlockedAP', 'unlockedAchs'].map(k => [k, (g0[k] || 0) + (gl[k] || 0)])) : g0;
   const ap = glTotals?.unlockedAP || 0;
   let possibleAP = glTotals?.possibleAP || (isLegacyMode ? 1000 : 32510);
   let unlockedCount = glTotals?.unlockedAchs || 0;
   let totalCount = glTotals?.possibleAchs || (isLegacyMode ? 100 : 3500);
-  
+
   if (progressDisplayMode === 'points') {
     const percentage = Math.min(100, (ap / possibleAP) * 100).toFixed(2);
     document.getElementById('p-progress-label').textContent = `${ap.toLocaleString()} / ${possibleAP.toLocaleString()} Points`;
@@ -478,10 +485,23 @@ window.toggleIgnore = function(uniqueId) {
   renderDashboard();
 };
 
+// Bring every ignored achievement back and return to the normal view (with an Undo, in case it was a misclick).
+window.clearIgnored = function() {
+  const before = ignoredAchs.slice();
+  if (!before.length) return;
+  ignoredAchs = [];
+  saveAchLists();
+  viewMode = 'all';
+  renderDashboard();
+  showToast(`Brought back ${before.length} ignored achievement${before.length === 1 ? '' : 's'}`, [
+    { label: 'Undo', fn: () => { ignoredAchs = before; saveAchLists(); renderDashboard(); } }
+  ]);
+};
+
 window.toggleBookmark = function(uniqueId) {
   if (!bookmarkedAchs.includes(uniqueId)) {
     bookmarkedAchs.push(uniqueId);
-    ignoredAchs = ignoredAchs.filter(i => i !== uniqueId); 
+    ignoredAchs = ignoredAchs.filter(i => i !== uniqueId);
   } else {
     bookmarkedAchs = bookmarkedAchs.filter(i => i !== uniqueId);
   }
@@ -490,80 +510,25 @@ window.toggleBookmark = function(uniqueId) {
   renderDashboard();
 };
 
-function getPlusColourHex(colourName) {
-  const colours = { 'RED': '#FF5555', 'GOLD': '#FFAA00', 'GREEN': '#55FF55', 'YELLOW': '#FFFF55', 'LIGHT_PURPLE': '#FF55FF', 'WHITE': '#FFFFFF', 'BLUE': '#5555FF', 'DARK_GREEN': '#00AA00', 'DARK_RED': '#AA0000', 'DARK_AQUA': '#00AAAA', 'DARK_PURPLE': '#AA00AA', 'DARK_GRAY': '#555555', 'BLACK': '#000000', 'DARK_BLUE': '#0000AA' };
-  return colours[colourName] || '#FF5555';
-}
+// Rank colours / formatting come from global.js (theme-aware Minecraft colour tokens).
 
-function getRankBaseColourHex(rank, monthlyRankColor) {
-  if (!rank || rank === 'NON') return 'var(--text-3)';
-  const clean = rank.replace(/\[|\]/g, ''); 
-  if (clean.includes('++')) return monthlyRankColor === 'AQUA' ? '#2cd9d9' : '#FFAA00';
-  if (clean === 'MOJANG' || clean === 'EVENTS') return '#FFAA00'; 
-  if (clean.includes('MVP')) return '#2cd9d9'; 
-  if (clean.includes('VIP')) return '#55FF55'; 
-  if (clean.includes('YOUTUBE') || clean === 'STAFF') return '#FF5555'; 
-  if (clean.includes('PIG') || clean.includes('INNIT')) return '#FF55FF'; 
-  return 'var(--text-2)';
-}
+// Completion of a sub-filter pill (Mega Walls class, Arcade / TNT / Wool mode), used for its fill bar.
+function subPillPct(stat) { return stat && stat.total ? Math.round(stat.completed / stat.total * 1000) / 10 : 0; }
+// Sub-filter pills are divs: make Enter / Space work like a click.
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.mw-class-pill, .sub-filter-pill')) { e.preventDefault(); e.target.click(); }
+});
 
-function formatRankText(rank, plusColour, monthlyRankColor) {
-  if (!rank || rank === 'NON') return '';
-  const cleanRank = rank.replace(/\[|\]/g, ''); 
-  const baseColor = getRankBaseColourHex(rank, monthlyRankColor);
+// Icon rules live in global.js (LitIcons) so every page follows Settings > Game Icon Style.
+function getGameIconUrl(gameName) { return LitIcons.game(gameName); }
 
-  let plusHex = cleanRank.includes('VIP') ? '#FFAA00' : getPlusColourHex(plusColour);
-
-  let formatted = cleanRank;
-  if (cleanRank === 'STAFF' || cleanRank.includes('staff')) formatted = `<span style="color:#FFAA00">ዞ</span>`;
-  else if (cleanRank === 'YOUTUBE' || cleanRank.includes('youtube')) formatted = `<span style="color:#FFFFFF">YOUTUBE</span>`;
-  else if (cleanRank.includes('PIG')) formatted = `PIG<span style="color:#00FFFF">+++</span>`;
-  else if (cleanRank.includes('++')) formatted = `MVP<span style="color:${plusHex}">++</span>`;
-  else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}<span style="color:${plusHex}">+</span>`;
-
-  return `<span style="color:${baseColor}; font-weight:700;">[${formatted}]</span>`;
-}
-
-function getGameIconUrl(gameName) {
-  const clean = gameName.replace('Max ', '');
-  const currentTheme = document.documentElement.getAttribute('data-theme');
-  const iconPreference = localStorage.getItem('litstats_icon_mode') || 'theme';
-
-  const shouldUseClassic = iconPreference === 'classic' || (iconPreference === 'theme' && currentTheme === 'minecraft');
-
-  if (shouldUseClassic) {
-    const mcItemMap = {
-      "Arcade": "slime_ball.png", "Wool Games": "wool.png", "SkyBlock": "skyblock.png",
-      "Bed Wars": "bed.png", "SkyWars": "eye_of_ender.png", "Murder Mystery": "bow.png",
-      "Housing": "dark_oak_door.png", "TNT Games": "tnt.png", "Build Battle": "crafting_table.png",
-      "Duels": "fishing_rod.png", "UHC": "golden_apple.png", "Speed UHC": "golden_carrot.png",
-      "Cops and Crims": "iron_bars.png", "Mega Walls": "soul_sand.png", "Pit": "dirt.png",
-      "Smash Heroes": "smash.png", "Warlords": "stone_axe.png", "Blitz": "diamond_sword.png",
-      "VampireZ": "wither_skeleton_skull.png", "Quake": "firework.png", "Paintball": "snowball.png",
-      "Arena Brawl": "blaze_powder.png", "Walls": "sand.png", "TKR": "minecart.png",
-      "Seasonal": "cookie.png", "Easter": "easter.png", "Christmas": "christmas.png",
-      "Summer": "summer.png", "Halloween": "halloween.png", "General": "book.png",
-      "Crazy Walls": "crazywalls.png", "SkyClash": "fire_charge.png"
-    };
-    if (mcItemMap[clean]) return `/img/mc/${mcItemMap[clean]}`;
-  }
-
-  const iconMap = {
-    "Seasonal": "seasonal.png", "Summer": "summer.png", "Christmas": "christmas.png",
-    "Easter": "easter.png", "Halloween": "halloween.png", "Arcade": "Arcade-64.png", 
-    "Bed Wars": "BedWars-64.png", "Build Battle": "BuildBattle-64.png", 
-    "Cops and Crims": "CVC-64.png", "Duels": "Duels-64.png", "Mega Walls": "MegaWalls-64.png", 
-    "Murder Mystery": "MurderMystery-64.png", "Pit": "Pit-64.png", "Blitz": "SG-64.png", 
-    "SkyBlock": "SkyBlock-64.png", "SkyWars": "Skywars-64.png", "Smash Heroes": "SmashHeroes-64.png", 
-    "Speed UHC": "SpeedUHC-64.png", "TNT Games": "TNT-64.png", "UHC": "UHC-64.png", 
-    "Warlords": "Warlords-64.png", "Wool Games": "WoolGames-64.png", "Arena Brawl": "Arena-64.png", 
-    "Paintball": "Paintball-64.png", "Quake": "Quakecraft-64.png", "VampireZ": "VampireZ-64.png", 
-    "Walls": "Walls-64.png", "TKR": "TurboKartRacers-64.png", "Crazy Walls": "CrazyWalls-64.png", 
-    "SkyClash": "SkyClash-64.png"
-  };
-  const filename = iconMap[clean] || clean.replace(/\s/g, '') + '-64.png';
-  return `/img/games/${filename}`;
-}
+// Theme / icon style changes re-render once (components.js fires one lit:settings event per change).
+document.addEventListener('lit:settings', (e) => {
+  if (e.detail.key !== 'theme' && e.detail.key !== 'icons') return;
+  if (typeof populateFilters === 'function') populateFilters();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof globalPlayerData !== 'undefined' && globalPlayerData) renderCabinet(globalPlayerData, true);
+});
 
 let _searchTimer;
 window.handleAchSearch = function() {
@@ -602,12 +567,12 @@ function toggleGameFilter(gameName) {
   } else {
     activeGameFilters.has(gameName) ? activeGameFilters.delete(gameName) : activeGameFilters.add(gameName);
   }
-  
+
   if (!activeGameFilters.has('Mega Walls')) activeMwClass = null;
   if (!activeGameFilters.has('Arcade')) activeArcadeGame = null;
   if (!activeGameFilters.has('TNT Games')) activeTntGame = null;
   if (!activeGameFilters.has('Wool Games')) activeWoolGame = null;
-  
+
   document.querySelectorAll('.filter-pill-btn').forEach(btn => {
     let name = btn.getAttribute('data-gamename');
     btn.classList.toggle('active', activeGameFilters.has(name));
@@ -736,7 +701,7 @@ function toggleHighestTier() {
 window.populateFilters = function() {
   const container = document.getElementById('gameFilterContainer');
   if (!globalPlayerData) return;
-  
+
   let dataRef = isLegacyMode ? globalPlayerData.legacyMissing : globalPlayerData.missingAchievements;
   if (isShowCompleted) {
     dataRef = dataRef.concat(isLegacyMode ? globalPlayerData.legacyCompleted : globalPlayerData.completedAchievements);
@@ -744,20 +709,19 @@ window.populateFilters = function() {
 
   const games = [...new Set(dataRef.map(a => a.game))].sort();
   const isMobile = window.innerWidth <= 800;
-  
+
   let html = `<div class="filter-icon-grid ${isMultiExclude ? 'exclude-mode' : ''}">`;
-  games.forEach(g => { 
+  games.forEach(g => {
     let cleanName = g.replace('Max ', '');
     let isDisabled = isCompExcluded && compGames.includes(cleanName) ? 'disabled' : '';
     let isActive = activeGameFilters.has(cleanName) ? 'active' : '';
-    
+
     const gameTots = isLegacyMode ? globalPlayerData.legacyGameTotals?.[cleanName] : globalPlayerData.gameTotals?.[cleanName];
     let percent = gameTots && gameTots.possibleAchs > 0 ? (gameTots.unlockedAchs / gameTots.possibleAchs) * 100 : 0;
     let isMaxed = percent >= 100;
-    
-    let maxClass = isMaxed && isShowCompleted ? 'maxed-game-pill' : '';
-    let color = percent >= 80 ? 'var(--tier-1)' : percent >= 40 ? 'var(--tier-2)' : 'var(--tier-4)';
-    if(isMaxed && isShowCompleted) color = '#e9af10'; 
+
+    let maxClass = isMaxed && isShowCompleted ? 'maxed-game-pill' : (percent >= 90 && !isMaxed ? 'near-max' : '');
+    let color = (isMaxed && isShowCompleted) ? 'var(--gold)' : 'var(--accent)';
 
     let statLabel = `${Math.round(percent)}%`;
     if (!isMobile && gameTots) {
@@ -778,7 +742,7 @@ window.populateFilters = function() {
         <span class="filter-pill-name">${cleanName}</span>
         <span class="filter-pill-stat">${statLabel}</span>
       </div>
-    `; 
+    `;
   });
   container.innerHTML = html + `</div>`;
 
@@ -869,7 +833,7 @@ function computeAchievementTags(ach) {
 
     if (tagData.renown) tagsHtml += ` <span class="sleek-tag" data-tag="renown" style="margin-left: 4px;">${tagData.renown} Renown</span>`;
     if (tagData.souls) tagsHtml += ` <span class="sleek-tag" style="--tag-color: #41dada; margin-left: 4px;">${tagData.souls} Souls</span>`;
-    
+
     if (tagData.tip) {
       let linkedTip = tagData.tip
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => `<a href="${url.startsWith('http') ? url : `https://${url}`}" target="_blank" style="color: inherit; text-decoration: underline;">${text}</a>`)
@@ -878,7 +842,7 @@ function computeAchievementTags(ach) {
       tipHtml = `<div class="ach-tip"><i>Tip: ${linkedTip}</i></div>`;
     }
   }
-  
+
   if (autoNote) {
     tipHtml = tipHtml
       ? tipHtml.replace('</i></div>', `<br>${autoNote}</i></div>`)
@@ -945,7 +909,8 @@ function updateViewBanner(missing, bookmarkedSet) {
       html = `<b>\u2605 ${n} bookmarked</b> \u00b7 finish them all for <b>+${ap.toLocaleString()} AP</b> \u2192 <b>${(cur + ap).toLocaleString()} AP</b> <span class="vb-sub">(now ${cur.toLocaleString()}; counts each achievement\u2019s current tier)</span>`;
     }
   } else if (viewMode === 'ignored') {
-    html = 'These achievements are hidden from your lists. Press <b>+</b> to bring one back, or choose <b>View All</b> to return.';
+    html = `These achievements are hidden from your lists. Press <b>+</b> to bring one back.
+      <span class="vb-actions"><button type="button" class="vb-link" onclick="toggleViewMode('ignored')">Go back</button>${ignoredAchs.length ? `<button type="button" class="vb-link vb-danger" onclick="clearIgnored()">Remove all ignored</button>` : ''}</span>`;
   } else if (ignoredAchs.length) {
     html = `${ignoredAchs.length} ignored achievement${ignoredAchs.length === 1 ? ' is' : 's are'} hidden from these lists. <button type="button" class="vb-link" onclick="toggleViewMode('ignored')">View ignored</button>`;
   }
@@ -965,10 +930,10 @@ function renderDashboard() {
 
   const isBookmarkViewActive = viewMode === 'bookmarks';
   const ignoredSet = new Set(ignoredAchs), bookmarkedSet = new Set(bookmarkedAchs);
-  
+
   let dataRefMissing = (isLegacyMode ? globalPlayerData.legacyMissing : globalPlayerData.missingAchievements).map(a => ({...a, trulyCompleted: false}));
   let dataRefCompleted = (isLegacyMode ? globalPlayerData.legacyCompleted : globalPlayerData.completedAchievements).map(a => ({...a, trulyCompleted: true}));
-  
+
   let allMissing = dataRefMissing;
   if (isShowCompleted) {
     const missingTitles = new Set(dataRefMissing.map(a => `${a.game}:${a.title}`));
@@ -984,19 +949,19 @@ function renderDashboard() {
       // live AH/BZ priced achievements count as Cost even without a TAG_DB entry
       if (activeTagF === 'Cost' && hasPriceEntry(a.game, a.title)) return true;
       if (!tData) return false;
-      
+
       const types = [].concat(tData.type || []);
       if (activeTagF === 'Cost') return tData.cost !== undefined || types.includes('Coins') || types.includes('Gold');
       if (activeTagF === 'Renown') return tData.renown !== undefined || types.includes('Renown');
       if (activeTagF === 'Prestige') return types.includes('Prestige');
-      
+
       return types.includes(activeTagF);
     });
   }
 
   if (!isBookmarkViewActive) {
     if (isCompExcluded) allMissing = allMissing.filter(a => !compGames.includes(a.game.replace('Max ', '')));
-    
+
     if (activeGameFilters.size > 0) {
       if (isMultiExclude) {
         allMissing = allMissing.filter(a => !activeGameFilters.has(a.game.replace('Max ', '')));
@@ -1010,7 +975,7 @@ function renderDashboard() {
   const arcadeFilterContainer = document.getElementById('arcade-game-filter');
   const tntFilterContainer = document.getElementById('tnt-game-filter');
   const woolFilterContainer = document.getElementById('wool-game-filter');
-  
+
   mwClassFilterContainer.classList.add('hidden');
   arcadeFilterContainer.classList.add('hidden');
   tntFilterContainer.classList.add('hidden');
@@ -1020,10 +985,10 @@ function renderDashboard() {
     if (activeGameFilters.has('Mega Walls')) {
       mwClassFilterContainer.classList.remove('hidden');
       const allMwAchs = dataRefMissing.concat(dataRefCompleted).filter(a => a.game.replace('Max ', '') === 'Mega Walls');
-      
+
       const mwPillStatus = {};
       mwClassesList.forEach(cls => mwPillStatus[cls] = { total: 0, completed: 0 });
-      
+
       allMwAchs.forEach(ach => {
         const cls = getMwClassForAchievement(ach.title, ach.desc);
         if (mwPillStatus[cls]) {
@@ -1040,9 +1005,9 @@ function renderDashboard() {
         const isComplete = stat.total > 0 && stat.completed === stat.total;
         const goldClass = isComplete ? 'gold-pill' : '';
 
-        return `<div class="mw-class-pill ${activeClass} ${goldClass}" onclick="toggleMwClass('${cls}')">
-          <img src="${iconPath}" onerror="this.style.display='none'">
-          ${cls}
+        return `<div class="mw-class-pill ${activeClass} ${goldClass}" role="button" tabindex="0" style="--p:${subPillPct(stat)}%" onclick="toggleMwClass('${cls}')">
+          <img src="${iconPath}" alt="" onerror="this.style.display='none'">
+          <span class="sp-name">${cls}</span><span class="sp-count">${stat.completed}/${stat.total}</span>
         </div>`;
       }).join('');
 
@@ -1052,7 +1017,7 @@ function renderDashboard() {
     } else if (activeGameFilters.has('Arcade')) {
       arcadeFilterContainer.classList.remove('hidden');
       const allArcadeAchs = dataRefMissing.concat(dataRefCompleted).filter(a => a.game.replace('Max ', '') === 'Arcade');
-      
+
       const arcadePillStatus = {};
       arcadeGamesList.forEach(game => arcadePillStatus[game] = { total: 0, completed: 0 });
 
@@ -1072,9 +1037,9 @@ function renderDashboard() {
         const isComplete = stat.total > 0 && stat.completed === stat.total;
         const goldClass = isComplete ? 'gold-pill' : '';
 
-        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" onclick="toggleArcadeGame('${game}')">
-          <img src="${iconPath}" onerror="this.style.display='none'">
-          ${game}
+        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" role="button" tabindex="0" style="--p:${subPillPct(stat)}%" onclick="toggleArcadeGame('${game}')">
+          <img src="${iconPath}" alt="" onerror="this.style.display='none'">
+          <span class="sp-name">${game}</span><span class="sp-count">${stat.completed}/${stat.total}</span>
         </div>`;
       }).join('');
 
@@ -1084,7 +1049,7 @@ function renderDashboard() {
     } else if (activeGameFilters.has('TNT Games')) {
       tntFilterContainer.classList.remove('hidden');
       const allTntAchs = dataRefMissing.concat(dataRefCompleted).filter(a => a.game.replace('Max ', '') === 'TNT Games');
-      
+
       const tntPillStatus = {};
       tntGamesList.forEach(game => tntPillStatus[game] = { total: 0, completed: 0 });
 
@@ -1104,9 +1069,9 @@ function renderDashboard() {
         const isComplete = stat.total > 0 && stat.completed === stat.total;
         const goldClass = isComplete ? 'gold-pill' : '';
 
-        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" onclick="toggleTntGame('${game}')">
-          <img src="${iconPath}" onerror="this.style.display='none'">
-          ${game}
+        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" role="button" tabindex="0" style="--p:${subPillPct(stat)}%" onclick="toggleTntGame('${game}')">
+          <img src="${iconPath}" alt="" onerror="this.style.display='none'">
+          <span class="sp-name">${game}</span><span class="sp-count">${stat.completed}/${stat.total}</span>
         </div>`;
       }).join('');
 
@@ -1116,7 +1081,7 @@ function renderDashboard() {
     } else if (activeGameFilters.has('Wool Games')) {
       woolFilterContainer.classList.remove('hidden');
       const allWoolAchs = dataRefMissing.concat(dataRefCompleted).filter(a => a.game.replace('Max ', '') === 'Wool Games');
-      
+
       const woolPillStatus = {};
       woolGamesList.forEach(game => woolPillStatus[game] = { total: 0, completed: 0 });
 
@@ -1136,9 +1101,9 @@ function renderDashboard() {
         const isComplete = stat.total > 0 && stat.completed === stat.total;
         const goldClass = isComplete ? 'gold-pill' : '';
 
-        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" onclick="toggleWoolGame('${game}')">
-          <img src="${iconPath}" onerror="this.style.display='none'">
-          ${game}
+        return `<div class="sub-filter-pill ${activeClass} ${goldClass}" role="button" tabindex="0" style="--p:${subPillPct(stat)}%" onclick="toggleWoolGame('${game}')">
+          <img src="${iconPath}" alt="" onerror="this.style.display='none'">
+          <span class="sp-name">${game}</span><span class="sp-count">${stat.completed}/${stat.total}</span>
         </div>`;
       }).join('');
 
@@ -1149,8 +1114,8 @@ function renderDashboard() {
   }
 
   if (searchQuery.trim().length > 0) {
-    allMissing = allMissing.filter(a => 
-      a.title.toLowerCase().includes(searchQuery) || 
+    allMissing = allMissing.filter(a =>
+      a.title.toLowerCase().includes(searchQuery) ||
       (a.desc && a.desc.toLowerCase().includes(searchQuery)) ||
       a.game.toLowerCase().includes(searchQuery)
     );
@@ -1158,7 +1123,7 @@ function renderDashboard() {
 
   const mainTitleEl = document.getElementById('main-section-title');
   if (mainTitleEl) {
-    mainTitleEl.innerText = isShowCompleted ? "Achievements" : "Incomplete";
+    mainTitleEl.innerText = "Games";
   }
 
   let tiered = [];
@@ -1177,13 +1142,13 @@ function renderDashboard() {
   const isMobile = window.innerWidth <= 800;
   const igBtn = document.getElementById('ignoredToggleBtn');
   const bkBtn = document.getElementById('bookmarkToggleBtn');
-  if (igBtn) igBtn.innerText = viewMode === 'ignored' ? "View All" : `Ignored (${ignoredAchs.length})`;
-  if (igBtn) igBtn.classList.toggle('active', viewMode === 'ignored');
+  if (igBtn) igBtn.innerText = viewMode === 'ignored' ? "View All" : (isMobile ? `⊘ ${ignoredAchs.length}` : `Ignored (${ignoredAchs.length})`);   // ⊘ = the block sign /quest uses for hiding
+  if (igBtn) { igBtn.classList.toggle('active', viewMode === 'ignored'); igBtn.title = 'Ignored achievements'; }
   if (bkBtn) bkBtn.innerHTML = viewMode === 'bookmarks' ? "View All" : (isMobile ? `★ ${bookmarkedAchs.length}` : `Bookmarks (${bookmarkedAchs.length})`);
   if (bkBtn) bkBtn.classList.toggle('active', viewMode === 'bookmarks');
 
   allMissing.forEach(ach => {
-    let uniqueId = achId(ach.title); 
+    let uniqueId = achId(ach.title);
     ach.uniqueId = uniqueId;
 
     let isIgnored = ignoredSet.has(uniqueId);
@@ -1206,7 +1171,7 @@ function renderDashboard() {
     const cleanTitle = ach.title.toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanGameKey = cleanGame.toLowerCase().replace(/[^a-z0-9]/g, '');
     const namespacedKey = `${cleanGameKey}:${cleanTitle}`;
-    
+
     // Check for a namespaced match first, fallback to the generic title
     let tracker = CustomChallengeTrackers[`${cleanGame}:${ach.title}`] || CustomChallengeTrackers[namespacedKey] || CustomChallengeTrackers[cleanTitle];
     let trackerResult = null;
@@ -1217,7 +1182,7 @@ function renderDashboard() {
 
     if (cleanGame === 'Mega Walls' && MWSkinData[cleanTitle]) {
       const mwData = MWSkinData[cleanTitle];
-      isChallenge = true; 
+      isChallenge = true;
       customCurrentAmt = globalPlayerData.megaWalls?.skins?.[mwData.class.toLowerCase()]?.[mwData.stat] || 0;
       customTargetAmt = mwData.max;
     } else if (tracker) {
@@ -1287,13 +1252,13 @@ function renderDashboard() {
 
       let missingTiers = ach.allTiers.filter(t => (ach.currentAmt || 0) < t.amount);
       let firstMissing = missingTiers.length ? missingTiers[0].tier : ach.allTiers[ach.allTiers.length - 1].tier;
-      
+
       let viewingTierNum = isHighestTierOnly ? ach.allTiers[ach.allTiers.length - 1].tier : (window.activeTierView[uniqueId] || firstMissing);
       let targetTierObj = ach.allTiers.find(t => t.tier === viewingTierNum) || ach.allTiers[0];
 
       let targetAmt = targetTierObj.amount;
       let trueCurrentAmt = ach.currentAmt || 0;
-      
+
       let displayAmt = trueCurrentAmt;
       let pct = Math.min(100, (trueCurrentAmt / targetAmt) * 100);
       let isCompleted = ach.trulyCompleted || trueCurrentAmt >= targetAmt;
@@ -1303,7 +1268,7 @@ function renderDashboard() {
       let sortPct = Math.min(100, (sortAmt / trueMissingObj.amount) * 100);
 
       tiered.push({
-        ...ach, uniqueId, viewingTierNum, targetAmt, displayAmt, isCompleted, 
+        ...ach, uniqueId, viewingTierNum, targetAmt, displayAmt, isCompleted,
         calcPct: pct, sortPct: sortPct, activeReward: targetTierObj.reward, sortReward: trueMissingObj.reward
       });
     }
@@ -1313,8 +1278,8 @@ function renderDashboard() {
   tiered.sort((a, b) => sortTiered === 'closest' ? b.sortPct - a.sortPct || a.sortReward - b.sortReward : a.sortPct - b.sortPct || b.sortReward - a.sortReward);
 
   const sortChal = document.getElementById('sortChallenge').value;
-  challenges.sort((a, b) => sortChal === 'easiest' 
-    ? (b.calcPct - a.calcPct) || (a.reward - b.reward) 
+  challenges.sort((a, b) => sortChal === 'easiest'
+    ? (b.calcPct - a.calcPct) || (a.reward - b.reward)
     : (a.calcPct - b.calcPct) || (b.reward - a.reward));
 
   let recents = [...(globalPlayerData.recentAchievements || [])];
@@ -1329,7 +1294,7 @@ function renderDashboard() {
   if (sortRec === 'oldest') {
     recents = [...recents].reverse();
   }
-  
+
   recents = recents.map(ach => {
     ach.uniqueId = achId(ach.title);
     return applyAchievementTags(ach);
@@ -1341,17 +1306,17 @@ function renderDashboard() {
     let ignoreText = isIgnored ? 'Restore' : 'Ignore';
     let bookmarkClass = isBookmarked ? 'active-bookmark' : '';
     let bookmarkIcon = isBookmarked ? '★' : '☆';
-    
+
     const notchClass = (isTiered && !isHighestTierOnly) ? 'has-tier' : 'no-notches';
     const historyClass = isHistory ? 'history-card' : '';
     const legacyClass = ach.isLegacy ? 'legacy-challenge-card' : '';
-    
+
     let customRewardImg = '';
-    
+
     if (ach.game.replace('Max ', '') === 'Mega Walls') {
       const cleanTitle = ach.title.toLowerCase().replace(/[^a-z0-9]/g, '');
       const skinData = normalizedSkinRewards[cleanTitle];
-      
+
       if (skinData) {
         const skinName = skinData.name;
         const safePath = encodeURI(skinData.path);
@@ -1367,22 +1332,22 @@ function renderDashboard() {
     }
 
     return `
-      <div class="ach-card ${notchClass} ${historyClass} ${legacyClass} ${/ach-progress-container/.test(progressBlock) ? '' : 'no-prog'}">
+      <div class="ach-card ${notchClass} ${historyClass} ${legacyClass} ${ach.isCompleted ? 'is-done' : ''} ${/ach-progress-container/.test(progressBlock) ? '' : 'no-prog'}">
         ${!isTiered && !isHistory && !ach.isLegacy ? `<span class="ach-percent">${ach.calcPct.toFixed(2)}%</span>` : ''}
-        
+
         <div class="ach-card-header" title="${ach.game.replace('Max ', '')}">
           <img src="${getGameIconUrl(ach.game)}" class="todo-game-icon" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <span class="ach-game">${ach.game.replace('Max ', '')}</span>
         </div>
-        
-        <span class="ach-title" ${ach.isCompleted ? 'style="color: var(--gold);"' : ''}>${ach.title} ${ach.tagsHtml || ''}</span>
+
+        <span class="ach-title${ach.isCompleted || isHistory ? ' is-done' : ''}"><span class="ach-name">${ach.title}</span> ${ach.tagsHtml || ''}</span>
         <span class="ach-desc" title="${String(ach.desc).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">${ach.desc}</span>
         ${ach.tipHtml || ''}
-        
+
         ${progressBlock}
 
         <div class="ach-card-footer">
-          <span class="ach-reward"><img class="ach-ap-icon" src="${rewardIconSrc}" alt="AP" style="width:14px; height:14px; object-fit:contain; flex-shrink: 0;"> <span class="ach-ap-amt" style="white-space: nowrap; flex-shrink: 0;">${isTiered ? ach.activeReward : ach.reward} AP</span> ${customRewardImg}</span>
+          <span class="ach-rewards"><span class="ach-reward"><img class="ach-ap-icon" src="${rewardIconSrc}" alt="AP" style="width:14px; height:14px; object-fit:contain; flex-shrink: 0;"> <span class="ach-ap-amt" style="white-space: nowrap; flex-shrink: 0;">${isTiered ? ach.activeReward : ach.reward}<span class="ach-ap-unit"> AP</span></span></span>${customRewardImg}</span>
           ${!isHistory ? `
             <div class="ach-actions">
               <button onclick="toggleBookmark('${ach.uniqueId}')" class="ach-action-btn ${bookmarkClass}" title="Bookmark">${bookmarkIcon}</button>
@@ -1403,20 +1368,20 @@ function renderDashboard() {
     let displayStr = ach.displayAmt.toLocaleString();
     let parsedDesc = ach.desc.replace(/%%value%%|%tieramount%|\?/gi, targetStr);
     ach.desc = parsedDesc;
-    
+
     let progressText = `${displayStr} / ${targetStr}`;
     let barClass = ach.isCompleted ? "ach-progress-fill completed-tier" : "ach-progress-fill";
 
     let notches = '';
     if (ach.allTiers && ach.allTiers.length > 0) window.tierMeta[ach.uniqueId] = { tiers: ach.allTiers.map((t, i) => t.tier || i + 1), cur: ach.viewingTierNum };
     if(!isHighestTierOnly && ach.allTiers && ach.allTiers.length > 0) {
+      // Segmented tier bar: done = filled in that tier's colour, current = outlined, locked = faint track.
       ach.allTiers.forEach((tierObj, index) => {
         const tierNum = tierObj.tier || index + 1;
-        let isPastOrCurrent = tierNum <= ach.viewingTierNum;
-        let op = isPastOrCurrent ? '0.7' : '0.15'; 
-        let bg = isPastOrCurrent ? `var(--tier-${tierNum})` : 'var(--border)';
-        let glow = (tierNum === ach.viewingTierNum) ? `box-shadow: 0 0 4px var(--tier-${tierNum}); transform: scaleY(1.3);` : '';
-        notches += `<div class="tier-notch" style="background: ${bg}; opacity: ${op}; ${glow}" onclick="setTierView('${ach.uniqueId}', ${tierNum})"></div>`;
+        const done = ach.isCompleted ? tierNum <= ach.viewingTierNum : tierNum < ach.viewingTierNum;
+        const cur = !ach.isCompleted && tierNum === ach.viewingTierNum;
+        const tc = `var(--tier-${Math.min(5, Math.max(1, tierNum))})`;
+        notches += `<button type="button" class="tier-dot${done ? ' is-on' : ''}${cur ? ' is-cur' : ''}" style="--tc:${tc}" title="Tier ${tierNum}${tierObj.amount ? ': ' + Number(tierObj.amount).toLocaleString() : ''}" aria-label="Tier ${tierNum}${done ? ' complete' : cur ? ' in progress' : ''}" onclick="setTierView('${ach.uniqueId}', ${tierNum})"></button>`;
       });
     }
 
@@ -1430,7 +1395,7 @@ function renderDashboard() {
 
   document.getElementById('col-challenge').innerHTML = challenges.slice(0, viewLimitChal).map(ach => {
     ach.desc = ach.desc.replace(/%%value%%|%tieramount%|\?/gi, ach.customTargetAmt ? ach.customTargetAmt.toLocaleString() : "1");
-    
+
     let missingHtml = '';
     if (ach.missingLabels && ach.missingLabels.length > 0) {
       missingHtml = `<div class="ach-missing" style="font-size: 11px; color: var(--text-3); margin-top: 6px;">Missing: ${ach.missingLabels.join(', ')}</div>`;
@@ -1470,23 +1435,23 @@ function renderDashboard() {
 }
 
 const trophyStructure = [
-  { name: "4th Tier", classes: "legendary", games: ["Max UHC", "Max Pit", "Max Mega Walls", "Max SkyWars", "Max Blitz"] },
-  { name: "3rd Tier", classes: "epic", games: ["Max Smash Heroes", "Max Bed Wars", "Max Cops and Crims", "Max Quake", "Max Paintball", "Max Arena Brawl"] },
-  { name: "2nd Tier", classes: "rare", games: ["Max SkyBlock", "Max Speed UHC", "Max Warlords", "Max Walls", "Max TNT Games", "Max Arcade"] },
-  { name: "1st Tier", classes: "common", games: ["Max Murder Mystery", "Max VampireZ", "Max TKR", "Max Wool Games", "Max Duels", "Max Build Battle"] },
+  { name: "1st Tier", classes: "legendary", games: ["Max UHC", "Max Pit", "Max Mega Walls", "Max SkyWars", "Max Blitz"] },
+  { name: "2nd Tier", classes: "epic", games: ["Max Smash Heroes", "Max Bed Wars", "Max Cops and Crims", "Max Quake", "Max Paintball", "Max Arena Brawl"] },
+  { name: "3rd Tier", classes: "rare", games: ["Max SkyBlock", "Max Speed UHC", "Max Warlords", "Max Walls", "Max TNT Games", "Max Arcade"] },
+  { name: "4th Tier", classes: "common", games: ["Max Murder Mystery", "Max VampireZ", "Max TKR", "Max Wool Games", "Max Duels", "Max Build Battle"] },
   { name: "Time Limited", classes: "legacy", isLegacy: true, games: ["Max Seasonal", "Max Crazy Walls", "Max SkyClash"] }
 ];
 
 function getApColor(ap) {
   const apColors = [
-    { ap: 0, hex: '#ffeeff' },      
-    { ap: 5000, hex: '#ffb3ff' },   
-    { ap: 10000, hex: '#df80ff' },  
-    { ap: 15000, hex: '#9933ff' },  
-    { ap: 20000, hex: '#3366ff' },  
-    { ap: 25000, hex: '#00bfff' },  
-    { ap: 29000, hex: '#00e6ff' },  
-    { ap: 32000, hex: '#99ffff' }   
+    { ap: 0, hex: '#ffeeff' },
+    { ap: 5000, hex: '#ffb3ff' },
+    { ap: 10000, hex: '#df80ff' },
+    { ap: 15000, hex: '#9933ff' },
+    { ap: 20000, hex: '#3366ff' },
+    { ap: 25000, hex: '#00bfff' },
+    { ap: 29000, hex: '#00e6ff' },
+    { ap: 32000, hex: '#99ffff' }
   ];
 
   let lower = apColors[0], upper = apColors[apColors.length - 1];
@@ -1497,11 +1462,11 @@ function getApColor(ap) {
       break;
     }
   }
-  
+
   const factor = ap >= upper.ap ? 1 : ap <= lower.ap ? 0 : (ap - lower.ap) / (upper.ap - lower.ap);
   const hex2rgb = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
   const l = hex2rgb(lower.hex), u = hex2rgb(upper.hex);
-  
+
   const r = (l[0] + factor * (u[0] - l[0])) / 255;
   const g = (l[1] + factor * (u[1] - l[1])) / 255;
   const b = (l[2] + factor * (u[2] - l[2])) / 255;
@@ -1537,22 +1502,10 @@ const MAX_COMPARE = 8; // compared players, on top of the profile being viewed
 // Base colour per player (claims get an automatically derived alternate shade of the same hue).
 const PLAYER_COLORS = ['#ff5100', '#00bfff', '#55ff55', '#ffd700', '#ff55ff', '#ff3366', '#9d7bff', '#2de2c4', '#aab4c3'];
 
-function getApiBase() {
-  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  return isLocal ? 'http://localhost:3000' : 'https://api.litstats.com';
-}
+const getApiBase = () => LitAPI.base;
 
 function escHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-async function resolveUuid(input) {
-  const clean = input.trim().replace(/-/g, '');
-  if (/^[0-9a-f]{32}$/i.test(clean)) return clean.toLowerCase();
-  const res = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(input.trim())}`);
-  const json = await res.json();
-  if (json.code !== 'player.found') throw new Error(`Player "${input.trim()}" not found.`);
-  return json.data.player.raw_id.toLowerCase();
 }
 
 // Claim timestamps from achievementRewardsNew ("for_points_N": ms timestamp).
@@ -1621,17 +1574,13 @@ window.addComparisonPlayer = async function() {
 
   if (btn) btn.disabled = true;
   try {
-    const uuid = await resolveUuid(query);
+    const q = query.trim().toLowerCase();
+    if (q === String(globalPlayerData.username || '').toLowerCase()) throw new Error('That is the player you are already viewing.');
+    if (comparisonPlayers.some(p => String(p.username || '').toLowerCase() === q)) throw new Error('Player already added.');
+    const data = await LitAPI.player(query);
+    const uuid = normUuid(data.uuid);
     if (uuid === normUuid(globalPlayerData.uuid)) throw new Error('That is the player you are already viewing.');
     if (comparisonPlayers.some(p => p.uuid === uuid)) throw new Error('Player already added.');
-
-    const res = await fetch(`${getApiBase()}/api/player?uuid=${encodeURIComponent(uuid)}`);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || `Failed to fetch player (${res.status})`);
-    }
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
 
     comparisonPlayers.push({
       uuid,
@@ -2242,7 +2191,7 @@ function scheduleAnalytics() {
 
 function renderCabinet(data, softRender = false) {
   if (!softRender) document.title = `LitStats - ${data.username}'s Cabinet`;
-  
+
   data.gamePercentages = data.gamePercentages || {};
   data.missingAchievements = data.missingAchievements || [];
 
@@ -2254,33 +2203,36 @@ function renderCabinet(data, softRender = false) {
 
   document.getElementById('p-avatar').src = `https://visage.surgeplay.com/bust/${data.uuid}`;
   document.getElementById('p-avatar').onerror = function() { this.src = `https://vzge.me/bust/${data.uuid}.png`; };
-  
+
   const helmEl = document.getElementById('p-helm');
   if (helmEl && data.username) { helmEl.style.display = ''; helmEl.src = `https://minotar.net/helm/${encodeURIComponent(data.username)}/100`; }
   const nameEl = document.getElementById('p-name');
   nameEl.textContent = data.username;
+  nameEl.dataset.cos = data.uuid || ''; nameEl.setAttribute('data-cos-profile', '');   // supporter look (lit-cosmetics.js)
   nameEl.style.setProperty('color', getRankBaseColourHex(data.rank, data.monthlyRankColor), 'important');
 
   nameEl.parentNode.querySelectorAll('.guild-tag').forEach(e => e.remove());
   if (data.guildTag && typeof guildTagHTML === 'function') nameEl.insertAdjacentHTML('afterend', guildTagHTML(data.guildTag, data.guildColor));
+
+  const freshEl = document.getElementById('p-fresh');
+  if (freshEl) freshEl.innerHTML = LitAPI.fresh(data.fetchedAt);
+  wireShare(data.username);
 
   const rankEl = document.getElementById('p-rank');
   if (data.rank && data.rank !== 'NON') {
     rankEl.innerHTML = formatRankText(data.rank, data.rankPlusColor, data.monthlyRankColor);
     rankEl.style.display = 'inline-block';
   } else {
-    rankEl.style.display = 'none'; 
+    rankEl.style.display = 'none';
   }
 
   const rankPill = document.getElementById('p-top-rank-pill');
   if (data.leaderboardRank) {
-    rankPill.textContent = `#${data.leaderboardRank}`;
-    rankPill.className = 'rank-num-pill';
-    if (data.leaderboardRank <= 10) rankPill.classList.add('rank-top10');
-    else if (data.leaderboardRank <= 25) rankPill.classList.add('rank-top25');
-    else if (data.leaderboardRank <= 50) rankPill.classList.add('rank-top50');
-    else if (data.leaderboardRank <= 100) rankPill.classList.add('rank-top100');
-    else if (data.leaderboardRank <= 200) rankPill.classList.add('rank-top200');
+    // "AP rank #12" column (label from CSS). Top 3 get gold / silver / bronze, the top 10 the accent.
+    const n = data.leaderboardRank;
+    rankPill.innerHTML = `<b>#${n}</b>`;
+    rankPill.className = 'rank-num-pill ' + (n === 1 ? 'rank-gold' : n === 2 ? 'rank-silver' : n === 3 ? 'rank-bronze' : n <= 10 ? 'rank-top10' : '');
+    rankPill.title = `#${n} on the achievement points leaderboard`;
     rankPill.style.display = 'inline-flex';
   } else {
     rankPill.style.display = 'none';
@@ -2315,7 +2267,7 @@ function renderCabinet(data, softRender = false) {
   const dynamicColor = getApColor(ap);
   const dynamicGlow = dynamicColor.replace('rgb', 'rgba').replace(')', ', 0.35)');
   let displayAp = (ap || 0).toLocaleString();
-  
+
   document.getElementById('p-ap-container').innerHTML = `
     <div class="ap-stat-pill" style="--ap-color: ${dynamicColor}; --ap-glow: ${dynamicGlow};">
       <div class="ap-stat-pill-inner">
@@ -2324,7 +2276,7 @@ function renderCabinet(data, softRender = false) {
       </div>
     </div>
   `;
-  
+
   const standardActiveGames = [
     "Max UHC", "Max Pit", "Max Mega Walls", "Max SkyWars", "Max Blitz",
     "Max Smash Heroes", "Max Bed Wars", "Max Cops and Crims", "Max Quake", "Max Paintball", "Max Arena Brawl",
@@ -2340,8 +2292,8 @@ function renderCabinet(data, softRender = false) {
   const totalMaxedCount = activeStandardMaxed.length + (hasMaxedAllSeasonals ? 1 : 0);
   const TOTAL_STANDARD_GAMES = 23;
 
-  document.getElementById('p-max-count').innerHTML = `<span style="font-weight:400; font-family:'DM Sans', sans-serif; color:var(--text);">${totalMaxedCount} / ${TOTAL_STANDARD_GAMES} Maxed</span>`;
-  
+  document.getElementById('p-max-count').innerHTML = `<b>${totalMaxedCount}</b><span class="chip-of">/ ${TOTAL_STANDARD_GAMES}</span>`;
+
   globalPlayerData = data;
   updateProgressDisplay();
 
@@ -2353,7 +2305,7 @@ function renderCabinet(data, softRender = false) {
     html += `<div class="tier-group ${tier.classes} ${tier.isLegacy ? 'legacy' : ''}">`;
     html += `<div class="tier-header"><span class="tier-label">${tier.name}</span></div>`;
     html += `<div class="${badgeRowClass}">`;
-    
+
     tier.games.forEach(game => {
       const isAchieved = userMaxes.includes(game);
       const statusClass = isAchieved ? 'achieved' : 'unachieved';
@@ -2361,16 +2313,16 @@ function renderCabinet(data, softRender = false) {
       let tooltip = cleanGameName;
       let innerHtml = '';
       let apLeftHtml = '';
-      
+
       if (!isAchieved) {
         const percent = data.gamePercentages?.[game] || 0;
-        let color = percent >= 80 ? 'var(--tier-1)' : percent >= 40 ? 'var(--tier-2)' : 'var(--tier-4)';
+        let color = 'var(--accent)';
         innerHtml = `<div class="slot-progress"><div class="slot-fill" style="width: ${percent}%; background-color: ${color};"></div></div>`;
-        
+
         const gTotals = data.gameTotals?.[cleanGameName];
         if (gTotals && gTotals.possibleAP > 0) {
           const apLeft = Math.max(0, gTotals.possibleAP - gTotals.unlockedAP);
-          apLeftHtml = `<span class="badge-ap-left">${apLeft.toLocaleString()} AP Left</span>`;
+          apLeftHtml = `<span class="badge-ap-left">${apLeft.toLocaleString()} AP</span>`;
           tooltip = `${cleanGameName} - ${apLeft.toLocaleString()} AP Left (${Number(percent).toFixed(1)}%)`;
         } else {
           tooltip = `${cleanGameName} - ${Number(percent).toFixed(1)}% Complete`;
@@ -2390,7 +2342,7 @@ function renderCabinet(data, softRender = false) {
   });
 
   cabinetGrid.innerHTML = html;
-  
+
   if (data.missingAchievements && !softRender) {
     populateFilters();
     renderDashboard();
@@ -2438,31 +2390,21 @@ async function initCabinet(explicitLookupId) {
   // Start the leaderboard fetch now so it overlaps the player lookups below.
   const huntersP = fetch('ap_hunters_data.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-  if (typeof window.showLoader === 'function') {
-    window.showLoader("Loading achievements...");
+  // No full-screen overlay: the page shows at once with the name and placeholder blocks; only the data areas wait.
+  const content = document.getElementById('cabinet-content');
+  const firstLoad = !globalPlayerData;
+  if (content) {
+    content.classList.remove('hidden'); content.classList.add('is-loading'); content.setAttribute('aria-busy', 'true');
+    if (firstLoad) {
+      const nm = document.getElementById('p-name'); if (nm) nm.textContent = lookupId;
+      const av = document.getElementById('p-avatar'); if (av) av.src = `https://visage.surgeplay.com/bust/${encodeURIComponent(lookupId)}`;
+      document.title = `LitStats - ${lookupId}'s Cabinet`;
+    }
   }
 
   try {
-    let uuid = lookupId;
-    if (lookupId.length <= 16) {
-      const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(lookupId)}`);
-      const dbData = await dbRes.json();
-      if (dbData.code === 'player.found') {
-        uuid = dbData.data.player.raw_id;
-      }
-    }
-    
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const baseUrl = isLocal ? 'http://localhost:3000' : 'https://api.litstats.com';
-    const apiUrl = `${baseUrl}/api/player?uuid=${encodeURIComponent(uuid)}`;
-    const res = await fetch(apiUrl);
-
-    if (!res.ok) {
-      throw new Error(`Failed to fetch player stats (${res.status})`);
-    }
-
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
+    // one request: the API resolves names itself (memory -> Redis -> Mojang -> playerdb)
+    const data = await LitAPI.player(lookupId);
 
     try {
       const huntersData = await huntersP;
@@ -2484,14 +2426,15 @@ async function initCabinet(explicitLookupId) {
     renderCabinet(data);
 
   } catch (err) {
+    if (content && firstLoad) content.classList.add('hidden');      // nothing real to show yet
     if (errorBox) {
-      errorBox.textContent = err.message || "Failed to load player data.";
+      const msg = err.message || "Couldn't load this player's achievements.";
+      errorBox.innerHTML = `<span>${String(msg).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</span><button type="button" class="settings-btn" onclick="location.reload()">Try again</button>`;
       errorBox.classList.remove('hidden');
     }
   } finally {
-    if (typeof window.hideLoader === 'function') {
-      window.hideLoader();
-    }
+    if (content) { content.classList.remove('is-loading'); content.removeAttribute('aria-busy'); }
+    if (typeof window.hideLoader === 'function') window.hideLoader();
   }
 }
 
@@ -2514,7 +2457,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const collapsibleSections = ['col-tiered-wrapper', 'col-challenge-wrapper', 'history-column-wrapper', 'overview-grid-wrapper', 'analytics-content-wrapper', 'incomplete-filters-wrapper'];
-  
+
   collapsibleSections.forEach(id => {
     if (localStorage.getItem('litstats_collapse_' + id) === 'true') {
       document.getElementById(id)?.classList.add('hidden');
@@ -2702,3 +2645,57 @@ function priceTooltipHtml(game, title) {
   window.addEventListener('scroll', hide, true);
 })();
 // ==== Live item prices (end) ====
+
+// Share button: copies litstats.com/p/<name>. In Discord, X, WhatsApp etc. that link unfurls into the player's stats card
+// (api/card.js); people who click it land on this cabinet.
+function wireShare(name) {
+  const btn = document.getElementById('p-share');
+  if (!btn || !/^[A-Za-z0-9_]{1,16}$/.test(name || '')) return;
+  btn.hidden = false;
+  btn.onclick = async () => {
+    const link = 'https://litstats.com/p/' + name;
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch (e) {
+      const ta = Object.assign(document.createElement('textarea'), { value: link }); ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+    }
+    const label = btn.querySelector('span');
+    label.textContent = ok ? 'Link copied' : link;
+    btn.classList.toggle('copied', ok);
+    if (ok && window.LitSFX) window.LitSFX.play('click');
+    clearTimeout(btn._t); btn._t = setTimeout(() => { label.textContent = 'Share'; btn.classList.remove('copied'); }, 2200);
+  };
+}
+
+// Small screens: Cards / Compact / List move up beside the "Games" title (saves a whole row); back on wider screens.
+(function placeViewSwitch() {
+  const mq = window.matchMedia('(max-width: 800px)');
+  const place = () => {
+    const sw = document.getElementById('view-switch'), box = document.getElementById('dynamic-dash-box');
+    const home = document.querySelector('#dashboard-column .header-controls');
+    if (!sw || !box || !home) return;
+    if (mq.matches) { if (sw.parentElement !== box) box.appendChild(sw); box.classList.add('has-view-switch'); }
+    else { if (sw.parentElement !== home) home.prepend(sw); box.classList.remove('has-view-switch'); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();
+  mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
+})();
+
+
+// Headers that open and close sections are role="button": make Enter and Space work like a click.
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('[role="button"][tabindex]') && t.tagName !== 'BUTTON') { e.preventDefault(); t.click(); }
+});
+// The View menu closes when you click elsewhere; it is marked when a view option is on.
+document.addEventListener('click', (e) => { const m = document.getElementById('view-menu'); if (m && m.open && !m.contains(e.target)) m.open = false; });
+function syncViewMenu() { const m = document.getElementById('view-menu'); if (m) m.classList.toggle('has-active', !!m.querySelector('.view-menu-pop .active')); }
+new MutationObserver(syncViewMenu).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
+document.addEventListener('DOMContentLoaded', () => {
+  syncViewMenu();
+  // collapsed sections restored from the last visit: report them as collapsed
+  document.querySelectorAll('[role="button"][aria-expanded][onclick*="toggleSection"]').forEach(hd => {
+    const id = (hd.getAttribute('onclick').match(/toggleSection\('([^']+)'/) || [])[1];
+    const w = id && document.getElementById(id); if (w) hd.setAttribute('aria-expanded', String(!w.classList.contains('hidden')));
+  });
+});

@@ -49,20 +49,22 @@
   function iconFor(game) {
     if (game.id === OVERALL) return 'img/diamond.png';
     if (game.id === 'seasonal' || game.parent === 'seasonal') return 'img/games/seasonal.png';
-    return `img/games/${ICONS[game.badge] || game.name.replace(/\s/g, '') + '-64.png'}`;
+    return LitIcons.game(game.badge || game.name);
   }
+  // Lets LitIcons swap the icon in place when the icon style changes.
+  const iconAttr = (game) => (game && game.id !== OVERALL && !(game.id === 'seasonal' || game.parent === 'seasonal')) ? `data-game-icon="${esc(LitIcons.canon(game.badge || game.name))}"` : '';
   function flagHTML(country) {
     if (!country || country === 'Unknown') return '<span class="country-name">-</span>';
-    const code = COUNTRY_FLAGS[country];
+    const code = COUNTRY_FLAGS[country] || window.LitFlags?.code(country);
     const src = code ? `https://flagcdn.com/w40/${code}.png` : 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Flag_of_None.svg';
     return `<div class="flag-cell"><img src="${src}" class="flag-img" alt="" loading="lazy"><span class="country-name">${esc(country)}</span></div>`;
   }
   function nameLink(p) {
     const col = typeof rankNameColour === 'function' ? rankNameColour(p.rank, p.monthlyRankColor) : '';
     const tag = typeof formatRankText === 'function' ? formatRankText(p.rank, p.rankPlusColor, p.monthlyRankColor) : '';
-    return `<span class="mg-name${col ? ' ranked' : ''}"${col ? ` style="--rank-c:${col}"` : ''}>${tag ? `<span class="mg-rank-tag">${tag} </span>` : ''}${esc(p.username)}</span>`;
+    return `<span class="mg-name${col ? ' ranked' : ''}" data-cos="${esc(p.uuid || '')}"${col ? ` style="--rank-c:${col}"` : ''}>${tag ? `<span class="mg-rank-tag">${tag} </span>` : ''}${esc(p.username)}</span>`;
   }
-  const cabinetHref = (p) => `/cabinet?player=${encodeURIComponent(p.username)}`;
+  const cabinetHref = (p) => `/ap?player=${encodeURIComponent(p.username)}`;
   const tip = (text, cls = '') => `<span class="mg-tip ${cls}"><button type="button" class="mg-info" aria-label="More info">i</button><span class="mg-tip-body" role="tooltip">${text}</span></span>`;
 
   /* ---------------- Indexing ---------------- */
@@ -85,7 +87,7 @@
     if (g && g.badge && data.games[g.badge]) return data.games[g.badge].players || [];
     return [];
   }
-  
+
   function indexData() {
     byId = Object.fromEntries(data.catalog.map(g => [g.id, g]));
     badgeToId = Object.fromEntries(data.catalog.filter(g => !g.derived).map(g => [g.badge, g.id]));
@@ -98,7 +100,7 @@
     // Seasonal setup
     const seasonalCatalog = data.catalog.filter(g => g.parent === 'seasonal');
     const parts = seasonalCatalog.map(g => new Map(getGamePlayers(g.id).map(e => [e.uuid, e.firstSeen])));
-    
+
     const seasonalPlayers = [...(parts[0] || [])].filter(([u]) => parts.every(m => m.has(u)))
       .map(([u]) => ({ uuid: u, firstSeen: parts.map(m => m.get(u)).sort().pop() }));
 
@@ -150,7 +152,7 @@
   /* ---------------- Game list ---------------- */
   function rowHTML(g, count) {
     return `<button type="button" class="mg-row ${count === 0 ? 'empty' : ''}" data-game="${g.id}">
-      <img src="${iconFor(g)}" alt="" loading="lazy" onerror="this.style.opacity='0'">
+      <img src="${iconFor(g)}" ${iconAttr(g)} alt="" loading="lazy" onerror="this.style.opacity='0'">
       <span class="mg-row-name">${esc(g.name)}</span><span class="mg-row-count">${Number(count).toLocaleString()}</span></button>`;
   }
   function renderPicker() {
@@ -161,7 +163,7 @@
       const l = TIER_LABELS[tier];
       let rows = inTier.map(g => rowHTML(g, data.games[g.id].players.length)).join('');
       if (tier === 'extra') {
-        rows += `<div class="mg-row disabled"><img src="img/games/Housing-64.png" alt="" onerror="this.style.opacity='0'"><span class="mg-row-name">Housing</span>
+        rows += `<div class="mg-row disabled"><img src="${LitIcons.game('Housing')}" data-game-icon="Housing" alt="" onerror="this.style.opacity='0'"><span class="mg-row-name">Housing</span>
           <span class="mg-row-count">not tracked</span>${tip('Too easy to rank. Hundreds of players have it maxed, which would flood the list.', 'up right')}</div>`;
       }
       return `<div class="mg-tier"><div class="mg-tier-label">${l.title}${l.note ? `<small>${l.note}</small>` : ''}</div>${rows}</div>`;
@@ -207,7 +209,7 @@
       const n = getGamePlayers(currentId).length;
       meta = `<strong>${n}</strong> ${n === 1 ? 'player has' : 'players have'} this maxed${currentId === 'seasonal' ? ' (all four parts)' : ''}`;
     }
-    
+
     if (query) {
       meta += ` · showing ${shown}`;
     } else {
@@ -217,7 +219,7 @@
       }
     }
 
-    $('mg-head').innerHTML = `<img src="${iconFor(g)}" alt="" onerror="this.style.opacity='0'"><div><h2>${esc(title)}</h2><div class="mg-meta">${meta}</div></div>`;
+    $('mg-head').innerHTML = `<img src="${iconFor(g)}" ${iconAttr(g)} alt="" onerror="this.style.opacity='0'"><div><h2>${esc(title)}</h2><div class="mg-meta">${meta}</div></div>`;
     document.getElementById('mg-note-host')?.remove();
     const note = currentId === OVERALL ? '' : resetNote(currentId);
     if (note) $('mg-head').insertAdjacentHTML('afterend', `<div id="mg-note-host">${note}</div>`);
@@ -247,7 +249,7 @@
         if (set && !matchesQuery) return;
 
         const p = data.players[r.uuid]; shown++;
-        
+
         rowsHTML += `<tr class="player-row" data-uuid="${p.uuid}"><td style="text-align:center;"><span class="rank ${podium(i + 1)}">${i + 1}</span></td>${playerCell(p)}
           <td><div class="mg-maxed"><span>${countLabel(r.count, r.extraCount)}<span style="color:var(--text-3)"> / ${standardTotal}</span></span>
             ${barHTML(r.count, r.extraIds)}
@@ -262,7 +264,7 @@
         const matchesQuery = set && set.has(e.uuid);
         if (!matchesQuery && shown >= MAX_VISIBLE) return;
         if (!p || (set && !matchesQuery)) return;
-        
+
         shown++;
         if (!set && pre > 0 && i === 0) rowsHTML += dividerRow('Already maxed when tracking began, listed by AP');
         if (!set && pre > 0 && pre < list.length && i === pre) rowsHTML += dividerRow('Spotted since, in the order we found them');
@@ -289,7 +291,7 @@
     const ids = [...(playerGames.get(uuid) || [])].filter(id => !byId[id].parent).sort((a, b) => order[a] - order[b]);
     const stdIds = ids.filter(id => !EXTRA_GAME_IDS.has(id));
     const extraIds = ids.filter(id => EXTRA_GAME_IDS.has(id));
-    const chips = ids.map(id => `<button type="button" class="mg-chip ${topLevel(currentId) === id ? 'active' : ''}" data-game="${id}"><img src="${iconFor(byId[id])}" alt="" onerror="this.style.display='none'">${esc(byId[id].name)}</button>`).join('');
+    const chips = ids.map(id => `<button type="button" class="mg-chip ${topLevel(currentId) === id ? 'active' : ''}" data-game="${id}"><img src="${iconFor(byId[id])}" ${iconAttr(byId[id])} alt="" onerror="this.style.display='none'">${esc(byId[id].name)}</button>`).join('');
     host.innerHTML = `<div class="mg-me"><div class="mg-me-top">
       <img src="https://minotar.net/helm/${encodeURIComponent(p.username)}/100" alt="" onerror="this.onerror=null;this.src='https://vzge.me/face/${esc(uuid)}.png'">
       <div class="mg-me-id">${nameLink(p, cabinetHref(p))}<div class="mg-me-sub">${ids.length ? `Maxed ${countLabel(stdIds.length, extraIds.length)} of ${standardTotal} games` : 'Hasn\'t maxed a tracked game yet'}</div></div>
@@ -300,7 +302,7 @@
   }
 
   function renderStatus() {
-    const el = $('searchResults');
+    const el = $('mg-searchResults');
     let html = '';
     if (liveText) html = esc(liveText);
     else if (query) {
@@ -320,11 +322,11 @@
     renderHead(renderBody());
   }
 
-  function syncClear() { $('searchClear').classList.toggle('hidden', !$('searchInput').value); }
+  function syncClear() { $('mg-searchClear').classList.toggle('hidden', !$('mg-searchInput').value); }
   function clearSearch() {
-    $('searchInput').value = '';
-    window.runLocalSearch('');
-    $('searchInput').focus();
+    $('mg-searchInput').value = '';
+    window.mgRunLocalSearch('');
+    $('mg-searchInput').focus();
   }
 
   function select(id, opts = {}) {
@@ -361,23 +363,15 @@
       let rec = null;
       try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 600000) rec = c.rec; } catch (e) {}
       if (!rec) {
-        const dbRes = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(name)}`);
-        if (dbRes.status === 429) throw new Error('RATE_LIMIT');
-        const db = await dbRes.json();
-        if (db.code !== 'player.found') throw new Error('NOT_FOUND');
-        const uuid = db.data.player.raw_id;
-        const res = await fetch(`https://api.litstats.com/api/player?uuid=${uuid}`);
-        if (res.status === 429) throw new Error('RATE_LIMIT');
-        const v = await res.json();
-        if (v.error === 'Player not found on Hypixel') throw new Error('NOT_FOUND');
-        if (v.error) throw new Error('API_ERROR');
-        rec = { uuid, username: v.username || db.data.player.username, ap: v.achievementPoints || 0, rank: v.rank,
+        const v = await LitAPI.player(name);
+        const uuid = LitAPI.clean(v.uuid);
+        rec = { uuid, username: v.username || name, ap: v.achievementPoints || 0, rank: v.rank,
           rankPlusColor: v.rankPlusColor, monthlyRankColor: v.monthlyRankColor, maxGames: v.maxGames || [] };
         try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), rec })); } catch (e) {}
       }
       ingest(rec);
       query = rec.username.toLowerCase();
-      $('searchInput').value = rec.username;
+      $('mg-searchInput').value = rec.username;
 
       // Jump to their hardest maxed game if the current list doesn't have them
       const mine = [...(playerGames.get(rec.uuid) || [])].filter(id => !byId[id].parent).sort((a, b) => order[a] - order[b]);
@@ -387,31 +381,31 @@
       liveText = mine.length ? `${rec.username} has maxed ${mStd}${mExtra ? `+${mExtra}` : ''} of ${standardTotal} games.` : `${rec.username} hasn't maxed a tracked game yet.`;
       renderStatus();
     } catch (e) {
-      liveText = e.message === 'NOT_FOUND' ? `Player "${name}" not found on Hypixel.`
-        : e.message === 'RATE_LIMIT' ? 'Slow down, you are being rate-limited. Try again in a minute.'
+      liveText = e.code === 'NOT_FOUND' ? `Player "${name}" not found on Hypixel.`
+        : (e.code === 'RATE_LIMIT' || e.code === 'HYPIXEL_DOWN' || e.code === 'LOOKUP_DOWN') ? e.message
         : `Couldn't check "${name}" right now. Try again later.`;
       renderStatus();
     }
   }
 
   /* ---------------- Events ---------------- */
-  window.runLocalSearch = function (q) {
+  window.mgRunLocalSearch = function (q) {
     query = (q || '').toLowerCase().trim();
     liveText = '';
-    if (!query) $('searchInput').value = '';
+    if (!query) $('mg-searchInput').value = '';
     if (data) renderAll();
   };
   let searchT = null;
-  $('searchInput').addEventListener('input', function () {
+  $('mg-searchInput').addEventListener('input', function () {
     const v = this.value;
     clearTimeout(searchT);
-    searchT = setTimeout(() => window.runLocalSearch(v), 150);   // debounce: renderAll() is heavy
+    searchT = setTimeout(() => window.mgRunLocalSearch(v), 150);   // debounce: renderAll() is heavy
   });
-  $('searchInput').addEventListener('keydown', function (e) {
+  $('mg-searchInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); const n = this.value.trim(); if (n) lookup(n); }
   });
 
-  $('searchClear').addEventListener('click', clearSearch);
+  $('mg-searchClear').addEventListener('click', clearSearch);
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.mg-me-x')) return clearSearch();
@@ -429,8 +423,8 @@
     if (tr && tr.dataset.uuid) {
       const p = data.players[tr.dataset.uuid];
       if (p) {
-        $('searchInput').value = p.username;
-        window.runLocalSearch(p.username);
+        $('mg-searchInput').value = p.username;
+        window.mgRunLocalSearch(p.username);
       }
     }
   });
@@ -457,7 +451,7 @@
       const hour = Math.floor(Date.now() / 3600000);
       const [staticRes, liveRes] = await Promise.allSettled([
         fetch(`max_games_data.json?v=${hour}`),
-        fetch('https://api.litstats.com/api/maxgames').then(r => (r.ok ? r.json() : null)),
+        fetch(LitAPI.url('/api/maxgames')).then(r => (r.ok ? r.json() : null)),
       ]);
       if (staticRes.status !== 'fulfilled' || !staticRes.value.ok) throw new Error('Data fetch failed (file not found or network error)');
       data = await staticRes.value.json();
@@ -468,7 +462,7 @@
 
       const d = new Date(data.last_update);
       const stamp = `${fmtDate(data.last_update)} at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-      document.querySelectorAll('.last-updated-time').forEach(el => el.textContent = stamp);
+      document.querySelectorAll('#panel-maxgames .last-updated-time').forEach(el => el.textContent = stamp);
 
       renderPicker();
       $('mg-loading').classList.add('hidden');
@@ -490,7 +484,9 @@
   const sparkObserver = new ResizeObserver(entries => entries.forEach(entry => {
     entry.target.style.setProperty('--spark-speed', `${Math.max(2.5, entry.contentRect.height / 100)}s`);
   }));
-  document.querySelectorAll('.table-wrap').forEach(w => sparkObserver.observe(w));
+  document.querySelectorAll('#panel-maxgames .table-wrap').forEach(w => sparkObserver.observe(w));
 
-  load();
+  // The Max Games tab of aplb.html: data loads the first time the tab opens.
+  let started = false;
+  window.MaxGames = { start() { if (!started) { started = true; load(); } } };
 })();

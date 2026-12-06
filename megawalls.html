@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LitStats - Mega Walls</title>
+  <meta name="description" content="Mega Walls class stats, upgrades, prestige progress and every class skin in 3D.">
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <script src="assets/js/pin.js?v=72a38582" data-anchor="#mw-user"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=504f482c">
+  <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
+  <link rel="stylesheet" href="assets/css/megawalls.css?v=42281acf">
+  <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js">
+</head>
+<body>
+  <script src="assets/js/components.js?v=36fd7526"></script>
+
+<main class="mw">
+  <!-- Same lookup bar as the AP tracker -->
+  <div class="top-lookup-bar">
+    <form class="search-group" id="mw-form" role="search">
+      <div class="search-wrapper">
+        <input id="mw-user" type="text" placeholder="Search Player Username..." autocomplete="off" spellcheck="false" aria-label="Player username" data-player-search>
+        <button class="clear-btn" type="button" id="mw-clear" aria-label="Clear search">×</button>
+      </div>
+      <button class="primary-btn search-icon-btn" type="submit" aria-label="Look up player">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- Player card (cabinet style). Before a lookup it introduces the page. -->
+  <section class="profile-card mw-hero" id="mw-hero" aria-live="polite">
+    <div class="mw-hero-art" aria-hidden="true"></div>
+    <div class="profile-top">
+      <img class="player-avatar mw-avatar" id="mw-avatar" alt="" hidden>
+      <div class="mw-intro-icon" id="mw-intro-icon" aria-hidden="true"><img src="img/games/MegaWalls-64.png" alt=""></div>
+      <div class="player-info-container">
+        <div class="mw-id">
+          <div class="player-name-row">
+            <span class="mc-rank" id="mw-rank" hidden></span>
+            <h1 id="mw-name">Mega Walls</h1>
+            <span id="mw-guild"></span>
+          </div>
+          <p class="mw-subline" id="mw-subline">Class stats, upgrades, prestige progress and every skin in 3D. Search a player to load their progress.</p>
+        </div>
+        <div class="mw-hero-stats" id="mw-hero-stats"></div>
+      </div>
+    </div>
+    <div class="mw-hero-foot" id="mw-hero-foot" hidden>
+      <div class="mw-hero-bar-label"><span>Prestige progress</span><span id="mw-prest-label"></span></div>
+      <div class="ap-bar-bg"><div class="ap-bar-fill" id="mw-prest-bar"></div></div>
+    </div>
+  </section>
+  <p class="mw-status" id="mw-status" role="status" hidden></p>
+
+  <nav class="mw-tabs" id="mw-tabs" role="tablist" aria-label="Mega Walls sections">
+    <button type="button" role="tab" data-v="overview">Overview</button>
+    <button type="button" role="tab" data-v="classes">Classes</button>
+    <button type="button" role="tab" data-v="skins">Skins</button>
+    <button type="button" role="tab" data-v="planner">Prestige planner</button>
+    <span class="mw-keyhint" id="mw-keyhint" aria-hidden="true"></span>
+  </nav>
+
+  <section class="mw-view" id="v-overview" hidden>
+    <div class="mw-tiles" id="ov-tiles"></div>
+    <div class="mw-panel">
+      <div class="mw-panel-bar"><h2>Class breakdown</h2><div class="mw-chips" id="ov-filter"></div></div>
+      <div class="mw-scroll"><table class="mw-table" id="ov-table"></table></div>
+    </div>
+  </section>
+
+  <section class="mw-view" id="v-classes" hidden>
+    <div class="mw-cls">
+      <nav class="mw-cls-rail" id="cl-rail" aria-label="Classes"></nav>
+      <div class="mw-cls-main" id="cl-main"></div>
+    </div>
+  </section>
+
+  <section class="mw-view" id="v-skins" hidden>
+    <div class="mw-sk">
+      <nav class="mw-sk-rail" id="sk-rail" aria-label="Classes: scroll to switch"></nav>
+      <div class="mw-stage" id="mw-stage">
+        <canvas id="mw-canvas" aria-label="3D skin preview"></canvas>
+        <div class="mw-stage-top"><span id="mw-st-ic"></span><span id="mw-st-class"></span></div>
+        <div class="mw-stage-meta">
+          <span id="mw-skin-name"></span>
+          <span id="mw-skin-sub"></span>
+          <p class="mw-req" id="mw-req" hidden></p>
+          <span class="mw-badge" id="mw-badge" hidden></span>
+          <div class="mw-bar" id="mw-st-bar" hidden><i></i></div>
+        </div>
+        <div class="mw-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <p class="mw-stage-note" id="mw-note" hidden>No 3D texture found for this skin.</p>
+        <div class="mw-stage-tools">
+          <button type="button" id="mw-spin" class="settings-btn" aria-pressed="true">Rotate</button>
+          <button type="button" id="mw-pose" class="settings-btn">Pose: idle</button>
+        </div>
+      </div>
+      <div class="mw-sk-side">
+        <div class="mw-sk-head"><h2 id="sk-title"></h2><span class="mw-num" id="sk-count"></span></div>
+        <div class="mw-grid" id="sk-grid" role="grid" aria-label="Skins"></div>
+        <div class="mw-legend" id="mw-legend" aria-label="Skin icon legend"></div>
+        <p class="mw-hint">Arrow keys move through the skins (↑ ↓ at the edges switch class). Scroll the class list to switch class.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mw-view" id="v-planner" hidden>
+    <div class="mw-plan" id="pl-root"></div>
+  </section>
+</main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js"></script>
+  <script src="assets/js/mw-data.js?v=1240bfdc"></script>
+  <script src="assets/js/mw-classes.js?v=8271890e"></script>
+  <script src="assets/js/mw-skin-info.js?v=0d1c1fbe"></script>
+  <script src="assets/js/mw-skins.js?v=edc4208d" onerror="void 0"></script>
+  <script src="assets/js/global.js?v=adc36b35"></script>
+  <script defer src="assets/js/mc-engine.js?v=dd767777"></script>
+  <script defer src="assets/js/megawalls.js?v=ae9652db"></script>
+</body>
+</html>

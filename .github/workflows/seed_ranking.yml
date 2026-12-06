@@ -1,0 +1,23 @@
+name: Seed Global Ranking
+
+on:
+  schedule:
+    - cron: '0 6 * * 0'     # weekly, Sunday 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Score the top players
+        env:
+          RANK_API: https://api.litstats.com
+          LITSTATS_AUTH: ${{ secrets.CLOUDFLARE_AUTH_TOKEN }}
+        run: node scripts/seed_ranking.js

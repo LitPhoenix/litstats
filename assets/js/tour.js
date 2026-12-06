@@ -32,15 +32,15 @@ class LitTour {
   _createDOM() {
     this._cleanupDOM();
 
-    // SVG Mask Overlay (zero DOM style mutations on target elements)
+    // SVG Mask Overlay
     this.svgOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svgOverlay.setAttribute('class', 'lit-tour-mask');
     this.svgOverlay.style.cssText = `
       position: fixed;
       top: 0;
       left: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       z-index: 99990;
       pointer-events: auto;
       cursor: pointer;
@@ -115,6 +115,27 @@ class LitTour {
       targetEl = document.querySelector(step.fallbackTarget);
     }
 
+    // Scroll element into view safely if it's hidden on mobile
+    if (targetEl) {
+      const rect = targetEl.getBoundingClientRect();
+      const inView = rect.top >= 80 && rect.bottom <= (window.innerHeight - 80);
+      if (!inView) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    this._updatePositions();
+  }
+
+  _updatePositions() {
+    const step = this.steps[this.currentStep];
+    if (!step) return;
+
+    let targetEl = document.querySelector(step.target);
+    if (!targetEl && step.fallbackTarget) {
+      targetEl = document.querySelector(step.fallbackTarget);
+    }
+
     const pad = step.pad !== undefined ? step.pad : 6;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -127,9 +148,9 @@ class LitTour {
       const h = Math.min(vh, rect.height + pad * 2);
       const r = 8;
 
-      // SVG Cutout definition
+      // Draw massive outer bounds so mobile overscroll never clips the dark shading
       this.maskPath.setAttribute('d', `
-        M 0,0 L ${vw},0 L ${vw},${vh} L 0,${vh} Z
+        M -5000,-5000 L 10000,-5000 L 10000,10000 L -5000,10000 Z
         M ${x + r},${y}
         H ${x + w - r}
         A ${r},${r} 0 0 1 ${x + w},${y + r}
@@ -170,7 +191,7 @@ class LitTour {
       this.box.style.top = `${Math.round(top)}px`;
       this.box.style.left = `${Math.round(left)}px`;
     } else {
-      this.maskPath.setAttribute('d', `M 0,0 L ${vw},0 L ${vw},${vh} L 0,${vh} Z`);
+      this.maskPath.setAttribute('d', `M -5000,-5000 L 10000,-5000 L 10000,10000 L -5000,10000 Z`);
       this.spotBorder.style.display = 'none';
       this.box.style.top = '50%';
       this.box.style.left = '50%';
@@ -190,7 +211,7 @@ class LitTour {
         <span style="font-size: 11px; font-weight: 600; color: var(--text-3, #7a7a7a);">${this.currentStep + 1} of ${this.steps.length}</span>
         <div style="display: flex; gap: 6px; align-items: center;">
           <button id="lit-tour-skip" style="background: none; border: none; color: var(--text-3, #888); cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px 6px; font-family: inherit;">Skip</button>
-          <button id="lit-tour-next" style="background: var(--accent, #f95716); border: none; border-radius: 6px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; padding: 5px 12px; font-family: inherit;">
+          <button id="lit-tour-next" style="background: color-mix(in srgb, var(--accent, #f95716) 72%, #000); border: none; border-radius: 6px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; padding: 5px 12px; font-family: inherit;">
             ${isLast ? 'Finish' : 'Next'}
           </button>
         </div>
@@ -238,10 +259,10 @@ class LitTour {
   }
 
   _handleResize() {
-    if (this.active) this._renderStep();
+    if (this.active) this._updatePositions();
   }
 
   _handleScroll() {
-    if (this.active) this._renderStep();
+    if (this.active) this._updatePositions();
   }
 }

@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ranking tuner</title>
+<script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+<link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+<style>
+:root{--c-bg:var(--bg,#0f1115);--c-sf:var(--surface,#171a21);--c-sf2:var(--surface-2,#1e222b);--c-bd:var(--border,#2a2f3a);--c-tx:var(--text,#e8eaf0);--c-tx2:var(--text-2,#a3a9b8);--c-ac:var(--accent,#ff6b35)}
+@media (prefers-color-scheme:light){:root{--c-bg:var(--bg,#f6f7f9);--c-sf:var(--surface,#fff);--c-sf2:var(--surface-2,#eef0f4);--c-bd:var(--border,#d9dce3);--c-tx:var(--text,#1b1e25);--c-tx2:var(--text-2,#5a6070);--c-ac:var(--accent,#d9480f)}}
+*{box-sizing:border-box}body{margin:0;background:var(--c-bg);color:var(--c-tx);font:13px/1.45 "DM Sans",system-ui,sans-serif}
+h1{font-size:19px;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--c-tx2);margin:14px 0 4px}h3{font-size:12px;margin:0 0 3px;color:var(--c-tx2);text-transform:uppercase;letter-spacing:.04em}
+.sub{margin:2px 0 8px;color:var(--c-tx2)}code{background:var(--c-sf2);padding:0 4px;border-radius:4px}b{font-weight:650}
+.wrap{display:grid;grid-template-columns:410px minmax(0,1fr);gap:14px;padding:14px;max-width:1700px;margin:0 auto}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}.ctl{position:static!important;max-height:none!important}}
+.panel{background:var(--c-sf);border:1px solid var(--c-bd);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.ctl{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+.r{display:grid;grid-template-columns:1fr 96px 66px;gap:8px;align-items:center;padding:2px 0}
+.r .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r small{color:var(--c-tx2);margin-left:5px}
+.sh{display:inline-block;min-width:34px;color:var(--c-ac);font-variant-numeric:tabular-nums}
+.sub2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 5px 34px;color:var(--c-tx2)}.sub2 input[type=number]{width:78px}.sub2 input.k{width:52px}.hint{flex-basis:100%;font-size:11.5px}
+input[type=range]{width:100%;accent-color:var(--c-ac)}
+details{border-top:1px solid var(--c-bd);padding:4px 0}summary{cursor:pointer;padding:3px 0}summary span{color:var(--c-tx2)}
+button,input[type=search],input[type=text],input[type=number],select{font:inherit;color:var(--c-tx);background:var(--c-sf2);border:1px solid var(--c-bd);border-radius:7px;padding:4px 8px}
+input[type=number]{padding:3px 5px;width:100%}button{cursor:pointer}button:hover,button:focus-visible,select:focus-visible,input:focus-visible{border-color:var(--c-ac);outline:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;align-items:center}.gl p{margin:2px 0 5px}.gl{color:var(--c-tx2)}
+.tw{overflow:auto}.lb{max-height:340px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 7px;border-bottom:1px solid var(--c-bd);white-space:nowrap}th{color:var(--c-tx2);font-weight:600;position:sticky;top:0;background:var(--c-sf)}
+th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover{color:var(--c-tx)}td.n,th.n{text-align:right}
+tbody#rows tr{cursor:pointer}tr.hit td,tr.sel td{background:var(--c-sf2);font-weight:600}td.bar{background:linear-gradient(90deg,color-mix(in srgb,var(--c-ac) 32%,transparent) var(--w),transparent var(--w))}
+.up{color:#3fb950}.dn{color:#f85149}.eq{color:var(--c-tx2)}#msg{padding:12px 14px;color:var(--c-tx2)}#find{margin:6px 0;color:var(--c-tx2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0 12px}.card{background:var(--c-sf2);border:1px solid var(--c-bd);border-radius:10px;padding:8px 10px}.card p{margin:0}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--c-bd);border-radius:99px;padding:2px 4px 2px 9px;background:var(--c-sf2)}.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}.chip button{border:0;background:none;padding:0 5px}
+.lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;color:var(--c-tx2);font-size:11.5px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+svg text{fill:var(--c-tx2);font-size:11px}svg .nm{fill:var(--c-tx)}svg{max-width:100%;height:auto}.cl{cursor:pointer}
+.alert{border-color:#d29922;background:color-mix(in srgb,#d29922 8%,var(--c-sf))}.warn{color:#d29922}
+.seg{display:inline-flex;gap:0;flex-wrap:wrap}.seg button{border-radius:0;margin-left:-1px}.seg button.on{background:var(--c-ac);color:#fff;border-color:var(--c-ac)}
+.tm{display:flex;gap:2px;margin:3px 0;min-height:44px}.tile{min-width:0;overflow:hidden;white-space:nowrap;padding:5px 6px;border-radius:5px;color:#fff;font-size:11.5px;font-weight:600;cursor:ew-resize;user-select:none;touch-action:none;text-shadow:0 1px 2px #0008}.tile.st{min-height:44px;font-weight:500;opacity:.88}.tile:focus-visible{outline:2px solid #fff}
+.sl{display:grid;grid-template-columns:72px 1fr 48px;gap:6px;align-items:center;margin:1px 0}.sl i{display:block;height:11px;background:var(--c-ac);border-radius:3px}.sl b{text-align:right;font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}.wcell{display:flex;gap:6px;align-items:center;min-width:150px}.wcell input[type=number]{width:62px}
+.bi{display:inline-block;height:9px;border-radius:2px;background:var(--c-ac);vertical-align:middle;margin-right:5px}ol.steps{margin:6px 0 0;padding-left:18px}ol.steps li{margin:0 0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:0}@media(min-width:1250px){.two.on{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}}
+</style>
+</head>
+<body>
+<div id="msg">Loading live data...</div>
+<div class="wrap" id="app" hidden>
+  <aside class="panel ctl">
+    <h1>Ranking tuner</h1>
+    <p class="sub">Every control is a slider plus a typed box. Players re-score instantly. Starts from your deployed config.</p>
+    <details class="gl"><summary>Glossary: what everything means</summary>
+      <p><b>Percentile</b>: where a value sits on that stat's leaderboard, from the curve: 1 − log(rank) / log(field size). Rank 1 = 100%.</p>
+      <p><b>≈ Rank</b>: the estimated leaderboard position for that value.</p>
+      <p><b>Share / Max pts</b>: a stat's slice of its game. Max pts = share × 1000. Typing a Max pts value rescales the game's other stats so the shares still add to 100%.</p>
+      <p><b>Scored</b>: the percentile after the Network cap and strictness. <b>Points</b> = scored × share × 1000: a reading aid, since the game score is a power mean and does not add up from them.</p>
+      <p><b>Curve: Auto</b>: use the real Nadeshiko leaderboard curve if the stat has a board, otherwise the shared template. <b>Real board</b>: force the measured curve. <b>Template</b>: the pooled median curve of all real boards, scaled to the #1 value. <b>Power</b>: position = (#1 / value)^k, a hand-set curve; bigger k = steeper (mid values score lower).</p>
+      <p><b>Field</b>: players on this stat's board. Bigger field = the same rank is worth more (blended by "Field-size difficulty").</p>
+      <p><b>Strictness</b>: score^γ. Above 1 only strong ranks score; below 1 mid ranks count more. Per game overrides the global one.</p>
+      <p><b>Popularity</b>: players in the game. With "Niche games worth less" above 0, game weight and best-game bonus scale by (popularity / 100k)^that.</p>
+      <p><b>Best-stat emphasis</b>: power-mean exponent inside a game. <b>Breadth</b>: how much each next-best game still counts. <b>Network cap</b>: Network Level can't exceed what AP + quests support, plus this margin.</p>
+      <p><b>Equal split</b>: gives every stat in the game the same share.</p></details>
+    <div id="controls"></div>
+    <div class="bar"><button type="button" id="reset">Reset all</button><button type="button" id="dl">Download tuning</button><button type="button" id="cp">Copy JSON</button></div>
+    <p class="sub" style="margin-top:8px">Save as <code>ranking/ranking_tuning.json</code>, run <code>node scripts/build_rank_config.js</code>, deploy <code>api/_rank_config.json</code>.</p>
+  </aside>
+  <main>
+    <section class="panel alert" id="health" hidden></section>
+    <section class="panel" id="mapp">
+      <div class="row2"><h1 style="flex:1">Points map</h1><span class="seg" id="seg"><button type="button" data-mm="max" title="A perfect player with the #1 value in every stat: shows your weights only">#1 values (max)</button><button type="button" data-mm="pool" title="Average over a sample of up to 400 players on this list">Players on this list</button><button type="button" data-mm="top">Top <select id="tn" aria-label="Top N"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></button><button type="button" data-mm="sel">Selected player</button></span></div>
+      <p class="sub" id="mapinfo"></p>
+      <div class="tm" id="tm1"></div><div class="tm" id="tm2"></div>
+      <p class="sub">Top row: games sized by share of the score. Bottom row: stats inside them. <b>Drag a tile sideways</b> to change its weight (arrow keys too), double-click to reset, click for "why".</p>
+      <div class="two on"><div><h3>Share by game slot (best game first)</h3><div id="slots"></div></div><div><h3>Score distribution</h3><div id="dist"></div><div class="sub" id="distinfo"></div></div></div>
+    </section>
+    <section class="panel"><h1>Per game</h1><p class="sub">Edit weight, popularity, strictness and the specialist boost right here. Click a row for "why". Click headers to sort.</p><div class="tw"><table id="gt"></table></div><div class="card" id="gexp" style="margin-top:8px"></div></section>
+    <section class="panel"><h1>Smart insights</h1><div class="cards" id="ins"></div><div id="carry"></div></section>
+    <section class="panel">
+      <div class="row2"><h1 style="flex:1">Top <select id="cx" aria-label="Players in chart"><option>10</option><option selected>25</option><option>50</option></select> at a glance</h1><span class="sub" id="info"></span></div>
+      <div class="sub">Each bar is a player's score, split into the points every game adds. Tick = score before your changes. Click a bar for their breakdown.</div>
+      <div id="chart"></div><div class="lg" id="legend"></div>
+    </section>
+    <div class="two on">
+      <section class="panel">
+        <div class="row2"><h1 style="flex:1">Leaderboard</h1><select id="rk" aria-label="Rank by"></select><button type="button" id="csv">Export CSV</button><input type="search" id="q" placeholder="Find a player (Enter selects)..." aria-label="Find a player"></div>
+        <div id="find" role="status"></div><div class="sub" id="binmsg"></div>
+        <div class="tw lb"><table><thead><tr><th class="n">#</th><th>Move</th><th>Player</th><th class="n">Score</th><th class="n" id="mh" hidden>Rank-by value</th><th class="n">Was</th><th>Driven by</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="row2"><h1 style="flex:1">Radar</h1><label class="sub"><input type="checkbox" id="rb"> dashed = before changes</label><button type="button" id="rt">Top 3</button><button type="button" id="rc">Clear</button></div>
+        <div class="row2" style="margin:4px 0"><input type="text" id="ra" list="names" placeholder="Add a player..." aria-label="Add a player to the radar"><datalist id="names"></datalist><span id="chips" class="row2"></span></div>
+        <div id="radar"></div>
+      </section>
+    </div>
+    <section class="panel" id="cmpp"><div class="row2"><h1 style="flex:1">Compare two players</h1><select id="ca" aria-label="Player A"></select><span>vs</span><select id="cb" aria-label="Player B"></select></div><div id="cmp"></div></section>
+    <section class="panel" id="detail"></section>
+    <section class="panel"><div class="row2"><h1 style="flex:1">How the ranking works (live, for the selected player)</h1><label class="sub">Stat <select id="ls"></select></label></div><div id="learn"></div></section>
+  </main>
+</div>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const r3 = (v) => Math.round(v * 1000) / 1000, fmt = (v) => String(Math.round(v * 100) / 100), int = (v) => Math.round(v).toLocaleString('en-US'), val = (v) => (Math.abs(v) >= 100 ? int(v) : fmt(v));
+  const qs = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:';
+  const API = (qs.get('api') || (local ? 'http://localhost:3000' : 'https://api.litstats.com')).replace(/\/$/, '');
+  const ok = (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  let meta, pool;
+  try { [meta, pool] = await Promise.all([fetch(API + '/api/rank?meta=1').then(ok), fetch(API + '/api/rank?pool=1&limit=3000').then(ok)]); }
+  catch (e) { $('msg').textContent = 'Could not load data from ' + API + ' (' + e.message + '). Is the API running? Use ?api=http://host:port for another one.'; return; }
+  if (!pool.configured || !(pool.players || []).length) { $('msg').textContent = 'The pool is empty (nothing seeded yet, or every stored player is stale).'; return; }
+  meta.stats.forEach((s) => { if (!s.scale) s.scale = { type: 'template' }; });   // a hand-edited config can lack scale: treat it as template, like the API does
+
+  /* ================= model: mirrors api/_rank_lib.js ================= */
+  const stats = meta.stats, groups = meta.groups, N = stats.length, GN = groups.length;
+  const P0 = { scoreGamma: 1, popExponent: 0, gameCap: 1, capSlope: 1, scoreFlatten: 1, ...meta.params };
+  const hasParts = stats.every((s) => s.wBase != null), hasPop = groups.some((g) => g.pop);
+  const gIdx = Object.fromEntries(groups.map((g, i) => [g.id, i])), sIdx = Object.fromEntries(stats.map((s, i) => [s.id, i]));
+  const sg = stats.map((s) => gIdx[s.group]), pcol = Object.fromEntries(pool.ids.map((id, i) => [id, i])), col = stats.map((s) => pcol[s.id]);
+  const refs = stats.map((s) => (pool.refs && pool.refs[s.id]) || s.ref), netG = groups.findIndex((g) => g.kind === 'network');
+  const wBase = stats.map((s) => (hasParts ? s.wBase : s.w)), unb = stats.map((s) => hasParts && !!s.unb);
+  const caps = stats.map((s, j) => (s.cappedBy ? { j, id: s.id, by: s.cappedBy.map((x) => sIdx[x]).filter((x) => x != null) } : null)).filter(Boolean);
+  const pl = pool.players.map((p, i) => ({ idx: i, n: p[1], v: p[5], t: p[6] || 0, sc: new Float64Array(N), total: 0, base: 0, baseTotal: 0, best: -1, rank: 0 }));
+  const GCOL = (i) => (i === netG ? '#9aa3b2' : `hsl(${Math.round((i * 137.508) % 360)},68%,${i % 2 ? 62 : 52}%)`), RCOL = ['#ff6b35', '#4cc9f0', '#80ed99', '#f72585', '#ffd166', '#b388ff'];
+
+  const mkS0 = () => {   // S0 = deployed config; multipliers are recovered from meta.w so exports stay absolute
+    const S = { par: { ...P0 }, gw: {}, mult: {}, capm: {}, cv: {}, pv: {}, gm: {}, gp: {}, sp: {}, rf: {} };
+    groups.forEach((g) => { S.gw[g.id] = g.weight ?? 1; if (g.gamma != null) S.gm[g.id] = g.gamma; if (g.pop) S.gp[g.id] = g.pop; S.sp[g.id] = g.spec ? { on: true, peak: g.spec.peak, decay: g.spec.decay } : { on: false, peak: 0.3, decay: 0.85 }; });
+    stats.forEach((s, j) => {
+      const d = wBase[j] * (unb[j] ? P0.unboardedFactor : 1), m = d > 0 ? s.w / d : 1, t = s.scale.type;
+      S.mult[s.id] = s.w === 0 ? 0 : Math.abs(m - 1) < 0.001 ? 1 : m;
+      if (t !== 'anchors' && (s.emp || t === 'power')) S.cv[s.id] = { type: t, k: s.scale.k };
+      if (s.refNat != null) S.rf[s.id] = s.ref;
+    });
+    caps.forEach((c) => { S.capm[c.id] = stats[c.j].capMargin ?? 0.05; });
+    return S;
+  };
+  const S0 = mkS0(), clone = (S) => JSON.parse(JSON.stringify(S));
+  let S = clone(S0);
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const knotPos = (K, v, tail) => {
+    if (v >= K[0][0]) return K[0][1];
+    for (let i = 1; i < K.length; i++) if (v >= K[i][0]) { const [v0, p0] = K[i - 1], [v1, p1] = K[i], t = Math.log10(v0 / v) / Math.log10(v0 / v1); return Math.pow(10, Math.log10(p0) + t * (Math.log10(p1) - Math.log10(p0))); }
+    const [vl, pl2] = K[K.length - 1]; return pl2 * Math.pow(vl / v, tail || 1);
+  };
+  const posOf = (v, sc, ref) => (sc.type === 'empirical' ? knotPos(sc.knots, v, sc.tail) : sc.type === 'power' ? Math.max(1, Math.pow((ref || v) / v, sc.k)) : knotPos(meta.template, Math.min(1, v / (ref || v)), meta.templateTail));
+  const natural = (s) => (s.scale.type === 'empirical' || s.scale.type === 'anchors' ? s.scale : s.emp ? { type: 'empirical', knots: s.emp.knots, tail: s.emp.tail } : { type: 'template' });
+  const scaleOf = (j, St) => {
+    const s = stats[j], c = St.cv[s.id];
+    if (s.scale.type === 'anchors' || !c || c.type === 'auto') return natural(s);
+    if (c.type === 'power') return { type: 'power', k: c.k > 0 ? c.k : 2 };
+    if (c.type === 'empirical') return s.scale.type === 'empirical' ? s.scale : s.emp ? { type: 'empirical', knots: s.emp.knots, tail: s.emp.tail } : { type: 'template' };
+    return { type: 'template' };
+  };
+  const Lof = (j, St) => { const s = stats[j], pop = St.pv[s.id]; return St.par.fieldShrink === P0.fieldShrink && pop == null ? s.L : St.par.fieldShrink * Math.log10(pop ?? s.population ?? P0.nRef) + (1 - St.par.fieldShrink) * Math.log10(P0.nRef); };
+  const pct = (v, sc, ref, L, sat) => {
+    if (!(v > 0)) return 0;
+    if (sc.type === 'anchors') {
+      const A = sc.anchors; if (v >= A[A.length - 1][0]) return A[A.length - 1][1]; if (v <= A[0][0]) return A[0][1];
+      for (let i = 1; i < A.length; i++) if (v <= A[i][0]) { const [x0, y0] = A[i - 1], [x1, y1] = A[i]; return y0 + ((v - x0) / (x1 - x0)) * (y1 - y0); }
+    }
+    const r = clamp01(1 - Math.log10(Math.max(1, posOf(v, sc, ref))) / (L || 5));
+    if (sat && sc.type === 'empirical') { const top = sc.knots[0][0], p = clamp01(1 - Math.log10(top / Math.min(v, top)) / Math.log10(top / sat.v1k)); return Math.max(r, (1 - sat.m) * r + sat.m * p); }
+    return r;
+  };
+  const refOf = (j, St) => St.rf[stats[j].id] ?? refs[j];
+  const baseScores = (p, St, out) => { for (let j = 0; j < N; j++) out[j] = pct(p.v[col[j]] || 0, scaleOf(j, St), refOf(j, St), Lof(j, St), stats[j].sat); return out; };
+  const Wvec = (St) => Float64Array.from(stats, (s, j) => wBase[j] * (unb[j] ? St.par.unboardedFactor : 1) * St.mult[s.id]);
+  const pfOf = (g, St) => (g.kind === 'network' || !St.gp[g.id] ? 1 : Math.pow(Math.min(1, St.gp[g.id] / P0.nRef), St.par.popExponent));
+  const gamOf = (g, St) => St.gm[g.id] ?? St.par.scoreGamma;
+  const EFF = new Float64Array(N), num = new Float64Array(GN), den = new Float64Array(GN), GG = new Float64Array(GN);
+  const mkD = () => ({ eff: new Float64Array(N), used: new Float64Array(N) });
+  const gStats = groups.map((g, gi) => stats.map((s, j) => j).filter((j) => sg[j] === gi)), tmpS = [];
+  function combine(sc, St, W, d) {
+    const P = St.par, eff = d ? d.eff : EFF, gam = groups.map((g) => gamOf(g, St));
+    for (let j = 0; j < N; j++) eff[j] = sc[j];
+    for (const c of caps) { let b = 0; for (const k of c.by) b += sc[k]; eff[c.j] = Math.min(sc[c.j], (c.by.length ? b / c.by.length : 0) + St.capm[c.id]); }
+    num.fill(0); den.fill(0);
+    for (let j = 0; j < N; j++) { const u = Math.pow(eff[j], gam[sg[j]]); if (d) d.used[j] = u; num[sg[j]] += W[j] * Math.pow(u, P.statMeanP); den[sg[j]] += W[j]; }
+    const games = [], cap = P.gameCap ?? 1, slope = P.capSlope ?? 1, cnt = (x) => (x > cap ? cap + (x - cap) * slope : x);
+    for (let g = 0; g < GN; g++) {
+      GG[g] = den[g] > 0 ? Math.pow(num[g] / den[g], 1 / P.statMeanP) : 0;
+      const sp = St.sp[groups[g].id];
+      if (sp && sp.on && den[g] > 0) {   // specialist game: best stats first, each next counts less, plus a best-stat bonus
+        tmpS.length = 0; let fn = 0, fd = 0; for (const j of gStats[g]) if (W[j] > 0) { const u = Math.pow(eff[j], gam[g]); if (stats[j].fixed) { fn += W[j] * Math.pow(u, P.statMeanP); fd += W[j]; } else tmpS.push([u, W[j]]); }
+        tmpS.sort((a, b) => b[0] - a[0]);
+        let n2 = fn, d2 = fd; tmpS.forEach(([u, w], k) => { const ww = w * Math.pow(sp.decay, k); n2 += ww * Math.pow(u, P.statMeanP); d2 += ww; });
+        if (tmpS.length) GG[g] = sp.peak * tmpS[0][0] + (1 - sp.peak) * Math.pow(n2 / d2, 1 / P.statMeanP);
+      }
+      if (g !== netG && den[g] > 0 && St.gw[groups[g].id] > 0) games.push({ g, G: cnt(GG[g]), w: St.gw[groups[g].id], f: pfOf(groups[g], St) });
+    }
+    games.sort((a, b) => b.G - a.G || b.w * b.f - a.w * a.f);
+    let ws = 0, acc = 0, peak = 0, peakG = -1;
+    games.forEach((x, k) => { x.ew = Math.pow(P.gameDecay, k) * x.w * x.f; ws += x.ew; acc += x.ew * x.G; if (x.G * x.f > peak) { peak = x.G * x.f; peakG = x.g; } });
+    const br = ws ? acc / ws : 0, gs = P.peakShare * peak + (1 - P.peakShare) * br;
+    const nW = netG >= 0 ? St.gw[groups[netG].id] : 0, ns = netG >= 0 && den[netG] > 0 ? GG[netG] : 0;
+    const wG = games.length ? 1 - P.networkShare : 0, wN = P.networkShare * nW, raw = wG + wN ? ((wG * gs + wN * ns) / (wG + wN)) * meta.perfectScore : 0;
+    const tot = P.scoreFlatten > 1 ? meta.perfectScore * Math.pow(raw / meta.perfectScore, 1 / P.scoreFlatten) : raw, fk = raw > 0 ? tot / raw : 1;
+    if (d) {
+      const k = (wG + wN ? meta.perfectScore / (wG + wN) : 0) * fk; d.G = Array.from(GG); d.Gc = Array.from(GG); for (const x of games) d.Gc[x.g] = x.G;
+      d.contrib = new Float64Array(GN); d.wsh = new Float64Array(GN); d.pf = groups.map((g) => pfOf(g, St)); d.order = games.map((x) => x.g);
+      for (const x of games) { d.wsh[x.g] = ws ? x.ew / ws : 0; d.contrib[x.g] = k * wG * ((1 - P.peakShare) * d.wsh[x.g] * x.G + (x.g === peakG ? P.peakShare * x.G * x.f : 0)); }
+      if (netG >= 0) d.contrib[netG] = k * wN * ns;
+      d.peakPts = k * wG * P.peakShare * peak; d.breadthPts = k * wG * (1 - P.peakShare) * br; d.netPts = k * wN * ns; d.raw = raw;
+    }
+    return { total: tot, best: games.length ? games[0].g : -1 };
+  }
+  const W0 = Wvec(S0);
+  let Wc = W0, ORDER = [];
+  const sumWc = new Float64Array(GN);
+
+  /* ================= input state <-> controls ================= */
+  const maxPts = (id) => { const j = sIdx[id]; return sumWc[sg[j]] > 0 ? (Wc[j] / sumWc[sg[j]]) * 1000 : 0; };
+  const getVal = (k) => {
+    const [t, id] = k.split(':');
+    switch (t) {
+      case 'p': return S.par[id]; case 'g': return S.gw[id]; case 'm': return S.gm[id] ?? S.par.scoreGamma; case 's': return S.mult[id]; case 'c': return S.capm[id];
+      case 'v': return (S.cv[id] || {}).type || 'auto'; case 'k': return (S.cv[id] || {}).k || 2; case 'n': return S.pv[id] ?? stats[sIdx[id]].population; case 'a': return S.gp[id]; case 'x': return maxPts(id);
+      case 'f': return S.rf[id] ?? refs[sIdx[id]]; case 'e': return S.sp[id] && S.sp[id].on; case 'q': return S.sp[id] && S.sp[id].peak; case 'r': return S.sp[id] && S.sp[id].decay;
+    }
+  };
+  let dirty = true;
+  function setVal(k, v) {
+    const [t, id] = k.split(':');
+    if (t === 'v') { S.cv[id] = { ...(S.cv[id] || {}), type: v, k: (S.cv[id] || {}).k || 2 }; dirty = true; return; }
+    if (t === 'e') { S.sp[id].on = !!v; return; }
+    if (!(v >= 0) || isNaN(v)) return;
+    if (t === 'p') { S.par[id] = v; if (id === 'fieldShrink') dirty = true; }
+    else if (t === 'g') S.gw[id] = v; else if (t === 'm') S.gm[id] = v; else if (t === 's') S.mult[id] = v; else if (t === 'c') S.capm[id] = v; else if (t === 'a') { if (v > 0) S.gp[id] = v; }
+    else if (t === 'q') S.sp[id].peak = Math.min(1, v); else if (t === 'r') S.sp[id].decay = Math.max(0.3, Math.min(1, v));
+    else if (t === 'k') { if (v > 0) { S.cv[id] = { type: 'auto', ...(S.cv[id] || {}), k: v }; dirty = true; } }
+    else if (t === 'n') { if (v > 0) { S.pv[id] = v; dirty = true; } }
+    else if (t === 'f') { if (v > 0) { S.rf[id] = v; dirty = true; } }
+    else if (t === 'x') {
+      const j = sIdx[id], oth = sumWc[sg[j]] - Wc[j], f = Math.min(0.999, Math.max(0.001, v / 1000)), d = wBase[j] * (unb[j] ? S.par.unboardedFactor : 1);
+      if (d > 0 && oth > 0) S.mult[id] = ((f / (1 - f)) * oth) / d;
+    }
+  }
+  function syncInputs() {
+    document.querySelectorAll('[data-k]').forEach((el) => {
+      if (el === document.activeElement) return;
+      const v = getVal(el.dataset.k); if (v == null) return;
+      if (el.type === 'checkbox') el.checked = !!v; else el.value = typeof v === 'number' ? (el.dataset.k[0] === 'x' ? Math.round(v * 10) / 10 : r3(v)) : v;
+    });
+    for (let j = 0; j < N; j++) { const e = $('sh-' + stats[j].id); if (e) e.textContent = (sumWc[sg[j]] > 0 ? Math.round((Wc[j] / sumWc[sg[j]]) * 100) : 0) + '%'; }
+    groups.forEach((g) => { const e = $('pf-' + g.id); if (e) e.textContent = 'x' + pfOf(g, S).toFixed(2); });
+  }
+
+  /* ================= controls ================= */
+  const PARAMS = [
+    ['statMeanP', 'Best-stat emphasis', 1, 4, 0.1, 'higher: strong stats count more than weak ones in a game'],
+    ['scoreGamma', 'Strictness (all games)', 0.5, 2.5, 0.05, '>1: only strong ranks score. <1: mid ranks count more'],
+    ['popExponent', 'Niche games worth less', 0, 1.5, 0.05, '0 = all games equal. Higher: small games count less'],
+    ['gameDecay', 'Breadth across games', 0.5, 1, 0.01, 'higher: more games count'],
+    ['peakShare', 'Best-game bonus', 0, 0.6, 0.01, 'how much the single best game counts'],
+    ['gameCap', 'Game score ceiling', 0.2, 1, 0.01, 'a game can\'t count above this (1 = no ceiling): stops runaway leaders'],
+    ['capSlope', 'Above the ceiling counts', 0, 1, 0.05, '0 = hard ceiling, 1 = no ceiling'],
+    ['scoreFlatten', 'Universal flattening', 1, 3, 0.05, 'squeezes ALL gaps, keeps the order. 1 = off. Higher = top players look closer together'],
+    ['networkShare', 'Network share', 0, 0.5, 0.01, 'AP + quests + level vs the games'],
+    ['fieldShrink', 'Field-size difficulty', 0, 1, 0.05, 'bigger boards make the same rank worth more'],
+    ['unboardedFactor', 'No-board stats weight', 0, 1, 0.05, 'stats without a real leaderboard'],
+  ];
+  const row = (k, label, min, max, step, hint, tip) => `<label class="r" title="${esc(tip || hint || '')}"><span class="nm">${esc(label)}${hint && k[0] === 'p' ? `<small>${esc(hint)}</small>` : ''}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}"><input type="number" data-k="${k}" min="${min}" step="${step}"></label>`;
+  const CH = { auto: 'Auto: real leaderboard curve if this stat has a board, else the shared template.', empirical: 'Real board: the measured Nadeshiko curve for this stat.', template: 'Template: pooled median curve of all real boards, scaled to the #1 value.', power: 'Power: position = (#1 / value)^k. Bigger k = steeper, mid values score lower.' };
+  const open = new Set();
+  const statRow = (s) => {
+    const an = s.scale.type === 'anchors', hasE = s.scale.type === 'empirical' || !!s.emp, ty = (S.cv[s.id] || {}).type || 'auto';
+    const opts = [['auto', 'Auto'], ...(hasE ? [['empirical', 'Real board']] : []), ['template', 'Template'], ['power', 'Power']];
+    return row('s:' + s.id, s.label, 0, 3, 0.05, '', 'Weight multiplier for this stat').replace('<span class="nm">', `<span class="nm"><span class="sh" id="sh-${s.id}"></span>`)
+      + `<div class="sub2"><label>max pts <input type="number" data-k="x:${s.id}" min="0" max="1000" step="10" title="This stat's slice of the game, out of 1000. Typing rescales the other stats."></label>`
+      + (an ? '<span class="hint">Fixed human scale (anchors): curve is set by hand in the spec.</span>'
+        : `<select data-k="v:${s.id}" aria-label="Curve for ${esc(s.label)}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><label>k <input class="k" type="number" data-k="k:${s.id}" step="0.1" min="0.1" title="Power curve steepness"></label><label>field <input type="number" data-k="n:${s.id}" step="1000" min="100" title="Players on this stat's board"></label><label>#1 <input type="number" data-k="f:${s.id}" step="any" min="0" title="#1 value: the reference Template and Power curves scale to. Raising it makes the stat harsher."></label><span class="hint" id="h-${s.id}">${CH[ty]}</span>`) + '</div>';
+  };
+  function buildControls() {
+    let h = '<h2>Model</h2>' + PARAMS.map(([id, l, a, b, st, hint]) => row('p:' + id, l, a, b, st, hint)).join('') + '<div class="sub2" style="margin-left:0"><button type="button" data-preset="flatten" title="Universal flattening 1.8: every gap shrinks, order unchanged">Flatten gaps</button><button type="button" data-preset="flat" title="Ceiling 0.6, 30% above it, network share 0.10, strictness 1.2">Tighter top</button><button type="button" data-preset="off" title="Resets ceiling and flattening">Reset flattening</button></div>';
+    h += '<h2>Game weights</h2>' + groups.map((g) => row('g:' + g.id, g.name + (g.kind === 'network' ? ' (Network)' : ''), 0, 2, 0.05, '', 'How much this game counts in the average')).join('');
+    if (caps.length) h += '<h2>Purchasable-stat cap</h2>' + caps.map((c) => row('c:' + c.id, stats[c.j].label, 0, 1, 0.01, '', 'Can exceed what AP + quests support by this margin. 1 = no cap')).join('');
+    h += '<h2>Games, stats, curves</h2>' + groups.map((g, gi) => {
+      const ss = stats.filter((s) => gIdx[s.group] === gi);
+      return `<details id="d-${g.id}"${open.has('d-' + g.id) ? ' open' : ''}><summary>${esc(g.name)} <span>${ss.length} stats${hasPop && g.kind !== 'network' ? ` · popularity <b id="pf-${g.id}"></b>` : ''}</span></summary>`
+        + row('m:' + g.id, 'Strictness', 0.5, 2.5, 0.05, '', 'Overrides the all-games strictness for this game')
+        + (hasPop && g.kind !== 'network' ? row('a:' + g.id, 'Popularity (players)', 1000, 200000, 1000, '', 'Players in this game. Used by "Niche games worth less"') : '')
+        + (g.kind !== 'network' ? `<div class="sub2"><label title="Great at a few stats and inactive in others? The best stats count most and each next one a bit less, like the overall ranking"><input type="checkbox" data-k="e:${g.id}"> Specialist boost</label><label>best bonus <input class="k" type="number" data-k="q:${g.id}" min="0" max="1" step="0.05"></label><label>decay <input class="k" type="number" data-k="r:${g.id}" min="0.3" max="1" step="0.05"></label></div>` : '')
+        + `<div class="sub2"><button type="button" data-eq="${g.id}">Equal split of stat weights</button></div>${ss.map(statRow).join('')}</details>`;
+    }).join('');
+    $('controls').innerHTML = h;
+  }
+
+  /* ================= rendering ================= */
+  let raf = 0, first = true, query = '', sel = null, selB = null, rad = [], chartX = 25;
+  let metric = 'total', mapMode = 'pool', topN = 25, binF = null, explainG = null, learnJ = -1, TORD = [], MAP = null, cmpA = 0, cmpB = 1, focusKey = null, drag = null;
+  const sortS = { g: { k: 'now', dir: -1 }, s: { k: 'now', dir: -1 }, pg: { k: 'share', dir: -1 } };
+  const arrow = (d) => (d > 0 ? `<span class="up">&#9650; ${d}</span>` : d < 0 ? `<span class="dn">&#9660; ${-d}</span>` : '<span class="eq">&ndash;</span>');
+  const dlt = (a, b, dp = 1) => { const d = a - b; return Math.abs(d) < 0.05 ? '<span class="eq">&ndash;</span>' : `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d.toFixed(dp)}</span>`; };
+  const detailOf = (p, St, W) => { const d = mkD(); const sc = St === S ? p.sc : baseScores(p, St, new Float64Array(N)); const r = combine(sc, St, W, d); return { d, r, sc }; };
+  function select(p) { sel = p; if (p) selB = detailOf(p, S0, W0); }
+
+  function renderBoard() {
+    const list = binF ? ORDER.filter((p) => p.total >= binF[0] && p.total < binF[1]) : ORDER, mt = metric !== 'total';
+    $('mh').hidden = !mt; $('binmsg').innerHTML = binF ? `Players scoring ${binF[0].toFixed(0)}–${binF[1].toFixed(0)}: ${list.length} <button type="button" id="bclr">Clear</button>` : '';
+    $('rows').innerHTML = list.slice(0, 100).map((p) => {
+      const { d } = detailOf(p, S, Wc); let bi = -1; for (let i = 0; i < GN; i++) if (bi < 0 || d.contrib[i] > d.contrib[bi]) bi = i;
+      return `<tr data-i="${p.idx}"${p === sel ? ' class="sel"' : query && p.n.toLowerCase().includes(query) ? ' class="hit"' : ''}><td class="n">${p.mrank}</td><td>${mt ? '&ndash;' : arrow(p.base - p.rank)}</td><td>${esc(p.n)}</td><td class="n">${p.total.toFixed(1)}</td>${mt ? `<td class="n"><b>${fmt(p.mv)}</b></td>` : ''}<td class="n">${p.baseTotal.toFixed(1)}</td><td>${bi >= 0 && p.total > 0 ? `${esc(groups[bi].name)} ${Math.round((d.contrib[bi] / p.total) * 100)}%` : '&ndash;'}</td><td><button type="button" data-add="${p.idx}" title="Add to radar" aria-label="Add ${esc(p.n)} to radar">+</button></td></tr>`;
+    }).join('');
+    const hit = query && ORDER.find((p) => p.n.toLowerCase().includes(query));
+    $('find').textContent = !query ? '' : hit ? `${hit.n}: rank ${hit.mrank} of ${pl.length} (score rank ${hit.rank}, was ${hit.base}), score ${hit.total.toFixed(1)}` : 'No player with that name in the pool.';
+  }
+  function renderChart() {
+    const rows = ORDER.slice(0, chartX), LW = 150, BW = 690, RH = 19, ds = rows.map((p) => detailOf(p, S, Wc).d);
+    const mx = Math.max(...rows.map((p) => Math.max(p.total, p.baseTotal)), 1);
+    let s = `<svg viewBox="0 0 ${LW + BW + 50} ${rows.length * RH + 8}" role="img" aria-label="Top ${rows.length} players, score split by game">`;
+    rows.forEach((p, i) => {
+      const y = i * RH + 4; let x = LW;
+      s += `<g class="cl" data-i="${p.idx}"><text class="nm" x="${LW - 6}" y="${y + 12}" text-anchor="end">${p.mrank}. ${esc(p.n.length > 16 ? p.n.slice(0, 15) + '…' : p.n)}</text>`;
+      groups.forEach((g, gi) => { const w = (ds[i].contrib[gi] / mx) * BW; if (w > 0.4) { s += `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${RH - 5}" fill="${GCOL(gi)}"><title>${esc(p.n)} · ${esc(g.name)}: ${ds[i].contrib[gi].toFixed(1)} pts</title></rect>`; x += w; } });
+      const bx = LW + (p.baseTotal / mx) * BW;
+      s += `<line x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="${y - 2}" y2="${y + RH - 3}" stroke="currentColor" stroke-width="1.5" opacity=".85"><title>Was ${p.baseTotal.toFixed(1)}</title></line><text x="${(x + 5).toFixed(1)}" y="${y + 12}">${p.total.toFixed(0)}</text></g>`;
+    });
+    $('chart').innerHTML = s + '</svg>';
+    $('legend').innerHTML = groups.map((g, i) => `<span><i style="background:${GCOL(i)}"></i>${esc(g.name)}</span>`).join('');
+  }
+  function renderRadar() {
+    $('chips').innerHTML = rad.map((p, i) => `<span class="chip"><i style="background:${RCOL[i % 6]}"></i>${esc(p.n)} <button type="button" data-rm="${i}" aria-label="Remove ${esc(p.n)}">×</button></span>`).join('');
+    const CX = 270, CY = 235, R = 170, ang = (i) => (i / GN) * 2 * Math.PI - Math.PI / 2, base = $('rb').checked;
+    const Gs = rad.map((p) => detailOf(p, S, Wc).d.G), Bs = base ? rad.map((p) => detailOf(p, S0, W0).d.G) : [];
+    const top = Math.max(0.3, Math.ceil(Math.max(0.01, ...Gs.flat(), ...Bs.flat()) * 10) / 10);
+    let s = `<svg viewBox="0 0 540 480" role="img" aria-label="Radar of game scores">`;
+    [0.25, 0.5, 0.75, 1].forEach((f) => { s += `<polygon points="${groups.map((g, i) => `${(CX + Math.cos(ang(i)) * R * f).toFixed(1)},${(CY + Math.sin(ang(i)) * R * f).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" opacity=".16"/><text x="${CX + 3}" y="${CY - R * f + 10}" opacity=".8">${Math.round(top * f * 1000)}</text>`; });
+    groups.forEach((g, i) => { const c = Math.cos(ang(i)), sn = Math.sin(ang(i)); s += `<line x1="${CX}" y1="${CY}" x2="${(CX + c * R).toFixed(1)}" y2="${(CY + sn * R).toFixed(1)}" stroke="currentColor" opacity=".16"/><text x="${(CX + c * (R + 9)).toFixed(1)}" y="${(CY + sn * (R + 9) + 4).toFixed(1)}" text-anchor="${c > 0.2 ? 'start' : c < -0.2 ? 'end' : 'middle'}" style="font-size:10px">${esc(g.name.length > 13 ? g.name.slice(0, 12) + '…' : g.name)}</text>`; });
+    const poly = (G, col, dash) => `<polygon points="${G.map((v, i) => `${(CX + Math.cos(ang(i)) * R * (v / top)).toFixed(1)},${(CY + Math.sin(ang(i)) * R * (v / top)).toFixed(1)}`).join(' ')}" fill="${dash ? 'none' : col}" fill-opacity=".13" stroke="${col}" stroke-width="2"${dash ? ' stroke-dasharray="5 4" opacity=".8"' : ''}/>`;
+    rad.forEach((p, i) => { if (base) s += poly(Bs[i], RCOL[i % 6], true); s += poly(Gs[i], RCOL[i % 6], false); Gs[i].forEach((v, gi) => { if (v > 0) s += `<circle cx="${(CX + Math.cos(ang(gi)) * R * (v / top)).toFixed(1)}" cy="${(CY + Math.sin(ang(gi)) * R * (v / top)).toFixed(1)}" r="3" fill="${RCOL[i % 6]}"><title>${esc(p.n)} · ${esc(groups[gi].name)}: ${(v * 1000).toFixed(0)}</title></circle>`; }); });
+    $('radar').innerHTML = rad.length ? s + '</svg>' : '<p class="sub">Add players with the + buttons, the box above, or the breakdown.</p>';
+  }
+
+  function insights(p, d, B) {
+    const out = [], T = p.total || 1e-9, nm = (i) => `<b>${esc(groups[i].name)}</b>`, gi = groups.map((g, i) => i).filter((i) => i !== netG);
+    const act = gi.filter((i) => d.G[i] > 0.001), a = act.map((i) => d.G[i]).sort((x, y) => x - y), med = a.length ? a[a.length >> 1] : 0;
+    const topc = groups.map((g, i) => [i, d.contrib[i]]).sort((x, y) => y[1] - x[1]).slice(0, 3).filter((x) => x[1] > 0);
+    out.push(['Carried by', topc.map(([i, c]) => `${nm(i)} ${c.toFixed(0)} pts (${Math.round((c / T) * 100)}%)`).join(' · ') || 'nothing yet']);
+    const sp = act.filter((i) => d.G[i] >= med + 0.15).sort((x, y) => d.G[y] - d.G[x]);
+    out.push(['Spikes', sp.length ? `${sp.slice(0, 4).map((i) => `${nm(i)} ${(d.G[i] * 1000).toFixed(0)}`).join(' · ')} vs their median game ${(med * 1000).toFixed(0)}` : 'Flat profile: no game stands out from their median.']);
+    const zero = gi.filter((i) => d.G[i] <= 0.001 && sumWc[i] > 0);
+    out.push(['Untouched games', zero.length ? `${zero.length} of ${gi.length}: ${zero.slice(0, 6).map((i) => esc(groups[i].name)).join(', ')}${zero.length > 6 ? '…' : ''}. These pull the breadth average down.` : 'Every game has data.']);
+    if (S.par.gameCap < 0.999) { const hit = gi.filter((i) => d.G[i] > S.par.gameCap); out.push(['Ceiling', hit.length ? `${hit.length} game${hit.length > 1 ? 's' : ''} above the ceiling (${(S.par.gameCap * 1000).toFixed(0)}): ${hit.slice(0, 5).map((i) => nm(i)).join(', ')}. Extra there counts ${Math.round(S.par.capSlope * 100)}%.` : 'No game reaches the ceiling.']); }
+    out.push(['Score parts', `Breadth ${d.breadthPts.toFixed(0)} · best-game bonus ${d.peakPts.toFixed(0)} · network ${d.netPts.toFixed(0)} pts`]);
+    const up = stats.map((s, j) => [j, (sumWc[sg[j]] ? Wc[j] / sumWc[sg[j]] : 0) * (1 - d.used[j]) * 1000]).sort((x, y) => y[1] - x[1]).slice(0, 3);
+    out.push(['Biggest upside', up.map(([j, v]) => `<b>${esc(stats[j].label)}</b> ${v.toFixed(0)} pts unclaimed`).join(' · ')]);
+    const nb = TORD[p.rank - 2] || TORD[p.rank];
+    if (nb) {
+      const dn = detailOf(nb, S, Wc).d, df = groups.map((g, i) => [i, dn.contrib[i] - d.contrib[i]]), up2 = p.rank > 1;
+      const them = df.filter((x) => x[1] > 0.05).sort((x, y) => y[1] - x[1]).slice(0, 2), me = df.filter((x) => x[1] < -0.05).sort((x, y) => x[1] - y[1]).slice(0, 2);
+      out.push([up2 ? `Why not #${p.rank - 1}` : 'Lead over #2', `${esc(nb.n)} is ${Math.abs(nb.total - p.total).toFixed(1)} pts ${up2 ? 'ahead' : 'behind'}. They are stronger in ${them.map(([i, v]) => `${nm(i)} (+${v.toFixed(1)})`).join(', ') || 'nothing'}; ${esc(p.n)} is stronger in ${me.map(([i, v]) => `${nm(i)} (+${(-v).toFixed(1)})`).join(', ') || 'nothing'}.`]);
+    }
+    const mv = groups.map((g, i) => [i, d.contrib[i] - B.d.contrib[i]]).filter((x) => Math.abs(x[1]) > 0.05).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3);
+    if (mv.length) out.push(['Moved by your changes', mv.map(([i, v]) => `${nm(i)} ${v > 0 ? '+' : ''}${v.toFixed(1)}`).join(' · ') + ' pts']);
+    return out;
+  }
+  const th = (t, k, l, n) => { const st = sortS[t]; return `<th data-t="${t}" data-sort="${k}"${n ? ' class="n"' : ''}>${l}${st.k === k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`; };
+  const sortRows = (t, rows) => { const { k, dir } = sortS[t]; return rows.sort((a, b) => (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir); };
+  function renderDetail() {
+    if (!sel) { $('detail').innerHTML = '<h1>Player breakdown</h1><p class="sub">Click a player in the leaderboard or the chart (or search and press Enter) for insights, every game and every stat.</p>'; return; }
+    const { d, sc } = detailOf(sel, S, Wc), B = selB, W = Wc, sumB = new Float64Array(GN);
+    const susE = HEALTH.sus.find((x) => x.p === sel);
+    for (let j = 0; j < N; j++) sumB[sg[j]] += W0[j];
+    const gr = [], sr = [];
+    groups.forEach((g, gi) => {
+      if (!sumWc[gi] && !sumB[gi]) return;
+      gr.push({ gi, game: g.name, was: B.d.G[gi] * 1000, now: d.G[gi] * 1000, cnt: d.Gc[gi] * 1000, pf: d.pf[gi], w: d.wsh[gi] * 100, cw: B.d.contrib[gi], cn: d.contrib[gi], delta: d.contrib[gi] - B.d.contrib[gi], share: sel.total ? (d.contrib[gi] / sel.total) * 100 : 0, net: gi === netG });
+    });
+    stats.forEach((s, j) => {
+      const gi = sg[j], v = sel.v[col[j]] || 0, scl = scaleOf(j, S), ps = v > 0 && scl.type !== 'anchors' ? posOf(v, scl, refOf(j, S)) : null;
+      const shN = sumWc[gi] ? W[j] / sumWc[gi] : 0, shB = sumB[gi] ? W0[j] / sumB[gi] : 0, pn = d.used[j] * shN * 1000, pb = B.d.used[j] * shB * 1000;
+      if (!sumWc[gi] && !sumB[gi]) return;
+      sr.push({ miss: !!(susE && susE.miss.includes(j)), game: groups[gi].name, stat: s.label + (s.verify ? ' (verify)' : ''), v, ref: refOf(j, S), rank: ps ?? 1e12, hasRank: ps != null, pctl: sc[j] * 100, scored: d.used[j] * 100, share: shN * 100, max: shN * 1000, was: pb, now: pn, delta: pn - pb });
+    });
+    let h = `<div class="row2"><h1 style="flex:1">${esc(sel.n)}</h1><button type="button" data-add="${sel.idx}">+ Add to radar</button></div><p class="sub">Score <b>${sel.total.toFixed(1)}</b> (was ${sel.baseTotal.toFixed(1)}, ${dlt(sel.total, sel.baseTotal)}) · rank <b>${sel.rank}</b> of ${pl.length} (was ${sel.base}) · record stored ${age(sel.t)} ago</p>`;
+    const cards = insights(sel, d, B); if (susE) cards.unshift(['<span class="warn">⚠ Data check</span>', `${susE.miss.length} stat${susE.miss.length > 1 ? 's are' : ' is'} 0 here although this player is active in that game, so it is probably missing data, not a real zero: ${susE.miss.slice(0, 6).map((j) => `<b>${esc(stats[j].label)}</b>`).join(', ')}. Re-fetch this player.`]);
+    h += '<div class="cards">' + cards.map(([t, x]) => `<div class="card"><h3>${t}</h3><p>${x}</p></div>`).join('') + '</div>';
+    h += `<h2>Games</h2><div class="tw"><table><thead><tr>${th('g', 'game', 'Game')}${th('g', 'was', 'Score was', 1)}${th('g', 'now', 'Score now', 1)}${S.par.gameCap < 0.999 ? th('g', 'cnt', 'Counted', 1) : ''}${th('g', 'pf', 'Popularity', 1)}${th('g', 'w', 'Weight %', 1)}${th('g', 'cw', 'Adds was', 1)}${th('g', 'cn', 'Adds now', 1)}${th('g', 'delta', 'Δ', 1)}${th('g', 'share', '% of total', 1)}</tr></thead><tbody>`;
+    h += sortRows('g', gr).map((r) => `<tr><td>${esc(r.game)}</td><td class="n">${r.was.toFixed(0)}</td><td class="n bar" style="--w:${Math.min(100, r.now / 10)}%">${r.now.toFixed(0)}</td>${S.par.gameCap < 0.999 ? `<td class="n">${r.net ? '&ndash;' : r.cnt.toFixed(0)}</td>` : ''}<td class="n">${r.net ? '&ndash;' : 'x' + r.pf.toFixed(2)}</td><td class="n">${r.net ? '&ndash;' : r.w.toFixed(1) + '%'}</td><td class="n">${r.cw.toFixed(1)}</td><td class="n">${r.cn.toFixed(1)}</td><td class="n">${dlt(r.cn, r.cw)}</td><td class="n">${r.share.toFixed(1)}%</td></tr>`).join('') + '</tbody></table></div>';
+    h += `<h2>Stats</h2><p class="sub">Click any header to sort. Points = scored × share × 1000 (a reading aid; the game score is a power mean).</p><div class="tw"><table><thead><tr>${th('s', 'game', 'Game')}${th('s', 'stat', 'Stat')}${th('s', 'v', 'API value', 1)}${th('s', 'ref', '#1 value', 1)}${th('s', 'rank', '≈ Rank', 1)}${th('s', 'pctl', 'Percentile', 1)}${th('s', 'scored', 'Scored', 1)}${th('s', 'share', 'Share', 1)}${th('s', 'max', 'Max pts', 1)}${th('s', 'was', 'Pts was', 1)}${th('s', 'now', 'Pts now', 1)}${th('s', 'delta', 'Δ', 1)}</tr></thead><tbody>`;
+    h += sortRows('s', sr).map((r) => `<tr><td>${esc(r.game)}</td><td>${esc(r.stat)}</td><td class="n">${val(r.v)}${r.miss ? ' <span class="warn" title="Zero, but this player is active in the game: probably missing data">⚠</span>' : ''}</td><td class="n">${val(r.ref)}</td><td class="n">${r.hasRank ? '≈#' + int(r.rank) : '&ndash;'}</td><td class="n bar" style="--w:${r.pctl.toFixed(0)}%">${r.pctl.toFixed(1)}%</td><td class="n">${r.scored.toFixed(1)}%</td><td class="n">${r.share.toFixed(1)}%</td><td class="n">${r.max.toFixed(0)}</td><td class="n">${r.was.toFixed(1)}</td><td class="n bar" style="--w:${Math.min(100, r.now / 5)}%">${r.now.toFixed(1)}</td><td class="n">${dlt(r.now, r.was)}</td></tr>`).join('') + '</tbody></table></div>';
+    $('detail').innerHTML = h;
+  }
+  const HEALTH = (() => {   // data health: stats nobody has, or main stats most active players are missing
+    const nP = pl.length, gsum = pl.map((p) => { const a = new Int16Array(GN); for (let j = 0; j < N; j++) if ((p.v[col[j]] || 0) > 0) a[sg[j]]++; return a; });
+    const st = stats.map((s, j) => {
+      let c = 0, a = 0, ca = 0; pl.forEach((p, i) => { const has = (p.v[col[j]] || 0) > 0; if (has) c++; if (gsum[i][sg[j]] - (has ? 1 : 0) > 0) { a++; if (has) ca++; } });
+      const board = s.scale.type === 'empirical' || !!s.emp, cc = a ? ca / a : null;
+      return { j, c, a, cc, flag: c === 0 ? 'dead' : board && a >= Math.max(10, nP * 0.1) && cc < 0.35 ? 'low' : '' };
+    });
+    const bad = new Set(st.filter((x) => x.flag).map((x) => x.j));
+    const sus = pl.map((p, i) => { const miss = []; for (const j of bad) if (!((p.v[col[j]] || 0) > 0) && gsum[i][sg[j]] > 0) miss.push(j); return { p, miss }; }).filter((x) => x.miss.length).sort((a, b) => b.miss.length - a.miss.length);
+    return { st, bad, sus };
+  })();
+  const age = (t) => { if (!t) return '?'; const d = (Date.now() - t) / 864e5; return d < 1 ? Math.max(1, Math.round(d * 24)) + 'h' : Math.round(d) + 'd'; };
+  function renderHealth() {
+    const bad = HEALTH.st.filter((x) => x.flag), el = $('health');
+    if (!bad.length) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<h1 class="warn">⚠ Data health: ${bad.length} stat${bad.length > 1 ? 's' : ''} look broken</h1><p class="sub"><b>Dead</b> = nobody in the pool has a value. <b>Low</b> = a main stat with a real leaderboard that fewer than 35% of players active in that game have. Those players are scored 0 on it, which lowers them unfairly. Check with <code>node --env-file=.env.local scripts/check_rank_paths.js &lt;uuid&gt;</code> on a player who has the stat: <b>MISSING</b> = wrong API path; <b>ok</b> = their stored record is stale, so re-fetch them (list below).</p>`
+      + `<div class="tw"><table><thead><tr><th>Stat</th><th>Game</th><th>Status</th><th class="n">Players with a value</th><th class="n">Among players active in the game</th><th>API path</th></tr></thead><tbody>${bad.map((x) => `<tr><td>${esc(stats[x.j].label)}</td><td>${esc(groups[sg[x.j]].name)}</td><td class="${x.flag === 'dead' ? 'dn' : 'warn'}">${x.flag === 'dead' ? 'DEAD' : 'LOW'}</td><td class="n">${x.c} / ${pl.length}</td><td class="n">${x.cc == null ? '&ndash;' : Math.round(x.cc * 100) + '%'}</td><td><code>${esc(stats[x.j].path || '')}</code></td></tr>`).join('')}</tbody></table></div>`
+      + `<div class="row2" style="margin-top:8px"><b>${HEALTH.sus.length}</b> players affected (of ${pl.length}).<button type="button" id="cps">Copy their names</button><span class="sub">Save to <code>ranking/resync.txt</code>, then <code>node scripts/seed_ranking.js --names ranking/resync.txt</code></span></div>`
+      + `<div class="sub">Most affected: ${HEALTH.sus.slice(0, 12).map((x) => `${esc(x.p.n)} (${x.miss.length}, stored ${age(x.p.t)} ago)`).join(' · ')}</div>`;
+  }
+  /* ---------- points map: who/what the weights are measured on ---------- */
+  const MC = {}, sampleOf = (a, n) => (a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.floor((i * a.length) / n)]));
+  function mapOf(list, key) {
+    if (MC[key]) return MC[key];
+    const M = { cG: new Float64Array(GN), cS: new Float64Array(N), act: new Float64Array(GN), sumG: new Float64Array(GN), best: new Float64Array(GN), slot: new Float64Array(GN + 1), n: list.length, tot: 0 }, ones = new Float64Array(N).fill(1);
+    for (const p of list) {
+      const d = mkD(); combine(p ? p.sc : ones, S, Wc, d);
+      d.order.forEach((g, k) => { M.slot[k + 1] += d.contrib[g]; if (k === 0) M.best[g]++; });
+      if (netG >= 0) M.slot[0] += d.contrib[netG];
+      const ws = new Float64Array(GN); for (let j = 0; j < N; j++) ws[sg[j]] += Wc[j] * d.used[j];
+      for (let g = 0; g < GN; g++) { M.cG[g] += d.contrib[g]; M.tot += d.contrib[g]; if (g !== netG && d.G[g] > 0.001) { M.act[g]++; M.sumG[g] += d.G[g]; } }
+      for (let j = 0; j < N; j++) if (ws[sg[j]] > 0) M.cS[j] += (d.contrib[sg[j]] * Wc[j] * d.used[j]) / ws[sg[j]];
+    }
+    return (MC[key] = M);
+  }
+  const getMap = (mode, n) => (mode === 'max' ? mapOf([null], 'max') : mode === 'sel' ? mapOf(sel ? [sel] : [], 'sel' + (sel ? sel.idx : '')) : mode === 'top' ? mapOf(TORD.slice(0, n), 'top' + n) : mapOf(sampleOf(TORD, 400), 'pool'));
+  const MODE_TXT = { max: 'A perfect player with the #1 value in every stat: this is your weight structure and nothing else.', pool: 'Average over a sample of up to 400 players on this list.', top: 'Average over the current top players.', sel: 'Only the selected player.' };
+  function renderMap() {
+    MAP = getMap(mapMode, topN); const M = MAP, T = M.tot || 1, order = groups.map((g, i) => i).sort((a, b) => M.cG[b] - M.cG[a]);
+    document.querySelectorAll('[data-mm]').forEach((b) => b.classList.toggle('on', b.dataset.mm === mapMode));
+    $('mapinfo').textContent = `${MODE_TXT[mapMode]} (${M.n} player${M.n === 1 ? '' : 's'}${mapMode === 'sel' && !sel ? ': select a player first' : ''})`;
+    const tile = (cls, fl, col, label, title, attrs) => `<div class="tile ${cls}" style="flex:${Math.max(fl, 0.2)} 1 0;background:${col}" title="${esc(title)}" ${attrs}>${esc(label)}</div>`;
+    $('tm1').innerHTML = order.filter((g) => M.cG[g] > 0).map((g) => { const sh = (M.cG[g] / T) * 100; return tile('', sh, GCOL(g), `${groups[g].name} ${sh.toFixed(0)}%`, `${groups[g].name}: ${sh.toFixed(1)}% of the score. Drag sideways to change its weight, click for why, double-click resets.`, `tabindex="0" data-tg="${groups[g].id}"`); }).join('');
+    $('tm2').innerHTML = order.flatMap((g) => gStats[g].filter((j) => M.cS[j] > 0).sort((a, b) => M.cS[b] - M.cS[a]).map((j) => { const sh = (M.cS[j] / T) * 100; return tile('st', sh, GCOL(g), stats[j].label.replace(/ (Wins|Kills|Score|Experience)$/, ''), `${stats[j].label}: ${sh.toFixed(2)}% of the score. Drag sideways to change its weight inside the game.`, `tabindex="0" data-ts="${stats[j].id}"`); })).join('');
+    if (focusKey) { const el = document.querySelector(`[data-tg="${focusKey}"],[data-ts="${focusKey}"]`); if (el) el.focus(); }
+    const rows = [['Network', M.slot[0]]]; for (let k = 1; k < GN; k++) if (M.slot[k] > 0) rows.push(['Game #' + k, M.slot[k]]);
+    const mx = Math.max(...rows.map((r) => r[1]), 1);
+    $('slots').innerHTML = rows.map(([n, v]) => `<div class="sl"><span>${n}</span><i style="width:${((v / mx) * 100).toFixed(1)}%"></i><b>${((v / T) * 100).toFixed(1)}%</b></div>`).join('');
+    updateGameTable(); renderGameExplain();
+  }
+  function buildGameTable() {
+    const M = MAP, v = { game: (g) => groups[g].name, share: (g) => M.cG[g], w: (g) => S.gw[groups[g].id], pop: (g) => S.gp[groups[g].id] || 0, active: (g) => (M.n ? M.act[g] / M.n : 0), avg: (g) => (M.act[g] ? M.sumG[g] / M.act[g] : 0), best: (g) => M.best[g], stats: (g) => gStats[g].length }, { k, dir } = sortS.pg;
+    const order = groups.map((g, i) => i).sort((a, b) => (typeof v[k](a) === 'string' ? v[k](a).localeCompare(v[k](b)) : v[k](a) - v[k](b)) * dir);
+    let t = `<thead><tr>${th('pg', 'game', 'Game')}${th('pg', 'w', 'Weight', 1)}${th('pg', 'pop', 'Popularity', 1)}<th class="n">Strictness</th><th>Specialist</th>${th('pg', 'share', 'Share of score', 1)}${th('pg', 'best', 'Best game for', 1)}${th('pg', 'active', 'Players active', 1)}${th('pg', 'avg', 'Avg score (active)', 1)}${th('pg', 'stats', 'Stats', 1)}</tr></thead><tbody>`;
+    for (const g of order) { const id = groups[g].id, net = g === netG; t += `<tr data-gr="${id}" style="cursor:pointer"><td><i class="dot" style="background:${GCOL(g)}"></i>${esc(groups[g].name)}</td><td class="n"><div class="wcell"><input type="range" data-k="g:${id}" min="0" max="2" step="0.05" aria-label="Weight of ${esc(groups[g].name)}"><input type="number" data-k="g:${id}" min="0" step="0.05"></div></td><td class="n">${net ? '&ndash;' : `<input type="number" data-k="a:${id}" min="1000" step="1000" style="width:92px">`}</td><td class="n"><input type="number" data-k="m:${id}" min="0.5" max="2.5" step="0.05" style="width:64px"></td><td>${net ? '&ndash;' : `<label><input type="checkbox" data-k="e:${id}" title="Best stats count most, like the overall ranking"> on</label>`}</td><td class="n" id="gts-${id}"></td><td class="n" id="gtb-${id}"></td><td class="n" id="gta-${id}"></td><td class="n" id="gtv-${id}"></td><td class="n">${gStats[g].length}</td></tr>`; }
+    $('gt').innerHTML = t + '</tbody>';
+  }
+  function updateGameTable() {
+    const M = MAP; groups.forEach((g, i) => { const set = (k, t) => { const e = $(k + g.id); if (e) e.textContent = t; }, nt = i === netG;
+      set('gts-', ((M.cG[i] / (M.tot || 1)) * 100).toFixed(1) + '%'); set('gtb-', nt ? '–' : (M.n ? Math.round((M.best[i] / M.n) * 100) : 0) + '%'); set('gta-', nt ? '–' : (M.n ? Math.round((M.act[i] / M.n) * 100) : 0) + '%'); set('gtv-', nt ? '–' : M.act[i] ? Math.round((M.sumG[i] / M.act[i]) * 1000) : '–'); });
+  }
+  function renderGameExplain() {
+    const el = $('gexp'); if (!explainG) { el.innerHTML = '<p class="sub">Click a game tile or a table row: it explains why that game is big or small and what to change.</p>'; return; }
+    const g = gIdx[explainG], id = explainG, P = getMap('pool'), X = getMap('max'), name = groups[g].name;
+    const ps = (P.cG[g] / (P.tot || 1)) * 100, pot = (X.cG[g] / (X.tot || 1)) * 100, act = P.n ? (P.act[g] / P.n) * 100 : 0, avg = P.act[g] ? (P.sumG[g] / P.act[g]) * 1000 : 0, best = P.n ? (P.best[g] / P.n) * 100 : 0;
+    const aa = P.act.reduce((a, b) => a + b, 0), allAvg = aa ? (P.sumG.reduce((a, b) => a + b, 0) / aa) * 1000 : 0, big = ps > pot * 1.15, small = ps < pot * 0.85;
+    const why = g === netG ? 'Network is added at its own share (Network share), then flattened with everything else.' : big ? `<b>Bigger than its weight alone gives</b> (${ps.toFixed(1)}% of points vs ${pot.toFixed(1)}% if everyone held the #1 value everywhere). Players score high here (avg ${avg.toFixed(0)} vs ${allAvg.toFixed(0)} across games, ${act.toFixed(0)}% active)${best > 25 ? ` and it is the best game for ${best.toFixed(0)}% of players, so it keeps collecting the best-game slot` : ''}. To shrink it: lower its weight, raise its strictness above 1, make its curve steeper (Power with a higher k), or raise the #1 value.` : small ? `<b>Smaller than its weight alone gives</b> (${ps.toFixed(1)}% vs ${pot.toFixed(1)}%). Players score low here or are inactive (${act.toFixed(0)}% active, avg ${avg.toFixed(0)} vs ${allAvg.toFixed(0)} across games). To grow it: raise its weight, lower its strictness below 1, or use a flatter curve (Template / Real board).` : `Its share matches its weight (${ps.toFixed(1)}% vs ${pot.toFixed(1)}%).`;
+    el.innerHTML = `<h3>Why is ${esc(name)} ${big ? 'big' : small ? 'small' : 'this size'}?</h3><p>Weight x${S.gw[id].toFixed(2)} · popularity x${pfOf(groups[g], S).toFixed(2)} · ${S.sp[id] && S.sp[id].on ? 'specialist boost on' : 'specialist boost off'} · ${gStats[g].length} stat${gStats[g].length > 1 ? 's' : ''}</p><p>${why}</p><p><button type="button" data-xw="${id}:0.8">Weight -20%</button> <button type="button" data-xw="${id}:1.25">Weight +25%</button> <button type="button" data-xs="${id}:0.2">Strictness +0.2</button> <button type="button" data-xs="${id}:-0.2">Strictness -0.2</button></p>`;
+  }
+  function renderDist() {
+    const tots = pl.map((p) => p.total), mx = Math.max(10, Math.ceil(Math.max(...tots) / 50) * 50), B = 25, bw = mx / B, cnt = new Array(B).fill(0), Wd = 640, Hd = 150, bx = (v) => (v / mx) * Wd;
+    tots.forEach((t) => { cnt[Math.min(B - 1, Math.floor(t / bw))]++; });
+    const hm = Math.max(...cnt, 1); let s = `<svg viewBox="0 0 ${Wd + 10} ${Hd + 22}" role="img" aria-label="Score distribution">`;
+    cnt.forEach((c, i) => { const hh = (c / hm) * Hd; s += `<rect class="cl" data-bin="${(i * bw).toFixed(2)},${((i + 1) * bw).toFixed(2)}" x="${((i * bw / mx) * Wd + 1).toFixed(1)}" y="${(Hd - Math.max(hh, 2)).toFixed(1)}" width="${(Wd / B - 2).toFixed(1)}" height="${Math.max(hh, 2).toFixed(1)}" fill="${binF && Math.abs(binF[0] - i * bw) < 0.02 ? '#ffd166' : 'var(--c-ac)'}" opacity=".85"><title>${(i * bw).toFixed(0)}-${((i + 1) * bw).toFixed(0)}: ${c} players</title></rect>`; });
+    [...rad.map((p, i) => [p, RCOL[i % 6]]), ...(sel && !rad.includes(sel) ? [[sel, '#ffffff']] : [])].forEach(([p, col], i) => { const x = bx(p.total); s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="0" y2="${Hd}" stroke="${col}" stroke-width="2"/><text x="${(x + 3).toFixed(1)}" y="${12 + (i % 5) * 11}" style="fill:${col}">${esc(p.n)} ${p.total.toFixed(0)}</text>`; });
+    $('dist').innerHTML = s + `<text x="0" y="${Hd + 14}">0</text><text x="${Wd}" y="${Hd + 14}" text-anchor="end">${mx}</text></svg>`;
+    const q = (f) => tots.slice().sort((a, b) => a - b)[Math.min(tots.length - 1, Math.floor(tots.length * f))];
+    $('distinfo').textContent = `Median ${q(0.5).toFixed(0)} · top 10% from ${q(0.9).toFixed(0)} · top 1% from ${q(0.99).toFixed(0)} · max ${Math.max(...tots).toFixed(0)}. Click a bar to list its players. Lines = your radar players.`;
+  }
+  function renderInsights() {
+    const P = getMap('pool'), X = getMap('max'), TP = getMap('top', chartX), T = P.tot || 1, out = [], nmG = (i) => `<b>${esc(groups[i].name)}</b>`;
+    const ratio = groups.map((g, i) => [i, i === netG ? 0 : P.cG[i] / T / (X.cG[i] / (X.tot || 1) || 1)]).sort((a, b) => b[1] - a[1])[0];
+    if (ratio && ratio[1] > 1.3 && P.cG[ratio[0]] / T > 0.07) { explainG = explainG || groups[ratio[0]].id; out.push(['<span class="warn">Dominant game</span>', `${nmG(ratio[0])} takes ${((P.cG[ratio[0]] / T) * 100).toFixed(0)}% of all points, ${ratio[1].toFixed(1)}x what its weight alone would give. Click it in the points map to see why and fix it.`]); }
+    const bi = groups.map((g, i) => [i, P.best[i]]).sort((a, b) => b[1] - a[1])[0];
+    if (bi && P.n && bi[1] / P.n > 0.3) out.push(['Best-game magnet', `${nmG(bi[0])} is the #1 game for ${Math.round((bi[1] / P.n) * 100)}% of players, so it collects the best-game slot (${((P.slot[1] / T) * 100).toFixed(0)}% of all points). Lower the best-game bonus to spread that out.`]);
+    const carry = stats.map((s, j) => [j, (TP.cS[j] / (TP.tot || 1)) * 100]).sort((a, b) => b[1] - a[1]);
+    out.push([`Carries the top ${chartX}`, carry.slice(0, 3).map(([j, v]) => `<b>${esc(stats[j].label)}</b> ${v.toFixed(1)}%`).join(' · ') + ' of their points']);
+    const T5 = mapOf(TORD.slice(0, 5), 't5'), T50 = mapOf(TORD.slice(19, 50), 't50'), sep = stats.map((s, j) => [j, T5.cS[j] / (T5.n || 1) - T50.cS[j] / (T50.n || 1)]).sort((a, b) => b[1] - a[1]);
+    out.push(['Makes the gap (top 5 vs ranks 20-50)', sep.slice(0, 3).map(([j, v]) => `<b>${esc(stats[j].label)}</b> +${v.toFixed(1)} pts`).join(' · ')]);
+    if (TORD.length > 1) { const da = detailOf(TORD[0], S, Wc).d, db = detailOf(TORD[1], S, Wc).d, df = groups.map((g, i) => [i, da.contrib[i] - db.contrib[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+      out.push([`Why #1 leads #2 by ${(TORD[0].total - TORD[1].total).toFixed(1)}`, df.map(([i, v]) => `${nmG(i)} ${v > 0 ? '+' : ''}${v.toFixed(1)}`).join(' · ') + ' pts']); }
+    if (TORD.length > 9) { const f0 = S.par.scoreFlatten, re = (t, f1) => { const raw = f0 > 1 ? 1000 * Math.pow(t / 1000, f0) : t; return f1 > 1 ? 1000 * Math.pow(raw / 1000, 1 / f1) : raw; }, sp = TORD[0].total - TORD[9].total, f2 = f0 + 0.5;
+      out.push(['Top-10 compression', `The top 10 span ${sp.toFixed(1)} pts (${((sp / (TORD[0].total || 1)) * 100).toFixed(0)}% of #1). At flattening ${f2.toFixed(2)} they would span ${(re(TORD[0].total, f2) - re(TORD[9].total, f2)).toFixed(1)} pts. Order never changes. <button type="button" data-flat="${f2}">Apply ${f2.toFixed(2)}</button>`]); }
+    $('ins').innerHTML = out.map(([t, x]) => `<div class="card"><h3>${t}</h3><p>${x}</p></div>`).join('');
+    const mxc = Math.max(...carry.map((c) => c[1]), 0.1), mxs = Math.max(...sep.map((c) => Math.abs(c[1])), 0.1);
+    $('carry').innerHTML = `<div class="tw"><table><thead><tr><th>Stat (click to see its curve)</th><th>Game</th><th>Carries top ${chartX}</th><th>Makes the gap</th></tr></thead><tbody>${carry.slice(0, 10).map(([j, v]) => `<tr data-ls="${j}" style="cursor:pointer"><td>${esc(stats[j].label)}</td><td>${esc(groups[sg[j]].name)}</td><td><i class="bi" style="width:${((v / mxc) * 120).toFixed(0)}px"></i>${v.toFixed(1)}%</td><td><i class="bi" style="width:${((Math.max(0, sep.find((x) => x[0] === j)[1]) / mxs) * 120).toFixed(0)}px"></i>${sep.find((x) => x[0] === j)[1].toFixed(1)} pts</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderCompare() {
+    const opts = rad.map((p, i) => `<option value="${i}">${esc(p.n)}</option>`).join('');
+    for (const id of ['ca', 'cb']) { const e = $(id); if (e._o !== opts) { e.innerHTML = opts; e._o = opts; } }
+    if (rad.length < 2) { $('cmp').innerHTML = '<p class="sub">Add two players to the radar (the + buttons) to compare them.</p>'; return; }
+    cmpA = Math.min(cmpA, rad.length - 1); cmpB = Math.min(cmpB === cmpA ? (cmpA + 1) % rad.length : cmpB, rad.length - 1); $('ca').value = cmpA; $('cb').value = cmpB;
+    const a = rad[cmpA], b = rad[cmpB], da = detailOf(a, S, Wc).d, db = detailOf(b, S, Wc).d, rows = groups.map((g, i) => ({ g: g.name, a: da.contrib[i], b: db.contrib[i], ga: da.G[i] * 1000, gb: db.G[i] * 1000, d: da.contrib[i] - db.contrib[i] })).filter((r) => r.a || r.b).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+    const lead = a.total >= b.total ? a : b, trail = lead === a ? b : a, gain = rows.map((r) => (lead === a ? -r.d : r.d)).map((v, i) => [i, v]).filter((x) => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 3);
+    $('cmp').innerHTML = `<p class="sub"><b>${esc(a.n)}</b> #${a.rank} ${a.total.toFixed(1)} vs <b>${esc(b.n)}</b> #${b.rank} ${b.total.toFixed(1)}: gap <b>${Math.abs(a.total - b.total).toFixed(1)}</b> pts (${a.total && b.total ? ((Math.abs(a.total - b.total) / Math.max(a.total, b.total)) * 100).toFixed(1) : 0}%). ${esc(trail.n)} gains most from ${gain.map(([i, v]) => `<b>${esc(rows[i].g)}</b> (+${v.toFixed(1)} available)`).join(', ') || 'nothing: no game favours them'}.</p><div class="tw"><table><thead><tr><th>Game</th><th class="n">${esc(a.n)} score</th><th class="n">${esc(b.n)} score</th><th class="n">${esc(a.n)} adds</th><th class="n">${esc(b.n)} adds</th><th class="n">Difference</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.g)}</td><td class="n">${r.ga.toFixed(0)}</td><td class="n">${r.gb.toFixed(0)}</td><td class="n">${r.a.toFixed(1)}</td><td class="n">${r.b.toFixed(1)}</td><td class="n">${dlt(r.a, r.b)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderLearn() {
+    const p = sel || TORD[0]; if (!p) return;
+    const P = getMap('pool'); let jj = learnJ; if (jj < 0) { jj = 0; for (let j = 1; j < N; j++) if (P.cS[j] > P.cS[jj]) jj = j; }
+    const s = stats[jj], ref = refOf(jj, S), v = p.v[col[jj]] || 0, xmax = Math.max(ref, v, 1) * 1.05, xmin = xmax * 1e-4, Wd = 560, Hd = 210, lg = Math.log10;
+    const X = (x) => ((lg(x) - lg(xmin)) / (lg(xmax) - lg(xmin))) * Wd, Y = (y) => Hd - y * Hd, line = (St) => Array.from({ length: 70 }, (_, i) => { const x = xmin * Math.pow(xmax / xmin, i / 69); return `${X(x).toFixed(1)},${Y(pct(x, scaleOf(jj, St), refOf(jj, St), Lof(jj, St))).toFixed(1)}`; }).join(' ');
+    const my = p.sc[jj], svg = `<svg viewBox="0 0 ${Wd + 10} ${Hd + 24}" role="img" aria-label="Value to percentile curve">${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="0" x2="${Wd}" y1="${Y(f)}" y2="${Y(f)}" stroke="currentColor" opacity=".14"/><text x="2" y="${Y(f) - 2}">${f * 100}%</text>`).join('')}<polyline points="${line(S0)}" fill="none" stroke="currentColor" opacity=".45" stroke-dasharray="5 4"/><polyline points="${line(S)}" fill="none" stroke="var(--c-ac)" stroke-width="2.5"/><line x1="${X(ref)}" x2="${X(ref)}" y1="0" y2="${Hd}" stroke="#3fb950" stroke-dasharray="3 3"/><text x="${X(ref) - 4}" y="12" text-anchor="end" style="fill:#3fb950">#1 value</text>${v > 0 ? `<circle cx="${X(v)}" cy="${Y(my)}" r="5.5" fill="#fff" stroke="var(--c-ac)" stroke-width="2"/><text x="${Math.min(X(v) + 8, Wd - 120)}" y="${Math.max(Y(my) - 8, 24)}" style="fill:var(--c-tx)">${esc(p.n)}: ${(my * 100).toFixed(0)}%</text>` : ''}<text x="0" y="${Hd + 15}">${val(xmin)} (log scale)</text><text x="${Wd}" y="${Hd + 15}" text-anchor="end">${val(xmax)}</text></svg>`;
+    const d = detailOf(p, S, Wc).d, gi = sg[jj], g = groups[gi], order = d.order.slice(0, 4), ps = v > 0 && scaleOf(jj, S).type !== 'anchors' ? posOf(v, scaleOf(jj, S), ref) : null;
+    $('learn').innerHTML = `<div class="two on"><div>${svg}<p class="sub">Solid line = your curve, dashed = before your changes. The dot is ${esc(p.n)}'s value. Steeper at the top means rank 1 is far ahead of rank 100.</p></div><ol class="steps"><li><b>Value to percentile.</b> ${esc(s.label)}: ${val(v)} sits around ${ps ? '≈#' + int(ps) : 'an unranked spot'} on its board, which is the <b>${(my * 100).toFixed(1)}%</b> percentile (1 - log(rank) / log(field)). Each stat gets one of these.</li><li><b>Stats to game.</b> ${esc(g.name)} blends its stats by weight into a game score of <b>${(d.G[gi] * 1000).toFixed(0)}</b>${S.sp[g.id] && S.sp[g.id].on ? ' (specialist boost: best stats first, each next one counts less)' : ''}. A higher best-stat emphasis lets strong stats outweigh weak ones.</li><li><b>Games to total.</b> Games are sorted best first and each next one counts ${Math.round(S.par.gameDecay * 100)}% of the one before. This player's slots: ${order.map((q, k) => `#${k + 1} ${esc(groups[q].name)} (${(d.wsh[q] * 100).toFixed(0)}%)`).join(', ') || 'none'}. The best game also earns a ${Math.round(S.par.peakShare * 100)}% bonus.</li><li><b>Add Network, then flatten.</b> Breadth ${d.breadthPts.toFixed(0)} + best-game ${d.peakPts.toFixed(0)} + network ${d.netPts.toFixed(0)} = ${d.raw ? ((d.breadthPts + d.peakPts + d.netPts) / (d.raw ? (p.total / d.raw) : 1)).toFixed(0) : 0} raw${S.par.scoreFlatten > 1 ? `, squeezed by flattening ${S.par.scoreFlatten.toFixed(2)} to <b>${p.total.toFixed(1)}</b>` : `, final <b>${p.total.toFixed(1)}</b>`}. Flattening shrinks every gap and never changes the order.</li></ol></div>`;
+    const e = $('ls'); if (e && document.activeElement !== e) e.value = String(jj);
+  }
+  const metricOf = (d) => {
+    const act = d.order.map((g) => d.G[g]).filter((x) => x > 0.001), med = act.length ? act.slice().sort((a, b) => a - b)[act.length >> 1] : 0;
+    if (metric === 'net') return netG >= 0 ? d.G[netG] * 1000 : 0; if (metric === 'peak') return d.order.length ? d.G[d.order[0]] * 1000 : 0; if (metric === 'breadth') return d.breadthPts;
+    if (metric === 'active') return act.length; if (metric === 'spike') return act.length ? (Math.max(...act) - med) * 1000 : 0; return d.G[gIdx[metric.slice(2)]] * 1000;
+  };
+  function exportCsv() {
+    const head = ['rank', 'player', 'score', 'score_before', 'rank_before', ...groups.map((g) => g.name + ' (game score)')];
+    const rows = ORDER.map((p) => { const { d } = detailOf(p, S, Wc); return [p.mrank, p.n, p.total.toFixed(1), p.baseTotal.toFixed(1), p.base, ...groups.map((g, gi) => (d.G[gi] * 1000).toFixed(0))]; });
+    const csv = [head, ...rows].map((r) => r.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'ranking.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function refresh() {
+    raf = 0; Wc = Wvec(S); sumWc.fill(0); for (let j = 0; j < N; j++) sumWc[sg[j]] += Wc[j];
+    for (const k in MC) delete MC[k];
+    if (dirty) { for (const p of pl) baseScores(p, S, p.sc); dirty = false; }
+    for (const p of pl) { const r = combine(p.sc, S, Wc, null); p.total = r.total; p.best = r.best; }
+    TORD = pl.slice().sort((a, b) => b.total - a.total);
+    TORD.forEach((p, i) => { p.rank = i + 1; if (first) { p.base = i + 1; p.baseTotal = p.total; } });
+    if (first) { rad = TORD.slice(0, 3); first = false; }
+    if (metric === 'total') pl.forEach((p) => { p.mv = p.total; });
+    else if (metric.startsWith('s:')) { const j = sIdx[metric.slice(2)]; pl.forEach((p) => { p.mv = p.sc[j] * 100; }); }
+    else pl.forEach((p) => { const d = mkD(); combine(p.sc, S, Wc, d); p.mv = metricOf(d); });
+    ORDER = metric === 'total' ? TORD : pl.slice().sort((a, b) => b.mv - a.mv);
+    ORDER.forEach((p, i) => { p.mrank = i + 1; });
+    const b2 = pl.slice().sort((a, b) => b.baseTotal - a.baseTotal), gap = (o, k, key) => (o.length > k ? o[0][key] - o[k][key] : 0), f1 = (v) => v.toFixed(1), pc = (o, k, key) => (o.length > k && o[0][key] ? ((o[0][key] - o[k][key]) / o[0][key]) * 100 : 0);
+    $('info').innerHTML = `${pl.length} players · #1 leads #2 by <b>${f1(gap(TORD, 1, 'total'))}</b> (${f1(pc(TORD, 1, 'total'))}%), #5 by <b>${f1(gap(TORD, 4, 'total'))}</b>, #10 by <b>${f1(gap(TORD, 9, 'total'))}</b> pts · was ${f1(gap(b2, 1, 'baseTotal'))} (${f1(pc(b2, 1, 'baseTotal'))}%) / ${f1(gap(b2, 4, 'baseTotal'))} / ${f1(gap(b2, 9, 'baseTotal'))}` + (hasParts ? '' : ' · old rank.js: no-board weight approximate') + (hasPop ? '' : ' · rebuild config to enable popularity');
+    renderMap(); renderBoard(); renderChart(); renderRadar(); renderDetail(); renderDist(); renderInsights(); renderCompare(); renderLearn(); syncInputs();
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(refresh); };
+
+  /* ================= export: absolute values, read by scripts/build_rank_config.js ================= */
+  function tuning() {
+    const t = { version: 1, label: 'tuned in playground', exported: new Date().toISOString(), params: {}, gameWeight: {}, gameGamma: {}, gamePop: {}, gameSpecialist: {}, statWeight: {}, disabledStats: [], curve: {}, caps: {}, statPopulation: {}, statRef: {} };
+    for (const [id] of PARAMS) t.params[id] = S.par[id];
+    t.params.nRef = P0.nRef;
+    groups.forEach((g) => {
+      if (Math.abs(S.gw[g.id] - 1) > 0.001) t.gameWeight[g.id] = r3(S.gw[g.id]); if (S.gm[g.id] != null) t.gameGamma[g.id] = S.gm[g.id];
+      const nat = g.popNat ?? g.pop; if (S.gp[g.id] && nat && Math.abs(S.gp[g.id] - nat) > 0.5) t.gamePop[g.id] = Math.round(S.gp[g.id]);
+      const sp = S.sp[g.id]; if (sp.on) t.gameSpecialist[g.id] = { peak: r3(sp.peak), decay: r3(sp.decay) }; else if (g.spec) t.gameSpecialist[g.id] = null;
+    });
+    stats.forEach((s) => {
+      const m = S.mult[s.id], c = S.cv[s.id], pop = S.pv[s.id] ?? s.population, nat = s.popNat ?? s.population, rf = S.rf[s.id];
+      if (m === 0) t.disabledStats.push(s.id); else if (Math.abs(m - 1) > 0.001) t.statWeight[s.id] = r3(m);
+      if (c && c.type !== 'auto' && s.scale.type !== 'anchors') t.curve[s.id] = c.type === 'power' ? { type: 'power', k: c.k } : { type: c.type };
+      if (Math.abs(pop - nat) > 0.5) t.statPopulation[s.id] = Math.round(pop);
+      if (rf != null && Math.abs(rf - (s.refNat ?? s.ref)) > 1e-9) t.statRef[s.id] = rf; else if (rf != null && s.refNat != null) t.statRef[s.id] = rf;
+    });
+    caps.forEach((c) => { if (Math.abs(S.capm[c.id] - S0.capm[c.id]) > 0.0001) t.caps[c.id] = { cappedBy: stats[c.j].cappedBy, capMargin: r3(S.capm[c.id]) }; });
+    return JSON.stringify(t, null, 1);
+  }
+
+  /* ================= wiring ================= */
+  const addRad = (p) => { if (p && !rad.includes(p)) { rad.push(p); if (rad.length > 6) rad.shift(); } };
+  const PRESETS = { flatten: { scoreFlatten: 1.8 }, flat: { gameCap: 0.6, capSlope: 0.3, networkShare: 0.1, scoreGamma: 1.2 }, off: { gameCap: 1, capSlope: 1, scoreFlatten: 1 } }, clampN = (x, a, b) => Math.max(a, Math.min(b, x));
+  document.addEventListener('toggle', (e) => { if (e.target.tagName === 'DETAILS' && e.target.id) e.target.open ? open.add(e.target.id) : open.delete(e.target.id); }, true);
+  document.addEventListener('input', (e) => {
+    const el = e.target, k = el.dataset && el.dataset.k;
+    if (k) { const v = el.tagName === 'SELECT' ? el.value : el.type === 'checkbox' ? el.checked : parseFloat(el.value); setVal(k, v); if (k[0] === 'v') { const hh = $('h-' + k.slice(2)); if (hh) hh.textContent = CH[v]; } schedule(); return; }
+    const id = el.id;
+    if (id === 'q') query = el.value.trim().toLowerCase();
+    else if (id === 'ra') { const p = pl.find((x) => x.n.toLowerCase() === el.value.trim().toLowerCase()); if (p) { addRad(p); el.value = ''; } }
+    else if (id === 'cx') chartX = +el.value; else if (id === 'rk') metric = el.value; else if (id === 'tn') { topN = +el.value; mapMode = 'top'; }
+    else if (id === 'ca') cmpA = +el.value; else if (id === 'cb') cmpB = +el.value; else if (id === 'ls') learnJ = +el.value; else if (id !== 'rb') return;
+    schedule();
+  });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t.id === 'q' && e.key === 'Enter') { const hit = query && ORDER.find((p) => p.n.toLowerCase().includes(query)); if (hit) { select(hit); schedule(); } return; }
+    const tg = t.dataset && (t.dataset.tg || t.dataset.ts); if (!tg || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    e.preventDefault(); const f = e.key === 'ArrowRight' ? 1.1 : 1 / 1.1; focusKey = tg;
+    if (t.dataset.tg) S.gw[tg] = clampN(Math.max(S.gw[tg], 0.05) * f, 0, 3); else S.mult[tg] = clampN(Math.max(S.mult[tg], 0.05) * f, 0, 6); schedule();
+  });
+  document.addEventListener('pointerdown', (e) => { const tl = e.target.closest && e.target.closest('[data-tg],[data-ts]'); if (!tl) return; const isG = !!tl.dataset.tg, id = isG ? tl.dataset.tg : tl.dataset.ts; drag = { isG, id, x0: e.clientX, v0: isG ? S.gw[id] : S.mult[id], moved: false }; focusKey = null; });
+  window.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x0; if (Math.abs(dx) > 3) drag.moved = true; if (!drag.moved) return; const f = Math.exp(dx / 160), v = Math.max(drag.v0, 0.05) * f; if (drag.isG) S.gw[drag.id] = clampN(v, 0, 3); else S.mult[drag.id] = clampN(v, 0, 6); schedule(); });
+  window.addEventListener('pointerup', () => { if (drag && !drag.moved) { if (drag.isG) explainG = drag.id; else learnJ = sIdx[drag.id]; schedule(); } drag = null; });
+  document.addEventListener('dblclick', (e) => { const tl = e.target.closest && e.target.closest('[data-tg],[data-ts]'); if (!tl) return; if (tl.dataset.tg) S.gw[tl.dataset.tg] = S0.gw[tl.dataset.tg]; else S.mult[tl.dataset.ts] = S0.mult[tl.dataset.ts]; schedule(); });
+  document.addEventListener('click', (e) => {
+    const t = e.target, cl = (s) => t.closest && t.closest(s), ds = t.dataset || {};
+    if (ds.preset) { Object.assign(S.par, PRESETS[ds.preset]); schedule(); return; }
+    if (ds.flat) { S.par.scoreFlatten = +ds.flat; schedule(); return; }
+    if (ds.mm) { mapMode = ds.mm; schedule(); return; }
+    if (ds.xw) { const [g, f] = ds.xw.split(':'); S.gw[g] = clampN(S.gw[g] * +f, 0, 3); explainG = g; schedule(); return; }
+    if (ds.xs) { const [g, dd] = ds.xs.split(':'); S.gm[g] = clampN((S.gm[g] ?? S.par.scoreGamma) + +dd, 0.5, 2.5); explainG = g; schedule(); return; }
+    if (t.id === 'cps') { navigator.clipboard.writeText(HEALTH.sus.map((x) => x.p.n).join('\n')).then(() => { t.textContent = 'Copied'; }, () => { t.textContent = 'Copy blocked'; }); return; }
+    if (t.id === 'bclr') { binF = null; schedule(); return; }
+    if (t.id === 'csv') { exportCsv(); return; }
+    const add = cl('[data-add]'), rm = cl('[data-rm]'), srt = cl('th[data-sort]'), bn = cl('[data-bin]'), lsr = cl('[data-ls]'), gr = cl('tr[data-gr]');
+    if (add) { addRad(pl[+add.dataset.add]); schedule(); return; }
+    if (rm) { rad.splice(+rm.dataset.rm, 1); schedule(); return; }
+    if (srt) { const st = sortS[srt.dataset.t], k = srt.dataset.sort; if (st.k === k) st.dir = -st.dir; else { st.k = k; st.dir = k === 'game' || k === 'stat' ? 1 : -1; } if (srt.dataset.t === 'pg') buildGameTable(); schedule(); return; }
+    if (bn) { const [lo, hi] = bn.dataset.bin.split(',').map(Number); binF = binF && Math.abs(binF[0] - lo) < 0.02 ? null : [lo, hi]; schedule(); return; }
+    if (lsr) { learnJ = +lsr.dataset.ls; schedule(); return; }
+    if (gr && !/^(INPUT|SELECT|BUTTON|LABEL)$/.test(t.tagName)) { explainG = gr.dataset.gr; schedule(); return; }
+    if (ds.eq) {
+      const js = gStats[gIdx[ds.eq]].filter((j) => wBase[j] > 0), d = js.map((j) => wBase[j] * (unb[j] ? S.par.unboardedFactor : 1)), tg = d.reduce((a, b) => a + b, 0) / (d.length || 1);
+      js.forEach((j, i) => { S.mult[stats[j].id] = d[i] > 0 ? r3(tg / d[i]) : 1; }); schedule(); return;
+    }
+    const row = cl('#rows tr') || cl('g[data-i]'); if (row) { select(pl[+row.dataset.i]); schedule(); }
+  });
+  $('rt').onclick = () => { rad = TORD.slice(0, 3); schedule(); };
+  $('rc').onclick = () => { rad = []; schedule(); };
+  $('reset').onclick = () => { S = clone(S0); dirty = true; schedule(); };
+  $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([tuning()], { type: 'application/json' })); a.download = 'ranking_tuning.json'; document.body.appendChild(a); a.click(); a.remove(); };
+  $('cp').onclick = async () => { try { await navigator.clipboard.writeText(tuning()); $('cp').textContent = 'Copied'; } catch (e) { $('cp').textContent = 'Copy blocked: use Download'; } setTimeout(() => { $('cp').textContent = 'Copy JSON'; }, 1800); };
+
+  buildControls(); $('names').innerHTML = pl.slice(0, 1500).map((p) => `<option value="${esc(p.n)}">`).join('');
+  const MET = [['total', 'Total score'], ['net', 'Network score'], ['peak', 'Best game score'], ['breadth', 'Breadth (average over games)'], ['active', 'Games played (count)'], ['spike', 'Spikiness (best minus median game)']];
+  $('rk').innerHTML = `<optgroup label="Overall">${MET.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</optgroup><optgroup label="Game score">${groups.map((g) => (g.kind === 'network' ? '' : `<option value="g:${g.id}">${esc(g.name)}</option>`)).join('')}</optgroup><optgroup label="Stat percentile">${stats.map((s) => `<option value="s:${s.id}">${esc(s.label)}</option>`).join('')}</optgroup>`;
+  $('ls').innerHTML = stats.map((s, j) => `<option value="${j}">${esc(groups[sg[j]].name)}: ${esc(s.label)}</option>`).join('');
+  refresh(); renderHealth(); buildGameTable(); updateGameTable(); window.__rt = { pl, S0, get S() { return S; } };
+  const named = qs.get('player'); if (named) { const hh = pl.find((p) => p.n.toLowerCase() === named.toLowerCase()); if (hh) { select(hh); addRad(hh); refresh(); } }
+  $('msg').hidden = true; $('app').hidden = false;
+})();
+</script>
+</body>
+</html>

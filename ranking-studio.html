@@ -1,0 +1,1417 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow"><title>Rank Studio</title>
+        <style>
+            :root {
+                --bg: #0e0b0b;
+                --s: #1b1615;
+                --s2: #272020;
+                --b: #3a302e;
+                --t: #eee;
+                --d: #9a8f8c;
+                --a: #ff5100;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--t);
+                font:
+                    13px/1.4 system-ui,
+                    sans-serif;
+            }
+            header {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                padding: 10px 16px;
+                background: var(--s);
+                border-bottom: 1px solid var(--b);
+                position: sticky;
+                top: 0;
+                z-index: 5;
+            }
+            h1 {
+                font-size: 16px;
+                margin: 0 8px 0 0;
+            }
+            nav {
+                display: flex;
+                gap: 4px;
+                padding: 8px 16px;
+            }
+            main {
+                padding: 0 16px 60px;
+            }
+            button,
+            select,
+            input {
+                font: inherit;
+                color: var(--t);
+                background: var(--s2);
+                border: 1px solid var(--b);
+                border-radius: 6px;
+                padding: 4px 8px;
+            }
+            button {
+                cursor: pointer;
+            }
+            button.on,
+            button.p {
+                background: var(--a);
+                border-color: var(--a);
+            }
+            input[type="number"] {
+                width: 84px;
+            }
+            input.w {
+                width: 100%;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            td,
+            th {
+                padding: 3px 4px;
+                border-bottom: 1px solid var(--b);
+                text-align: left;
+                vertical-align: middle;
+            }
+            th {
+                color: var(--d);
+                font-weight: 600;
+                position: sticky;
+                top: 50px;
+                background: var(--bg);
+            }
+            .card {
+                background: var(--s);
+                border: 1px solid var(--b);
+                border-radius: 8px;
+                padding: 12px;
+                margin: 10px 0;
+            }
+            .d {
+                color: var(--d);
+            }
+            .warn {
+                color: #ffb454;
+            }
+            .bad {
+                color: #ff6b6b;
+            }
+            .good {
+                color: #6bd68a;
+            }
+            .row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .bar {
+                height: 8px;
+                background: var(--s2);
+                border-radius: 4px;
+                overflow: hidden;
+            }
+            .bar i {
+                display: block;
+                height: 100%;
+                background: var(--a);
+            }
+            .leaf {
+                cursor: pointer;
+                padding: 1px 4px;
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .leaf:hover {
+                background: var(--s2);
+            }
+            #log {
+                max-height: 200px;
+                overflow: auto;
+                font: 12px monospace;
+                white-space: pre-wrap;
+            }
+        </style></head><body>
+        <header><h1>Rank Studio</h1>
+            <span class="d">API</span><input id="api" size="26"><input id="tok" size="10" placeholder="token (live only)" type="password">
+            <button id="load">Load</button><button id="open">Open file…</button><button id="save" class="p">Save config</button><span id="st" class="d"></span></header>
+        <nav id="tabs"></nav><main id="v">Loading…</main><input id="file" type="file" accept=".json" hidden>
+        <script>
+            const $ = (s) => document.querySelector(s),
+                esc = (s) =>
+                    String(s ?? "").replace(
+                        /[&<>"]/g,
+                        (c) =>
+                            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+                    ),
+                clone = (o) => JSON.parse(JSON.stringify(o)),
+                sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            const TABS = {
+                sandbox: "Sandbox",
+                stats: "Stats",
+                games: "Games & global",
+                explore: "API explorer",
+                players: "Players",
+                data: "Data & refresh",
+            };
+            let API =
+                    location.protocol === "file:"
+                        ? "http://localhost:3000"
+                        : location.origin,
+                TOKEN = "",
+                L,
+                M,
+                BASE,
+                POOL = { players: [], ids: [] },
+                tab = "sandbox",
+                RAW = null,
+                JOB = null,
+                OLD = [],
+                dirty = false,
+                timer;
+            const hdr = () => (TOKEN ? { "X-Litstats-Auth": TOKEN } : {});
+            const get = async (p) => {
+                const r = await fetch(API + p, { headers: hdr() });
+                if (!r.ok) throw new Error(p + " -> HTTP " + r.status);
+                return r.json();
+            };
+            const slug = (s) =>
+                s
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "_")
+                    .replace(/^_|_$/g, "") || "stat";
+            const mark = () => {
+                dirty = true;
+                $("#st").textContent =
+                    "unsaved changes · " + POOL.players.length + " players in pool";
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    if (tab === "players" || tab === "stats") render(true);
+                }, 400);
+            };
+            async function init() {
+                $("#api").value = API;
+                $("#tok").value = TOKEN;
+                try {
+                    await new Promise((ok, no) => {
+                        const s = document.createElement("script");
+                        s.src = API + "/api/rank?lib=1&t=" + Date.now();
+                        s.onload = ok;
+                        s.onerror = () =>
+                            no(new Error("cannot load the scoring lib from " + API));
+                        document.head.appendChild(s);
+                    });
+                    L = window.RankLib;
+                    BASE = await get("/api/rank?config=1");
+                    M = clone(BASE);
+                    POOL = await get("/api/rank?pool=1&limit=3000");
+                    OLD = scoreAll(BASE);
+                    dirty = false;
+                    $("#st").textContent = POOL.players.length + " players in pool";
+                    render();
+                } catch (e) {
+                    $("#v").innerHTML =
+                        '<div class="card bad">' +
+                        esc(e.message) +
+                        '<br><span class="d">Start <code>vercel dev</code>, or type the API URL above and press Load. Or use "Open file…" to edit a config offline.</span></div>';
+                    renderTabs();
+                }
+            }
+            const pcol = () => Object.fromEntries((POOL.ids || []).map((id, i) => [id, i]));
+            let GUESTS = [];
+            function refsFor(cfg) {
+                const c = pcol(),
+                    // same rule as the live site: reference = max(config #1 value, highest value among the players in the DB).
+                    // The config value is what you edit here, so it can still be lowered; dbRefs comes from the whole pool (all players, not just the ones loaded).
+                    dbRef = (id) =>
+                        POOL.dbRefs?.[id] ??
+                        POOL.players.reduce((m, p) => Math.max(m, p[5][c[id]] || 0), 0),
+                    refs = Object.fromEntries(
+                        cfg.stats.map((s) => [s.id, Math.max(s.ref || 0, dbRef(s.id))]),
+                    );
+                return refs;
+            }
+            // Players looked up by name (not in the pool). Scored on the fly from their raw Hypixel data, never ranked.
+            function guestScored(cfg) {
+                if (!GUESTS.length) return [];
+                const refs = refsFor(cfg);
+                return GUESTS.map((g) => {
+                    const v = {};
+                    for (const s of cfg.stats) {
+                        let x = 0;
+                        try {
+                            x = Number(L.readPath(g.raw, s.path)) || 0;
+                        } catch (e) {}
+                        v[s.id] = x;
+                    }
+                    for (const s of cfg.stats) {
+                        // a stat's reference can never be lower than the guest's own value
+                        refs[s.id] = Math.max(refs[s.id] || 0, v[s.id]);
+                    }
+                    const r = L.scorePlayer(v, refs, "smart", cfg);
+                    return { u: g.u, n: g.n, t: r.total, r, guest: true, vals: v };
+                });
+            }
+            const selPlayers = (N) => {
+                const G = guestScored(M);
+                return SEL.map((u) => N.find((x) => x.u === u) || G.find((x) => x.u === u)).filter(Boolean);
+            };
+            function lookupBox() {
+                const chips = selPlayers(scoreAll(M))
+                    .map(
+                        (p, k) =>
+                            `<span style="border:1px solid ${COLS[k]};border-radius:12px;padding:1px 8px;color:${COLS[k]}">${esc(p.n)}${p.guest ? " (lookup)" : ""} <a data-rm="${esc(p.u)}" style="cursor:pointer">×</a></span>`,
+                    )
+                    .join(" ");
+                return `<div class="row" style="margin-top:6px"><input id="gq" placeholder="any Minecraft username…"><button id="gadd" class="p">Look up &amp; add</button><span id="gst" class="d"></span>${chips}</div>`;
+            }
+            async function addGuest(name) {
+                name = name.trim();
+                if (!name) return;
+                const st = $("#gst");
+                const have = POOL.players.find((x) => x[1].toLowerCase() === name.toLowerCase());
+                if (have) {
+                    SEL = [...SEL.filter((u) => u !== have[0]), have[0]].slice(-3);
+                    return render(true);
+                }
+                const gHave = GUESTS.find((g) => g.n.toLowerCase() === name.toLowerCase());
+                if (gHave) {
+                    SEL = [...SEL.filter((u) => u !== gHave.u), gHave.u].slice(-3);
+                    return render(true);
+                }
+                if (st) st.textContent = "fetching " + name + "…";
+                try {
+                    const d = await get("/api/rank?inspect=1&name=" + encodeURIComponent(name));
+                    if (!d || !d.raw) throw new Error("no data returned for " + name);
+                    const g = { u: "guest:" + (d.uuid || d.username || name).toLowerCase(), n: d.username || name, raw: d.raw };
+                    GUESTS.push(g);
+                    SEL = [...SEL, g.u].slice(-3);
+                    render(true);
+                } catch (e) {
+                    if (st) {
+                        st.className = "bad";
+                        st.textContent = e.message + " (the lookup needs ALLOW_INSPECT=1 or a token)";
+                    }
+                }
+            }
+            function scoreAll(cfg) {
+                const c = pcol(),
+                    refs = refsFor(cfg);
+                return POOL.players
+                    .map((p) => {
+                        const v = {};
+                        for (const s of cfg.stats) v[s.id] = p[5][c[s.id]] || 0;
+                        const r = L.scorePlayer(v, refs, "smart", cfg);
+                        return { u: p[0], n: p[1], t: r.total, r };
+                    })
+                    .sort((a, b) => b.t - a.t);
+            }
+            function recompute(c) {
+                const P = c.meta.params,
+                    sum = {};
+                for (const s of c.stats)
+                    if (!s.disabled) sum[s.group] = (sum[s.group] || 0) + (s.w || 0);
+                for (const s of c.stats) {
+                    if (s.population)
+                        s.L =
+                            Math.round(
+                                (P.fieldShrink * Math.log10(s.population) +
+                                    (1 - P.fieldShrink) * Math.log10(P.nRef)) *
+                                    1000,
+                            ) / 1000;
+                    s.points =
+                        !s.disabled && sum[s.group] > 0
+                            ? Math.round((s.w / sum[s.group]) * 1000)
+                            : 0;
+                    for (const k in s) if (k[0] === "_") delete s[k];
+                }
+                return c;
+            }
+
+            /* ---------------- Sandbox ---------------- */
+            const GC = [
+                "#9aa5b8",
+                "#5ee37e",
+                "#a64bf0",
+                "#e0d058",
+                "#2fbbd8",
+                "#e0609b",
+                "#52d64a",
+                "#6a64e8",
+                "#e07a30",
+                "#4ad8a8",
+                "#c83ad8",
+                "#c4e060",
+                "#3a8ad8",
+                "#e06070",
+                "#3ad03a",
+                "#9a60e0",
+                "#e0a030",
+                "#50e0e0",
+                "#d83ab0",
+                "#98e060",
+                "#3a50d8",
+                "#e07a60",
+                "#38d880",
+                "#b060e0",
+            ];
+            let TOPN = 25,
+                TOPK = 10,
+                CS = null,
+                SC = [],
+                DRAG = null,
+                raf = 0;
+            const gcol = (id) =>
+                    GC[
+                        Math.max(
+                            0,
+                            M.groups.findIndex((g) => g.id === id),
+                        ) % GC.length
+                    ],
+                avg = (a, f) => a.reduce((s, x) => s + f(x), 0) / (a.length || 1);
+            function touch() {
+                dirty = true;
+                $("#st").textContent =
+                    "unsaved changes · " + POOL.players.length + " players in pool";
+                cancelAnimationFrame(raf);
+                raf = requestAnimationFrame(drawCharts);
+            }
+            function contrib(c, G) {
+                const P = c.meta.params,
+                    gw = (g) => g.weight ?? 1,
+                    pf = (g) =>
+                        g.kind === "network" || !g.pop
+                            ? 1
+                            : Math.pow(Math.min(1, g.pop / P.nRef), P.popExponent ?? 0),
+                    cap = P.gameCap ?? 1,
+                    sl = P.capSlope ?? 1,
+                    cnt = (x) => (x > cap ? cap + (x - cap) * sl : x);
+                const gs = c.groups
+                    .filter((g) => g.kind !== "network" && G[g.id] != null && gw(g) > 0)
+                    .map((g) => ({ id: g.id, G: cnt(G[g.id]), w: gw(g), f: pf(g) }))
+                    .sort((a, b) => b.G - a.G || b.w * b.f - a.w * a.f);
+                let ws = 0;
+                gs.forEach((g, k) => {
+                    g.ww = Math.pow(P.gameDecay, k) * g.w * g.f;
+                    ws += g.ww;
+                });
+                const net = c.groups.find((g) => g.kind === "network"),
+                    wN = net ? P.networkShare * gw(net) : 0,
+                    wG = gs.length ? 1 - P.networkShare : 0,
+                    den = wG + wN || 1,
+                    out = {};
+                gs.forEach((g, k) => {
+                    out[g.id] =
+                        (wG / den) *
+                        ((1 - P.peakShare) * (ws ? (g.ww * g.G) / ws : 0) +
+                            (k === 0 ? P.peakShare * g.G * g.f : 0));
+                });
+                if (net) out[net.id] = (wN / den) * (G[net.id] || 0);
+                return out;
+            }
+            function analyze() {
+                const N = scoreAll(M),
+                    pf = M.meta.perfectScore || 1000;
+                N.forEach((x) => {
+                    const cs = contrib(M, x.r.detail.G);
+                    let s = 0;
+                    for (const k in cs) s += cs[k];
+                    const f = s > 0 ? x.t / (s * pf) : 0;
+                    x.cg = {};
+                    for (const k in cs) x.cg[k] = cs[k] * pf * f;
+                });
+                return N;
+            }
+            function statPts(x) {
+                const P = M.meta.params,
+                    gm = Object.fromEntries(
+                        M.groups.map((g) => [g.id, g.gamma ?? P.scoreGamma ?? 1]),
+                    ),
+                    st = Object.fromEntries(M.stats.map((s) => [s.id, s])),
+                    tot = {},
+                    a = x.r.rows.map((r) => ({
+                        id: r.id,
+                        g: r.group,
+                        a:
+                            (st[r.id].disabled ? 0 : st[r.id].w || 0) *
+                            Math.pow(r.fraction, gm[r.group] * P.statMeanP),
+                    }));
+                a.forEach((o) => (tot[o.g] = (tot[o.g] || 0) + o.a));
+                const out = {};
+                a.forEach(
+                    (o) =>
+                        (out[o.id] =
+                            tot[o.g] > 0 ? ((x.cg[o.g] || 0) * o.a) / tot[o.g] : 0),
+                );
+                return out;
+            }
+            function vSandbox() {
+                return '<div class="row" style="align-items:flex-start;margin-top:10px"><div id="sb-l" style="width:340px;flex:none"></div><div id="sb-r" style="flex:1;min-width:560px"></div></div>';
+            }
+            function initSandbox() {
+                drawLeft();
+                drawCharts();
+            }
+            function drawLeft() {
+                const q = ($("#sq")?.value || "").toLowerCase(),
+                    sw = (s) => Math.max(2, (s.w || 0) * 2).toFixed(2),
+                    f2 = (v) => (+v).toFixed(2);
+                $("#sb-l").innerHTML =
+                    `<div class="card"><div class="row"><b>Analyse top</b><select id="topn">${[10, 25, 50, 100].map((n) => `<option ${n === TOPN ? "selected" : ""}>${n}</option>`).join("")}</select><span class="d">players, top</span><select id="topk">${[3, 5, 10, 15].map((n) => `<option ${n === TOPK ? "selected" : ""}>${n}</option>`).join("")}</select><span class="d">categories each</span></div></div>
+ <div class="card"><b>Games</b> <span class="d"><b>scoring</b> = multiplies the game's score (harder to be your #1 game, worth less). <b>weight</b> = share in the average.</span>${M.groups
+                 .map(
+                     (
+                         g,
+                         i,
+                     ) => `<div style="margin-top:9px"><div class="row" style="justify-content:space-between"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GC[i % GC.length]}"></i> ${esc(g.name)}</span><span class="d"><b data-gs="${g.id}">–</b> <button data-nerf="${i}">−10%</button><button data-buff="${i}">+10%</button></span></div>
+ <div class="row"><span class="d" style="width:50px">scoring</span><input type="range" min="0.2" max="1.5" step="0.01" data-gst="${i}" value="${g.strength ?? 1}" style="flex:1"><b>${f2(g.strength ?? 1)}</b></div>
+ <div class="row"><span class="d" style="width:50px">weight</span><input type="range" min="0" max="2" step="0.01" data-gw="${i}" value="${g.weight ?? 1}" style="flex:1"><b>${f2(g.weight ?? 1)}</b></div></div>`,
+                 )
+                 .join("")}</div>
+ <div class="card"><b>Stats</b> <span class="d">weight inside its game</span><input id="sq" class="w" placeholder="search stats…" value="${esc(q)}" style="margin:6px 0">${M.stats
+                 .filter((s) => !q || s.label.toLowerCase().includes(q))
+                 .slice(0, 70)
+                 .map(
+                     (s) =>
+                         `<div style="margin-top:6px"><div class="row" style="justify-content:space-between"><a data-pick="${s.id}" style="cursor:pointer;text-decoration:underline">${esc(s.label)}</a><span class="d">${esc(M.groups.find((g) => g.id === s.group)?.name || "")}</span></div><div class="row"><input type="range" min="0" max="${sw(s)}" step="0.005" data-sw="${s.id}" value="${s.w}" style="flex:1"><b>${f2(s.w)}</b></div></div>`,
+                 )
+                 .join("")}</div>`;
+            }
+            function curveCard() {
+                const s = M.stats.find((x) => x.id === CS);
+                if (!s)
+                    return '<div class="card d">Click a stat name (left list or the "Carries" table) to see and edit its curve.</div>';
+                const W = 640,
+                    H = 280,
+                    pd = 36,
+                    xm = Math.max(s.ref * 1.1, 1),
+                    lx = Math.log10(1 + xm),
+                    xs = (v) => pd + (Math.log10(1 + v) / lx) * (W - pd - 12),
+                    ys = (y) => H - pd - Math.max(0, Math.min(1, y)) * (H - pd - 14),
+                    sc = s.scale || { type: "template" },
+                    col = pcol()[s.id],
+                    vals =
+                        col == null
+                            ? []
+                            : POOL.players.map((p) => p[5][col]).filter((v) => v > 0);
+                let d = "";
+                for (let i = 0; i <= 90; i++) {
+                    const v = Math.pow(1 + xm, i / 90) - 1;
+                    d +=
+                        (i ? "L" : "M") +
+                        xs(v).toFixed(1) +
+                        "," +
+                        ys(L.statScore(v, s, "smart", M)).toFixed(1);
+                }
+                const tk = vals
+                    .filter((_, i) => i % 2 === 0)
+                    .map((v) => `M${xs(Math.min(v, xm)).toFixed(1)},${H - pd}v6`)
+                    .join("");
+                const dots = SEL.map((u, k) => {
+                    const x = SC.find((z) => z.u === u),
+                        pi = POOL.players.findIndex((p) => p[0] === u),
+                        gu = guestScored(M).find((z) => z.u === u);
+                    if (gu) {
+                        const gv = gu.vals[CS] || 0;
+                        return gv > 0
+                            ? `<circle cx="${xs(Math.min(gv, xm))}" cy="${ys(L.statScore(gv, s, "smart", M))}" r="5" fill="${COLS[k]}" stroke="#fff"/>`
+                            : "";
+                    }
+                    if (!x || pi < 0 || col == null) return "";
+                    const v = POOL.players[pi][5][col] || 0;
+                    return v > 0
+                        ? `<circle cx="${xs(Math.min(v, xm))}" cy="${ys(L.statScore(v, s, "smart", M))}" r="5" fill="${COLS[k]}"/>`
+                        : "";
+                }).join("");
+                const hs =
+                    sc.type === "anchors"
+                        ? sc.anchors
+                              .map(
+                                  (a, i) =>
+                                      `<circle data-ai="${i}" cx="${xs(a[0])}" cy="${ys(a[1])}" r="7" fill="#ff5100" stroke="#fff" style="cursor:grab"/><text x="${xs(a[0])}" y="${ys(a[1]) - 11}" fill="#ddd" font-size="10" text-anchor="middle">${Math.round(a[1] * 100)}%</text>`,
+                              )
+                              .join("")
+                        : "";
+                const gl =
+                    [0, 0.25, 0.5, 0.75, 1]
+                        .map(
+                            (y) =>
+                                `<line x1="${pd}" x2="${W - 12}" y1="${ys(y)}" y2="${ys(y)}" stroke="#3a302e"/><text x="4" y="${ys(y) + 4}" fill="#9a8f8c" font-size="10">${y * 100}%</text>`,
+                        )
+                        .join("") +
+                    [0.01, 0.1, 0.3, 0.6, 1]
+                        .map(
+                            (f) =>
+                                `<text x="${xs((xm * f) / 1.1)}" y="${H - pd + 22}" fill="#9a8f8c" font-size="10" text-anchor="middle">${Math.round(s.ref * f).toLocaleString()}</text>`,
+                        )
+                        .join("");
+                return `<div class="card"><div class="row" style="justify-content:space-between"><b>Curve: ${esc(s.label)}</b><span class="d">${esc(M.groups.find((g) => g.id === s.group)?.name || "")} · ${vals.length} players have a value</span></div>
+ <div class="row" style="margin:6px 0"><select data-ct>${[
+                 "empirical",
+                 "template",
+                 "power",
+                 "anchors",
+             ]
+                 .filter((o) => o !== "empirical" || sc.type === "empirical" || s._emp)
+                 .map((o) => `<option ${o === sc.type ? "selected" : ""}>${o}</option>`)
+                 .join(
+                     "",
+                 )}</select>${sc.type === "power" ? `k <input type="range" min="0.5" max="5" step="0.05" data-ck value="${sc.k}"><b>${(+sc.k).toFixed(2)}</b>` : ""}${sc.type !== "anchors" ? "<button data-conv>→ editable anchors</button>" : '<span class="d">drag the dots · double-click adds one · shift-click removes</span>'}
+ <label>#1 value <input type="number" data-cf value="${s.ref}" style="width:110px"></label><label>weight <input type="number" step="0.01" data-cw value="${s.w}"></label></div>
+ <svg id="cv" width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px;touch-action:none">${gl}<path d="${tk}" stroke="#ffffff55" fill="none"/><path d="${d}" fill="none" stroke="#5aa7ff" stroke-width="2.5"/>${hs}${dots}</svg><div class="d">Blue line = value → percent for this stat. Ticks along the bottom = where your pool's players sit.</div></div>`;
+            }
+            function drawCharts() {
+                const el = $("#sb-r");
+                if (!el) return;
+                const N = (SC = analyze()),
+                    n = Math.min(TOPN, N.length),
+                    top = N.slice(0, n),
+                    old = Object.fromEntries(OLD.map((x) => [x.u, x.t])),
+                    P = M.meta.params,
+                    avgT = avg(top, (x) => x.t) || 1,
+                    mx = Math.max(...top.map((x) => Math.max(x.t, old[x.u] || 0)), 1);
+                const sh = {},
+                    gwS =
+                        M.groups.reduce(
+                            (s, g) => s + (g.kind === "network" ? 0 : (g.weight ?? 1)),
+                            0,
+                        ) || 1,
+                    ratio = {};
+                M.groups.forEach((g) => {
+                    sh[g.id] = avg(top, (x) => x.cg[g.id] || 0) / avgT;
+                    const ex =
+                        g.kind === "network"
+                            ? P.networkShare * (g.weight ?? 1)
+                            : ((1 - P.networkShare) * (g.weight ?? 1)) / gwS;
+                    ratio[g.id] = ex > 0 ? sh[g.id] / ex : 0;
+                });
+                document
+                    .querySelectorAll("[data-gs]")
+                    .forEach(
+                        (e) => (e.textContent = (sh[e.dataset.gs] * 100).toFixed(1) + "%"),
+                    );
+                const sp = top.map(statPts),
+                    A = N.slice(0, 5).map(statPts),
+                    B = N.slice(19, 50).map(statPts),
+                    carry = {},
+                    gap = {};
+                M.stats.forEach((s) => {
+                    carry[s.id] = avg(sp, (o) => o[s.id] || 0) / avgT;
+                    gap[s.id] = avg(A, (o) => o[s.id] || 0) - avg(B, (o) => o[s.id] || 0);
+                });
+                const live = M.stats.filter((s) => !s.disabled),
+                    byC = [...live].sort((a, b) => carry[b.id] - carry[a.id]),
+                    byG = [...live].sort((a, b) => gap[b.id] - gap[a.id]),
+                    dom = [...M.groups].sort((a, b) => ratio[b.id] - ratio[a.id])[0];
+                const bars = top
+                    .map((x) => {
+                        const segs = [...M.groups]
+                            .sort((a, b) =>
+                                a.kind === "network"
+                                    ? -1
+                                    : b.kind === "network"
+                                      ? 1
+                                      : (x.cg[b.id] || 0) - (x.cg[a.id] || 0),
+                            )
+                            .map((g) =>
+                                (x.cg[g.id] || 0) > 0
+                                    ? `<div title="${esc(g.name)} ${x.cg[g.id].toFixed(1)} pts" style="width:${(x.cg[g.id] / mx) * 100}%;background:${gcol(g.id)}"></div>`
+                                    : "",
+                            )
+                            .join("");
+                        const o = old[x.u];
+                        return `<div data-u="${x.u}" style="display:flex;align-items:center;gap:8px;margin:2px 0;cursor:pointer;${SEL.includes(x.u) ? "outline:1px solid #ff5100;" : ""}"><span style="width:130px;text-align:right" class="d">${N.indexOf(x) + 1}. ${esc(x.n)}</span><div style="flex:1;position:relative;display:flex;height:16px;background:#ffffff08">${segs}${o ? `<i style="position:absolute;left:${(o / mx) * 100}%;top:-2px;bottom:-2px;border-left:2px solid #fff"></i>` : ""}</div><b style="width:44px">${x.t.toFixed(0)}</b></div>`;
+                    })
+                    .join("");
+                const row = (s) =>
+                    `<tr><td><a data-pick="${s.id}" style="cursor:pointer;text-decoration:underline">${esc(s.label)}</a></td><td class="d">${esc(M.groups.find((g) => g.id === s.group)?.name || "")}</td><td><div class="bar" style="width:140px;display:inline-block"><i style="width:${Math.min(100, carry[s.id] * 500)}%"></i></div> ${(carry[s.id] * 100).toFixed(1)}%</td><td class="${gap[s.id] < 0 ? "bad" : ""}">${gap[s.id].toFixed(1)} pts</td></tr>`;
+                const mt = Math.max(...N.map((x) => x.t), ...OLD.map((x) => x.t), 1),
+                    NB = 32,
+                    bi = (t) => Math.min(NB - 1, Math.floor((t / mt) * NB)),
+                    cn = Array(NB).fill(0),
+                    co = Array(NB).fill(0);
+                N.forEach((x) => cn[bi(x.t)]++);
+                OLD.forEach((x) => co[bi(x.t)]++);
+                const mc = Math.max(...cn, ...co) || 1,
+                    bw = 600 / NB;
+                const hist = `<svg width="100%" viewBox="0 0 600 90" style="max-width:600px">${cn.map((c, i) => `<rect x="${i * bw + 1}" y="${80 - (c / mc) * 76}" width="${bw - 2}" height="${(c / mc) * 76}" fill="#ff5100"/>`).join("")}<polyline fill="none" stroke="#fff" stroke-width="1.5" points="${co.map((c, i) => `${i * bw + bw / 2},${80 - (c / mc) * 76}`).join(" ")}"/>${SEL.map(
+                    (u, k) => {
+                        const x = N.find((z) => z.u === u);
+                        return x
+                            ? `<line x1="${(x.t / mt) * 600}" x2="${(x.t / mt) * 600}" y1="0" y2="80" stroke="${COLS[k]}" stroke-width="2"/>`
+                            : "";
+                    },
+                ).join(
+                    "",
+                )}<text x="2" y="89" fill="#9a8f8c" font-size="9">0</text><text x="598" y="89" fill="#9a8f8c" font-size="9" text-anchor="end">${Math.round(mt)}</text></svg>`;
+                const sel = selPlayers(N),
+                    stats1 = sel[0]
+                        ? (() => {
+                              const q = statPts(sel[0]);
+                              return sel[0].r.rows
+                                  .filter((r) => r.value > 0)
+                                  .map((r) => ({ ...r, pts: q[r.id] || 0 }))
+                                  .sort((a, b) => b.pts - a.pts)
+                                  .slice(0, 14);
+                          })()
+                        : [];
+                const cmp = sel.length
+                    ? `<div class="card row" style="align-items:flex-start">${radar(sel)}<div style="flex:1;min-width:280px"><div>${sel.map((p, k) => `<b style="color:${COLS[k]}">${esc(p.n)} ${p.t.toFixed(1)}</b>`).join(" vs ")}</div><table>${stats1.map((r) => `<tr><td>${esc(r.label)}</td><td class="d">${Math.round(r.value).toLocaleString()}</td><td style="width:45%"><div class="bar"><i style="width:${Math.min(100, r.fraction * 100)}%"></i></div></td><td>${(r.fraction * 100).toFixed(0)}%</td><td class="d">${r.pts.toFixed(1)} pts</td></tr>`).join("")}</table></div></div>`
+                    : '<div class="card d">Click a bar to compare players on a radar (up to 3), or look anyone up below.</div>';
+                const cmpBox = `<div class="card">${lookupBox()}</div>`;
+                const cnt = {},
+                    sumP = {},
+                    first = {},
+                    gcnt = {},
+                    gsum = {},
+                    gfirst = {},
+                    GK = Math.min(3, TOPK);
+                sp.forEach((o, pi) => {
+                    Object.entries(o)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, TOPK)
+                        .forEach(([id, p], i) => {
+                            if (p <= 0) return;
+                            cnt[id] = (cnt[id] || 0) + 1;
+                            sumP[id] = (sumP[id] || 0) + p;
+                            if (i === 0) first[id] = (first[id] || 0) + 1;
+                        });
+                    Object.entries(top[pi].cg)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, GK)
+                        .forEach(([id, p], i) => {
+                            if (p <= 0) return;
+                            gcnt[id] = (gcnt[id] || 0) + 1;
+                            gsum[id] = (gsum[id] || 0) + p;
+                            if (i === 0) gfirst[id] = (gfirst[id] || 0) + 1;
+                        });
+                });
+                const cats = live
+                        .filter((s) => cnt[s.id])
+                        .sort((a, b) => cnt[b.id] - cnt[a.id] || sumP[b.id] - sumP[a.id])
+                        .slice(0, 15),
+                    gcats = M.groups
+                        .filter((g) => gcnt[g.id])
+                        .sort((a, b) => gcnt[b.id] - gcnt[a.id] || gsum[b.id] - gsum[a.id]);
+                const catCards = `<div class="row" style="align-items:flex-start"><div class="card" style="flex:1;min-width:360px"><b>Where the points come from: stats</b><div class="d">How many of the top ${n} have the stat among their ${TOPK} biggest point categories</div><table><tr><th>Stat</th><th>In top ${TOPK} of</th><th>#1 category for</th><th>avg pts</th></tr>${cats.map((s) => `<tr><td><a data-pick="${s.id}" style="cursor:pointer;text-decoration:underline">${esc(s.label)}</a><div class="d">${esc(M.groups.find((g) => g.id === s.group)?.name || "")}</div></td><td><div class="bar" style="width:110px;display:inline-block"><i style="width:${(cnt[s.id] / n) * 100}%"></i></div> <b>${cnt[s.id]}</b>/${n}</td><td>${first[s.id] || 0}</td><td>${(sumP[s.id] / cnt[s.id]).toFixed(1)}</td></tr>`).join("")}</table></div>
+ <div class="card" style="flex:1;min-width:320px"><b>Where the points come from: games</b><div class="d">Top ${GK} games of each of the top ${n}</div><table><tr><th>Game</th><th>In top ${GK} of</th><th>#1 game for</th><th>avg pts</th></tr>${gcats.map((g) => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${gcol(g.id)}"></i> ${esc(g.name)}</td><td><div class="bar" style="width:110px;display:inline-block"><i style="width:${(gcnt[g.id] / n) * 100}%"></i></div> <b>${gcnt[g.id]}</b>/${n}</td><td>${gfirst[g.id] || 0}</td><td>${(gsum[g.id] / gcnt[g.id]).toFixed(1)}</td></tr>`).join("")}</table></div></div>`;
+                const bad = live
+                    .filter((s) =>
+                        (s.scale?.anchors || []).some((a) => a[1] > 1 || a[1] < 0),
+                    )
+                    .map((s) => s.label);
+                el.innerHTML = `${bad.length ? `<div class="card bad">⚠ Anchor scores outside 0–100% on: ${esc(bad.join(", "))}</div>` : ""}
+ <div class="card"><div class="row" style="justify-content:space-between"><b>Top ${n}: where the points come from</b><span class="d">#1 leads #2 by ${((N[0]?.t || 0) - (N[1]?.t || 0)).toFixed(1)} · top 10 span ${((N[0]?.t || 0) - (N[9]?.t || 0)).toFixed(1)} · white tick = saved score</span></div><div style="margin-top:8px">${bars}</div><div class="row" style="margin-top:8px">${M.groups.map((g) => `<span class="d"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${gcol(g.id)}"></i> ${esc(g.name)}</span>`).join("")}</div></div>
+ <div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:240px"><b>Dominant game</b><div style="margin-top:4px">${dom ? `<b>${esc(dom.name)}</b> takes ${(sh[dom.id] * 100).toFixed(0)}% of the top ${n}'s points: <b>${ratio[dom.id].toFixed(1)}×</b> what its weight alone gives. <button data-nerf="${M.groups.indexOf(dom)}">Nerf −10%</button>` : ""}</div></div>
+ <div class="card" style="flex:1;min-width:240px"><b>Carries the top ${n}</b><div style="margin-top:4px">${byC
+                 .slice(0, 3)
+                 .map((s) => `<b>${esc(s.label)}</b> ${(carry[s.id] * 100).toFixed(1)}%`)
+                 .join(" · ")}</div></div>
+ <div class="card" style="flex:1;min-width:240px"><b>Makes the gap (top 5 vs ranks 20–50)</b><div style="margin-top:4px">${byG
+                 .slice(0, 3)
+                 .map((s) => `<b>${esc(s.label)}</b> +${gap[s.id].toFixed(1)}`)
+                 .join(" · ")}</div></div></div>
+ <div class="card"><b>Biggest carriers</b> <span class="d">click a stat to edit its curve</span><table><tr><th>Stat</th><th>Game</th><th>Share of top ${n} points</th><th>Top 5 vs ranks 20–50</th></tr>${byC.slice(0, 12).map(row).join("")}</table></div>
+ ${catCards}${curveCard()}${cmpBox}${cmp}<div class="card"><b>Score distribution</b> <span class="d">orange = now, white line = saved</span>${hist}</div>`;
+            }
+            function setType(s, v) {
+                if (s.scale?.type === "empirical") s._emp = s.scale;
+                s.scale =
+                    v === "empirical"
+                        ? s._emp
+                        : v === "power"
+                          ? { type: "power", k: 2 }
+                          : v === "anchors"
+                            ? {
+                                  type: "anchors",
+                                  anchors: [
+                                      [0, 0],
+                                      [s.ref, 1],
+                                  ],
+                              }
+                            : { type: "template" };
+            }
+            function dragTo(e) {
+                const svg = $("#cv"),
+                    s = M.stats.find((x) => x.id === CS);
+                if (!svg || !s || DRAG == null) return;
+                const r = svg.getBoundingClientRect(),
+                    W = 640,
+                    H = 280,
+                    pd = 36,
+                    xm = Math.max(s.ref * 1.1, 1),
+                    lx = Math.log10(1 + xm),
+                    px = ((e.clientX - r.left) / r.width) * W,
+                    py = ((e.clientY - r.top) / r.height) * H;
+                const v = Math.round(
+                        Math.pow(
+                            1 + xm,
+                            Math.max(0, Math.min(1, (px - pd) / (W - pd - 12))),
+                        ) - 1,
+                    ),
+                    y =
+                        Math.round(
+                            Math.max(0, Math.min(1, (H - pd - py) / (H - pd - 14))) * 100,
+                        ) / 100,
+                    A = s.scale.anchors,
+                    lo = DRAG > 0 ? A[DRAG - 1][0] + 1 : 0,
+                    hi = DRAG < A.length - 1 ? A[DRAG + 1][0] - 1 : Infinity;
+                A[DRAG] = [Math.max(lo, Math.min(hi, v)), y];
+                touch();
+            }
+            document.addEventListener("pointerdown", (e) => {
+                const a = e.target.dataset?.ai;
+                if (a === undefined) return;
+                const s = M.stats.find((x) => x.id === CS);
+                if (e.shiftKey && s.scale.anchors.length > 2) {
+                    s.scale.anchors.splice(+a, 1);
+                    touch();
+                    return;
+                }
+                DRAG = +a;
+                e.preventDefault();
+            });
+            document.addEventListener("pointermove", (e) => {
+                if (DRAG != null) dragTo(e);
+            });
+            document.addEventListener("pointerup", () => {
+                DRAG = null;
+            });
+            document.addEventListener("dblclick", (e) => {
+                const svg = e.target.closest?.("#cv"),
+                    s = M.stats.find((x) => x.id === CS);
+                if (!svg || !s || s.scale?.type !== "anchors") return;
+                const r = svg.getBoundingClientRect(),
+                    W = 640,
+                    H = 280,
+                    pd = 36,
+                    xm = Math.max(s.ref * 1.1, 1),
+                    px = ((e.clientX - r.left) / r.width) * W,
+                    py = ((e.clientY - r.top) / r.height) * H;
+                s.scale.anchors.push([
+                    Math.round(
+                        Math.pow(
+                            1 + xm,
+                            Math.max(0, Math.min(1, (px - pd) / (W - pd - 12))),
+                        ) - 1,
+                    ),
+                    Math.round(
+                        Math.max(0, Math.min(1, (H - pd - py) / (H - pd - 14))) * 100,
+                    ) / 100,
+                ]);
+                s.scale.anchors.sort((a, b) => a[0] - b[0]);
+                touch();
+            });
+            document.addEventListener("input", (e) => {
+                const t = e.target;
+                if (t.dataset.gst !== undefined) {
+                    M.groups[+t.dataset.gst].strength = +t.value;
+                    t.nextElementSibling.textContent = (+t.value).toFixed(2);
+                    touch();
+                } else if (t.dataset.gw !== undefined) {
+                    M.groups[+t.dataset.gw].weight = +t.value;
+                    t.nextElementSibling.textContent = (+t.value).toFixed(2);
+                    touch();
+                } else if (t.dataset.sw !== undefined) {
+                    M.stats.find((s) => s.id === t.dataset.sw).w = +t.value;
+                    t.nextElementSibling.textContent = (+t.value).toFixed(2);
+                    touch();
+                } else if (t.dataset.ck !== undefined) {
+                    M.stats.find((s) => s.id === CS).scale.k = +t.value;
+                    touch();
+                } else if (t.id === "sq") {
+                    const p = t.selectionStart;
+                    drawLeft();
+                    const n = $("#sq");
+                    n.focus();
+                    n.setSelectionRange(p, p);
+                }
+            });
+            document.addEventListener("change", (e) => {
+                const t = e.target,
+                    s = M.stats.find((x) => x.id === CS);
+                if (t.id === "topn") {
+                    TOPN = +t.value;
+                    drawCharts();
+                } else if (t.id === "topk") {
+                    TOPK = +t.value;
+                    drawCharts();
+                } else if (t.dataset.ct !== undefined && s) {
+                    setType(s, t.value);
+                    touch();
+                } else if (t.dataset.cf !== undefined && s) {
+                    s.ref = +t.value;
+                    touch();
+                } else if (t.dataset.cw !== undefined && s) {
+                    s.w = +t.value;
+                    touch();
+                    drawLeft();
+                }
+            });
+            document.addEventListener("click", (e) => {
+                const t = e.target;
+                if (t.dataset.nerf !== undefined || t.dataset.buff !== undefined) {
+                    const g = M.groups[+(t.dataset.nerf ?? t.dataset.buff)];
+                    g.strength = Math.max(
+                        0.2,
+                        Math.min(
+                            1.5,
+                            Math.round(
+                                (g.strength ?? 1) *
+                                    (t.dataset.nerf !== undefined ? 90 : 110),
+                            ) / 100,
+                        ),
+                    );
+                    drawLeft();
+                    touch();
+                } else if (t.dataset.pick !== undefined) {
+                    CS = t.dataset.pick;
+                    drawCharts();
+                    $("#cv")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else if (t.dataset.conv !== undefined) {
+                    const s = M.stats.find((x) => x.id === CS),
+                        pts = [0, 0.01, 0.03, 0.08, 0.2, 0.4, 0.7, 1].map((f) => {
+                            const v = Math.round(s.ref * f);
+                            return [
+                                v,
+                                Math.round(L.statScore(v, s, "smart", M) * 100) / 100,
+                            ];
+                        });
+                    s.scale = { type: "anchors", anchors: pts };
+                    touch();
+                }
+            });
+            function renderTabs() {
+                $("#tabs").innerHTML = Object.entries(TABS)
+                    .map(
+                        ([k, v]) =>
+                            `<button data-t="${k}" class="${k === tab ? "on" : ""}">${v}</button>`,
+                    )
+                    .join("");
+            }
+            function render(keep) {
+                if (!M) return;
+                renderTabs();
+                const y = scrollY;
+                $("#v").innerHTML = {
+                    sandbox: vSandbox,
+                    stats: vStats,
+                    games: vGames,
+                    explore: vExplore,
+                    players: vPlayers,
+                    data: vData,
+                }[tab]();
+                if (tab === "data") health();
+                if (tab === "sandbox") initSandbox();
+                if (keep) scrollTo(0, y);
+            }
+            function scaleCell(s) {
+                const t = (s.scale || { type: "template" }).type;
+                const opts = ["empirical", "template", "power", "anchors"]
+                    .filter((o) => o !== "empirical" || t === "empirical" || s._emp)
+                    .map((o) => `<option ${o === t ? "selected" : ""}>${o}</option>`)
+                    .join("");
+                const x =
+                    t === "power"
+                        ? `k <input type="number" step="0.1" data-k="k" value="${s.scale.k}">`
+                        : t === "anchors"
+                          ? `<input class="w" data-k="anchors" title="value:score, value:score …" value="${s.scale.anchors.map((a) => a.join(":")).join(", ")}">`
+                          : t === "empirical"
+                            ? '<span class="d">board</span>'
+                            : "";
+                return `<select data-k="type">${opts}</select> ${x}`;
+            }
+            function vStats() {
+                const gs = M.groups;
+                const sc = OLD.length ? null : null;
+                return (
+                    `<div class="row"><button id="addstat">+ Add stat</button><span class="d">Weight = how much the stat counts inside its game. Percent comes from the curve. Paths: <code>a.b.c</code>, <code>a + b</code>, <code>a*0.5</code>, <code>a | b</code> (first that exists), or <code>@derived</code>.</span></div>
+ <table><tr><th>Stat</th><th>Game</th><th>Path / formula</th><th>Weight</th><th>#1 value</th><th>Curve</th><th>Fixed</th><th>Off</th><th></th></tr>` +
+                    M.stats
+                        .map(
+                            (
+                                s,
+                                i,
+                            ) => `<tr data-i="${i}"><td><input data-k="label" value="${esc(s.label)}"><div class="d">${esc(s.id)}${s.verify ? ' · <span class="warn">estimate</span>' : ""}</div></td>
+ <td><select data-k="group">${gs.map((g) => `<option value="${g.id}" ${g.id === s.group ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></td>
+ <td><input class="w" data-k="path" value="${esc(s.path)}"></td><td><input type="number" step="any" data-k="w" value="${s.w}"></td><td><input type="number" step="any" data-k="ref" value="${s.ref}"></td>
+ <td>${scaleCell(s)}</td><td><input type="checkbox" data-k="fixed" ${s.fixed ? "checked" : ""}></td><td><input type="checkbox" data-k="disabled" ${s.disabled ? "checked" : ""}></td><td><button data-del>×</button></td></tr>`,
+                        )
+                        .join("") +
+                    "</table>"
+                );
+            }
+            function vGames() {
+                const P = M.meta.params;
+                return (
+                    `<div class="card"><b>Games</b><table><tr><th>Game</th><th>Weight</th><th>Scoring ×</th><th>Gamma</th><th>Popularity</th><th>Specialist peak</th><th>decay</th></tr>` +
+                    M.groups
+                        .map(
+                            (
+                                g,
+                                i,
+                            ) => `<tr data-g="${i}"><td><input data-k="name" value="${esc(g.name)}"></td><td><input type="number" step="0.05" data-k="weight" value="${g.weight ?? 1}"></td><td><input type="number" step="0.05" data-k="strength" value="${g.strength ?? 1}"></td><td><input type="number" step="0.05" data-k="gamma" value="${g.gamma ?? ""}" placeholder="global"></td><td><input type="number" data-k="pop" value="${g.pop ?? ""}"></td>
+ <td><input type="number" step="0.05" data-k="peak" value="${g.spec?.peak ?? ""}" placeholder="off"></td><td><input type="number" step="0.05" data-k="decay" value="${g.spec?.decay ?? ""}"></td></tr>`,
+                        )
+                        .join("") +
+                    `</table><button id="addgame">+ Add game</button></div>
+ <div class="card"><b>Global parameters</b><div class="row">` +
+                    Object.keys(P)
+                        .map(
+                            (k) =>
+                                `<label>${k} <input type="number" step="any" data-p="${k}" value="${P[k]}"></label>`,
+                        )
+                        .join("") +
+                    `</div></div>`
+                );
+            }
+            function flat(o, p, out, d) {
+                if (d > 8 || o == null) return;
+                for (const k in o) {
+                    const v = o[k],
+                        q = p ? p + "." + k : k;
+                    if (typeof v === "number" && isFinite(v)) out.push([q, v]);
+                    else if (v && typeof v === "object" && !Array.isArray(v))
+                        flat(v, q, out, d + 1);
+                }
+            }
+            function vExplore() {
+                let rows = "";
+                if (RAW) {
+                    const out = [];
+                    flat(RAW.raw, "", out, 0);
+                    const f = ($("#xf")?.value || "").toLowerCase();
+                    rows = out
+                        .filter(([k]) => k.toLowerCase().includes(f))
+                        .slice(0, 300)
+                        .map(
+                            ([k, v]) =>
+                                `<div class="leaf" data-path="${esc(k)}"><span>${esc(k)}</span><b>${v.toLocaleString()}</b></div>`,
+                        )
+                        .join("");
+                }
+                return `<div class="card"><div class="row"><input id="xn" placeholder="username" value="${esc(RAW?.username || "")}"><button id="xgo">Fetch raw Hypixel data</button><span class="d">needs <code>ALLOW_INSPECT=1</code> in .env.local (or the token). Click a value to use its path; shift-click adds it.</span></div></div>
+ <div class="row" style="align-items:flex-start"><div class="card" style="flex:1;min-width:340px"><input id="xf" class="w" placeholder="filter (e.g. hole, wins, prestige)" value="${esc($("#xf")?.value || "")}"><div id="xl" style="max-height:60vh;overflow:auto;margin-top:6px">${rows || '<span class="d">Fetch a player first.</span>'}</div></div>
+ <div class="card" style="flex:1;min-width:300px"><b>New stat</b><div class="row" style="margin-top:6px"><input id="xlab" placeholder="Label"><select id="xg">${M.groups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select></div>
+ <input id="xp" class="w" style="margin:6px 0" placeholder="formula"><div id="xv" class="d">value: –</div><div class="row" style="margin-top:6px"><label>#1 value <input id="xr" type="number" placeholder="estimate"></label><button id="xadd" class="p">Add stat</button></div></div></div>`;
+            }
+            const COLS = ["#ff5100", "#5aa7ff", "#6bd68a"];
+            let SEL = [];
+            function radar(ps) {
+                const mx = (g) => Math.max(...ps.map((p) => p.r.detail.G[g.id] || 0)),
+                    gs = M.groups
+                        .filter((g) => mx(g) > 0)
+                        .sort((a, b) => mx(b) - mx(a))
+                        .slice(0, 12);
+                if (gs.length < 3) return "";
+                const R = 120,
+                    C = 170,
+                    pt = (i, v) => {
+                        const a = -Math.PI / 2 + (i * 2 * Math.PI) / gs.length;
+                        return [C + Math.cos(a) * R * v, C + Math.sin(a) * R * v];
+                    };
+                let s = '<svg width="340" height="340" viewBox="0 0 340 340">';
+                [0.25, 0.5, 0.75, 1].forEach(
+                    (r) =>
+                        (s += `<polygon fill="none" stroke="#3a302e" points="${gs.map((_, i) => pt(i, r).join()).join(" ")}"/>`),
+                );
+                gs.forEach((g, i) => {
+                    const [x, y] = pt(i, 1.17),
+                        [x2, y2] = pt(i, 1);
+                    s += `<line x1="${C}" y1="${C}" x2="${x2}" y2="${y2}" stroke="#3a302e"/><text x="${x}" y="${y}" fill="#9a8f8c" font-size="10" text-anchor="middle">${esc(g.name)}</text>`;
+                });
+                ps.forEach((p, k) => {
+                    s += `<polygon fill="${COLS[k]}33" stroke="${COLS[k]}" stroke-width="2" points="${gs.map((g, i) => pt(i, Math.min(1, p.r.detail.G[g.id] || 0)).join()).join(" ")}"/>`;
+                });
+                return s + "</svg>";
+            }
+            function vPlayers() {
+                const N = scoreAll(M),
+                    old = Object.fromEntries(OLD.map((x, i) => [x.u, [i + 1, x.t]])),
+                    sel = selPlayers(N),
+                    gname = Object.fromEntries(M.groups.map((g) => [g.id, g.name]));
+                const rows = sel[0]
+                    ? sel[0].r.rows
+                          .filter((r) => r.value > 0)
+                          .sort((a, b) => b.fraction - a.fraction)
+                          .slice(0, 20)
+                    : [];
+                return (
+                    `<div class="card d">Click up to 3 players (or search) to compare them on the radar. Scores use stored values, so a new or changed path shows 0 until players are refreshed (Data tab).<div class="row" style="margin-top:6px"><input id="pq" list="pl" placeholder="add a pool player by name…"><datalist id="pl">${POOL.players.map((p) => `<option value="${esc(p[1])}">`).join("")}</datalist></div>${lookupBox()}</div>
+ ${sel.length ? `<div class="card row" style="align-items:flex-start">${radar(sel)}<div style="flex:1;min-width:300px"><div>${sel.map((p, k) => `<b style="color:${COLS[k]}">${esc(p.n)} ${p.t.toFixed(1)}</b>`).join(" vs ")}</div><div class="d" style="margin:4px 0">${esc(sel[0].n)}: strongest stats</div><table><tr><th>Stat</th><th>Game</th><th>Value</th><th>Percent</th></tr>${rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="d">${esc(gname[r.group] || r.group)}</td><td>${Math.round(r.value).toLocaleString()}</td><td><div class="bar"><i style="width:${r.fraction * 100}%"></i></div>${(r.fraction * 100).toFixed(0)}%</td></tr>`).join("")}</table></div></div>` : ""}
+ <table><tr><th>#</th><th>Player</th><th>Score</th><th>Saved</th><th>Move</th><th>Best games</th></tr>` +
+                    N.slice(0, 40)
+                        .map((x, i) => {
+                            const o = old[x.u] || [0, 0],
+                                mv = o[0] - (i + 1);
+                            return `<tr data-u="${x.u}" style="cursor:pointer;${SEL.includes(x.u) ? "background:#2a1d18" : ""}"><td>${i + 1}</td><td>${esc(x.n)}</td><td><b>${x.t.toFixed(1)}</b></td><td class="d">${o[1].toFixed(1)}</td><td class="${mv > 0 ? "good" : mv < 0 ? "bad" : "d"}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</td><td class="d">${[
+                                ...x.r.groups,
+                            ]
+                                .sort((a, b) => b.earned - a.earned)
+                                .slice(0, 3)
+                                .map((g) => g.name + " " + Math.round(g.earned / 10) + "%")
+                                .join(" · ")}</td></tr>`;
+                        })
+                        .join("") +
+                    "</table>"
+                );
+            }
+            async function health() {
+                try {
+                    const p = await get("/api/rank?pool=1&limit=1&stale=1");
+                    $("#hl").innerHTML =
+                        `<b>Database</b> <span class="d">via ${esc(API)}</span><div>${p.configured ? '<span class="good">✓ Redis connected</span>' : '<span class="bad">Redis not connected</span>'} · stored players <b>${p.size}</b> · shown <b>${p.returned}</b> · hidden as stale <b class="${p.stale ? "warn" : ""}">${p.stale}</b></div>`;
+                } catch (e) {
+                    $("#hl").innerHTML =
+                        '<span class="bad">Database check failed: ' +
+                        esc(e.message) +
+                        "</span>";
+                }
+            }
+            function vData() {
+                const idsChanged = L.configHash(M) !== L.configHash(BASE),
+                    paths = M.stats
+                        .filter((s) => {
+                            const b = BASE.stats.find((x) => x.id === s.id);
+                            return b && b.path !== s.path;
+                        })
+                        .map((s) => s.id);
+                const failed = JSON.parse(localStorage.rankFailed || "[]");
+                return `<div class="card" id="hl">Checking the database…</div><div class="card"><b>What do my changes need?</b><div style="margin-top:6px">${idsChanged ? '<div class="warn">⚠ The stat list changed. After deploying, every stored player is hidden until refreshed.</div>' : ""}${paths.length ? `<div class="warn">⚠ Formula changed for: ${esc(paths.join(", "))}. Their stored values are out of date until refreshed.</div>` : ""}${!idsChanged && !paths.length ? '<div class="good">✓ Only weights, curves or params changed: save, deploy, done. No refresh needed.</div>' : ""}</div>
+ <ol class="d"><li>Save config → put it at <code>api/_rank_config.json</code> → deploy.</li><li>Then run a refresh below (it asks your deployed API, which uses the new config).</li></ol></div>
+ <div class="card"><b>Refresh players</b><div class="row" style="margin:8px 0"><select id="jsrc"><option value="stale">Players hidden as stale</option><option value="pool">Everyone currently shown</option><option value="failed">Failed last time (${failed.length})</option><option value="paste">Names / UUIDs I paste</option></select>
+ <label>pause <input id="jd" type="number" value="3300" style="width:70px"> ms</label><button id="jgo" class="p">Start</button><button id="jstop">Stop</button></div>
+ <textarea id="jpaste" class="w" rows="3" placeholder="one uuid per line" style="width:100%;background:var(--s2);color:var(--t);border:1px solid var(--b)"></textarea><div class="bar" style="margin:8px 0"><i id="jb" style="width:0"></i></div><div id="jt" class="d"></div><div id="log"></div></div>
+ <div class="card d">Each player costs 3 Hypixel calls, so the default pause keeps you under the key's limit. Targets the API in the header: for live, type https://api.litstats.com and your token.</div>`;
+            }
+            async function job() {
+                const src = $("#jsrc").value;
+                let list = [];
+                try {
+                    if (src === "stale")
+                        list = (
+                            (await get("/api/rank?pool=1&limit=1&stale=1")).staleList || []
+                        ).map((x) => x[0]);
+                    else if (src === "pool") list = POOL.players.map((p) => p[0]);
+                    else if (src === "failed")
+                        list = JSON.parse(localStorage.rankFailed || "[]").map((x) => x[0]);
+                    else list = $("#jpaste").value.split(/\s+/).filter(Boolean);
+                } catch (e) {
+                    $("#jt").textContent = e.message;
+                    return;
+                }
+                if (!list.length) {
+                    $("#jt").textContent = "Nothing to refresh.";
+                    return;
+                }
+                JOB = { stop: false };
+                const d = +$("#jd").value || 3300,
+                    fails = [];
+                let ok = 0;
+                for (let i = 0; i < list.length && !JOB.stop; i++) {
+                    let done = false,
+                        why = "";
+                    for (let a = 0; a < 3 && !done; a++) {
+                        try {
+                            const q = /^[0-9a-f-]{32,36}$/i.test(list[i]) ? "uuid" : "name",
+                                r = await fetch(
+                                    `${API}/api/rank?${q}=${encodeURIComponent(list[i])}&force=1`,
+                                    { headers: hdr() },
+                                );
+                            if (r.status == 429) {
+                                why = "rate limited";
+                                await sleep(8000);
+                                continue;
+                            }
+                            if (r.status >= 500) {
+                                why = "HTTP " + r.status;
+                                await sleep(4000 * (a + 1));
+                                continue;
+                            }
+                            if (r.ok) done = true;
+                            else {
+                                why = "HTTP " + r.status;
+                                break;
+                            }
+                        } catch (e) {
+                            why = e.message;
+                            await sleep(1500);
+                        }
+                    }
+                    if (done) ok++;
+                    else {
+                        fails.push([list[i], why]);
+                        $("#log").textContent += `failed ${list[i]} ${why}\n`;
+                    }
+                    $("#jb").style.width = ((i + 1) / list.length) * 100 + "%";
+                    $("#jt").textContent =
+                        `${i + 1}/${list.length} · ok ${ok} · failed ${fails.length}`;
+                    await sleep(d);
+                }
+                localStorage.rankFailed = JSON.stringify(fails);
+                $("#jt").textContent += JOB.stop ? " · stopped" : " · done";
+                JOB = null;
+            }
+            async function save() {
+                const txt = JSON.stringify(recompute(clone(M)), null, 1);
+                if (window.showSaveFilePicker) {
+                    try {
+                        const h = await showSaveFilePicker({
+                            suggestedName: "_rank_config.json",
+                            types: [{ accept: { "application/json": [".json"] } }],
+                        });
+                        const w = await h.createWritable();
+                        await w.write(txt);
+                        await w.close();
+                        dirty = false;
+                        $("#st").textContent = "saved";
+                        return;
+                    } catch (e) {
+                        if (e.name === "AbortError") return;
+                    }
+                }
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
+                a.download = "_rank_config.json";
+                a.click();
+                dirty = false;
+                $("#st").textContent = "downloaded";
+            }
+            document.addEventListener("click", async (e) => {
+                const t = e.target;
+                if (t.closest?.("[data-u]")) {
+                    const u = t.closest("[data-u]").dataset.u;
+                    SEL = SEL.includes(u)
+                        ? SEL.filter((x) => x !== u)
+                        : [...SEL, u].slice(-3);
+                    tab === "sandbox" ? drawCharts() : render(true);
+                    return;
+                }
+                if (t.dataset.t) {
+                    tab = t.dataset.t;
+                    render();
+                    return;
+                }
+                if (t.dataset.rm !== undefined) {
+                    SEL = SEL.filter((x) => x !== t.dataset.rm);
+                    tab === "sandbox" ? drawCharts() : render(true);
+                    return;
+                }
+                if (t.id === "gadd") {
+                    addGuest($("#gq").value);
+                    return;
+                }
+                if (t.id === "save") save();
+                else if (t.id === "load") {
+                    API = $("#api").value.replace(/\/$/, "");
+                    TOKEN = $("#tok").value;
+                    init();
+                } else if (t.id === "open") $("#file").click();
+                else if (t.id === "addstat") {
+                    const n = prompt("Stat name?");
+                    if (!n) return;
+                    let id = slug(n);
+                    while (M.stats.some((s) => s.id === id)) id += "_";
+                    const P = M.meta.params;
+                    M.stats.push({
+                        group: M.groups[1]?.id || M.groups[0].id,
+                        id,
+                        label: n,
+                        path: "",
+                        ref: 1000,
+                        population: 50000,
+                        L:
+                            Math.round(
+                                (P.fieldShrink * Math.log10(5e4) +
+                                    (1 - P.fieldShrink) * Math.log10(P.nRef)) *
+                                    1000,
+                            ) / 1000,
+                        w: 0.35,
+                        points: 0,
+                        scale: { type: "template" },
+                        verify: true,
+                    });
+                    mark();
+                    render();
+                } else if (t.id === "addgame") {
+                    const n = prompt("Game name?");
+                    if (!n) return;
+                    M.groups.push({ id: slug(n), name: n, game: n, pop: 50000 });
+                    mark();
+                    render();
+                } else if (t.dataset.del !== undefined) {
+                    const i = +t.closest("tr").dataset.i;
+                    if (confirm("Delete " + M.stats[i].label + "?")) {
+                        M.stats.splice(i, 1);
+                        mark();
+                        render();
+                    }
+                } else if (t.id === "xgo") {
+                    try {
+                        RAW = await get(
+                            "/api/rank?inspect=1&name=" +
+                                encodeURIComponent($("#xn").value),
+                        );
+                        render();
+                    } catch (err) {
+                        alert(err.message);
+                    }
+                } else if (t.closest?.(".leaf")) {
+                    const p = t.closest(".leaf").dataset.path,
+                        f = $("#xp");
+                    f.value = e.shiftKey && f.value ? f.value + " + " + p : p;
+                    f.dispatchEvent(new Event("input"));
+                    if (!$("#xlab").value)
+                        $("#xlab").value = p.split(".").pop().replace(/_/g, " ");
+                } else if (t.id === "xadd") {
+                    const p = $("#xp").value.trim(),
+                        n = $("#xlab").value.trim();
+                    if (!p || !n) return alert("Need a label and a formula");
+                    let id = slug(n);
+                    while (M.stats.some((s) => s.id === id)) id += "_";
+                    const P = M.meta.params,
+                        v = RAW ? L.readPath(RAW.raw, p) : 0,
+                        pop = 5e4;
+                    M.stats.push({
+                        group: $("#xg").value,
+                        id,
+                        label: n,
+                        path: p,
+                        ref: +$("#xr").value || Math.max(1, Math.round((v || 100) * 5)),
+                        population: pop,
+                        L:
+                            Math.round(
+                                (P.fieldShrink * Math.log10(pop) +
+                                    (1 - P.fieldShrink) * Math.log10(P.nRef)) *
+                                    1000,
+                            ) / 1000,
+                        w: 0.35,
+                        points: 0,
+                        scale: { type: "template" },
+                        verify: true,
+                    });
+                    mark();
+                    tab = "stats";
+                    render();
+                } else if (t.id === "jgo") job();
+                else if (t.id === "jstop" && JOB) JOB.stop = true;
+            });
+            document.addEventListener("input", (e) => {
+                const t = e.target;
+                if (t.id === "xf") {
+                    const p = t.selectionStart;
+                    vExploreRefresh();
+                    return;
+                }
+                if (t.id === "xp") {
+                    const v = RAW ? L.readPath(RAW.raw, t.value) : null;
+                    $("#xv").textContent =
+                        "value: " +
+                        (v == null ? "not found in this player" : v.toLocaleString());
+                }
+            });
+            function vExploreRefresh() {
+                const x = $("#xf"),
+                    pos = x.selectionStart;
+                render();
+                const n = $("#xf");
+                n.focus();
+                n.setSelectionRange(pos, pos);
+            }
+            document.addEventListener("change", (e) => {
+                const t = e.target,
+                    k = t.dataset.k;
+                if (t.id === "pq") {
+                    const p = POOL.players.find(
+                        (x) => x[1].toLowerCase() === t.value.toLowerCase(),
+                    );
+                    if (p) {
+                        SEL = [...SEL, p[0]].slice(-3);
+                        render(true);
+                    }
+                    return;
+                }
+                if (t.dataset.p) {
+                    M.meta.params[t.dataset.p] = +t.value;
+                    mark();
+                    return;
+                }
+                if (t.id === "file") {
+                    const f = t.files[0];
+                    if (!f) return;
+                    f.text().then((x) => {
+                        BASE = M = JSON.parse(x);
+                        M = clone(BASE);
+                        OLD = scoreAll(BASE);
+                        dirty = false;
+                        render();
+                    });
+                    return;
+                }
+                const tr = t.closest("tr");
+                if (!tr || !k) return;
+                if (tr.dataset.i !== undefined) {
+                    const s = M.stats[+tr.dataset.i],
+                        v =
+                            t.type === "checkbox"
+                                ? t.checked
+                                : t.type === "number"
+                                  ? +t.value
+                                  : t.value;
+                    if (k === "type") {
+                        if (s.scale?.type === "empirical") s._emp = s.scale;
+                        s.scale =
+                            v === "empirical"
+                                ? s._emp
+                                : v === "power"
+                                  ? { type: "power", k: 2 }
+                                  : v === "anchors"
+                                    ? {
+                                          type: "anchors",
+                                          anchors: [
+                                              [0, 0],
+                                              [s.ref, 1],
+                                          ],
+                                      }
+                                    : { type: "template" };
+                    } else if (k === "k") s.scale.k = +t.value;
+                    else if (k === "anchors")
+                        s.scale.anchors = t.value
+                            .split(",")
+                            .map((x) => x.split(":").map(Number))
+                            .filter((a) => a.length === 2 && a.every(isFinite))
+                            .map((a) => [
+                                a[0],
+                                Math.max(0, Math.min(1, a[1] > 1 ? a[1] / 100 : a[1])),
+                            ])
+                            .sort((a, b) => a[0] - b[0]);
+                    else {
+                        s[k] = v;
+                        if (k === "path") s.verify = true;
+                    }
+                    mark();
+                    if (k === "type" || k === "group") render();
+                } else if (tr.dataset.g !== undefined) {
+                    const g = M.groups[+tr.dataset.g];
+                    if (k === "peak" || k === "decay") {
+                        g.spec = g.spec || { peak: 0.1, decay: 0.9 };
+                        if (t.value === "") delete g.spec;
+                        else g.spec[k] = +t.value;
+                    } else if (t.value === "") delete g[k];
+                    else g[k] = k === "name" ? t.value : +t.value;
+                    mark();
+                }
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" && e.target.id === "gq") addGuest(e.target.value);
+            });
+            init();
+        </script></body></html>

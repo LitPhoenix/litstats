@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LitStats - Armor Checker</title>
+  <meta name="description" content="Build any Minecraft 1.8 armor set, or load a Blitz kit or Mega Walls class, and see how much melee damage it blocks and how many hits it survives.">
+  <meta name="theme-color" content="#ff5100">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://litstats.com/armor">
+  <meta property="og:title" content="LitStats - Armor Checker">
+  <meta property="og:description" content="Score any 1.8 armor set: Blitz kits, Mega Walls classes or your own.">
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css?v=01fef69f">
+  <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
+  <link rel="stylesheet" href="assets/css/armour.css?v=51d69ae7">
+</head>
+<body>
+<script src="assets/js/components.js?v=36fd7526"></script>
+
+<main class="ar">
+  <div class="ar-head">
+    <h1>Armor Checker
+      <span class="ar-info">
+        <button type="button" class="ar-info-btn" aria-label="How it's worked out" aria-describedby="ar-info-tip">i</button>
+        <span class="ar-info-tip" id="ar-info-tip" role="tooltip">
+          <b>How it's worked out</b> (Hypixel runs 1.8 combat)
+          <span><b>Armor points</b> block 4% each, so full diamond (20) blocks 80%.</span>
+          <span><b>Protection</b> adds EPF per piece (I 1, II 2, III 3, IV 5, V 7). Each hit rolls half to all of it (max 20); each point blocks 4% of what's left. The % uses the average roll.</span>
+          <span><b>Fire, Blast, Projectile Protection</b> don't count against swords and axes.</span>
+          <span><b>Weapons</b> hit for 1 plus: wood/gold sword 4, stone 5, iron 6, diamond 7 (axes 1 less). Sharpness +1.25 a level. Crits x1.5, not Sharpness.</span>
+          <span><b>Compare:</b> each set is hit by the other set's weapon.</span>
+        </span>
+      </span>
+    </h1>
+    <p>Build a 1.8 armor set or load a kit, and see what it blocks.</p>
+  </div>
+
+  <div class="ar-board" id="ar-board" aria-live="polite"></div>
+
+  <div class="ar-compare-row">
+    <button type="button" class="ar-btn ar-compare" id="ar-compare">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Compare with another set
+    </button>
+  </div>
+
+  <nav class="ar-tools" aria-label="More Blitz and Mega Walls tools">
+    <a href="blitz.html" class="ar-tool"><img src="img/blitz/chest.png" alt="">Kit Kingdom</a>
+    <a href="blitz.html?tab=protection" class="ar-tool"><img src="img/blitz/items/diamond_chestplate.png" alt="">Protection Leaderboard</a>
+    <a href="megawalls.html" class="ar-tool"><img src="img/games/MegaWalls-64.png" alt="">Mega Walls</a>
+  </nav>
+</main>
+
+<div class="made-by-tag">made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" id="credits-hover">litphoenix</a></div>
+
+<script src="assets/js/global.js?v=adc36b35"></script>
+<script src="assets/js/credits.js?v=96994d80"></script>
+<script src="assets/js/kits.js?v=ac075fc2"></script>
+<script src="assets/js/mw-classes.js?v=8271890e"></script>
+<script src="assets/js/mc-engine.js?v=dd767777"></script>
+<script src="assets/js/armour.js?v=71e2a680"></script>
+</body>
+</html>

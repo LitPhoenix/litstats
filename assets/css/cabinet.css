@@ -1,5 +1,5 @@
 main { 
-  max-width: 1200px !important; 
+  max-width: var(--page-max) !important; 
   margin: 0 auto !important; 
   padding: 30px 16px 100px !important; 
   display: flex !important; 
@@ -11,7 +11,7 @@ main {
 
 #cabinet-content {
   width: 100% !important;
-  max-width: 1200px !important;
+  max-width: var(--page-max) !important;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -19,14 +19,13 @@ main {
 
 .profile-card { 
   background: var(--surface); 
-  backdrop-filter: blur(14px); 
-  -webkit-backdrop-filter: blur(14px);
+
   border: 1px solid var(--border); 
   border-top: 1px solid var(--glass-edge); 
   border-radius: 8px; 
   padding: 20px 24px; 
   width: 100% !important; 
-  max-width: 1200px !important; 
+  max-width: var(--page-max) !important; 
   margin: 0 auto 30px auto !important; 
   display: flex; 
   flex-direction: column; 
@@ -35,14 +34,6 @@ main {
   position: relative; 
   overflow: hidden; 
   box-sizing: border-box;
-}
-
-.profile-card::before { 
-  content: ''; 
-  position: absolute; 
-  top: 0; left: 0; 
-  width: 100%; height: 3px; 
-  background: linear-gradient(90deg, var(--accent), hsl(from var(--accent) h calc(s * 1.5) calc(l * 0.7))); 
 }
 
 .profile-bg-flag {
@@ -151,9 +142,9 @@ main {
   border: 1px solid var(--border);
   color: var(--text-2);
 }
-.rank-num-pill.rank-1 { background: rgba(255, 215, 0, 0.15); border-color: #ffd700; color: #ffd700; }
-.rank-num-pill.rank-2 { background: rgba(192, 192, 192, 0.15); border-color: #c0c0c0; color: #c0c0c0; }
-.rank-num-pill.rank-3 { background: rgba(205, 127, 50, 0.15); border-color: #cd7f32; color: #cd7f32; }
+.rank-num-pill.rank-1 { background: color-mix(in srgb, var(--gold) 15%, transparent); border-color: var(--gold); color: var(--gold-text); }
+.rank-num-pill.rank-2 { background: color-mix(in srgb, var(--medal-silver) 15%, transparent); border-color: var(--medal-silver); color: var(--medal-silver); }
+.rank-num-pill.rank-3 { background: color-mix(in srgb, var(--medal-bronze) 15%, transparent); border-color: var(--medal-bronze); color: var(--medal-bronze); }
 
 .ap-stat-pill {
   background: var(--bg);
@@ -185,7 +176,7 @@ main {
 }
 
 .history-card .ach-title {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 .stat-pill { 
   display: inline-flex; 
@@ -386,8 +377,7 @@ body[data-theme="dark"] .maxed-stat-pill {
   top: calc(100% + 8px);
   right: 0;
   background: var(--surface);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+
   border: 1px solid var(--border);
   padding: 16px;
   border-radius: 12px;
@@ -412,8 +402,7 @@ body[data-theme="dark"] .maxed-stat-pill {
 .tooltip-text { 
   visibility: hidden; width: 220px; 
   background-color: var(--surface); 
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+
   color: var(--text);
   text-align: center;
   border-radius: 6px;
@@ -605,12 +594,12 @@ body[data-theme="dark"] .maxed-stat-pill {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--page-max);
   gap: 30px;
   margin: 0 auto;
 }
 
-.dash-col-main { width: 100%; max-width: 1200px; }
+.dash-col-main { width: 100%; max-width: var(--page-max); }
 
 .dashboard-grid {
   display: flex;
@@ -818,14 +807,14 @@ body[data-theme="dark"] .maxed-stat-pill {
 .ach-actions { display: flex; gap: 12px; align-items: center; }
 .ach-action-btn { background: transparent; border: none; color: var(--text-3); cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px; transition: color 0.2s; }
 .ach-action-btn:hover { color: var(--accent); }
-.active-bookmark { color: var(--gold); }
+.active-bookmark { color: var(--gold-text); }
 
 .overview-section {
   margin-top: 40px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--page-max);
   box-sizing: border-box;
 }
 .overview-title {
@@ -861,7 +850,7 @@ body[data-theme="dark"] .maxed-stat-pill {
 .game-badge img { max-width: 100%; max-height: 100%; object-fit: contain; transition: 0.3s; }
 .game-badge span { font-size: 10px; font-weight: 600; color: var(--text); text-align: center; z-index: 1; padding: 0 4px; line-height: 1.1; }
 
-.badge-ap-left { font-size: 9.5px !important; color: #8e8e8e !important; font-weight: 600 !important; margin-top: 4px; z-index: 1; letter-spacing: -0.2px; }
+.badge-ap-left { font-size: 11px !important; color: color-mix(in srgb, var(--red, #ff5c5c) 60%, var(--text)) !important; white-space: nowrap; font-weight: 600 !important; margin-top: 4px; z-index: 1; }
 
 .game-badge.unachieved { background: var(--surface-2); border: 1px solid var(--border); box-shadow: inset 0 4px 10px rgba(0,0,0,0.4); }
 .game-badge.unachieved img { filter: grayscale(100%) brightness(0.3); opacity: 0.4; }
@@ -871,7 +860,7 @@ body[data-theme="dark"] .maxed-stat-pill {
 .slot-fill { height: 100%; transition: width 0.5s ease-out; opacity: 0.55; }
 
 .game-badge.achieved { background: var(--surface-2); border-width: 1px; border-style: solid; overflow: hidden; cursor: default; transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s; }
-.game-badge.achieved span { color: var(--gold); font-weight: 700; }
+.game-badge.achieved span { color: var(--gold-text); font-weight: 700; }
 .game-badge.achieved img { transform: scale(1.08); }
 
 .game-badge.achieved::before {
@@ -881,11 +870,11 @@ body[data-theme="dark"] .maxed-stat-pill {
 }
 @keyframes shineSweep { 0%, 60% { transform: translateX(-170%) skewX(-25deg); } 100% { transform: translateX(340%) skewX(-25deg); } }
 
-.tier-group.legendary .tier-label { color: #fbbf24; }
+.tier-group.legendary .tier-label { color: var(--gold-text); }
 .tier-group.legendary .game-badge.achieved { border-color: rgba(245, 158, 11, 0.6); background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, var(--surface-2) 65%); box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.18), 0 4px 12px rgba(245, 158, 11, 0.15); }
 .tier-group.legendary .game-badge.achieved:hover { border-color: rgba(245, 158, 11, 1); box-shadow: inset 0 0 20px rgba(245, 158, 11, 0.3), 0 8px 20px rgba(245, 158, 11, 0.35); }
 
-.tier-group.epic .tier-label { color: #94a3b8; }
+.tier-group.epic .tier-label { color: var(--medal-silver); }
 .tier-group.epic .game-badge.achieved { border-color: rgba(148, 163, 184, 0.6); background: linear-gradient(135deg, rgba(148, 163, 184, 0.1) 0%, var(--surface-2) 65%); box-shadow: inset 0 0 12px rgba(148, 163, 184, 0.15), 0 4px 12px rgba(148, 163, 184, 0.1); }
 .tier-group.epic .game-badge.achieved:hover { border-color: rgba(148, 163, 184, 1); box-shadow: inset 0 0 20px rgba(148, 163, 184, 0.25), 0 8px 20px rgba(148, 163, 184, 0.3); }
 
@@ -893,7 +882,7 @@ body[data-theme="dark"] .maxed-stat-pill {
 .tier-group.rare .game-badge.achieved { border-color: rgba(205, 127, 50, 0.6); background: linear-gradient(135deg, rgba(205, 127, 50, 0.1) 0%, var(--surface-2) 65%); box-shadow: inset 0 0 12px rgba(205, 127, 50, 0.15), 0 4px 12px rgba(205, 127, 50, 0.1); }
 .tier-group.rare .game-badge.achieved:hover { border-color: rgba(205, 127, 50, 1); box-shadow: inset 0 0 20px rgba(205, 127, 50, 0.25), 0 8px 20px rgba(205, 127, 50, 0.3); }
 
-.tier-group.common .tier-label { color: #a8a29e; }
+.tier-group.common .tier-label { color: var(--text-2); }
 .tier-group.common .game-badge.achieved { border-color: rgba(121, 117, 114, 0.5); box-shadow: inset 0 0 10px rgba(168, 162, 158, 0.08), 0 4px 10px rgba(0,0,0,0.15); }
 .tier-group.common .game-badge.achieved:hover { border-color: rgba(139, 135, 132, 0.9); box-shadow: inset 0 0 16px rgba(168, 162, 158, 0.12), 0 8px 18px rgba(0,0,0,0.25); }
 
@@ -943,7 +932,7 @@ html[data-theme="light"] .ana-dates input, html[data-theme="cherry"] .ana-dates 
 .ana-reset:hover { color: var(--text); border-color: var(--text-3); }
 .ana-opts { margin-bottom: 12px; }
 .ana-dates.hidden, .chart-empty.hidden, .ana-tog.hidden { display: none !important; }
-.ana-info { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-size: 12px; color: var(--text-3); }
+.ana-info { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .ana-info:empty { display: none; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 13px; color: var(--text-3); pointer-events: none; }
 .compare-btn:disabled { opacity: 0.5; cursor: wait; }
@@ -971,22 +960,7 @@ html[data-theme="light"] .ana-dates input, html[data-theme="cherry"] .ana-dates 
 .toggle-completed-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
 .toggle-completed-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
 
-@keyframes legendaryRainbow {
-  0% { color: #ff5555; border-color: #ff5555; box-shadow: 0 0 12px rgba(255, 85, 85, 0.4); }
-  20% { color: #ffaa00; border-color: #ffaa00; box-shadow: 0 0 12px rgba(255, 170, 0, 0.4); }
-  40% { color: #55ff55; border-color: #55ff55; box-shadow: 0 0 12px rgba(85, 255, 85, 0.4); }
-  60% { color: #55ffff; border-color: #55ffff; box-shadow: 0 0 12px rgba(85, 255, 255, 0.4); }
-  80% { color: #ff55ff; border-color: #ff55ff; box-shadow: 0 0 12px rgba(255, 85, 255, 0.4); }
-  100% { color: #ff5555; border-color: #ff5555; box-shadow: 0 0 12px rgba(255, 85, 85, 0.4); }
-}
-@keyframes silverPulse { 0%, 100% { border-color: #a0a0a0; box-shadow: 0 0 4px rgba(129, 129, 129, 0.2); color: #979797; } 50% { border-color: #c9c9c9; box-shadow: 0 0 12px rgba(161, 161, 161, 0.582); color: #cacaca; } }
-@keyframes bronzePulse { 0%, 100% { border-color: #cd7f32; box-shadow: 0 0 4px rgba(205, 127, 50, 0.2); color: #cd7f32; } 50% { border-color: #cf8619; box-shadow: 0 0 10px rgba(255, 136, 0, 0.4); color: #b6781a; } }
 
-.rank-num-pill.rank-top10 { background: var(--surface-2); animation: legendaryRainbow 3s linear infinite; }
-.rank-num-pill.rank-top25 { background: var(--surface-2); animation: silverPulse 3s ease-in-out infinite; }
-.rank-num-pill.rank-top50 { background: var(--surface-2); animation: bronzePulse 3s ease-in-out infinite; }
-.rank-num-pill.rank-top100 { background: var(--surface-2); border-color: #3b70da; color: #3b3bda; }
-.rank-num-pill.rank-top200 { background: var(--surface-2); border-color: #309030; color: #309030; }
 .search-wrapper { position: relative; display: flex; align-items: center; width: 100%; max-width: 340px; }
 .clear-btn { position: absolute; right: 10px; background: none; border: none; font-size: 18px; color: var(--text-3); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
 .clear-btn:hover { color: var(--text); }
@@ -1009,11 +983,11 @@ html[data-theme="light"] .ana-dates input, html[data-theme="cherry"] .ana-dates 
 .tooltip-text { width: max-content !important; max-width: 220px; white-space: normal; line-height: 1.4; padding: 12px; }
 .settings-menu { overflow: visible; }
 
-body.light-theme .player-name-row h1, body.light-theme .player-name-row .mc-rank { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
-.mw-class-pill.gold-pill { color: var(--gold); border-color: rgba(255, 170, 0, 0.4); }
+html.light-theme .player-name-row h1, html.light-theme .player-name-row .mc-rank { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+.mw-class-pill.gold-pill { color: var(--gold-text); border-color: rgba(255, 170, 0, 0.4); }
 .mw-class-pill.gold-pill:hover { border-color: var(--gold); background: rgba(255, 170, 0, 0.1); }
 .mw-class-pill.gold-pill.active { background: color-mix(in srgb, var(--gold) 55%, transparent); color: var(--text); border-color: var(--gold); }
-.sub-filter-pill.gold-pill { color: var(--gold); border-color: rgba(255, 170, 0, 0.4); }
+.sub-filter-pill.gold-pill { color: var(--gold-text); border-color: rgba(255, 170, 0, 0.4); }
 .sub-filter-pill.gold-pill:hover { border-color: var(--gold); background: rgba(255, 170, 0, 0.1); }
 .sub-filter-pill.gold-pill.active { background: color-mix(in srgb, var(--gold) 55%, transparent); color: var(--text); border-color: var(--gold); }
 
@@ -1121,7 +1095,7 @@ body.density-list .history-card .ach-title { padding: 0; }
 
 /* tier indicator: one numbered chip (click = next tier, right-click = previous); dots are available in Settings */
 .tier-chip { display: none; }
-body.density-list .tier-chip { display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: center; min-width: 30px; padding: 2px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); background: color-mix(in srgb, var(--tc) 12%, transparent); color: var(--tc); font: 700 11px/1.2 'DM Mono', monospace; cursor: pointer; }
+body.density-list .tier-chip { display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: center; min-width: 30px; padding: 2px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); background: color-mix(in srgb, var(--tc) 12%, transparent); color: var(--tc); font: 700 11px/1.2 var(--font-num); cursor: pointer; }
 .tier-chip i { font-style: normal; opacity: 0.55; font-weight: 600; font-size: 10px; }
 body.density-list .tier-chip:hover { background: color-mix(in srgb, var(--tc) 24%, transparent); }
 body.density-list.tier-dots .tier-chip { display: none; }
@@ -1155,21 +1129,9 @@ body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badg
 .exclude-mode .filter-pill-btn.active .filter-pill-stat { visibility: hidden; }
 .exclude-mode .filter-pill-btn.active::after { content: '✕'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: #ef4444; z-index: 3; }
 
-
 /* =========================================================================
    List layout: streamlined header, icon-strip game filter
    ========================================================================= */
-body.density-list .profile-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 14px; padding: 4px 2px; background: none !important; border: 0 !important; box-shadow: none !important; }
-body.density-list .profile-card::before { display: none; }
-body.density-list .profile-card > * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-body.density-list .profile-bg-flag, body.density-list #p-avatar, body.density-list #p-top-rank-pill,
-body.density-list .maxed-stat-pill, body.density-list .ap-bar-bg, body.density-list #p-progress-label { display: none !important; }
-body.density-list .profile-top { flex: 0 1 auto; gap: 0; width: auto; }
-body.density-list .player-info-container { width: auto; justify-content: flex-start; gap: 10px 14px; }
-body.density-list .stat-row { display: contents; }
-body.density-list .ap-progress-container { width: auto; margin: 0; gap: 0; flex: none; }
-body.density-list .ap-labels-flex { width: auto; margin: 0; }
-body.density-list #p-ap-percent { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
 
 /* Compact chips: every game keeps its name; chips flow and wrap instead of sitting in a fixed 6/8-column grid */
 body.filters-chips .filter-icon-grid { display: flex !important; flex-wrap: wrap; gap: 4px !important; padding: 6px 8px !important; }
@@ -1177,12 +1139,6 @@ body.filters-chips .filter-pill-btn { flex: 0 0 auto; width: auto !important; he
 body.filters-chips .filter-pill-icon { width: 16px; height: 16px; }
 body.filters-chips .filter-pill-name { flex: none; margin-left: 0; font-size: 11.5px; }
 body.filters-chips .filter-pill-stat { font-size: 10px; opacity: 0.85; }
-
-/* Small helm + flag beside the name (list layout only) */
-.p-helm, .p-mini-flag { display: none; }
-body.density-list .p-helm { display: inline-block; width: 28px; height: 28px; border-radius: 0; image-rendering: pixelated; margin-right: 8px; vertical-align: middle; }
-body.density-list .p-mini-flag[data-ok="1"] { display: inline-block; width: 20px; height: 14px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border-strong); margin-left: 8px; vertical-align: middle; }
-body.density-list .player-name-row { display: flex; align-items: center; }
 
 /* =========================================================================
    Show / Hide settings
@@ -1220,7 +1176,6 @@ body.hide-rarity .ach-percent { display: none !important; }
   #main-dash-grid .col-header { margin-top: 12px; }
 }
 
-
 /* player heads and skin rewards stay square and crisp */
 .p-helm, .custom-skin-badge img { border-radius: 2px; image-rendering: pixelated; }
 
@@ -1239,7 +1194,6 @@ body.hide-rarity .ach-percent { display: none !important; }
   .rank-num-pill.rank-top10, .rank-num-pill.rank-top25, .rank-num-pill.rank-top50 { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
 }
-
 
 /* =========================================================================
    Layout switcher, settings menu, banners, toasts, unclaimed, legacy AP
@@ -1278,6 +1232,8 @@ body.hide-tips .ach-tip { display: none !important; }
 .view-banner b { color: var(--text); }
 .view-banner .vb-sub { color: var(--text-3); font-size: 12px; }
 .view-banner .vb-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.view-banner .vb-actions { display: inline-flex; gap: 18px; margin-left: 10px; }
+.view-banner .vb-danger { color: var(--red); }
 
 #toast-host { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 3000; display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 24px); }
 .toast { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: 10px; box-shadow: var(--shadow); color: var(--text); font-size: 13px; }
@@ -1285,10 +1241,10 @@ body.hide-tips .ach-tip { display: none !important; }
 .toast button { border: 0; background: none; padding: 0; color: var(--accent); font: 700 13px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
 .toast button:hover { text-decoration: underline; }
 
-.claim-unclaimed { margin: 8px 0 10px; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, #f59e0b 10%, transparent); border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
-.claim-unclaimed b { color: #f59e0b; }
+.claim-unclaimed { margin: 8px 0 10px; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.claim-unclaimed b { color: var(--gold-text); }
 .claim-unclaimed.ok { background: none; border-color: var(--border); color: var(--text-3); }
-.unclaimed-chip { color: #f59e0b; font-weight: 700; }
+.unclaimed-chip { color: var(--gold-text); font-weight: 700; }
 
 /* Legacy rewards read red in the List layout too */
 body.density-list .legacy-challenge-card .ach-reward,
@@ -1298,7 +1254,7 @@ body.density-list .legacy-challenge-card .ach-ap-amt { color: var(--red); }
 .ach-ignore .sym { display: inline; font-size: 16px; font-weight: 700; line-height: 1; padding: 0 3px; }
 
 /* claims: unclaimed tiers sit in the normal list, coloured */
-.claim-row.unclaimed, .claim-row.unclaimed b, .claim-row.unclaimed i { color: #f59e0b; }
+.claim-row.unclaimed, .claim-row.unclaimed b, .claim-row.unclaimed i { color: var(--gold-text); }
 
 /* settings: spacing inside the collapsible groups */
 .set-body { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
@@ -1320,13 +1276,729 @@ body.density-list .price-tag .pt-val { padding: 0 6px 0 5px; }
   background-color: var(--bg, #120f0d); background-image: linear-gradient(var(--surface-2), var(--surface-2)); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.55); font-size: 12px; color: var(--text); }
 #price-tooltip .pp-block + .pp-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
 #price-tooltip .pp-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; color: var(--text-2); }
-#price-tooltip .pp-head.pp-best { color: var(--gold); }
+#price-tooltip .pp-head.pp-best { color: var(--gold-text); }
 #price-tooltip .pp-head span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 #price-tooltip .pp-row { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
 #price-tooltip .pp-name { flex: 1; color: var(--text-2); }
-#price-tooltip .pp-badge { font-size: 9px; font-weight: 700; color: var(--gold); border: 1px solid var(--gold); border-radius: 4px; padding: 0 4px; opacity: .8; }
+#price-tooltip .pp-badge { font-size: 9px; font-weight: 700; color: var(--gold-text); border: 1px solid var(--gold); border-radius: 4px; padding: 0 4px; opacity: .8; }
 #price-tooltip .pp-price { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 70px; text-align: right; }
 #price-tooltip .pp-none { color: var(--text-3); font-style: italic; }
 #price-tooltip .pp-total { margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--border); }
-#price-tooltip .pp-total .pp-name, #price-tooltip .pp-total .pp-price { color: var(--gold); font-weight: 700; }
+#price-tooltip .pp-total .pp-name, #price-tooltip .pp-total .pp-price { color: var(--gold-text); font-weight: 700; }
 #price-tooltip .pp-foot { margin-top: 8px; font-size: 10.5px; color: var(--text-3); }
+
+/* ==========================================================================
+   CRISP REDESIGN  (appended; overrides the rules above)
+   Glass panels + solid hairlines + bevel/lift for depth. No dots, dashes or hatching.
+   Tokens (--hair, --panel-glass, --r, --edge-hi, --lift ...) come from themes.css.
+   accent = progress / primary action   gold = complete   everything else neutral
+   ========================================================================== */
+:root { --page-max: 1760px; }
+
+main { padding: 24px 24px 100px !important; }
+
+html.light-theme .player-name-row h1, html.light-theme .player-name-row .mc-rank { text-shadow: none; }
+
+/* ---- every number uses Geist Mono (real bold weights, digits line up). Minecraft mode swaps the token. ---- */
+.ach-percent, .filter-pill-stat, .badge-ap-left, #p-ap-percent, #p-max-count, .rank-num-pill,
+.tier-progress-text, .ach-reward, #p-ap, .tier-chip {
+  font-family: var(--font-num) !important;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+.tier-progress-text { font-size: 12px; font-weight: 500; }
+.tier-progress-text .ach-pct { font-weight: 400; color: var(--text-3); }
+
+/* ---- one control system: glass, hairline, bevel. Only .primary-btn is solid ---- */
+.settings-btn, .btn-toggle-view, .show-more-btn, .pill-btn.compare-btn, .ana-btn, .set-reset, .todo-select,
+.top-lookup-bar input, .search-bar-container input, .compare-box input, .ana-dates input, #pinned-player-container {
+  border-radius: var(--r-sm);
+}
+.settings-btn, .btn-toggle-view, .todo-select { height: 34px; padding-top: 0; padding-bottom: 0; }
+.settings-btn, .btn-toggle-view, .todo-select, .show-more-btn {
+  background: var(--panel-glass) !important; border-color: var(--hair) !important;
+  box-shadow: var(--edge-hi);
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.settings-btn:hover, .btn-toggle-view:hover, .todo-select:hover, .show-more-btn:hover {
+  border-color: var(--hair-strong) !important; color: var(--text);
+  background: color-mix(in srgb, var(--text) 4%, var(--panel-glass)) !important;
+}
+.settings-btn.active, #toggle-completed-btn.active, .btn-toggle-view.active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-glass)) !important;
+  color: var(--text) !important;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent) !important;
+}
+.primary-btn {
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 35%, var(--accent)), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 5px 14px -6px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.primary-btn:hover { transform: none; filter: brightness(1.06); }
+.pill-btn.compare-btn:hover { background: var(--panel-glass); color: var(--text); border-color: var(--accent); }
+.search-bar-container input, .top-lookup-bar input {
+  padding: 10px 14px; background: var(--panel-glass);
+
+  box-shadow: var(--edge-hi);
+  transition: border-color .15s, box-shadow .15s;
+}
+.search-bar-container input:focus, .top-lookup-bar input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--edge-hi), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.toggle-switch .slider { border-radius: 999px; }
+.toggle-switch .slider:before { border-radius: 50%; }
+.settings-menu { border-radius: var(--r); }
+
+.view-switch {
+  padding: 3px; gap: 2px; border-radius: var(--r-sm); overflow: hidden;
+  background: var(--panel-glass); border-color: var(--hair); box-shadow: var(--edge-hi);
+}
+.view-switch button { border-radius: 4px; height: 28px; padding: 0 11px; border-right: 0; transition: background-color .15s, color .15s; }
+.view-switch button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.view-switch button.active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.seg { border-radius: var(--r-sm); background: var(--panel-glass); }
+.seg button.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.mini-tab-switch { border-radius: var(--r-sm); box-shadow: none; }
+.mini-tab.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+
+.sub-filter-pill, .mw-class-pill, .ana-tog span, .ana-reset, .compare-chip { border-radius: var(--r-sm); }
+.sub-filter-pill.active, .mw-class-pill.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); border-color: var(--accent); }
+.filter-sub-container, .layout-hint, .view-banner, .ap-claims details, .toast { border-radius: var(--r); }
+.layout-hint .lh-go { border-radius: var(--r-sm); }
+.sleek-tag, .rank-num-pill, .custom-skin-badge { border-radius: 4px; }
+
+/* ---- profile: a glass data strip ---- */
+.profile-card {
+  border: 1px solid var(--hair) !important;
+  border-radius: var(--r) !important;
+  padding: 0;
+  gap: 0;
+  margin-bottom: 22px !important;
+  background:
+    radial-gradient(600px 160px at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--panel-glass) !important;
+}
+.profile-card::before, .profile-card::after { display: none; }
+.profile-top { padding: 18px 22px; gap: 24px; }
+.player-avatar { filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+.player-avatar:hover { transform: none; }
+.player-info-container { align-items: stretch; gap: 16px 0; }
+.player-name-row { align-self: center; }
+
+.stat-row { gap: 0; align-items: stretch; }
+.stat-row > #p-top-rank-pill, .stat-row > #p-ap-container, .stat-row > .maxed-stat-pill {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  min-width: 124px; height: auto; padding: 2px 24px; margin: 0;
+  background: none; border: 0; border-left: 1px solid var(--hair); border-radius: 0; box-shadow: none;
+}
+.stat-row > #p-top-rank-pill[style*="display: none"] { display: none; }
+.stat-row > #p-top-rank-pill::before, .stat-row > #p-ap-container::before, .stat-row > .maxed-stat-pill::before {
+  display: block; margin-bottom: 7px;
+  font: 600 10.5px/1 'DM Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3);
+}
+.stat-row > #p-top-rank-pill::before { content: 'AP rank'; }
+.stat-row > #p-ap-container::before  { content: 'Achievement points'; }
+.stat-row > .maxed-stat-pill::before { content: 'Games maxed'; }
+.stat-row .stat-pill.maxed-stat-pill, .stat-row .rank-num-pill { height: auto; }
+.ap-stat-pill { background: none; border: 0; box-shadow: none; padding: 0; }
+.ap-stat-pill-inner { padding: 0; }
+.ap-stat-pill-inner img { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 40%, transparent)) !important; }
+.ap-stat-pill-inner #p-ap {
+  font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.03em;
+  text-shadow: 0 0 18px color-mix(in srgb, currentColor 35%, transparent);
+}
+.maxed-stat-pill span, #p-max-count span { font-size: 22px !important; font-weight: 600 !important; line-height: 1; font-family: var(--font-num) !important; }
+.rank-num-pill { font-size: 22px; font-weight: 600; line-height: 1; padding: 0; }
+
+.ap-progress-container { margin: 0; padding: 12px 22px 16px; gap: 7px; border-top: 1px solid var(--hair); }
+.ap-labels-flex { margin-bottom: 2px; font-size: 12px; font-weight: 600; }
+
+/* ---- progress bars: rounded track, gradient fill with a soft glow ---- */
+.ap-bar-bg { position: relative; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; box-shadow: inset 0 1px 1px rgba(0,0,0,.25); }
+.ap-bar-fill, .ap-bar-fill.fancy-bar {
+  border-radius: 999px; animation: none !important;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.fancy-bar::after { display: none; }
+.ap-bar-bg::after, .ach-progress-container::after { content: none; }
+
+/* ---- layout: sticky rail on the left (section title + game list), results fill the rest ---- */
+.cab-rail .dynamic-title-box { margin: 0 0 12px !important; }
+.cab-rail .dynamic-title-top h2 { font-size: 22px; }
+@media (min-width: 1200px) {
+  #dashboard-column { display: grid; grid-template-columns: 268px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #dashboard-column > * { grid-column: 2; min-width: 0; }
+  #dashboard-column > #cab-rail {
+    grid-column: 1; grid-row: 1 / span 12;
+    position: sticky; top: 76px; align-self: start;
+    max-height: calc(100dvh - 96px); display: flex; flex-direction: column; min-height: 0;
+  }
+  #cab-rail #incomplete-filters-wrapper { min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+  /* The title hid the game list: the rail shrinks to a title row above the full-width results */
+  #dashboard-column:has(#incomplete-filters-wrapper.hidden) { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  #dashboard-column:has(#incomplete-filters-wrapper.hidden) > * { grid-column: 1; }
+  #dashboard-column:has(#incomplete-filters-wrapper.hidden) > #cab-rail { grid-row: auto; position: static; max-height: none; }
+
+  #incomplete-filters-wrapper .filter-icon-grid { display: grid !important; grid-template-columns: 1fr !important; gap: 4px !important; margin-top: 0 !important; padding: 8px !important; }
+  #incomplete-filters-wrapper .filter-pill-btn { width: 100% !important; height: 34px; padding: 0 10px 0 8px; }
+  #incomplete-filters-wrapper .filter-pill-name { font-size: 12.5px; }
+}
+
+/* ---- sub-filters (Mega Walls classes, Arcade / TNT / Wool modes): a roomy strip above the results ---- */
+.sub-filters:not(:has(.filter-sub-container:not(.hidden))) { display: none; }
+.sub-filters .filter-sub-container {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 6px;
+  margin: 0 0 16px; padding: 10px;
+  background: var(--panel-glass); border: 1px solid var(--hair); border-radius: var(--r);
+box-shadow: var(--edge-hi), var(--lift);
+}
+.sub-filters .filter-sub-container.hidden { display: none; }
+.sub-filters .mw-class-pill, .sub-filters .sub-filter-pill {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 8px;
+  background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid transparent; border-radius: var(--r-sm);
+  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+/* progress fill = share of that class's achievements completed */
+.sub-filters .mw-class-pill::before, .sub-filters .sub-filter-pill::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.sub-filters .sp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-filters .sp-count { font: 500 11px/1 var(--font-num); color: var(--text-3); }
+.sub-filters img { width: 18px !important; height: 18px !important; image-rendering: pixelated; }
+.sub-filters .mw-class-pill:hover, .sub-filters .sub-filter-pill:hover { color: var(--text); border-color: var(--hair-strong); }
+.sub-filters .mw-class-pill:focus-visible, .sub-filters .sub-filter-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sub-filters .mw-class-pill.active, .sub-filters .sub-filter-pill.active {
+  color: var(--text); border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+/* finished: gold, like a maxed game */
+.sub-filters .gold-pill { color: var(--text); border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+.sub-filters .gold-pill::before { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 30%, transparent), color-mix(in srgb, var(--gold) 16%, transparent)); box-shadow: none; }
+.sub-filters .gold-pill .sp-count { color: var(--gold-text); }
+
+/* ---- Minecraft theme: solid GUI panels, no frosted glass over the grass ribbon, no top glow ---- */
+html[data-theme="minecraft"] .profile-card,
+html[data-theme="minecraft"] .ach-card,
+html[data-theme="minecraft"] .filter-icon-grid,
+html[data-theme="minecraft"] .sub-filters .filter-sub-container,
+html[data-theme="minecraft"] .chart-container-box,
+html[data-theme="minecraft"] .search-bar-container input,
+html[data-theme="minecraft"] .top-lookup-bar input,
+html[data-theme="minecraft"] body.density-list .ach-grid-col {
+
+}
+html[data-theme="minecraft"] .profile-card { background: var(--surface-block) !important; box-shadow: var(--lift); }
+html[data-theme="minecraft"] .ach-card {
+  background: linear-gradient(var(--surface-block), var(--surface-block)) padding-box, linear-gradient(var(--hair), var(--hair)) border-box;
+  box-shadow: var(--lift);
+}
+html[data-theme="minecraft"] .ach-card:hover {
+  background: linear-gradient(var(--surface-block), var(--surface-block)) padding-box,
+    radial-gradient(260px circle at var(--cx, 50%) var(--cy, 0), var(--accent), var(--hair-strong) 55%, var(--hair)) border-box;
+}
+
+/* ---- game tiles: plain glass = remaining, accent fill = progress, gold = maxed ---- */
+.filter-icon-grid {
+  background: var(--panel-glass) !important; border: 1px solid var(--hair) !important; border-radius: var(--r) !important;
+
+  box-shadow: var(--edge-hi), var(--lift);
+}
+.filter-pill-btn {
+  border-radius: var(--r-sm); border-color: transparent; height: 34px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  transition: border-color .15s, background-color .15s;
+}
+.filter-pill-btn:hover { border-color: var(--hair-strong); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.filter-pill-btn.active {
+  border-color: color-mix(in srgb, var(--accent) 75%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+}
+.filter-pill-fill {
+  opacity: 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)) !important;
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.filter-pill-name { font-weight: 600; color: var(--text-2); }
+.filter-pill-stat { font-size: 11px; color: var(--text-3); }
+.filter-pill-btn.near-max .filter-pill-name, .filter-pill-btn.near-max .filter-pill-stat { color: var(--text); }
+
+/* maxed: soft gold with a gentle sheen (the shine stays exclusive to maxed) */
+.filter-pill-btn.maxed-game-pill {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(255,255,255,.22) 50%, transparent 80%),
+    linear-gradient(90deg, color-mix(in srgb, var(--gold) 34%, transparent), color-mix(in srgb, var(--gold) 18%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+  transition: filter .2s;
+}
+.filter-pill-btn.maxed-game-pill:hover { filter: brightness(1.08); }
+.filter-pill-btn.maxed-game-pill .filter-pill-fill { display: none; }
+.filter-pill-btn.maxed-game-pill .filter-pill-name { color: var(--text); text-shadow: none; }
+.filter-pill-btn.maxed-game-pill .filter-pill-stat { color: var(--gold-text); text-shadow: none; }
+html[data-theme="light"] .filter-pill-btn.maxed-game-pill .filter-pill-stat,
+html[data-theme="cherry"] .filter-pill-btn.maxed-game-pill .filter-pill-stat { color: color-mix(in srgb, var(--gold) 70%, #000); }
+.exclude-mode .filter-pill-btn.active { box-shadow: none; }
+
+/* ---- achievement cards: use the width by adding columns, never by stretching a row ---- */
+/* Two card columns per section from ~1400px wide (was 340px cards: only one column until ~1900px) */
+.ach-grid-col, .history-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.dash-col.full-width .ach-grid-col,
+#main-dash-grid.tiered-collapsed #col-challenge .ach-grid-col,
+#main-dash-grid.challenge-collapsed #col-tiered .ach-grid-col { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+body.density-compact .ach-grid-col, body.density-compact .history-grid,
+body.density-compact .dash-col.full-width .ach-grid-col { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+@media (max-width: 420px) { .ach-grid-col, .history-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* glass card; near the cursor the border lights up (--cx/--cy set by global.js) */
+.ach-card {
+  border: 1px solid transparent; border-radius: var(--r); padding: 15px 16px; gap: 6px;
+  background:
+    linear-gradient(var(--panel-glass), var(--panel-glass)) padding-box,
+    linear-gradient(180deg, var(--hair-strong), var(--hair) 40%) border-box;
+
+  box-shadow: var(--edge-hi), var(--lift);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.ach-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--edge-hi), var(--lift-hover);
+  background:
+    linear-gradient(var(--panel-glass), var(--panel-glass)) padding-box,
+    radial-gradient(260px circle at var(--cx, 50%) var(--cy, 0), var(--accent), var(--hair-strong) 55%, var(--hair)) border-box;
+}
+.ach-title { font-size: 14.5px; font-weight: 600; padding-right: 56px; letter-spacing: -0.005em; }
+.ach-desc { font-size: 13px; line-height: 1.45; }
+.ach-game { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+body.density-compact .ach-game { font-size: 10.5px; }
+.ach-percent { top: 15px; right: 16px; font-size: 11.5px; }
+.legacy-challenge-card, .ach-card.legacy-challenge-card:hover { box-shadow: var(--edge-hi), var(--lift); }
+.ach-card.legacy-challenge-card { box-shadow: inset 3px 0 0 var(--red), var(--lift); }
+
+.ach-progress-container { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); margin-top: 6px; overflow: hidden; }
+.ach-progress-fill { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent); }
+.ach-progress-fill.completed-tier { background: linear-gradient(90deg, var(--gold), color-mix(in srgb, var(--gold) 70%, #fff)); box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 40%, transparent); }
+
+/* tier bar: one rounded segment per tier. done = tier colour, current = outlined, locked = faint track.
+   Buttons are fully reset so the browser's default (white, bevelled) button look can never show. */
+.tier-notch-container { gap: 3px; height: 5px; align-items: center; }
+.tier-notch { border-radius: 2px; box-shadow: none !important; }
+.tier-dot {
+  -webkit-appearance: none; appearance: none; font: inherit; color: inherit;
+  flex: 1 1 0; min-width: 8px; height: 5px; margin: 0; padding: 0; position: relative;
+  border: 0; border-radius: 3px; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  transition: background-color .15s, box-shadow .15s, transform .15s;
+}
+.tier-dot::before { content: ''; position: absolute; inset: -7px -2px; }        /* comfortable click target */
+.tier-dot.is-on { background: var(--tc, var(--accent)); }
+.tier-dot.is-cur {
+  background: color-mix(in srgb, var(--tc, var(--accent)) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--tc, var(--accent));
+}
+.tier-dot:hover { transform: scaleY(1.6); }
+.tier-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-a11y-contrast="high"] .tier-dot:not(.is-on):not(.is-cur) { box-shadow: inset 0 0 0 1px var(--text-3); }
+
+/* list layout: the tier bar sits in its own fixed column */
+body.density-list #col-tiered .ach-card { --tiers: 64px; }
+body.density-list.tier-dots #col-tiered .ach-card { --tiers: 64px; }
+body.density-list .tier-notch-container { height: 5px; gap: 3px; }
+body.density-list:not(.tier-dots) .tier-notch-container { display: none; }
+@media (prefers-reduced-motion: reduce) { .tier-dot { transition: none; } .tier-dot:hover { transform: none; } }
+
+.ach-card-footer { border-top: 1px solid var(--hair); padding-top: 10px; }
+body:not(.density-list) .ach-reward {
+  flex: none; margin-right: 0; padding: 2px 9px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--hair); border-radius: 6px; gap: 5px; padding: 3px 8px 3px 6px;
+  background: color-mix(in srgb, var(--text) 9%, var(--card-bg)); color: var(--text);
+}
+/* the number carries the pill; the unit stays quiet */
+.ach-ap-unit { color: inherit; }
+.ach-action-btn { min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-sm); }
+.ach-action-btn:hover { background: var(--hair); }
+@media (hover: hover) {
+  body:not(.density-list) .ach-action-btn { opacity: 0; }
+  body:not(.density-list) .ach-card:hover .ach-action-btn,
+  body:not(.density-list) .ach-card:focus-within .ach-action-btn,
+  body:not(.density-list) .ach-action-btn.active-bookmark { opacity: 1; }
+}
+
+/* ---- sections: tapered solid rules, plain headings ---- */
+.col-header, .section-separator, .overview-section {
+  border-top: 0; border-bottom: 0;
+  background-image: linear-gradient(90deg, var(--hair-strong), var(--hair) 60%, transparent);
+  background-size: 100% 1px; background-repeat: no-repeat;
+}
+.col-header { background-position: bottom; padding-bottom: 12px; margin-bottom: 6px; }
+.section-separator { height: 1px; background-position: top; }
+.overview-section { background-position: top; margin-top: 36px; padding-top: 22px; }
+.col-header h3, .dynamic-title-top h2 { font-weight: 700; letter-spacing: -0.015em; }
+.overview-title { font-weight: 700; letter-spacing: -0.01em; }
+.top-lookup-bar { margin-bottom: 22px; }
+
+/* ---- list layout: a single glass table ---- */
+body.density-list .ach-grid-col, body.density-list .history-grid, body.density-list .dash-col.full-width .ach-grid-col {
+  border-radius: var(--r); background: var(--panel-glass);
+
+  box-shadow: var(--edge-hi), var(--lift);
+}
+body.density-list .ach-card, body.density-list .ach-card:hover {
+box-shadow: none; transform: none;
+}
+body.density-list .ap-stat-pill-inner #p-ap { font-size: 22px; }
+
+/* ---- overview trophy case: rarity colours stay, glow and constant shine go ---- */
+.game-badge { border-radius: var(--r); box-shadow: var(--edge-hi); }
+.game-badge.unachieved { box-shadow: none; background: var(--panel-glass); opacity: .6; }
+.slot-fill { opacity: .9; }
+.game-badge.achieved::before { animation: none; opacity: 0; }
+.game-badge.achieved:hover::before { opacity: 1; animation: shineSweep .9s ease-out 1; }
+.game-badge.achieved::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 50%);
+}
+.tier-group .game-badge.achieved, .tier-group .game-badge.achieved:hover { box-shadow: var(--edge-hi) !important; }
+.tier-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---- analytics ---- */
+.chart-container-box {
+  border-radius: var(--r); border-color: var(--hair); background: var(--panel-glass);
+
+  box-shadow: var(--edge-hi), var(--lift);
+}
+.ana-handle { border-radius: 3px; }
+.ana-sel { border-radius: 4px; }
+.ana-track { border-radius: 4px; }
+
+/* ---- small screens: the rail goes away and the original stacked layout takes over ---- */
+@media (max-width: 800px) {
+  main { padding: 20px 16px 100px !important; }
+  .stat-row > #p-top-rank-pill, .stat-row > #p-ap-container, .stat-row > .maxed-stat-pill { min-width: 0; padding: 2px 16px; }
+  .profile-top { padding: 14px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-card, .ach-card:hover { transform: none; transition: none; }
+}
+
+
+/* =========================================================================
+   Surfaces. Cards sit on a calm, nearly opaque fill. No live blur: blurring dozens of cards over the page
+   background on every scroll frame is what made this page stutter, and the warm tint is what looked muddy.
+   ========================================================================= */
+:root { --card-bg: color-mix(in srgb, var(--surface-block) 95%, transparent); }
+html:not([data-theme]), html[data-theme="dark"] { --card-bg: rgba(23, 22, 21, 0.95); }   /* neutral (no purple cast), a touch darker */
+html[data-theme="light"], html[data-theme="cherry"] { --card-bg: rgba(255, 255, 255, 0.95); }
+html[data-theme="minecraft"] { --card-bg: var(--surface-block); }
+
+.ach-card {
+  background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box, linear-gradient(180deg, var(--hair-strong), var(--hair) 40%) border-box;
+}
+.ach-card:hover {
+  background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box,
+    radial-gradient(260px circle at var(--cx, 50%) var(--cy, 0), var(--accent), var(--hair-strong) 55%, var(--hair)) border-box;
+}
+body.density-list .ach-card, body.density-list .ach-card:hover { background: transparent; }
+body.density-list .ach-grid-col, body.density-list .history-grid, body.density-list .dash-col.full-width .ach-grid-col { background: var(--card-bg); }
+.filter-icon-grid { background: var(--card-bg) !important; }
+.chart-container-box { background: var(--card-bg); }
+/* =========================================================================
+   Gold = complete. Titles get the metallic --gold-ink (global.css); cards get a thin gold edge along the top.
+   Never a translucent gold wash over the dark card: that is what made completed things look brown.
+   ========================================================================= */
+.ach-title.is-done .ach-name, .history-card .ach-title .ach-name {
+  background: var(--gold-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--gold-text);
+}
+.history-card .ach-title { color: inherit; }
+.ach-card.is-done, .ach-card.history-card {
+  background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--medal-gold) 80%, transparent), color-mix(in srgb, var(--medal-gold) 18%, var(--hair)) 38%, var(--hair) 70%) border-box;
+}
+body.density-list .ach-card.is-done, body.density-list .ach-card.history-card { background: transparent; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--medal-gold) 75%, transparent); }
+.ach-progress-fill.completed-tier { background: var(--gold-edge) !important; box-shadow: none !important; }
+
+/* Game list: progress keeps the original look (a colour fade with a vertical line where the progress ends). */
+/* Maxed games: the same neutral pill, framed in gold, with gold lettering and a full gold line. */
+.filter-pill-btn.maxed-game-pill {
+  border-color: color-mix(in srgb, var(--medal-gold) 72%, transparent);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--medal-gold) 30%, transparent);
+}
+html.light-theme .filter-pill-btn.maxed-game-pill { background: color-mix(in srgb, var(--medal-gold) 9%, #fff); }
+.filter-pill-btn.maxed-game-pill:hover { filter: none; border-color: var(--medal-gold); }
+/* completed games: thin diagonal gold stripes */
+.filter-pill-btn.maxed-game-pill .filter-pill-fill { display: block !important; width: 100% !important; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--medal-gold) 16%, transparent) 0 6px, transparent 6px 12px) !important; box-shadow: inset -2px 0 0 var(--medal-gold) !important; opacity: 1 !important; }
+.filter-pill-btn.maxed-game-pill .filter-pill-name,
+.filter-pill-btn.maxed-game-pill .filter-pill-stat,
+html[data-theme="light"] .filter-pill-btn.maxed-game-pill .filter-pill-stat,
+html[data-theme="cherry"] .filter-pill-btn.maxed-game-pill .filter-pill-stat {
+  background: var(--gold-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--gold-text); text-shadow: none;
+}
+.filter-pill-btn.maxed-game-pill .filter-pill-name { font-weight: 700; }
+/* Mega Walls classes / Arcade / TNT sub-games that are complete */
+.mw-class-pill.gold-pill, .sub-filter-pill.gold-pill, .sub-filters .gold-pill { border-color: color-mix(in srgb, var(--medal-gold) 65%, transparent); color: var(--gold-text); }
+.sub-filters .gold-pill::before { background: transparent !important; }
+.mw-class-pill.gold-pill:hover, .sub-filter-pill.gold-pill:hover { border-color: var(--medal-gold); background: color-mix(in srgb, var(--text) 4%, transparent); }
+.mw-class-pill.gold-pill.active, .sub-filter-pill.gold-pill.active { background: color-mix(in srgb, var(--text) 8%, transparent); border-color: var(--medal-gold); color: var(--gold-text); }
+.sub-filters .gold-pill .sp-count { color: var(--gold-text); }
+
+/* The header progress bar used to animate forever (repainting every frame); it is static now. */
+.fancy-bar, .fancy-bar::after { animation: none !important; }
+
+/* =========================================================================
+   Player card: the same in every layout. Bust, name, "updated" line, stat chips; the flag fades in on the right;
+   Share in the corner; points / achievements progress along the bottom.
+   ========================================================================= */
+#cabinet-content .profile-card {
+  position: relative; overflow: hidden; isolation: isolate; backdrop-filter: none; -webkit-backdrop-filter: none;
+  display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0;
+  padding: 0; margin: 0 auto 22px !important;
+  background: var(--card-bg); border: 1px solid var(--hair); border-radius: 14px;
+  box-shadow: var(--edge-hi), var(--lift);
+}
+#cabinet-content .profile-bg-flag {
+  position: absolute; inset: 0 0 0 auto; width: min(48%, 560px); z-index: -1;
+  background-size: cover; background-position: center; opacity: .2;
+  -webkit-mask-image: linear-gradient(to left, #000 10%, transparent 92%); mask-image: linear-gradient(to left, #000 10%, transparent 92%);
+}
+html.light-theme #cabinet-content .profile-bg-flag { opacity: .16; }
+#cabinet-content .profile-top { display: flex; flex-direction: row; align-items: center; gap: 18px; padding: 18px 22px 16px; text-align: left; width: 100%; }
+#cabinet-content .player-avatar { height: 96px; width: auto; flex: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transform: none; }
+body.density-list #cabinet-content .player-avatar, body.density-compact #cabinet-content .player-avatar { height: 80px; }
+#cabinet-content .player-info-container { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; flex: 1; min-width: 0; width: auto; }
+#cabinet-content .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; align-self: flex-start; justify-content: flex-start; }
+#cabinet-content .player-name-row h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+#cabinet-content .p-helm, #cabinet-content .p-mini-flag { display: none !important; }
+/* top-right corner: "Updated 3 min ago" next to Share (not under the name) */
+#cabinet-content .pc-corner { align-self: flex-start; flex: none; display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+#cabinet-content .pc-corner .lit-fresh { margin: 0; white-space: nowrap; height: 32px; display: inline-flex; align-items: center; padding: 0 10px; box-sizing: border-box;
+  border-radius: 8px; background: color-mix(in srgb, var(--card-bg) 82%, transparent); }
+#cabinet-content .pc-corner .lit-fresh:empty { display: none; }
+#cabinet-content .stat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+
+/* stats: three labelled columns (label from the ::before rules above): achievement points | AP rank | games maxed */
+#cabinet-content .stat-row { gap: 0; align-items: stretch; margin-top: 2px; }
+#cabinet-content .stat-row > #p-ap-container,
+#cabinet-content .stat-row > #p-top-rank-pill,
+#cabinet-content .stat-row > .maxed-stat-pill {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  min-width: 0; height: auto; padding: 0 22px; margin: 0; background: none; border: 0; border-left: 1px solid var(--hair); border-radius: 0;
+  box-shadow: none; animation: none; color: var(--text);
+}
+#cabinet-content .stat-row > #p-ap-container { padding-left: 0; border-left: 0; }
+#cabinet-content .stat-row > #p-top-rank-pill[style*="display: none"] { display: none; }
+#cabinet-content .stat-row b, #cabinet-content #p-max-count b { font: 600 22px/1 var(--font-num); letter-spacing: -0.02em; color: var(--text); }
+#cabinet-content #p-max-count { display: inline-flex; align-items: baseline; gap: 5px; }
+#cabinet-content .chip-of { font: 600 14px/1 var(--font-num); color: var(--text-3); }
+#cabinet-content .rank-num-pill.rank-gold b   { color: var(--medal-gold-text); }
+#cabinet-content .rank-num-pill.rank-silver b { color: var(--medal-silver); }
+#cabinet-content .rank-num-pill.rank-bronze b { color: var(--medal-bronze); }
+#cabinet-content .rank-num-pill.rank-top10 b  { color: var(--accent); }
+
+/* Share: top-right corner of the card */
+#cabinet-content .pc-corner > .p-share {
+  align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  color: var(--text-2); font: 600 13px var(--font-ui); cursor: pointer; transition: color .15s, border-color .15s;
+}
+#cabinet-content .pc-corner > .p-share[hidden] { display: none; }
+#cabinet-content .pc-corner > .p-share:hover { color: var(--text); border-color: var(--accent); }
+#cabinet-content .pc-corner > .p-share:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#cabinet-content .pc-corner > .p-share.copied { color: var(--green); border-color: var(--green); }
+
+/* progress along the bottom of the card */
+#cabinet-content .ap-progress-container { display: flex; width: 100%; margin: 0; padding: 12px 22px 16px; gap: 7px; border-top: 1px solid var(--hair); }
+#cabinet-content .ap-labels-flex { display: flex; width: 100%; margin: 0; font: 600 12.5px var(--font-ui); color: var(--text-3); }
+#cabinet-content #p-progress-label { display: inline; }
+#cabinet-content #p-ap-percent { display: inline; padding: 0; border: 0; background: none; font: 700 13px var(--font-num); color: var(--text); }
+#cabinet-content .ap-bar-bg { display: block; }
+#cabinet-content .ap-bar-fill { background: linear-gradient(90deg, var(--accent), var(--medal-gold)) !important; }
+
+@media (max-width: 640px) {
+  #cabinet-content .profile-top { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
+  #cabinet-content .stat-row { row-gap: 10px; }
+  #cabinet-content .stat-row > #p-top-rank-pill, #cabinet-content .stat-row > .maxed-stat-pill { padding: 0 14px; }
+  #cabinet-content .player-avatar { height: 64px !important; }
+  #cabinet-content .pc-corner { position: absolute; top: 12px; right: 12px; }
+  #cabinet-content .pc-corner .lit-fresh { display: none; }
+  #cabinet-content .ap-progress-container { padding: 10px 16px 14px; }
+}
+
+/* settings menu: the feature tour now lives here */
+.set-mini-btn { flex: none; padding: 6px 10px; border: 1px solid var(--hair); border-radius: 6px; background: transparent; color: var(--text-2); font: 600 12px var(--font-ui); cursor: pointer; }
+.set-mini-btn:hover { color: var(--text); border-color: var(--accent); }
+
+/* =========================================================================
+   Achievement search: the tag filter sits right of the search bar (every screen size)
+   ========================================================================= */
+.ach-search-row { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.ach-search-row > .search-bar-container { min-width: 0; }
+.ach-search-row > #tagFilter { flex: none; width: auto; }
+
+/* Small screens: Cards / Compact / List sit beside the "Games" title (cabinet.js moves #view-switch there) */
+#dynamic-dash-box.has-view-switch { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+#dynamic-dash-box.has-view-switch > #view-switch { flex: none; }
+
+/* =========================================================================
+   List layout: the player card flattens into one row (as the old cabinet did):
+   helm, rank, name, flag, badges and the full AP; no bust, background, rank / maxed columns or progress bar.
+   ========================================================================= */
+body.density-list #cabinet-content .profile-card {
+  flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 2px 0; margin-bottom: 14px !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0; overflow: visible;
+}
+body.density-list #cabinet-content .profile-card::before,
+body.density-list #cabinet-content .profile-card::after { display: none; }
+body.density-list #cabinet-content .profile-bg-flag,
+body.density-list #cabinet-content .ls-card-plate,
+body.density-list #cabinet-content #p-avatar,
+body.density-list #cabinet-content #p-top-rank-pill,
+body.density-list #cabinet-content .maxed-stat-pill,
+body.density-list #cabinet-content .ap-progress-container,
+body.density-list #cabinet-content .pc-corner .lit-fresh { display: none !important; }
+body.density-list #cabinet-content .profile-top { padding: 0; gap: 12px; flex-wrap: wrap; align-items: center; }
+body.density-list #cabinet-content .player-info-container { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+body.density-list #cabinet-content .player-name-row { align-self: center; padding-right: 0; }
+body.density-list #cabinet-content .player-name-row h1 { font-size: 24px; }
+body.density-list #cabinet-content .p-helm { display: inline-block !important; width: 28px; height: 28px; image-rendering: pixelated; }
+body.density-list #cabinet-content .p-helm[style*="display: none"] { display: none !important; }
+body.density-list #cabinet-content .p-mini-flag[data-ok="1"] { display: inline-block !important; width: 22px; height: 15px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border-strong, var(--hair)); }
+body.density-list #cabinet-content .stat-row { margin: 0; }
+body.density-list #cabinet-content .stat-row > #p-ap-container { padding: 0; }
+body.density-list #cabinet-content .stat-row > #p-ap-container::before { content: none; }
+body.density-list #cabinet-content .stat-row b { font-size: 18px; }
+body.density-list #cabinet-content .pc-corner { position: static; margin-left: auto; align-self: center; }
+
+/* =========================================================================
+   Phones: the player card keeps the bust beside the name, the Share button never covers the name,
+   and a supporter's nameplate scene spans the card instead of being squeezed into a sliver.
+   ========================================================================= */
+@media (max-width: 640px) {
+  body:not(.density-list) #cabinet-content .profile-top { flex-wrap: nowrap; align-items: center; padding-right: 16px; }
+  body:not(.density-list) #cabinet-content .player-info-container { min-width: 0; }
+  body:not(.density-list) #cabinet-content .player-name-row { padding-right: 84px; min-width: 0; max-width: 100%; }
+  body:not(.density-list) #cabinet-content .player-name-row h1 { font-size: 22px; overflow-wrap: anywhere; }
+  body:not(.density-list) #cabinet-content .player-avatar { height: 56px !important; }
+  #cabinet-content .ls-card-plate { opacity: .55; }
+}
+
+
+/* =========================================================================
+   impeccable pass: loading in place, readable sizes, View menu, keyboard-friendly controls
+   ========================================================================= */
+/* 1. Loading: the card shows at once; data areas hold quiet placeholder blocks until the player arrives */
+#cabinet-content.is-loading .stat-row,
+#cabinet-content.is-loading #p-custom-badges { visibility: hidden; }
+#cabinet-content.is-loading #gameFilterContainer,
+#cabinet-content.is-loading .dashboard-grid,
+#cabinet-content.is-loading #maxed-column,
+#cabinet-content.is-loading #analytics-section { position: relative; min-height: 180px; pointer-events: none; }
+#cabinet-content.is-loading #gameFilterContainer > *,
+#cabinet-content.is-loading .dashboard-grid > *,
+#cabinet-content.is-loading #maxed-column > *,
+#cabinet-content.is-loading #analytics-section > * { visibility: hidden; }
+#cabinet-content.is-loading #gameFilterContainer::after,
+#cabinet-content.is-loading .dashboard-grid::after,
+#cabinet-content.is-loading #maxed-column::after,
+#cabinet-content.is-loading #analytics-section::after {
+  content: ''; position: absolute; inset: 0; border-radius: var(--r, 8px);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--text) 4%, transparent) 30%, color-mix(in srgb, var(--text) 9%, transparent) 50%, color-mix(in srgb, var(--text) 4%, transparent) 70%);
+  background-size: 300% 100%; animation: apLoad 1.6s ease-in-out infinite;
+}
+@keyframes apLoad { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { #cabinet-content.is-loading *::after { animation: none !important; } }
+#cabinet-content.is-loading .ap-bar-fill { width: 0 !important; }
+
+.ap-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 720px; margin: 20px auto; padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--red) 45%, var(--border)); border-radius: var(--r, 8px); background: color-mix(in srgb, var(--red) 8%, var(--surface)); color: var(--text); font-size: 14px; }
+.ap-alert.hidden { display: none; }
+
+/* 2. Readable sizes and contrast: nothing below 11px, secondary text at the secondary colour */
+body #gameFilterContainer .filter-pill-stat { font-size: 11px; }
+#cabinet-content .sleek-tag { font-size: 11px; }
+#cabinet-content .game-badge span { font-size: 11px; }
+body.density-list #cabinet-content .ach-desc, #cabinet-content .ach-desc { color: var(--text-2); }
+input::placeholder { color: color-mix(in srgb, var(--text-2) 85%, transparent); opacity: 1; }
+
+/* 3. View menu: Completed and Legacy in one place; the menu button lights up when either is on */
+.view-menu { position: relative; }
+.view-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.view-menu > summary::-webkit-details-marker { display: none; }
+.view-menu.has-active > summary { border-color: var(--accent); color: var(--text); }
+.view-menu[open] > summary svg { transform: rotate(180deg); }
+.view-menu-pop { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 6px; min-width: 170px; padding: 8px;
+  border: 1px solid var(--border); border-radius: var(--r, 8px); background: var(--surface-block, var(--surface)); box-shadow: var(--lift, 0 10px 28px -12px rgba(0,0,0,.55)); }
+.view-menu-pop .settings-btn { justify-content: flex-start; width: 100%; }
+
+/* 4. Progress mode switch: both modes visible, the active one lit */
+.ap-mode-row { display: flex; align-items: center; gap: 12px; }
+.ap-mode-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--text) 4%, transparent); cursor: pointer; font: 600 11px var(--font-ui); color: var(--text-3); }
+.ap-mode-seg span { padding: 2px 8px; border-radius: 4px; }
+.ap-progress-container:not([data-mode="achs"]) .ap-mode-seg [data-m="points"],
+.ap-progress-container[data-mode="achs"] .ap-mode-seg [data-m="achs"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+.ap-mode-seg:focus-visible, [role="button"][tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#cabinet-content .ap-progress-container { cursor: default; }
+.pin-btn svg { display: block; }
+
+/* the helm / flag only show once they have an image (no empty box while loading) */
+#cabinet-content img.p-helm:not([src]), #cabinet-content img.p-helm[src=""], #cabinet-content img.p-mini-flag:not([src]) { display: none !important; }
+
+/* phones: the achievement search takes its own full-width line (tags stay on its right), Bookmarks / Ignored wrap below */
+@media (max-width: 640px) {
+  div:has(> .ach-search-row) { flex-wrap: wrap; gap: 8px !important; }
+  .ach-search-row { flex: 1 1 100%; }
+  .ach-search-row > .search-bar-container { flex: 1 1 auto; min-width: 0; }
+  #action-btn-group { flex: 1 1 100%; }
+  #action-btn-group > button { flex: 1; }
+}
+
+/* the LitStats loading gif sits in the middle of the achievement placeholders while data loads */
+#cabinet-content.is-loading .dashboard-grid::before {
+  content: ''; position: absolute; left: 50%; top: 90px; width: 72px; height: 72px; transform: translateX(-50%); z-index: 1;
+  background: url('../../img/loading.gif') center / contain no-repeat; image-rendering: pixelated;
+}
+
+/* ---- List layout: one table (rows not split up) filled with the same colour as the cards and the game menu ---- */
+body.density-list .ach-grid-col, body.density-list .history-grid, body.density-list .dash-col.full-width .ach-grid-col { background: var(--card-bg) !important; }
+
+
+/* the player's total AP: a rounded outline in the same colour as the AP number (--ap-color, set from their total) */
+#cabinet-content .ap-stat-pill-inner {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px !important; border-radius: 8px;
+  border: 1px solid var(--ap-color, var(--accent));
+  background: color-mix(in srgb, var(--ap-color, var(--accent)) 8%, transparent);
+}
+#cabinet-content .ap-stat-pill-inner #p-ap { font-size: 18px; }
+#cabinet-content .ap-stat-pill-inner img { width: 14px !important; height: 14px !important; }
+
+/* ---- AP reward + Mega Walls skin reward: one row of matching chips ---- */
+.ach-rewards { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.ach-rewards .ach-reward { flex: none; }
+.custom-skin-badge {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 150px;
+  padding: 3px 9px 3px 4px; border-radius: 6px; border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--text) 9%, var(--card-bg)); line-height: 1;
+}
+.custom-skin-badge img { width: 18px; height: 18px; border-radius: 3px; image-rendering: pixelated; flex: none; object-fit: cover; }
+.custom-skin-badge span { font: 600 12px 'DM Sans', sans-serif; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* List / Compact: the AP number is plain text there, so the skin is just its face, the same size as the text */
+body.density-list .ach-rewards, body.density-compact .ach-rewards { flex: none; gap: 6px; }
+body.density-list .custom-skin-badge, body.density-compact .custom-skin-badge { padding: 0; border: 0; background: none; max-width: none; border-radius: 3px; }
+body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badge img { width: 16px; height: 16px; }
+
+/* game menu: names start on the left (grid, chips and phone layouts alike) */
+#gameFilterContainer .filter-icon-grid, #incomplete-filters-wrapper .filter-icon-grid { justify-content: flex-start !important; justify-items: stretch; text-align: left; }
+#gameFilterContainer .filter-pill-btn { justify-content: flex-start !important; }
+#gameFilterContainer .filter-pill-name { flex: 1 1 auto !important; text-align: left !important; margin-left: 2px; }
+#gameFilterContainer .filter-pill-stat { margin-left: auto; }
