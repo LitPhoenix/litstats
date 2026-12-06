@@ -1,7 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // GitHub Pages has no server redirects: player links like /p/Name, /p/Name/quest, /ap/Name and /blitzstars/Name land here
+    (function () {
+      var p = location.pathname.replace(/\/+$/, ''), m, N = '([A-Za-z0-9_]{1,16})';
+      var PAGE = { ap: 'ap', cabinet: 'ap', quest: 'quest', megawalls: 'megawalls', blitz: 'blitz', blitzstars: 'blitz?tab=stars', skywars: 'skywars', angel: 'skywars', bedwars: 'bedwars', mm: 'mm', ranking: 'ranking' };
+      var go = function (page, name) { var d = '/' + PAGE[page]; location.replace(d + (d.indexOf('?') < 0 ? '?' : '&') + 'player=' + encodeURIComponent(name)); };
+      if ((m = p.match(new RegExp('^/p/' + N + '/(\\w+)$'))) && PAGE[m[2]]) return go(m[2], m[1]);
+      if ((m = p.match(new RegExp('^/p/' + N + '$')))) return go('ap', m[1]);
+      if ((m = p.match(new RegExp('^/(\\w+)/' + N + '$'))) && PAGE[m[1]]) return go(m[1], m[2]);
+    })();
+  </script>
   <meta charset="UTF-8" />
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <!-- Served by Vercel for any URL that doesn't exist, at any depth, so every relative link resolves from the site root. -->
   <base href="/">
