@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-06T18:23:41.633Z",
+  "last_update": "2026-12-07T01:35:59.741Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -403,6 +403,9 @@
           "current_ap": 32465,
           "last_month_ap": 32525,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -425,7 +428,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -435,6 +442,9 @@
           "current_ap": 32445,
           "last_month_ap": 32505,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -457,6 +467,8 @@
             "Max Wool Games",
             "Max Duels",
             "Max Build Battle",
+            "Max Summer",
+            "Max Halloween",
             "Max Crazy Walls",
             "Max SkyClash"
           ]
@@ -468,6 +480,9 @@
           "current_ap": 31430,
           "last_month_ap": 31430,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -480,7 +495,9 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -490,6 +507,9 @@
           "current_ap": 30895,
           "last_month_ap": 30975,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Paintball",
@@ -504,7 +524,10 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -514,6 +537,9 @@
           "current_ap": 30565,
           "last_month_ap": 30605,
           "monthly_gain": -40,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Pit",
             "Max SkyWars",
@@ -522,7 +548,11 @@
             "Max Murder Mystery",
             "Max VampireZ",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -532,6 +562,9 @@
           "current_ap": 29580,
           "last_month_ap": 29640,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Quake",
             "Max Warlords",
@@ -542,7 +575,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -552,6 +589,9 @@
           "current_ap": 29280,
           "last_month_ap": 29360,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Smash Heroes",
@@ -560,7 +600,9 @@
             "Max Speed UHC",
             "Max Warlords",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -570,6 +612,9 @@
           "current_ap": 29140,
           "last_month_ap": 29140,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max SkyBlock",
@@ -579,7 +624,8 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Easter"
           ]
         },
         {
@@ -589,8 +635,13 @@
           "current_ap": 28080,
           "last_month_ap": 28080,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max Duels"
+            "Max Duels",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -600,10 +651,34 @@
           "current_ap": 28075,
           "last_month_ap": 28075,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
+          ]
+        },
+        {
+          "username": "hjx",
+          "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+          "country": "USA",
+          "current_ap": 28020,
+          "last_month_ap": 27930,
+          "monthly_gain": 90,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Arcade",
+            "Max Murder Mystery",
+            "Max TKR",
+            "Max Wool Games",
+            "Max Duels",
+            "Max Build Battle",
+            "Max Summer"
           ]
         },
         {
@@ -613,34 +688,24 @@
           "current_ap": 28015,
           "last_month_ap": 28050,
           "monthly_gain": -35,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ"
           ]
         },
         {
-          "username": "hjx",
-          "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
-          "country": "USA",
-          "current_ap": 28005,
-          "last_month_ap": 27930,
-          "monthly_gain": 75,
-          "maxGames": [
-            "Max Arcade",
-            "Max Murder Mystery",
-            "Max TKR",
-            "Max Wool Games",
-            "Max Duels",
-            "Max Build Battle"
-          ]
-        },
-        {
           "username": "sirumair9505",
           "uuid": "77edb6fda6ef4097914ddc698242fe04",
           "country": "USA",
-          "current_ap": 27760,
+          "current_ap": 27770,
           "last_month_ap": 27835,
-          "monthly_gain": -75,
+          "monthly_gain": -65,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Cops and Crims",
             "Max Arcade",
@@ -648,7 +713,10 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -658,6 +726,9 @@
           "current_ap": 27620,
           "last_month_ap": 27625,
           "monthly_gain": -5,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Blitz",
             "Max Warlords",
@@ -672,8 +743,13 @@
           "current_ap": 27375,
           "last_month_ap": 27455,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer"
           ]
         },
         {
@@ -683,10 +759,16 @@
           "current_ap": 27370,
           "last_month_ap": 27370,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Speed UHC",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -696,6 +778,9 @@
           "current_ap": 27085,
           "last_month_ap": 27145,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Blitz",
             "Max Cops and Crims",
@@ -703,19 +788,27 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
           "username": "Mazk",
           "uuid": "059abcc217c2422f9d9f92e8dea2e607",
           "country": "USA",
-          "current_ap": 26975,
+          "current_ap": 26990,
           "last_month_ap": 27025,
-          "monthly_gain": -50,
+          "monthly_gain": -35,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
-            "Max TKR"
+            "Max TKR",
+            "Max Easter"
           ]
         },
         {
@@ -725,6 +818,9 @@
           "current_ap": 26785,
           "last_month_ap": 26845,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyBlock",
             "Max Warlords",
@@ -734,7 +830,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -744,12 +844,19 @@
           "current_ap": 26685,
           "last_month_ap": 26745,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max SkyBlock",
             "Max Murder Mystery",
             "Max TKR",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -759,25 +866,36 @@
           "current_ap": 26650,
           "last_month_ap": 26725,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max SkyBlock",
             "Max VampireZ",
             "Max TKR",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
           "username": "Pocketing",
           "uuid": "281aef4684e94e759c7860a055549fe7",
           "country": "USA",
-          "current_ap": 26505,
+          "current_ap": 26510,
           "last_month_ap": 26480,
-          "monthly_gain": 25,
+          "monthly_gain": 30,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Speed UHC",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -787,11 +905,18 @@
           "current_ap": 26365,
           "last_month_ap": 26425,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Blitz",
             "Max Arcade",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -801,11 +926,18 @@
           "current_ap": 25945,
           "last_month_ap": 25965,
           "monthly_gain": -20,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_GRAY",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -815,6 +947,9 @@
           "current_ap": 25800,
           "last_month_ap": 25800,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Walls",
@@ -828,6 +963,9 @@
           "current_ap": 25745,
           "last_month_ap": 25745,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR"
@@ -840,6 +978,9 @@
           "current_ap": 25745,
           "last_month_ap": 25745,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Smash Heroes",
@@ -857,10 +998,14 @@
           "current_ap": 25675,
           "last_month_ap": 25675,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Warlords",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -870,6 +1015,9 @@
           "current_ap": 25480,
           "last_month_ap": 25535,
           "monthly_gain": -55,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR"
           ]
@@ -881,6 +1029,9 @@
           "current_ap": 25190,
           "last_month_ap": 25200,
           "monthly_gain": -10,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyBlock",
             "Max Arcade",
@@ -895,9 +1046,13 @@
           "current_ap": 25020,
           "last_month_ap": 25020,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -907,8 +1062,12 @@
           "current_ap": 25005,
           "last_month_ap": 25005,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Easter"
           ]
         },
         {
@@ -918,6 +1077,9 @@
           "current_ap": 25000,
           "last_month_ap": 24985,
           "monthly_gain": 15,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Smash Heroes",
             "Max Paintball",
@@ -934,6 +1096,9 @@
           "current_ap": 24765,
           "last_month_ap": 24830,
           "monthly_gain": -65,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR"
           ]
@@ -945,6 +1110,9 @@
           "current_ap": 24445,
           "last_month_ap": 24445,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Speed UHC",
             "Max VampireZ"
@@ -957,23 +1125,32 @@
           "current_ap": 24315,
           "last_month_ap": 24315,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_AQUA",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Paintball",
             "Max Quake",
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
           "username": "Xylim",
           "uuid": "f94ade5012374648b0423fc0b66cac0a",
           "country": "USA",
-          "current_ap": 24230,
+          "current_ap": 24240,
           "last_month_ap": 24225,
-          "monthly_gain": 5,
-          "maxGames": []
+          "monthly_gain": 15,
+          "rank": "MVP+",
+          "rankPlusColor": "YELLOW",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max Summer"
+          ]
         },
         {
           "username": "SeaOtterFan",
@@ -982,10 +1159,15 @@
           "current_ap": 24180,
           "last_month_ap": 24255,
           "monthly_gain": -75,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Quake",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer"
           ]
         },
         {
@@ -995,9 +1177,13 @@
           "current_ap": 24170,
           "last_month_ap": 24235,
           "monthly_gain": -65,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max VampireZ",
+            "Max Easter",
             "Max Crazy Walls"
           ]
         },
@@ -1008,6 +1194,9 @@
           "current_ap": 24125,
           "last_month_ap": 24125,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR",
@@ -1021,6 +1210,9 @@
           "current_ap": 24050,
           "last_month_ap": 24050,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Paintball",
             "Max VampireZ",
@@ -1031,9 +1223,12 @@
           "username": "A0E",
           "uuid": "8edc188a258c461b91ac9844a44ec989",
           "country": "USA",
-          "current_ap": 23890,
+          "current_ap": 23905,
           "last_month_ap": 23875,
-          "monthly_gain": 15,
+          "monthly_gain": 30,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyWars",
             "Max Walls"
@@ -1046,6 +1241,9 @@
           "current_ap": 23815,
           "last_month_ap": 23805,
           "monthly_gain": 10,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Duels",
             "Max Build Battle"
@@ -1058,6 +1256,9 @@
           "current_ap": 23535,
           "last_month_ap": 23595,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
@@ -1074,10 +1275,17 @@
           "current_ap": 23385,
           "last_month_ap": 23465,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max SkyBlock",
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1087,24 +1295,33 @@
           "current_ap": 23360,
           "last_month_ap": 23440,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
     },
     {
       "country": "France",
-      "score": 10907,
+      "score": 10922,
       "top_players": [
         {
           "username": "Yann31_",
           "uuid": "3de9779b0ed34ca196575639b57e2c3b",
           "country": "France",
-          "current_ap": 32375,
+          "current_ap": 32390,
           "last_month_ap": 32450,
-          "monthly_gain": -75,
+          "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -1126,7 +1343,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1136,6 +1357,9 @@
           "current_ap": 31600,
           "last_month_ap": 31635,
           "monthly_gain": -35,
+          "rank": "MVP",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Blitz",
@@ -1151,7 +1375,9 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -1161,11 +1387,15 @@
           "current_ap": 28790,
           "last_month_ap": 28790,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Warlords",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -1175,6 +1405,9 @@
           "current_ap": 28690,
           "last_month_ap": 28750,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max SkyBlock",
             "Max Speed UHC",
@@ -1183,7 +1416,11 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1193,12 +1430,18 @@
           "current_ap": 28200,
           "last_month_ap": 28260,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1208,6 +1451,9 @@
           "current_ap": 26810,
           "last_month_ap": 26810,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Warlords",
@@ -1215,7 +1461,9 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -1225,10 +1473,14 @@
           "current_ap": 26305,
           "last_month_ap": 26305,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -1238,6 +1490,9 @@
           "current_ap": 25230,
           "last_month_ap": 25230,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max Duels"
@@ -1250,6 +1505,9 @@
           "current_ap": 25055,
           "last_month_ap": 25055,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Smash Heroes",
@@ -1268,10 +1526,14 @@
           "current_ap": 23830,
           "last_month_ap": 23830,
           "monthly_gain": 0,
+          "rank": "VIP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -1281,9 +1543,16 @@
           "current_ap": 23790,
           "last_month_ap": 23850,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1293,16 +1562,23 @@
           "current_ap": 23715,
           "last_month_ap": 23775,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
     },
     {
       "country": "UK",
-      "score": 10015,
+      "score": 10024,
       "top_players": [
         {
           "username": "greaneye",
@@ -1311,6 +1587,9 @@
           "current_ap": 31445,
           "last_month_ap": 31445,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_GREEN",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Arena Brawl",
             "Max Smash Heroes",
@@ -1325,6 +1604,9 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
             "Max SkyClash"
           ]
         },
@@ -1335,6 +1617,9 @@
           "current_ap": 31185,
           "last_month_ap": 31185,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Arena Brawl",
             "Max Smash Heroes",
@@ -1348,16 +1633,22 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
           "username": "No2CrazyWalls",
           "uuid": "8682b351e9c241639291935776608054",
           "country": "UK",
-          "current_ap": 29350,
+          "current_ap": 29385,
           "last_month_ap": 29385,
-          "monthly_gain": -35,
+          "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Speed UHC",
@@ -1367,6 +1658,10 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween",
             "Max Crazy Walls"
           ]
         },
@@ -1377,10 +1672,14 @@
           "current_ap": 29315,
           "last_month_ap": 29315,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer"
           ]
         },
         {
@@ -1390,13 +1689,18 @@
           "current_ap": 29055,
           "last_month_ap": 29115,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Mega Walls",
             "Max Blitz",
             "Max SkyBlock",
             "Max Warlords",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -1406,6 +1710,9 @@
           "current_ap": 26765,
           "last_month_ap": 26765,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max TKR"
@@ -1418,6 +1725,9 @@
           "current_ap": 26025,
           "last_month_ap": 26090,
           "monthly_gain": -65,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
@@ -1426,7 +1736,11 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1436,11 +1750,17 @@
           "current_ap": 25885,
           "last_month_ap": 25945,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Murder Mystery",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -1450,8 +1770,12 @@
           "current_ap": 25735,
           "last_month_ap": 25795,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -1461,6 +1785,9 @@
           "current_ap": 25595,
           "last_month_ap": 25595,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max VampireZ",
@@ -1474,6 +1801,9 @@
           "current_ap": 24835,
           "last_month_ap": 24910,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Mega Walls"
           ]
@@ -1485,6 +1815,9 @@
           "current_ap": 24705,
           "last_month_ap": 24755,
           "monthly_gain": -50,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Speed UHC",
@@ -1500,12 +1833,16 @@
           "current_ap": 24700,
           "last_month_ap": 24700,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer"
           ]
         },
         {
@@ -1515,6 +1852,9 @@
           "current_ap": 24225,
           "last_month_ap": 24240,
           "monthly_gain": -15,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball"
           ]
@@ -1526,9 +1866,16 @@
           "current_ap": 24115,
           "last_month_ap": 24115,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Murder Mystery",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1538,9 +1885,13 @@
           "current_ap": 23600,
           "last_month_ap": 23580,
           "monthly_gain": 20,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         }
       ]
@@ -1556,6 +1907,9 @@
           "current_ap": 32085,
           "last_month_ap": 32165,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyWars",
             "Max Blitz",
@@ -1573,7 +1927,9 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -1583,6 +1939,9 @@
           "current_ap": 29555,
           "last_month_ap": 29650,
           "monthly_gain": -95,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max TNT Games",
@@ -1590,7 +1949,8 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Easter"
           ]
         },
         {
@@ -1600,6 +1960,9 @@
           "current_ap": 28335,
           "last_month_ap": 28335,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Arena Brawl",
@@ -1616,8 +1979,14 @@
           "current_ap": 26830,
           "last_month_ap": 26925,
           "monthly_gain": -95,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max TNT Games"
+            "Max TNT Games",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1627,9 +1996,14 @@
           "current_ap": 26645,
           "last_month_ap": 26705,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Mega Walls",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -1639,22 +2013,30 @@
           "current_ap": 26205,
           "last_month_ap": 26265,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Quake",
             "Max SkyBlock",
             "Max Warlords",
             "Max VampireZ",
             "Max TKR",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer"
           ]
         },
         {
           "username": "Crooder",
           "uuid": "266b09b979a345909824aa9d31ffe8ba",
           "country": "Canada",
-          "current_ap": 25340,
+          "current_ap": 25365,
           "last_month_ap": 25410,
-          "monthly_gain": -70,
+          "monthly_gain": -45,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max VampireZ"
@@ -1667,9 +2049,13 @@
           "current_ap": 25125,
           "last_month_ap": 25205,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Pit",
-            "Max SkyBlock"
+            "Max SkyBlock",
+            "Max Easter"
           ]
         },
         {
@@ -1679,6 +2065,9 @@
           "current_ap": 25060,
           "last_month_ap": 25060,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Quake",
             "Max Warlords",
@@ -1692,6 +2081,9 @@
           "current_ap": 25005,
           "last_month_ap": 25005,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR"
@@ -1704,6 +2096,9 @@
           "current_ap": 24730,
           "last_month_ap": 24730,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
@@ -1720,12 +2115,16 @@
           "current_ap": 23950,
           "last_month_ap": 24030,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max SkyBlock",
             "Max Speed UHC",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -1735,6 +2134,9 @@
           "current_ap": 23585,
           "last_month_ap": 23645,
           "monthly_gain": -60,
+          "rank": "NON",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit"
           ]
@@ -1752,6 +2154,9 @@
           "current_ap": 32150,
           "last_month_ap": 32210,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Mega Walls",
@@ -1772,7 +2177,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1782,6 +2191,9 @@
           "current_ap": 30405,
           "last_month_ap": 30405,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyWars",
             "Max Blitz",
@@ -1793,7 +2205,8 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer"
           ]
         },
         {
@@ -1803,6 +2216,9 @@
           "current_ap": 23570,
           "last_month_ap": 23570,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Wool Games"
           ]
@@ -1820,6 +2236,9 @@
           "current_ap": 32145,
           "last_month_ap": 32205,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Arena Brawl",
@@ -1835,7 +2254,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1845,6 +2268,9 @@
           "current_ap": 27935,
           "last_month_ap": 27990,
           "monthly_gain": -55,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
@@ -1854,7 +2280,11 @@
             "Max Walls",
             "Max TNT Games",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1864,12 +2294,19 @@
           "current_ap": 27110,
           "last_month_ap": 27100,
           "monthly_gain": 10,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ",
             "Max TKR",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1879,10 +2316,15 @@
           "current_ap": 26465,
           "last_month_ap": 26525,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer"
           ]
         },
         {
@@ -1892,9 +2334,16 @@
           "current_ap": 25465,
           "last_month_ap": 25540,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Pit",
-            "Max SkyBlock"
+            "Max SkyBlock",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -1904,11 +2353,15 @@
           "current_ap": 25445,
           "last_month_ap": 25445,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Speed UHC",
             "Max Warlords",
             "Max VampireZ",
             "Max TKR",
+            "Max Summer",
             "Max SkyClash"
           ]
         },
@@ -1919,11 +2372,15 @@
           "current_ap": 24760,
           "last_month_ap": 24820,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Cops and Crims",
             "Max Quake",
             "Max Warlords",
-            "Max Duels"
+            "Max Duels",
+            "Max General"
           ]
         },
         {
@@ -1933,11 +2390,15 @@
           "current_ap": 24335,
           "last_month_ap": 24380,
           "monthly_gain": -45,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Walls",
             "Max VampireZ",
             "Max TKR",
+            "Max General",
             "Max Crazy Walls"
           ]
         },
@@ -1948,6 +2409,9 @@
           "current_ap": 23840,
           "last_month_ap": 23840,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Duels"
           ]
@@ -1959,6 +2423,9 @@
           "current_ap": 23735,
           "last_month_ap": 23735,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Arena Brawl",
             "Max TKR",
@@ -1978,6 +2445,9 @@
           "current_ap": 30845,
           "last_month_ap": 30845,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Blitz",
@@ -1991,6 +2461,7 @@
             "Max TNT Games",
             "Max VampireZ",
             "Max TKR",
+            "Max Summer",
             "Max SkyClash"
           ]
         },
@@ -2001,13 +2472,19 @@
           "current_ap": 28435,
           "last_month_ap": 28510,
           "monthly_gain": -75,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Mega Walls",
             "Max Paintball",
             "Max Warlords",
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2017,10 +2494,15 @@
           "current_ap": 27400,
           "last_month_ap": 27475,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Halloween"
           ]
         },
         {
@@ -2030,6 +2512,9 @@
           "current_ap": 24065,
           "last_month_ap": 24065,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Quake",
@@ -2053,6 +2538,9 @@
           "current_ap": 32460,
           "last_month_ap": 32520,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max UHC",
             "Max Pit",
@@ -2074,7 +2562,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2084,10 +2576,17 @@
           "current_ap": 25930,
           "last_month_ap": 25990,
           "monthly_gain": -60,
+          "rank": "VIP",
+          "rankPlusColor": "DARK_GRAY",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2097,9 +2596,15 @@
           "current_ap": 24895,
           "last_month_ap": 24895,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -2109,6 +2614,9 @@
           "current_ap": 24475,
           "last_month_ap": 24475,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Speed UHC",
             "Max VampireZ",
@@ -2128,6 +2636,9 @@
           "current_ap": 30685,
           "last_month_ap": 30685,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Mega Walls",
@@ -2137,7 +2648,8 @@
             "Max Walls",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2147,6 +2659,9 @@
           "current_ap": 28445,
           "last_month_ap": 28525,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Smash Heroes",
             "Max Paintball",
@@ -2158,7 +2673,10 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -2168,9 +2686,13 @@
           "current_ap": 25790,
           "last_month_ap": 25885,
           "monthly_gain": -95,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2180,9 +2702,16 @@
           "current_ap": 25375,
           "last_month_ap": 25450,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyBlock",
-            "Max Warlords"
+            "Max Warlords",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2192,12 +2721,19 @@
           "current_ap": 24515,
           "last_month_ap": 24590,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Warlords",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -2213,6 +2749,9 @@
           "current_ap": 31250,
           "last_month_ap": 31310,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Arena Brawl",
@@ -2229,7 +2768,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -2245,6 +2788,9 @@
           "current_ap": 30480,
           "last_month_ap": 30530,
           "monthly_gain": -50,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Mega Walls",
             "Max Paintball",
@@ -2253,7 +2799,8 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer"
           ]
         },
         {
@@ -2263,7 +2810,15 @@
           "current_ap": 23865,
           "last_month_ap": 23940,
           "monthly_gain": -75,
-          "maxGames": []
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
+          ]
         },
         {
           "username": "zabolec",
@@ -2272,6 +2827,9 @@
           "current_ap": 23590,
           "last_month_ap": 23590,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ"
@@ -2284,6 +2842,9 @@
           "current_ap": 23415,
           "last_month_ap": 23490,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TKR"
           ]
@@ -2301,6 +2862,9 @@
           "current_ap": 29075,
           "last_month_ap": 29060,
           "monthly_gain": 15,
+          "rank": "MVP+",
+          "rankPlusColor": "YELLOW",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Cops and Crims",
             "Max Warlords",
@@ -2311,7 +2875,11 @@
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2321,11 +2889,15 @@
           "current_ap": 27810,
           "last_month_ap": 27810,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2335,10 +2907,16 @@
           "current_ap": 26645,
           "last_month_ap": 26680,
           "monthly_gain": -35,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arcade",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2348,6 +2926,9 @@
           "current_ap": 24260,
           "last_month_ap": 24245,
           "monthly_gain": 15,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ",
@@ -2368,6 +2949,9 @@
           "current_ap": 28500,
           "last_month_ap": 28560,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Quake",
@@ -2376,7 +2960,9 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -2386,6 +2972,9 @@
           "current_ap": 27885,
           "last_month_ap": 27905,
           "monthly_gain": -20,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Speed UHC",
             "Max TKR"
@@ -2398,7 +2987,12 @@
           "current_ap": 26390,
           "last_month_ap": 26390,
           "monthly_gain": 0,
-          "maxGames": []
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Summer"
+          ]
         },
         {
           "username": "Ofek",
@@ -2407,6 +3001,9 @@
           "current_ap": 24580,
           "last_month_ap": 24580,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Speed UHC"
@@ -2419,8 +3016,15 @@
           "current_ap": 24455,
           "last_month_ap": 24450,
           "monthly_gain": 5,
+          "rank": "MVP++",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
-            "Max Mega Walls"
+            "Max Mega Walls",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2430,6 +3034,9 @@
           "current_ap": 23880,
           "last_month_ap": 23815,
           "monthly_gain": 65,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": []
         },
         {
@@ -2439,6 +3046,9 @@
           "current_ap": 23780,
           "last_month_ap": 23780,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "GOLD",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max VampireZ",
@@ -2458,13 +3068,17 @@
           "current_ap": 28470,
           "last_month_ap": 28470,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Speed UHC",
             "Max Warlords",
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -2474,12 +3088,16 @@
           "current_ap": 26760,
           "last_month_ap": 26760,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Warlords",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2489,25 +3107,34 @@
           "current_ap": 26710,
           "last_month_ap": 26640,
           "monthly_gain": 70,
+          "rank": "MVP+",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Halloween"
           ]
         },
         {
           "username": "noobay",
           "uuid": "a481c0951d3246169ebe1dd6f583d357",
           "country": "Croatia",
-          "current_ap": 25635,
+          "current_ap": 25640,
           "last_month_ap": 25635,
-          "monthly_gain": 0,
+          "monthly_gain": 5,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Quake",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter"
           ]
         }
       ]
@@ -2523,13 +3150,20 @@
           "current_ap": 28925,
           "last_month_ap": 28985,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max SkyBlock",
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2539,6 +3173,9 @@
           "current_ap": 26325,
           "last_month_ap": 26355,
           "monthly_gain": -30,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Smash Heroes",
@@ -2558,6 +3195,9 @@
           "current_ap": 23675,
           "last_month_ap": 23675,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
@@ -2580,11 +3220,15 @@
           "current_ap": 27540,
           "last_month_ap": 27540,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Warlords",
             "Max TKR",
             "Max Wool Games",
+            "Max Summer",
             "Max SkyClash"
           ]
         },
@@ -2595,8 +3239,13 @@
           "current_ap": 26545,
           "last_month_ap": 26625,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max TKR"
+            "Max TKR",
+            "Max Summer",
+            "Max Easter"
           ]
         },
         {
@@ -2606,6 +3255,9 @@
           "current_ap": 26445,
           "last_month_ap": 26445,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Warlords",
@@ -2619,6 +3271,9 @@
           "current_ap": 25195,
           "last_month_ap": 25195,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max TNT Games",
@@ -2633,8 +3288,14 @@
           "current_ap": 25130,
           "last_month_ap": 25130,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2644,6 +3305,9 @@
           "current_ap": 24155,
           "last_month_ap": 24155,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TNT Games",
             "Max TKR"
@@ -2662,11 +3326,17 @@
           "current_ap": 26935,
           "last_month_ap": 26995,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max SkyWars",
             "Max TNT Games",
             "Max TKR",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -2676,8 +3346,13 @@
           "current_ap": 26785,
           "last_month_ap": 26850,
           "monthly_gain": -65,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max General",
+            "Max Summer"
           ]
         }
       ]
@@ -2693,7 +3368,13 @@
           "current_ap": 26870,
           "last_month_ap": 26900,
           "monthly_gain": -30,
-          "maxGames": []
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max General",
+            "Max Summer"
+          ]
         },
         {
           "username": "ILiveInAWall",
@@ -2702,9 +3383,15 @@
           "current_ap": 26820,
           "last_month_ap": 26895,
           "monthly_gain": -75,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Halloween"
           ]
         }
       ]
@@ -2720,11 +3407,18 @@
           "current_ap": 27310,
           "last_month_ap": 27345,
           "monthly_gain": -35,
+          "rank": "MVP+",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max UHC",
             "Max Speed UHC",
             "Max Wool Games",
             "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween",
             "Max Crazy Walls"
           ]
         },
@@ -2735,12 +3429,16 @@
           "current_ap": 25655,
           "last_month_ap": 25720,
           "monthly_gain": -65,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Halloween"
           ]
         },
         {
@@ -2750,6 +3448,9 @@
           "current_ap": 23960,
           "last_month_ap": 24040,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",
@@ -2771,6 +3472,9 @@
           "current_ap": 27140,
           "last_month_ap": 27140,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max Smash Heroes",
@@ -2778,7 +3482,8 @@
             "Max Warlords",
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -2788,12 +3493,17 @@
           "current_ap": 25625,
           "last_month_ap": 25615,
           "monthly_gain": 10,
+          "rank": "MVP+",
+          "rankPlusColor": "WHITE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Murder Mystery",
             "Max TKR",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -2803,9 +3513,16 @@
           "current_ap": 25185,
           "last_month_ap": 25240,
           "monthly_gain": -55,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2815,6 +3532,9 @@
           "current_ap": 24605,
           "last_month_ap": 24605,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max VampireZ",
@@ -2828,8 +3548,12 @@
           "current_ap": 24255,
           "last_month_ap": 24255,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max General"
           ]
         },
         {
@@ -2839,6 +3563,9 @@
           "current_ap": 23900,
           "last_month_ap": 23900,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ"
@@ -2857,12 +3584,19 @@
           "current_ap": 27130,
           "last_month_ap": 27130,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max Murder Mystery",
             "Max TKR",
             "Max Wool Games",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -2872,10 +3606,14 @@
           "current_ap": 23750,
           "last_month_ap": 23750,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "WHITE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2885,6 +3623,9 @@
           "current_ap": 23420,
           "last_month_ap": 23420,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Walls",
             "Max VampireZ"
@@ -2903,9 +3644,13 @@
           "current_ap": 26775,
           "last_month_ap": 26775,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max TNT Games",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -2915,10 +3660,17 @@
           "current_ap": 25190,
           "last_month_ap": 25250,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Murder Mystery",
             "Max VampireZ",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -2934,8 +3686,13 @@
           "current_ap": 26345,
           "last_month_ap": 26345,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max Summer",
+            "Max Halloween"
           ]
         }
       ]
@@ -2951,6 +3708,9 @@
           "current_ap": 26230,
           "last_month_ap": 26310,
           "monthly_gain": -80,
+          "rank": "VIP",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max TNT Games",
@@ -2968,10 +3728,14 @@
           "current_ap": 25735,
           "last_month_ap": 25675,
           "monthly_gain": 60,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Warlords",
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max Halloween"
           ]
         },
         {
@@ -2981,11 +3745,15 @@
           "current_ap": 25045,
           "last_month_ap": 25125,
           "monthly_gain": -80,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Murder Mystery",
             "Max TKR",
             "Max Wool Games",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer"
           ]
         },
         {
@@ -2995,6 +3763,9 @@
           "current_ap": 25010,
           "last_month_ap": 25075,
           "monthly_gain": -65,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max VampireZ",
             "Max TKR"
@@ -3007,9 +3778,14 @@
           "current_ap": 24635,
           "last_month_ap": 24685,
           "monthly_gain": -50,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
+            "Max SkyBlock",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -3019,6 +3795,9 @@
           "current_ap": 24530,
           "last_month_ap": 24530,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Pit",
             "Max Arena Brawl",
@@ -3034,6 +3813,9 @@
           "current_ap": 24445,
           "last_month_ap": 24445,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max VampireZ"
           ]
@@ -3045,6 +3827,9 @@
           "current_ap": 24425,
           "last_month_ap": 24425,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max UHC",
             "Max Blitz",
@@ -3058,9 +3843,13 @@
           "current_ap": 24375,
           "last_month_ap": 24375,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max TKR",
-            "Max Duels"
+            "Max Duels",
+            "Max Summer"
           ]
         },
         {
@@ -3070,9 +3859,13 @@
           "current_ap": 24050,
           "last_month_ap": 24050,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
-            "Max VampireZ"
+            "Max VampireZ",
+            "Max Summer"
           ]
         },
         {
@@ -3082,6 +3875,9 @@
           "current_ap": 23865,
           "last_month_ap": 23865,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ"
           ]
@@ -3093,6 +3889,9 @@
           "current_ap": 23765,
           "last_month_ap": 23765,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Warlords",
             "Max SkyClash"
@@ -3105,8 +3904,13 @@
           "current_ap": 23735,
           "last_month_ap": 23795,
           "monthly_gain": -60,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max General",
+            "Max Halloween"
           ]
         },
         {
@@ -3116,6 +3920,9 @@
           "current_ap": 23650,
           "last_month_ap": 23650,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max VampireZ"
@@ -3125,10 +3932,16 @@
           "username": "Maribor",
           "uuid": "e4447d2895924f76986ac1ba4dcf183c",
           "country": "Unknown",
-          "current_ap": 23535,
+          "current_ap": 23615,
           "last_month_ap": 23495,
-          "monthly_gain": 40,
-          "maxGames": []
+          "monthly_gain": 120,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Summer",
+            "Max Halloween"
+          ]
         },
         {
           "username": "BleuShot",
@@ -3137,6 +3950,9 @@
           "current_ap": 23420,
           "last_month_ap": 23445,
           "monthly_gain": -25,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_AQUA",
+          "monthlyRankColor": "GOLD",
           "maxGames": []
         }
       ]
@@ -3152,11 +3968,15 @@
           "current_ap": 26225,
           "last_month_ap": 26200,
           "monthly_gain": 25,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Smash Heroes",
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -3166,6 +3986,9 @@
           "current_ap": 24395,
           "last_month_ap": 24395,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max TKR"
@@ -3184,11 +4007,18 @@
           "current_ap": 26170,
           "last_month_ap": 26045,
           "monthly_gain": 125,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Arena Brawl",
             "Max Paintball",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         },
         {
@@ -3198,6 +4028,9 @@
           "current_ap": 25550,
           "last_month_ap": 25550,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Quake",
             "Max Speed UHC",
@@ -3219,10 +4052,17 @@
           "current_ap": 26100,
           "last_month_ap": 26180,
           "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max SkyBlock",
             "Max Wool Games",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -3238,6 +4078,9 @@
           "current_ap": 26040,
           "last_month_ap": 26040,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ",
@@ -3251,6 +4094,9 @@
           "current_ap": 23775,
           "last_month_ap": 23755,
           "monthly_gain": 20,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": []
         }
       ]
@@ -3266,6 +4112,9 @@
           "current_ap": 25955,
           "last_month_ap": 25955,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Wool Games"
           ]
@@ -3283,10 +4132,15 @@
           "current_ap": 25950,
           "last_month_ap": 25965,
           "monthly_gain": -15,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -3302,6 +4156,9 @@
           "current_ap": 25705,
           "last_month_ap": 25750,
           "monthly_gain": -45,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max SkyBlock",
             "Max Warlords",
@@ -3310,7 +4167,11 @@
             "Max VampireZ",
             "Max TKR",
             "Max Wool Games",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -3326,11 +4187,15 @@
           "current_ap": 25685,
           "last_month_ap": 25720,
           "monthly_gain": -35,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Speed UHC",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         }
       ]
@@ -3346,11 +4211,15 @@
           "current_ap": 25640,
           "last_month_ap": 25640,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "LIGHT_PURPLE",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max VampireZ",
             "Max TKR",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Summer"
           ]
         },
         {
@@ -3360,6 +4229,9 @@
           "current_ap": 24295,
           "last_month_ap": 24295,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": []
         }
       ]
@@ -3375,8 +4247,12 @@
           "current_ap": 25245,
           "last_month_ap": 25305,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max Easter"
           ]
         },
         {
@@ -3386,10 +4262,14 @@
           "current_ap": 23930,
           "last_month_ap": 23930,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         }
       ]
@@ -3405,11 +4285,16 @@
           "current_ap": 25230,
           "last_month_ap": 25230,
           "monthly_gain": 0,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Murder Mystery",
             "Max Wool Games",
             "Max Duels",
-            "Max Build Battle"
+            "Max Build Battle",
+            "Max General",
+            "Max Summer"
           ]
         }
       ]
@@ -3425,9 +4310,16 @@
           "current_ap": 25230,
           "last_month_ap": 25290,
           "monthly_gain": -60,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Murder Mystery",
-            "Max Wool Games"
+            "Max Wool Games",
+            "Max General",
+            "Max Summer",
+            "Max Easter",
+            "Max Halloween"
           ]
         }
       ]
@@ -3443,10 +4335,14 @@
           "current_ap": 25160,
           "last_month_ap": 25160,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max TNT Games",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         }
       ]
@@ -3462,10 +4358,14 @@
           "current_ap": 24740,
           "last_month_ap": 24740,
           "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Walls",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         },
         {
@@ -3475,11 +4375,15 @@
           "current_ap": 24560,
           "last_month_ap": 24625,
           "monthly_gain": -65,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Paintball",
             "Max Warlords",
             "Max VampireZ",
-            "Max TKR"
+            "Max TKR",
+            "Max Summer"
           ]
         }
       ]
@@ -3495,7 +4399,13 @@
           "current_ap": 24210,
           "last_month_ap": 24095,
           "monthly_gain": 115,
-          "maxGames": []
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max General",
+            "Max Summer"
+          ]
         }
       ]
     },
@@ -3510,6 +4420,9 @@
           "current_ap": 24075,
           "last_month_ap": 24015,
           "monthly_gain": 60,
+          "rank": "MVP+",
+          "rankPlusColor": "RED",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Paintball",
             "Max Warlords",
@@ -3530,7 +4443,12 @@
           "current_ap": 23795,
           "last_month_ap": 23870,
           "monthly_gain": -75,
-          "maxGames": []
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Summer"
+          ]
         }
       ]
     }
