@@ -130,6 +130,7 @@ const rankOf = (tier) => (TIERS[TIER_ALIAS[tier] || tier] ? TIERS[TIER_ALIAS[tie
 const usd = (cents) => '$' + (cents / 100).toFixed(2);
 
 async function getRecord(uuid) {
+  await AW.sync();
   uuid = cleanUuid(uuid);
   const [supFlat, own, eqFlat] = await kv.pipeline([['HGETALL', P + 'sup:' + uuid], ['SMEMBERS', P + 'own:' + uuid], ['HGETALL', P + 'eq:' + uuid]]);
   const obj = (f) => { const o = {}; for (let i = 0; i < (f || []).length; i += 2) o[f[i]] = f[i + 1]; return o; };
@@ -209,6 +210,7 @@ async function rebuild(uuid) {
 }
 /** Public map with expiry applied now: { uuid: look }. Award holders are included even without a Redis record. */
 async function publicMap() {
+  await AW.sync();
   const map = await readMap(), now = Date.now(), out = {};
   const add = (uuid, raw) => {
     const look = resolveLook({ uuid, sup: raw.s || {}, own: new Set((raw.o || []).map((i) => ALIAS[i] || i)), eq: raw.e || {}, aw: AW.ofPlayer(uuid) }, now);

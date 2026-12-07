@@ -401,3 +401,22 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 }
 
 .mw-tick { color: var(--mc-green, #55ff55); font-weight: 700; margin-left: 2px; }
+
+/* Prestige V = complete: the row is fully filled in a richer gold than any progress fill (so it always reads as
+   "more done" than a nearly-finished lower prestige), with a solid gold notch on the left edge. */
+.mw-cr.pr-5, .mw-cr.maxed {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 42%, transparent), color-mix(in srgb, var(--gold) 30%, transparent)) !important;
+  border-color: color-mix(in srgb, var(--gold) 70%, transparent) !important;
+  box-shadow: inset 4px 0 0 var(--gold);
+}
+.mw-cr.pr-5::before, .mw-cr.maxed::before { display: none !important; }
+.mw-cr.pr-5 .nm, .mw-cr.maxed .nm { color: color-mix(in srgb, var(--gold-text) 70%, var(--text)); }
+.mw-cr.pr-5[aria-current="true"], .mw-cr.maxed[aria-current="true"] { box-shadow: inset 4px 0 0 var(--gold), 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
+.mw-cr.pr-5, .mw-cr.maxed { padding-left: 12px; }   /* clear the 4px notch: head and name sit to its right */
+/* P1/P2: calm rows. No gold wash or full-height fill; the prestige pill says the level, and progress to the
+   next prestige is one slim gold line along the bottom. Gold builds up from there: P3/P4 fill, P5 solid. */
+.mw-cr.pr-1, .mw-cr.pr-2 { background: transparent !important; }
+.mw-cr.pr-1::before, .mw-cr.pr-2::before {
+  inset: auto auto 0 0 !important; height: 2px !important; width: var(--p, 0%);
+  background: color-mix(in srgb, var(--gold) 75%, transparent) !important; box-shadow: none !important; border-radius: 0 2px 2px 0;
+}

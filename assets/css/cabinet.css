@@ -1439,10 +1439,8 @@ html.light-theme .player-name-row h1, html.light-theme .player-name-row .mc-rank
     max-height: calc(100dvh - 96px); display: flex; flex-direction: column; min-height: 0;
   }
   #cab-rail #incomplete-filters-wrapper { min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
-  /* The title hid the game list: the rail shrinks to a title row above the full-width results */
-  #dashboard-column:has(#incomplete-filters-wrapper.hidden) { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
-  #dashboard-column:has(#incomplete-filters-wrapper.hidden) > * { grid-column: 1; }
-  #dashboard-column:has(#incomplete-filters-wrapper.hidden) > #cab-rail { grid-row: auto; position: static; max-height: none; }
+  /* The title hid the game list: the rail stays on the left as a slim title column, results take the freed width */
+  #dashboard-column:has(#incomplete-filters-wrapper.hidden) { grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; }
 
   #incomplete-filters-wrapper .filter-icon-grid { display: grid !important; grid-template-columns: 1fr !important; gap: 4px !important; margin-top: 0 !important; padding: 8px !important; }
   #incomplete-filters-wrapper .filter-pill-btn { width: 100% !important; height: 34px; padding: 0 10px 0 8px; }
@@ -2017,3 +2015,13 @@ body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badg
   background: color-mix(in srgb, var(--text) 22%, transparent); border-radius: 99px;
 }
 #incomplete-filters-wrapper::-webkit-scrollbar-thumb:hover, #gameFilterContainer::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* Tiered / Challenge headers share one row at the same height, so a collapsed header (its sort menu hidden)
+   lines up with the open one instead of riding higher */
+#main-dash-grid .col-header { min-height: 38px; box-sizing: border-box; align-self: stretch; }
+
+/* list layout: room above the title so tags on its first line aren't clipped */
+body.density-list .ach-title { padding-top: 2px; max-height: calc(2.55em + 4px); }
+body.density-list .ach-title .sleek-tag { line-height: 1.5; vertical-align: 1px; }
+/* gold names that wrap: each line gets its own top-to-bottom gradient instead of one tall fade across both */
+.ach-title.is-done .ach-name, .history-card .ach-title .ach-name { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

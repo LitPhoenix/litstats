@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/global.css?v=9f5328b5">
+  <link rel="stylesheet" href="assets/css/global.css?v=5b20846a">
   <style>
     body { background: var(--bg); color: var(--text); }
     main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 80px; display: flex; flex-direction: column; gap: 16px; }
@@ -122,7 +122,8 @@
         cat = c; cat.byId = {};
         c.items.forEach((i) => (cat.byId[i.id] = i));
         Object.entries(c.badges).forEach(([id, [name, art, kind]]) => { if (!cat.byId[id]) cat.byId[id] = { id, name, art, kind, slot: 'b', need: 'award' }; });
-        $('ad-item').innerHTML = '<option value="">Owns any item…</option>' + c.items.filter((i) => i.slot !== 'time' && i.slot !== 'set' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('');
+        $('ad-item').innerHTML = '<option value="">Owns any item…</option>' + c.items.filter((i) => i.slot !== 'time' && i.slot !== 'set' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('')
+          + Object.keys(c.badges).filter((id) => id.startsWith('aw-')).map((id) => `<option value="${id}">${esc(c.badges[id][0])} (award)</option>`).join('');
       }
       players = all.players;
       $('ad-login').hidden = true; $('ad-app').hidden = false; $('ad-logout').hidden = false;
@@ -146,7 +147,7 @@
     const q = $('ad-q').value.trim().toLowerCase(), f = $('ad-f').value, it = $('ad-item').value;
     const list = players.filter((p) => (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q.replace(/-/g, '')))
       && (!f || (f === 'active' ? p.active : f === 'lapsed' ? (!p.active && p.until) : f === 'credit' ? p.credit > 0 : f === 'items' ? p.own.length : p.patron))
-      && (!it || p.own.includes(it)));
+      && (!it || p.own.includes(it) || (p.aw || []).includes(it)));
     const val = (p) => sort.k === 'own' ? p.own.length : sort.k === 'name' ? (p.name || '').toLowerCase() : sort.k === 'active' ? (p.active ? p.until : -(p.until || 0)) : p[sort.k];
     list.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sort.d);
     $('ad-rows').innerHTML = list.length ? list.map((p) => `<tr class="row ${sel === p.uuid ? 'sel' : ''}" data-u="${p.uuid}">
@@ -154,7 +155,7 @@
       <td>${p.active ? `<span class="pill on">Ember</span> <span class="muted">to ${day(p.until)}</span>` : p.until ? `<span class="pill off">Ended ${day(p.until)}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num">${p.credit ? usd(p.credit) : '<span class="muted">—</span>'}</td>
       <td class="num">${p.lifetime ? usd(p.lifetime) : '<span class="muted">—</span>'}</td>
-      <td>${p.own.length || '<span class="muted">0</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nobody matches.</td></tr>';
+      <td>${(p.own.length + (p.aw || []).length) || '<span class="muted">0</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nobody matches.</td></tr>';
   }
 
   async function openPlayer(q, quiet) {
@@ -188,6 +189,10 @@
           }).join('')}</select><label class="muted"><input type="checkbox" id="ad-bought"> show in Recently</label><button class="ad-btn pri" data-a="give">Give</button></div>
           ${owned.length ? '<div class="ad-row"><button class="ad-btn bad" data-a="takeall">Remove all items</button></div>' : ''}
         </div>
+        <div class="ad-sec"><b>Award badges (${(d.aw || []).length})</b>
+          <div class="ad-row">${(d.aw || []).length ? d.aw.map((id) => { const i = item(id); return `<span class="chip">${i.art ? `<img src="${esc(i.art)}" alt="">` : ''}${esc(i.name)}<button data-a="unaward" data-v="${esc(id)}" aria-label="Remove ${esc(i.name)}">×</button></span>`; }).join('') : '<span class="muted">None</span>'}</div>
+          <div class="ad-row"><select class="ad-sel" id="ad-award" style="flex:1"><option value="">Give an award…</option>${Object.keys(cat?.badges || {}).filter((id) => id.startsWith('aw-') && !(d.aw || []).includes(id)).map((id) => `<option value="${id}">${esc(item(id).name)}</option>`).join('')}</select><button class="ad-btn pri" data-a="award">Give</button></div>
+        </div>
         <div class="ad-sec"><b>What others see</b>
           <div class="muted">Badges: ${(look.b || []).map((b) => esc(item(b).name)).join(', ') || 'none'}<br>Nameplate: ${esc(look.rx ? item(look.rx).name : 'none')} · Name style: ${esc(look.np ? item(look.np).name : 'none')} · Frame: ${esc(look.fr ? item(look.fr).name : 'none')}${look.ti ? ' · Title: ' + esc(look.ti) : ''}</div>
         </div>`;
@@ -206,6 +211,8 @@
     if (a === 'patron') body = ['patron', { ...p, on: !/Remove/.test(btn.textContent) }];
     if (a === 'take') { if (!sure(`Remove ${item(v).name}?`)) return; body = ['take', { ...p, items: [v] }]; }
     if (a === 'takeall') { if (!sure('Remove every owned item from this player?')) return; body = ['take', { ...p, items: [...$('ad-panel').querySelectorAll('[data-a=take]')].map((x) => x.dataset.v) }]; }
+    if (a === 'award') { const id = $('ad-award').value; if (!id) return toast('Pick an award first'); body = ['award', { ...p, badge: id, on: true }]; }
+    if (a === 'unaward') { if (!sure(`Remove ${item(v).name}?`)) return; body = ['award', { ...p, badge: v, on: false }]; }
     if (a === 'give') { const id = $('ad-give').value; if (!id) return toast('Pick an item first'); body = ['grant', { ...p, items: [id], bought: $('ad-bought').checked }]; }
     if (!body) return;
     btn.disabled = true;

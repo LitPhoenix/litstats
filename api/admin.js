@@ -13,6 +13,7 @@
 //   POST { action:'take', player, items:[ids] }                    remove owned items (bundles remove their pieces)
 //   POST { action:'credit', player, cents }                        set store credit to exactly this many cents
 //   POST { action:'time', player, days }                           add (or with a negative number remove) membership days
+//   POST { action:'award', player, badge, on }                    give / take a free award badge (Founder, Contributor, Axolotl…)
 //   POST { action:'patron', player, on }                           give or remove the permanent Patron badge
 'use strict';
 const { guard, isAdmin, fail } = require('./_lib/guard');
@@ -35,10 +36,12 @@ module.exports = async (req, res) => {
     }
     if (action === 'all') {
       let map = {}; try { map = JSON.parse((await kv.redis(['GET', 'ls:cosmap'])) || '{}'); } catch (e) {}
-      const now = Date.now();
+      const now = Date.now(), AW = require('./_lib/awards');
+      await AW.sync(true);
+      for (const u of AW.holders()) if (!map[u]) map[u] = {};
       const players = Object.entries(map).map(([uuid, raw]) => {
-        const rec = { uuid, sup: raw.s || {}, own: new Set(raw.o || []), eq: raw.e || {}, aw: [] };
-        return { uuid, name: rec.sup.name || null, tier: rec.sup.tier || null, until: Number(rec.sup.until || 0) || null, active: Number(rec.sup.until || 0) > now,
+        const rec = { uuid, sup: raw.s || {}, own: new Set(raw.o || []), eq: raw.e || {}, aw: AW.ofPlayer(uuid) };
+        return { uuid, name: rec.sup.name || AW.nameOf(uuid), aw: rec.aw, tier: rec.sup.tier || null, until: Number(rec.sup.until || 0) || null, active: Number(rec.sup.until || 0) > now,
           credit: Number(rec.sup.credit || 0), lifetime: Number(rec.sup.lifetime || 0), patron: rec.sup.patron === '1', since: Number(rec.sup.since || 0) || null,
           own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec, now) };
       });
@@ -47,12 +50,18 @@ module.exports = async (req, res) => {
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());
     if (action === 'keys') return res.status(200).json(await require('./_lib/hypixelkey').setRotate(!!b.rotate));
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });
-    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, sup: rec.sup, own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec) }); }
+    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, sup: rec.sup, own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
     if (req.method !== 'POST') return fail(res, 405, 'Use POST');
     if (action === 'grant') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.grant(r.uuid, { tier: b.tier, months: b.months, items: b.items, patron: !!b.patron, credit: Number(b.credit) || 0, name: r.name, bought: !!b.bought }) }); }
     if (action === 'equip') { const r = await who(); const out = await C.equip(r.uuid, b.loadout || {}); return res.status(200).json({ uuid: r.uuid, ...out }); }
     if (action === 'revoke') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.revoke(r.uuid, { items: !!b.items }) }); }
     if (action === 'rebuild') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.rebuild(r.uuid) }); }
+    if (action === 'award') {   // POST { action:'award', player, badge:'aw-founder', on:true|false }
+      const r = await who(), AW = require('./_lib/awards'), id = String(b.badge || '');
+      if (!AW.BADGES[id]) return fail(res, 400, 'unknown award badge');
+      const aw = await AW.set(r.uuid, id, !!b.on, r.name);
+      return res.status(200).json({ uuid: C.cleanUuid(r.uuid), aw, look: await C.rebuild(r.uuid) });
+    }
     if (action === 'take') {
       const r = await who(), uuid = C.cleanUuid(r.uuid);
       const ids = [...new Set((b.items || []).flatMap((i) => (C.itemOf(i)?.bundle || [i])).map((i) => C.itemOf(i)?.id || String(i)))];
