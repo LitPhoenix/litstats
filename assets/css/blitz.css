@@ -294,3 +294,10 @@
 .kitlb-player .modern-error { min-height: 0; }
 .kitlb-note { margin: -12px 0 14px; font-size: 13px; color: var(--text-3); }
 .slot.locked-star-slot { background-color: rgba(255, 85, 85, 0.25) !important; }
+
+/* Small phones: the 9-slot kit chest is 356px wide, more than a 360-400px screen has room for. A 16px gutter plus a
+   slight scale keeps the whole chest (and the inventory views) on screen. */
+@media (max-width: 400px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; }
+  #tab-kits .mc-container { zoom: .9; }
+}

@@ -35,14 +35,18 @@ html[data-theme="minecraft"] {
   --mc-dark-gray: #7a7a7a; --mc-blue: #5555ff; --mc-green: #55ff55; --mc-aqua: #3ee6e6;
   --mc-red: #ff5555; --mc-pink: #ff55ff; --mc-yellow: #f2e04a; --mc-white: #e4e4e8;
 }
-/* Light themes keep the real Minecraft colours. Only the ones that vanish on a white page are deepened: yellow, white,
-   the bright green and aqua, gold and gray. Everything already dark enough stays exactly as in game. */
+/* Light themes keep the real Minecraft colours. Only the ones that vanish on a white page are deepened: yellow, the
+   bright green and aqua, gold and gray. White can't be deepened without turning into a grey (it read darker than
+   --mc-gray), so it stays a light silver and gets the game's own drop shadow (rule below) to stay readable. */
 html.light-theme {
   --mc-black: #000000; --mc-dark-blue: #0000aa; --mc-dark-green: #00aa00; --mc-dark-aqua: #00aaaa;
   --mc-dark-red: #aa0000; --mc-dark-purple: #aa00aa; --mc-gold: #e09200; --mc-gray: #8f8f8f;
   --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #2dc23a; --mc-aqua: #1bbccc;
-  --mc-red: #ff5555; --mc-pink: #f04cf0; --mc-yellow: #c9a800; --mc-white: #6e6e78;
+  --mc-red: #ff5555; --mc-pink: #f04cf0; --mc-yellow: #c9a800; --mc-white: #c3c8d2;
 }
+/* Anything painted in Minecraft white (a white rank +, a white Mega Walls class tag, YOUTUBE...) carries the colour as
+   an inline style, so this catches all of them. */
+html.light-theme [style*="--mc-white"] { text-shadow: 1px 1px 0 rgba(48, 50, 60, .6) !important; }
 
 /* 1. Base Light Mode (Light Ember) */
 :root, html[data-theme="light"] {

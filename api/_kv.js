@@ -1,5 +1,4 @@
-// The one Upstash REST client for the whole API (variable names found by suffix, READ_ONLY token never used).
-// Local development: set KV_MEMORY=1 to use an in-memory stand-in instead (nothing touches the real database).
+// Shared storage client.
 const find = (sfx) => Object.keys(process.env).find(k => !k.includes('READ_ONLY') && sfx.some(s => k.endsWith(s)) && process.env[k]);
 const urlName = () => find(['REST_API_URL', 'REDIS_REST_URL']);
 const tokenName = () => find(['REST_API_TOKEN', 'REDIS_REST_TOKEN']);

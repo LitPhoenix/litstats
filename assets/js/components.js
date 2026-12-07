@@ -201,6 +201,26 @@
     </footer>`;
   }
 
+  /* ---------------- "made by" credit ----------------
+     On every page, just above the footer. global.css makes it ride the bottom-left corner while you scroll and come to
+     rest there; hovering (or tabbing to) it lists the people and services that helped. */
+  const CREDITS = [
+    ['Brooke', 'Life advice'], ['Stuffy', 'Maxed games logic'], ['Mo', 'Life advice & icon design'], ['tobias49', 'Feature ideas'],
+    ['Melongan', "Angel's Descent & MM trees"], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
+    ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'], ['Magnific', 'Icons'],
+  ];
+  function creditHTML() {
+    return `
+    <div class="made-by-tag">
+      <img src="https://minotar.net/helm/ddc92083ea134a11a5ddd2a7edcde137/40.png" alt="" width="20" height="20" decoding="async" onerror="this.remove()">
+      <span>made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" rel="noopener" aria-describedby="lit-credits">litphoenix</a></span>
+      <div class="credits-tooltip" id="lit-credits" role="tooltip">
+        <p class="credits-title">LitStats credits</p>
+        <ul>${CREDITS.map(([n, r]) => `<li><strong>${n}</strong><span>${r}</span></li>`).join('')}</ul>
+      </div>
+    </div>`;
+  }
+
   /* ---------------- menus ---------------- */
   window.toggleMobileAccordion = function (btn) {
     const body = btn.nextElementSibling;
@@ -355,7 +375,7 @@
 
   function injectLayout() {
     if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML());
-    if (!document.querySelector('.site-footer')) document.body.insertAdjacentHTML('beforeend', footerHTML());
+    if (!document.querySelector('.site-footer')) document.body.insertAdjacentHTML('beforeend', (document.querySelector('.made-by-tag') ? '' : creditHTML()) + footerHTML());
     initLoader();
     wireControls();
     // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.

@@ -49,5 +49,10 @@
                 width: 100% !important;
                 justify-content: flex-start !important;
             }
+            /* loot toggle and weapon picker: two tidy lines instead of a 4-line label and a select off the screen */
+            .options-panel { height: auto; width: 100%; box-sizing: border-box; flex-wrap: wrap; gap: 10px 16px; padding: 10px 14px; }
+            .options-panel > .checkbox-label:first-child { border-right: 0 !important; padding-right: 0 !important; white-space: nowrap; }
+            .options-panel > .checkbox-label:last-child { flex: 1 1 100%; min-width: 0; }
+            .options-panel .selector-menu { flex: 1; min-width: 0; max-width: 100%; }
         }
     

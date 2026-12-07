@@ -1,14 +1,4 @@
-/**
- * Shared max-games list for players found by live lookups (the part a GitHub Action can't see).
- * Stored in a Redis hash on Upstash (Vercel Marketplace). Dependency free: talks to the REST API with fetch.
- *
- * Env: found by suffix, so any prefix Vercel/Upstash gave you works, e.g.
- *   UPSTASH_KV_REST_API_URL + UPSTASH_KV_REST_API_TOKEN      (what a Vercel-created "upstash-kv-..." database sets)
- *   UPSTASH_REDIS_REST_URL  + UPSTASH_REDIS_REST_TOKEN       KV_REST_API_URL + KV_REST_API_TOKEN
- * The READ_ONLY token is never used (it can't write).
- *
- * The leading underscore stops Vercel exposing this file as an endpoint.
- */
+// Shared max-games list for players found by live lookups.
 const KEY = 'litstats:maxgames:players';
 
 // Housing is intentionally absent (too easy). Max Seasonal is derived from the four parts.

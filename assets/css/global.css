@@ -1,4 +1,4 @@
-@import url('themes.css?v=e36bc6cd');
+@import url('themes.css?v=822d89ad');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -101,8 +101,7 @@ main,
 footer,
 .site-header,
 .site-footer,
-.bottom-fade,
-.made-by-tag {
+.bottom-fade {
   position: relative;
   z-index: 1;
 }
@@ -117,10 +116,6 @@ header,
   backdrop-filter: blur(16px) saturate(150%);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   border-bottom: 1px solid var(--border);
-}
-
-.made-by-tag {
-  z-index: 9999 !important;
 }
 
 /* Faithful Pixel (a members' font choice in Settings): every Minecraft-font rule still applies, with Faithful as the face.
@@ -861,59 +856,44 @@ html:not([data-theme="light"]):not([data-theme="cherry"]) .gain-pos {
   z-index: 90;
 }
 
-.made-by-tag { 
-  position: fixed !important; 
-  bottom: 12px; 
-  left: 16px; 
-  font-size: 11px; 
-  color: var(--text-3); 
-  z-index: 9999 !important;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+/* "made by" credit (components.js puts it just before the footer). A glass pill that rides the bottom-left corner while
+   you scroll (sticky) and comes to rest just above the footer, so it never lands on the footer itself. The fill is
+   nearly opaque so busy content behind it can't bleed through. Phones: see the max-width 760px block further down. */
+.made-by-tag {
+  position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 900;
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+  margin: 40px 0 0 16px; padding: 4px 13px 4px 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-block) 92%, transparent);
+  backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--edge-hi, 0 0 transparent), 0 8px 22px -10px rgba(0, 0, 0, .5);
+  font-size: 11.5px; line-height: 1; color: var(--text-3); white-space: nowrap;
 }
-
-.made-by-tag a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-  cursor: help;
-  position: relative;
-}
+.made-by-tag img { width: 20px; height: 20px; border-radius: 5px; image-rendering: pixelated; flex: none; }
+.made-by-tag a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.made-by-tag a:hover, .made-by-tag a:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.made-by-tag + .site-footer { margin-top: 24px; }
 
 .credits-tooltip {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  min-width: 280px;
-  width: max-content;
-  background: var(--surface);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: var(--shadow);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
-  transform: translateY(4px);
-  text-align: left;
-  z-index: 10000;
+  position: absolute; bottom: calc(100% + 10px); left: 0; z-index: 1;
+  width: max-content; min-width: 250px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 14px 16px;
+  background: var(--surface-block); border: 1px solid var(--border-strong);
+  text-align: left; white-space: normal; line-height: 1.3;
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(4px);
+  transition: opacity .2s ease, transform .2s ease, visibility .2s;
 }
-
-.made-by-tag:hover .credits-tooltip,
-.made-by-tag a:hover .credits-tooltip {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
-}
+.credits-tooltip::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }   /* hover bridge */
+.made-by-tag:hover .credits-tooltip, .made-by-tag:focus-within .credits-tooltip { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.credits-title { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--accent); }
+.credits-tooltip ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 11.5px; }
+.credits-tooltip li { display: flex; justify-content: space-between; gap: 20px; color: var(--text-3); }
+.credits-tooltip li strong { color: var(--text); font-weight: 600; }
 
 .site-footer {
   box-sizing: border-box;
   width: 100%;
   margin-top: 80px;
-  padding: 44px 24px 56px;             /* bottom: room for the fixed "made by" tag, so it never covers the copyright */
+  padding: 44px 24px 36px;
   background: rgba(10, 5, 4, 0.5);     /* no live blur: the page background behind it is already blurred */
   border-top: 1px solid var(--border);
   text-align: left;
@@ -1448,3 +1428,18 @@ select option { background-image: none !important; }
 ::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-button { display: none; }
+
+/* Phones: a riding credit would cover table rows and buttons, so it simply sits centred above the footer */
+@media (max-width: 760px) {
+  .made-by-tag { position: static; align-self: center; margin: 40px 16px 0; }
+  .made-by-tag .credits-tooltip { left: 50%; translate: -50% 0; }
+  .site-footer { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+}
+
+/* Keyboard shortcut hints mean nothing without a keyboard */
+@media (hover: none) and (pointer: coarse), (max-width: 640px) { .shortcuts-panel { display: none !important; } }
+
+/* Search boxes with a clear (×) button: the × only shows once there is something to clear, and typed text or a long
+   placeholder never runs under it */
+.search-wrapper:has(> .clear-btn) > input { padding-right: 38px !important; text-overflow: ellipsis; }
+.search-wrapper > input:placeholder-shown + .clear-btn { display: none !important; }

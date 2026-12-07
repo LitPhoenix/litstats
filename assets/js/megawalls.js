@@ -102,7 +102,7 @@
   }
   const tagHtml = (c, extra = '') => { const g = tagOf(c); if (!g) return '';
     return `<span class="mw-tag${g.t[3] === 'CHROMA' ? ' chroma' : ''}${extra}" style="${MCC[g.t[3]] ? `color:${MCC[g.t[3]]}` : ''}" title="${g.t[0]} class tag">[${g.abbr}]</span>`; };
-  /* Prestige pill, gold that strengthens with each prestige: PI, PII faint, PIII medium, PIV strong, PV solid. */
+  /* Prestige pill, gold from PI on, the fill strengthening with each prestige: PI, PII light, PIII medium, PIV strong, PV solid. */
   const prPill = (p, extra = '') => `<span class="mw-prs mw-prs-${p}${extra}" title="Prestige ${ROM[p]}">P${ROM[p]}</span>`;
   /* Upgrade levels as the game has them. Prestige I+ needs every upgrade maxed, so a prestiged class is maxed even when
      the API has no levels for it (Angel, Dragon). A class with some levels: the missing ones are the base level (I).
@@ -436,16 +436,14 @@
     if (tab === 'skins') paintStage();
     loadCape();
   }
-  // The looked-up player's own Mojang cape on every skin. Their profile (playerdb allows cross-site reads) holds the
-  // texture link; textures.minecraft.net serves the image cross-site. OptiFine capes can't be read from a browser.
+  // The looked-up player's own Mojang cape on every skin. Our API reads the cape link from their Mojang profile;
+  // textures.minecraft.net serves the image cross-site. OptiFine capes can't be read from a browser.
   const capeCache = {};
   async function capeUrl(u) {
     if (u in capeCache) return capeCache[u];
     try {
-      const r = await fetch(`https://playerdb.co/api/player/minecraft/${u}`), j = await r.json();
-      const prop = (j?.data?.player?.properties || []).find(x => x.name === 'textures');
-      const url = prop ? JSON.parse(atob(prop.value))?.textures?.CAPE?.url : null;
-      return (capeCache[u] = url ? url.replace(/^http:/, 'https:') : null);
+      const j = await (await fetch(`${api()}/api/search?cape=${u}`)).json();
+      return (capeCache[u] = typeof j?.cape === 'string' ? j.cape : null);
     } catch (e) { return (capeCache[u] = null); }
   }
   async function loadCape() {

@@ -1,8 +1,4 @@
-// api/_lib/hypixelkey.js: which Hypixel API key a request uses.
-// Keys live only in Vercel env vars: HYPIXEL_API_KEY (main) and HYPIXEL_API_KEY_2 (optional second key).
-// Rotation is switched on/off in the admin dashboard (/admin -> "Hypixel API keys"), stored in Redis as ls:cfg:keyrotate.
-// When on, requests alternate between the keys so each carries half the load. When off (or with only one key), every
-// request uses the main key. The switch is read from Redis at most once a minute per server instance, so it's nearly free.
+// Picks the Hypixel API key for a request.
 'use strict';
 const kv = require('../_kv');
 

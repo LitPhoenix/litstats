@@ -1,13 +1,4 @@
-// POST /api/kofi: Ko-fi webhook (Ko-fi > Settings > API > Webhook URL = https://api.litstats.com/api/kofi).
-// Env: KOFI_VERIFICATION_TOKEN (shown on the same Ko-fi page).
-// Who paid, best match first:
-//   1. a claim code (LS-XXXXXX) in the Ko-fi message, made on litstats.com/supporter after linking an account
-//   2. the Discord account connected to their Ko-fi, if they linked a Minecraft account here
-//   3. a Minecraft username written in the message
-//   otherwise it waits in ls:unclaimed for you to assign (control centre / POST /api/admin)
-// Memberships extend the tier by a month per payment. One-off donations become store credit (cents) to spend in
-// the LitStats shop, plus the permanent Patron badge; a claim code made from a shop item ("Buy" on /supporter)
-// also buys that item straight away. Ko-fi shop orders unlock items directly (KOFI_SHOP in _lib/cosmetics.js).
+// /api/kofi: Ko-fi payment webhook.
 'use strict';
 const crypto = require('crypto');
 const { guard, fail } = require('./_lib/guard');

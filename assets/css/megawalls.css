@@ -16,7 +16,7 @@ main.mw { --mw-top: 76px; width: 100%; max-width: var(--page-max, 1180px); margi
 }
 .mw-panel { padding: 18px; }
 .mw-panel-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.mw-label, .mw-tile span, .mw-stat span, .mw-mini div, .mw-sum dt, .mw-skill small {
+.mw-label, .mw-tile span, .mw-stat > span, .mw-mini div, .mw-sum dt, .mw-skill small {
   font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3);
 }
 
@@ -124,9 +124,11 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
    faint, PIII medium, PIV strong, PV solid gold. The text mixes toward --text on III/IV so it stays readable on light
    themes. */
 .mw-prs { display: inline-block; padding: 3px 6px; border-radius: 4px; font: 600 11px/1 var(--font-num); letter-spacing: .02em; white-space: nowrap; color: var(--gold-text); }
-.mw-prs-1 { color: color-mix(in srgb, var(--gold-text) 45%, var(--text-3)); background: color-mix(in srgb, var(--gold) 6%, transparent); }
-.mw-prs-2 { color: color-mix(in srgb, var(--gold-text) 70%, var(--text-3)); background: color-mix(in srgb, var(--gold) 10%, transparent); }
-.mw-prs-3 { color: color-mix(in srgb, var(--gold-text) 85%, var(--text)); background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent); }
+/* Gold text from Prestige I on (mixing it with grey made PI read like an unprestiged class's grey kit level);
+   the pill's fill and ring carry the build-up. */
+.mw-prs-1 { color: var(--gold-text); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.mw-prs-2 { color: var(--gold-text); background: color-mix(in srgb, var(--gold) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 18%, transparent); }
+.mw-prs-3 { color: color-mix(in srgb, var(--gold-text) 85%, var(--text)); background: color-mix(in srgb, var(--gold) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent); }
 .mw-prs-4 { color: color-mix(in srgb, var(--gold-text) 80%, var(--text)); background: color-mix(in srgb, var(--gold) 40%, transparent); box-shadow: inset 0 0 0 1px var(--gold); }
 .mw-prs-5 { color: #1c1404; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 72%, #fff), var(--gold)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 70%, #000), 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent); }
 .mw-prs-lg { padding: 4px 8px; font-size: 12.5px; }

@@ -1,14 +1,4 @@
-// /api/auth: Discord sign-in + Minecraft account verification.
-//   GET  ?action=login&return=<url>   -> Discord consent screen (scope: identify)
-//   GET  ?action=callback             -> Discord redirects here; creates the session cookie, goes back to <return>
-//   GET  ?action=me                   -> { user: null } | { user: { id, name, avatar, accounts: [{ uuid, name }], member: { tier, until } | null } }
-//   POST ?action=link   { name }      -> verify a Minecraft account: its Hypixel profile's Discord field must equal
-//                                        this Discord account's username (Hypixel: /profile > Social Media > Discord)
-//   POST ?action=claim  { uuid, item? } -> one-time code to paste into a Ko-fi message (links a payment to an account;
-//                                          with an item, the payment also buys it, and any extra stays as credit)
-//   POST ?action=logout
-// Env: DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, SESSION_SECRET, HYPIXEL_API_KEY. Redirect URI to register in the
-// Discord developer portal: https://api.litstats.com/api/auth?action=callback (and http://localhost:3000/... for dev).
+// /api/auth: Discord sign-in and Minecraft account linking.
 'use strict';
 const crypto = require('crypto');
 const { guard, fail } = require('./_lib/guard');
@@ -18,8 +8,6 @@ const kv = require('./_kv');
 const C = require('./_lib/cosmetics');
 
 const RETURN_OK = /^https:\/\/(www\.)?litstats\.com(\/|$)|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
-// The Discord redirect must match the one registered in the Discord app exactly. Production always uses
-// api.litstats.com (override with PUBLIC_API_URL); previews and local dev use their own host.
 const apiOrigin = (req) => (process.env.PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production' && 'https://api.litstats.com') || `${/^(localhost|127\.)/.test(req.headers.host || '') ? 'http' : 'https'}://${req.headers.host}`).replace(/\/$/, '');
 const redirectUri = (req) => apiOrigin(req) + '/api/auth?action=callback';
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };

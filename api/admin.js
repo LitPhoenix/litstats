@@ -1,20 +1,4 @@
-// /api/admin: supporter management. Every call needs the header  X-Admin-Token: <ADMIN_TOKEN>.
-//   GET  ?action=unclaimed            Ko-fi payments nobody could be matched to
-//   GET  ?action=payments             recent matched payments
-//   GET  ?action=player&uuid=|name=   raw supporter record + resolved look
-//   POST { action:'grant', player, tier, months, items, patron, credit }   give support time / items / store credit (cents)
-//   POST { action:'assign', index, player }                        apply an unclaimed payment to a player
-//   POST { action:'revoke', player, items }                        refund / chargeback
-//   POST { action:'equip', player, loadout:{np,fr,rx,font,ti,ac,b} } set what they wear (only items they own / their tier allows)
-//   POST { action:'rebuild', player }                              recompute one entry of the public map
-//   GET  ?action=all                  every player with cosmetics (one Redis read): the god-view dashboard (/admin)
-//   GET  ?action=keys                 Hypixel key rotation status;  POST { action:'keys', rotate:true|false } switches it
-//   GET  ?action=catalog              every item and badge with names and art
-//   POST { action:'take', player, items:[ids] }                    remove owned items (bundles remove their pieces)
-//   POST { action:'credit', player, cents }                        set store credit to exactly this many cents
-//   POST { action:'time', player, days }                           add (or with a negative number remove) membership days
-//   POST { action:'award', player, badge, on }                    give / take a free award badge (Founder, Contributor, Axolotl…)
-//   POST { action:'patron', player, on }                           give or remove the permanent Patron badge
+// /api/admin: admin dashboard actions (admin token required).
 'use strict';
 const { guard, isAdmin, fail } = require('./_lib/guard');
 const C = require('./_lib/cosmetics');

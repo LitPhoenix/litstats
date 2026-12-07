@@ -1,4 +1,4 @@
-// Shared max-games list (optional: does nothing until the Upstash/Vercel KV env vars exist).
+// Shared max-games list (optional: does nothing while storage is off).
 let registerPlayer = async () => {};
 try { ({ registerPlayer } = require('./_maxgames_registry')); } catch (e) { /* registry file not deployed */ }
 

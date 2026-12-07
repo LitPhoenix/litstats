@@ -51,6 +51,7 @@ async function api(method, u, body) {
   if (route === 'player') return isMe(q) ? { status: 200, body: { ...PLAYER, fetchedAt: Date.now() - 3 * 60000 } } : notFound;
   if (route === 'quest' && (q.name || q.uuid)) return isMe(q) ? { status: 200, body: { ...(q.history ? QUEST_HIST : QUEST), fetchedAt: Date.now() - 60000 } } : notFound;
   if (route === 'rank' && (q.name || q.uuid) && !q.ids) return isMe(q) ? { status: 200, body: RANK } : notFound;
+  if (route === 'search' && q.cape !== undefined) return { status: 200, body: { cape: null } };   // would call Mojang
   const file = path.join(ROOT, 'api', route + '.js');
   if (route.startsWith('_') || !fs.existsSync(file)) return { status: 404, body: { error: 'no such api' } };
   return new Promise((resolve) => {

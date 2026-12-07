@@ -2056,3 +2056,9 @@ body.density-list .ach-title .sleek-tag { line-height: 1.5; vertical-align: 1px;
   .todo-header-row .view-toggles::before { display: none; }
   .todo-header-row #action-btn-group { border-left: 0; padding-left: 0; }
 }
+
+/* List view on phones: the AP total lines up under the left-aligned name instead of floating in the middle */
+@media (max-width: 800px) {
+  body.density-list #cabinet-content .player-info-container,
+  body.density-list #cabinet-content .stat-row { justify-content: flex-start; }
+}

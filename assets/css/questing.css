@@ -445,3 +445,11 @@ body.ui-list .qt-group-body { padding: 0 14px 4px; }
   #qt-board:has(> .qt-rail.collapsed) { grid-template-columns: max-content minmax(0, 1fr); }
   .qt-rail .qt-chips { max-height: none; min-height: 0; margin: 0; }
 }
+
+/* Reset countdowns on phones: one row per reset, countdown on the right, both time zones on a line of their own
+   (three squeezed columns wrapped every pill onto 2-3 lines) */
+@media (max-width: 600px) {
+  #qt-reset-row { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+  #qt-reset-row .qt-pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; border-radius: 10px; padding: 7px 12px; text-align: left; }
+  #qt-reset-row .qt-pill small { grid-column: 1 / -1; margin-left: 0; }
+}

@@ -1,7 +1,4 @@
-// api/_quest_board.js
-// Per-game "most quests" leaderboard stored in Upstash Redis.
-// Every live lookup in api/quest.js records that player's per-game totals; /api/quest_top reads the board back.
-// Uses the shared Upstash client (_kv.js), which finds the env vars by suffix (UPSTASH_KV_REST_API_*, KV_REST_API_*, ...).
+// Per-game "most quests" leaderboard.
 'use strict';
 const { gameName } = require('./_quest_lib');
 const kv = require('./_kv');

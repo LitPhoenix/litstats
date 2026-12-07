@@ -1,17 +1,4 @@
-// GET /api/rank?uuid=…|name=…              -> score breakdown for one player (saved to the pool)
-// GET /api/rank?meta=1                     -> groups/stats config
-// GET /api/rank?pool=1&limit=2000          -> every stored player's values (tuner)
-// GET /api/rank?stat=total|<id>&limit&offset -> leaderboard page (built from the pool snapshot)
-// GET /api/rank?inspect=1&name=…           -> raw API values + path alternatives (needs the auth token on prod)
-//
-// Storage model (kept deliberately small, Upstash bills per command):
-//   litstats:rank:players  hash  uuid -> {u,r,rp,mr,s,t,h,v[]}   one record per player, everything in it
-//   litstats:rank:total    zset  uuid -> total                    only for "your position"
-// References (the "#1 value" a template stat is scored against) are NOT stored any more. They are derived from the players hash on every pool load:
-//   ref = max(config ref, highest value of that stat among the usable players in the DB)
-// so the config's ref covers real #1s you have not looked up yet, the DB can only raise it, and it can never get stuck on an orphaned value.
-// (litstats:rank:refs is no longer read or written; it can be deleted.)
-// Per-stat sorted sets are gone: stat leaderboards and the tuner are computed from one cached read of the players hash.
+// /api/rank: global ranking scores and leaderboards.
 const lib = require('./_rank_lib');
 const kv = require('./_kv');
 const core = require('./_rank_core');

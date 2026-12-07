@@ -1,12 +1,4 @@
-// api/_lib/guard.js: the one front door for every /api route.
-//   const { guard } = require('./_lib/guard');
-//   if (!guard(req, res, { cache: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' })) return;
-// It handles CORS (exact origin match), OPTIONS, the Cloudflare origin lock, per-IP rate limiting and Cache-Control.
-//
-// Origin lock (anti-scraping). In Cloudflare, add a Transform Rule on api.litstats.com that sets the request header
-// X-Litstats-Auth: <CLOUDFLARE_AUTH_TOKEN>. Then set API_LOCK=strict in Vercel: requests that did not come through
-// Cloudflare (e.g. scrapers hitting the *.vercel.app URL directly) are refused. Until then API_LOCK defaults to "soft":
-// a wrong token or a foreign browser Origin is refused, but a missing token is allowed.
+// Shared request handling for every /api route: CORS, origin checks, rate limiting and caching.
 'use strict';
 const crypto = require('crypto');
 const localEnv = require('./localenv');

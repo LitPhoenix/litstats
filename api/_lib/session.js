@@ -1,7 +1,4 @@
-// api/_lib/session.js: signed-in users (Discord), their linked Minecraft accounts, and signed state values.
-//   ls:sess:<sid>   discordId, 30 days        (cookie ls_sid, HttpOnly, on .litstats.com)
-//   ls:user:<id>    hash: name, avatar, uuids (comma list of linked Minecraft UUIDs)
-//   ls:link:<uuid>  discordId that verified this Minecraft account
+// Signed-in users, their linked Minecraft accounts, and signed values.
 'use strict';
 const crypto = require('crypto');
 const kv = require('../_kv');

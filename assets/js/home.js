@@ -134,6 +134,7 @@
       initPlatformSelect();
       const searchInput = document.getElementById('portSearch');
       if (searchInput) {
+        if (window.matchMedia('(max-width: 520px)').matches) searchInput.placeholder = 'e.g. litphoenix';   // the long one cuts off on phones
         searchInput.addEventListener('input', (e) => {
           if (typeof window.syncNavigationLinks === 'function') {
             window.syncNavigationLinks(e.target.value.trim());

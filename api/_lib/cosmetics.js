@@ -1,18 +1,4 @@
-// api/_lib/cosmetics.js: supporter tiers, the shop, award badges, store credit, grants and loadouts.
-// Everything shown to other players is in ONE Redis string (ls:cosmap), served by GET /api/cosmetics with a
-// 5-minute CDN cache, so the whole site costs ~1 Redis command per 5 minutes no matter how many pages load.
-//
-// Per player (uuid = Minecraft UUID without dashes):
-//   ls:sup:<uuid>  hash  tier, until (ms), since (ms), lifetime (cents paid), credit (cents to spend),
-//                        patron (1), name, gifts
-//   ls:own:<uuid>  set   items bought in the shop (or granted)
-//   ls:eq:<uuid>   hash  equipped loadout: np, fr, rx, ti, font, ac, b (comma list of up to 3 badges)
-//   ls:cosmap      JSON  { uuid: compact record } for every supporter / buyer, rebuilt on every change
-//   ls:supporters  set   every uuid that ever paid (supporters wall / counts)
-//   ls:purchases   list  shop purchases (newest first, last 1000); the shop's "Recently" strip shows the newest.
-//                        Items you hand out with  scripts/grant.js --bought  are logged here too (marked gift: 1,
-//                        which only this log sees) so they show in that strip like any purchase.
-// Award badges (contributors, translators...) live in git: img/badges/badges.json (see _lib/awards.js).
+// Supporter membership, the shop, award badges, store credit and what each player wears.
 'use strict';
 const kv = require('../_kv');
 const AW = require('./awards');

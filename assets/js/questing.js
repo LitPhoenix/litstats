@@ -10,7 +10,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 86400000;
 
-  const MC = { BLACK: '#000000', DARK_BLUE: '#0000AA', DARK_GREEN: '#009400', DARK_AQUA: '#00AAAA', DARK_RED: '#AA0000', DARK_PURPLE: '#AA00AA', GOLD: '#FFAA00', GRAY: '#AAAAAA', DARK_GRAY: '#555555', BLUE: '#5555FF', GREEN: '#3be23b', AQUA: '#2cd9d9', RED: '#FF5555', LIGHT_PURPLE: '#FF55FF', YELLOW: '#eed545', WHITE: '#FFFFFF' };
+  // Minecraft colours: the shared theme-aware tokens (global.js), so light themes get readable shades like every other page
+  const MC = typeof MC_COL === 'object' ? MC_COL : { BLACK: '#000000', DARK_BLUE: '#0000AA', DARK_GREEN: '#009400', DARK_AQUA: '#00AAAA', DARK_RED: '#AA0000', DARK_PURPLE: '#AA00AA', GOLD: '#FFAA00', GRAY: '#AAAAAA', DARK_GRAY: '#555555', BLUE: '#5555FF', GREEN: '#3be23b', AQUA: '#2cd9d9', RED: '#FF5555', LIGHT_PURPLE: '#FF55FF', YELLOW: '#eed545', WHITE: '#FFFFFF' };
 
   // ---------- saved preferences ----------
   // Everything persists through Store, so adding accounts later means swapping this one object for a synced version.
@@ -229,12 +230,14 @@
 
   // ---------- rank / name colours ----------
   function rankView(d) {
-    const r = d.rank || 'NON', plus = MC[d.rankPlusColor] || MC.RED, sp = (c, t) => `<span style="color:${c};${['#000000', '#555555', '#0000AA', '#AA0000', '#00AA00', '#AA00AA', '#00AAAA'].includes(c) ? 'text-shadow:0 0 3px rgba(255,255,255,.55)' : ''}">${t}</span>`;
+    // the rank "+" exactly like every other page: real in-game colour, dark codes with a light glow (plusSpan, global.js)
+    const r = d.rank || 'NON', plus = MC[d.rankPlusColor] ? d.rankPlusColor : 'RED',
+      sp = (name, t) => typeof plusSpan === 'function' ? plusSpan(name, t) : `<span style="color:${MC[name]}">${t}</span>`;
     switch (r) {
       case 'MVP++': { const c = d.monthlyRankColor === 'AQUA' ? MC.AQUA : MC.GOLD; return { c, tag: `[MVP${sp(plus, '++')}]` }; }
       case 'MVP+': return { c: MC.AQUA, tag: `[MVP${sp(plus, '+')}]` };
       case 'MVP': return { c: MC.AQUA, tag: '[MVP]' };
-      case 'VIP+': return { c: MC.GREEN, tag: `[VIP${sp(MC.GOLD, '+')}]` };
+      case 'VIP+': return { c: MC.GREEN, tag: `[VIP${sp('GOLD', '+')}]` };
       case 'VIP': return { c: MC.GREEN, tag: '[VIP]' };
       case 'ADMIN': case 'OWNER': return { c: MC.RED, tag: `[${r}]` };
       case 'YOUTUBER': return { c: MC.RED, tag: '[YOUTUBE]' };
