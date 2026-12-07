@@ -1893,7 +1893,7 @@ body.density-list #cabinet-content .pc-corner { position: static; margin-left: a
 
 
 /* =========================================================================
-   impeccable pass: loading in place, readable sizes, View menu, keyboard-friendly controls
+   polish pass: loading in place, readable sizes, View menu, keyboard-friendly controls
    ========================================================================= */
 /* 1. Loading: the card shows at once; data areas hold quiet placeholder blocks until the player arrives */
 #cabinet-content.is-loading .stat-row,

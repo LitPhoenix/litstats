@@ -543,7 +543,7 @@ tr.rk-fold.open .rk-fold-chev { transform: rotate(90deg); }
 .rk-hero-id { align-items: flex-start; text-align: left; }
 .rk-hero .player-name-row { justify-content: flex-start !important; align-self: flex-start; text-align: left; }
 
-/* ---------- impeccable pass: load states, readability, fewer controls ---------- */
+/* ---------- polish pass: load states, readability, fewer controls ---------- */
 #panel-board .rk-off#board-loading { margin: 24px auto; }
 .rk-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--red) 45%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--red) 8%, var(--surface)); color: var(--text); font-size: 14px; }
