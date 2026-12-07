@@ -250,7 +250,7 @@
   async function fetchQuest(param, history, streak) {
     const res = await fetch(`${API}?${param}${history ? '&history=1' : ''}${streak ? '&streak=1' : ''}`);
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || (res.status === 404 ? 'The /api/quest endpoint was not found on api.litstats.com.' : `Request failed (${res.status})`));
+    if (!res.ok) throw new Error(body.error || (res.status === 404 ? `The /api/quest endpoint was not found on ${new URL(API, location.href).host}.` : `Request failed (${res.status})`));
     return body;
   }
 
@@ -450,7 +450,10 @@
   function renderChips() {
     const box = $('qt-chips'); if (!box || !S.data) return;
     const { games, byG } = pickerGames();
-    box.innerHTML = `<div class="filter-icon-grid qt-chip-grid">${games.map(g => {
+    const sumD = games.reduce((n, g) => n + byG[g].done, 0), sumT = games.reduce((n, g) => n + byG[g].total, 0);
+    const allPill = `<div class="filter-pill-btn qt-chip-all ${S.game === 'all' ? 'active' : ''}" role="button" tabindex="0" data-g="all" title="Show every game">` +
+      `<span class="filter-pill-name">All games</span><span class="filter-pill-stat">${sumD} / ${sumT}</span></div>`;
+    box.innerHTML = `<div class="filter-icon-grid qt-chip-grid">${allPill}${games.map(g => {
       const { done, total } = byG[g], pct = total ? done / total * 100 : 0;
       const all = total && done === total;
       return `<div class="filter-pill-btn ${S.game === g ? 'active' : ''}${all ? ' qt-chip-done' : ''}" role="button" tabindex="0" data-g="${esc(g)}" title="${esc(gname(g))}: ${all ? 'all quests done' : `${done} of ${total} done`}">` +
@@ -850,6 +853,10 @@
   });
   $('qt-game').addEventListener('change', e => setGame(e.target.value));
   $('qt-chips').addEventListener('click', e => { const p = e.target.closest('.filter-pill-btn[data-g]'); if (p) setGame(S.game === p.dataset.g ? 'all' : p.dataset.g); });
+  // Games rail: collapse to a slim title on the side (remembered)
+  const railSet = (open) => { $('qt-rail').classList.toggle('collapsed', !open); $('qt-rail-toggle').setAttribute('aria-expanded', String(open)); try { localStorage.setItem('litstats_qt_rail', open ? '1' : '0'); } catch (e) {} };
+  try { if (localStorage.getItem('litstats_qt_rail') === '0') railSet(false); } catch (e) {}
+  $('qt-rail-toggle').addEventListener('click', () => railSet($('qt-rail').classList.contains('collapsed')));
   $('qt-chips').addEventListener('keydown', e => { const p = e.target.closest('.filter-pill-btn[data-g]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setGame(S.game === p.dataset.g ? 'all' : p.dataset.g); } });
   $('qt-bm-btn').addEventListener('click', () => { S.view = S.view === 'bookmarks' ? 'all' : 'bookmarks'; if (S.data) renderLists(); });
   $('qt-ign-btn').addEventListener('click', () => { S.view = S.view === 'ignored' ? 'all' : 'ignored'; if (S.data) renderLists(); });
@@ -936,38 +943,40 @@
   // ---------- Page settings (same look as the achievement dashboard's settings menu) ----------
   const opt = (key, label, hint) => ({ key, label, hint });
   const selOpt = (key, label, options) => ({ type: 'select', key, label, options });
+  // Grouped by what the setting changes: which quests, how they're laid out, what each quest shows, the rest of the page.
   const OPTIONS = [
-    { title: '', items: [opt('excludeComp', 'Exclude Comp Games', 'Hides Mega Walls, UHC and The Pit quests.'), opt('showXp', 'Show XP values', 'Rewards, XP left and XP totals.')] },
+    { title: 'Which quests', items: [opt('excludeComp', 'Hide competitive games', 'Mega Walls, UHC and The Pit.')] },
     { title: 'Layout', items: [
-      selOpt('layout', 'Layout', [['cards', 'Comfortable (cards)'], ['compact', 'Compact (dense cards)'], ['list', 'List (one row each)']]),
-      selOpt('columns', 'Checklist columns', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]),
-      selOpt('timeMode', 'Show times in', [['hypixel', 'Hypixel time (US Eastern)'], ['local', 'My time']])
+      selOpt('layout', 'Style', [['cards', 'Cards'], ['compact', 'Compact cards'], ['list', 'List (one row each)']]),
+      selOpt('columns', 'Columns', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]),
+      selOpt('timeMode', 'Times', [['hypixel', 'Hypixel time (US Eastern)'], ['local', 'My time']])
     ] },
-    { title: 'Show / Hide', items: [
-      opt('showTags', 'Tags', 'Easy, Mythic, One-time, Daily/Weekly and task labels.'), opt('rowActions', 'Bookmark and ignore buttons'),
-      opt('rowPct', '% of quest completion'), opt('rowDesc', 'Quest descriptions'), opt('rowBars', 'Progress bars'),
-      opt('resetTimers', 'Reset timers', 'The daily, weekly and monthly countdowns.')
+    { title: 'On each quest', items: [
+      opt('rowDesc', 'Description'), opt('rowBars', 'Progress bar'), opt('rowPct', '% complete'),
+      opt('showXp', 'XP reward'), opt('showTags', 'Tags', 'Easy, Mythic, One-time, Daily / Weekly.'), opt('rowActions', 'Bookmark and ignore buttons')
     ] },
-    { title: 'Page sections', items: [
-      { type: 'order' }, opt('secStats', 'Summary cards'), opt('secGames', 'Quests by game'), opt('secCalendar', 'Calendar'),
-      opt('calAuto', 'Load calendar automatically', 'Off: only when you press Show calendar')
+    { title: 'Page', items: [
+      opt('resetTimers', 'Reset countdowns', 'Time until daily, weekly and monthly quests reset.'),
+      opt('secStats', 'Summary cards'), opt('secGames', 'Quests by game'), opt('secCalendar', 'Calendar'),
+      opt('calAuto', 'Load the calendar straight away', 'Off: it loads when you press Show calendar.'),
+      { type: 'order' }
     ] },
     { title: 'Quests by game', items: [
-      opt('gamesOpen', 'Open by default'), selOpt('gamesSort', 'Sort', [['count', 'Most quests first'], ['name', 'A to Z']]),
-      opt('gamesHidden', 'Include games I ignored')
+      opt('gamesOpen', 'Start expanded'), selOpt('gamesSort', 'Order', [['count', 'Most quests first'], ['name', 'A to Z']]),
+      opt('gamesHidden', 'Include ignored games')
     ] }
   ];
   const SECTION_NAMES = { stats: 'Summary cards', board: 'Checklist', games: 'Quests by game', calendar: 'Calendar' };
 
   function renderCustomize() {
     const item = it => {
-      if (it.type === 'order') return `<div class="qt-order">${UI.order.map((k, i) => `<div class="qt-order-row"><span>${SECTION_NAMES[k]}</span><span>` +
+      if (it.type === 'order') return `<div class="qt-set-sub">Section order</div><div class="qt-order">${UI.order.map((k, i) => `<div class="qt-order-row"><span>${SECTION_NAMES[k]}</span><span>` +
         `<button type="button" data-move="${k}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${SECTION_NAMES[k]} up">↑</button>` +
         `<button type="button" data-move="${k}:1" ${i === UI.order.length - 1 ? 'disabled' : ''} aria-label="Move ${SECTION_NAMES[k]} down">↓</button></span></div>`).join('')}</div>`;
-      if (it.type === 'select') return `<div class="setting-item qt-set-select"><span>${it.label}:</span><select class="todo-select" data-opt="${it.key}">${it.options.map(([v, l]) => `<option value="${v}" ${String(UI[it.key]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      if (it.type === 'select') return `<div class="setting-item qt-set-select"><span>${it.label}</span><select class="todo-select" data-opt="${it.key}">${it.options.map(([v, l]) => `<option value="${v}" ${String(UI[it.key]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
       return `<div class="setting-item"><span class="qt-set-label">${it.label}${it.hint ? `<small>${it.hint}</small>` : ''}</span><label class="toggle-switch"><input type="checkbox" data-opt="${it.key}" ${UI[it.key] ? 'checked' : ''}><span class="slider"></span></label></div>`;
     };
-    $('qt-custom').innerHTML = OPTIONS.map(g => (g.title ? `<div class="qt-set-title">${g.title}</div>` : '') + g.items.map(item).join('')).join('') +
+    $('qt-custom').innerHTML = '<div class="qt-set-head"><b>Page settings</b><span>Saved in this browser</span></div>' + OPTIONS.map(g => (g.title ? `<div class="qt-set-title">${g.title}</div>` : '') + g.items.map(item).join('')).join('') +
       '<div class="qt-set-foot"><button type="button" class="settings-btn" id="qt-custom-reset">Reset to defaults</button></div>';
   }
   const closeCustomize = () => { const m = $('qt-custom'); if (m) m.classList.add('hidden'); const b = $('qt-custom-open'); if (b) b.classList.remove('active'); };

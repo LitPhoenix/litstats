@@ -2024,4 +2024,35 @@ body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badg
 body.density-list .ach-title { padding-top: 2px; max-height: calc(2.55em + 4px); }
 body.density-list .ach-title .sleek-tag { line-height: 1.5; vertical-align: 1px; }
 /* gold names that wrap: each line gets its own top-to-bottom gradient instead of one tall fade across both */
-.ach-title.is-done .ach-name, .history-card .ach-title .ach-name { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ach-title.is-done .ach-name, .history-card .ach-title .ach-name { display: inline; }
+/* ...and the gradient itself repeats once per line height, so every wrapped line runs light-to-dark on its own
+   even where the name renders as one box (Minecraft theme, list layout) */
+.ach-title.is-done .ach-name, .history-card .ach-title .ach-name { background-size: 100% 1.25em; background-size: 100% 1lh; background-repeat: repeat-y; }
+/* AP total pill: smaller */
+#cabinet-content .ap-stat-pill-inner { padding: 1px 7px 1px 5px !important; gap: 5px; border-radius: 6px; }
+#cabinet-content .ap-stat-pill-inner #p-ap, body.density-list #cabinet-content .ap-stat-pill-inner #p-ap { font-size: 15px; }
+#cabinet-content .ap-stat-pill-inner img { width: 12px !important; height: 12px !important; }
+
+/* "Also show" toggles (Completed / Legacy), out in the open instead of behind a View dropdown */
+.view-toggles { display: inline-flex; gap: 6px; flex: none; }
+.view-toggles .settings-btn { gap: 6px; white-space: nowrap; }
+.view-toggles .settings-btn[aria-pressed="true"] { border-color: var(--accent); }
+
+/* settings menu: a title row so it reads as one panel */
+#settings-menu::before { content: 'Page settings'; display: block; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+
+/* ---- /ap toolbar: two clear rows ----
+   1) find:   [search .................................] [All tags]
+   2) show:   Include [Completed] [Legacy] | [Bookmarks] [Ignored]            [Cards|Compact|List] [gear]   */
+.todo-header-row { row-gap: 10px !important; column-gap: 8px !important; }
+.todo-header-row > .todo-left { display: contents !important; }
+.todo-header-row .ach-search-row { order: 0; flex: 1 1 100% !important; }
+.todo-header-row .view-toggles { order: 1; align-items: center; }
+.todo-header-row .view-toggles::before { content: 'Include'; font-size: 12px; color: var(--text-3); margin-right: 2px; }
+.todo-header-row #action-btn-group { order: 2; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--border); }
+.todo-header-row .header-controls { order: 3; margin-left: auto; }
+.todo-header-row .view-toggles .settings-btn, .todo-header-row #action-btn-group .btn-toggle-view { height: 32px; padding: 0 12px; font-size: 12.5px; }
+@media (max-width: 640px) {
+  .todo-header-row .view-toggles::before { display: none; }
+  .todo-header-row #action-btn-group { border-left: 0; padding-left: 0; }
+}

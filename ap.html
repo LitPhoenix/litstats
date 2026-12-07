@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   
   <link rel="stylesheet" href="assets/css/global.css?v=5b20846a">
-  <link rel="stylesheet" href="assets/css/cabinet.css?v=4d226efe">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=951cde9f">
   <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
 
@@ -115,16 +115,13 @@
         <div class="todo-header-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 20px; gap: 12px;">
           <div class="todo-left" style="display: flex; align-items: center; gap: 12px; flex: 1 1 520px; min-width: 0;">
             
-            <details class="view-menu" id="view-menu">
-              <summary class="settings-btn">View <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
-              <div class="view-menu-pop" role="group" aria-label="What to show">
+            <div class="view-menu view-toggles" id="view-menu" role="group" aria-label="Also show">
                 <button class="settings-btn" id="toggle-completed-btn" onclick="toggleShowCompleted()" title="Also list achievements you have already done">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                   Completed
                 </button>
                 <button class="settings-btn" id="toggle-legacy-btn" onclick="toggleLegacyMode()" title="Achievements Hypixel retired: they still count toward AP but can no longer be earned">Legacy</button>
               </div>
-            </details>
           <div class="ach-search-row">
             <div class="search-bar-container search-wrapper" style="flex-grow: 1; max-width: none; margin: 0;">
               <input type="text" id="achSearch" placeholder="Scan for achievements by name or description..." oninput="handleAchSearch()">
@@ -162,7 +159,7 @@
 
             
             <div class="settings-wrapper">
-              <button class="settings-btn" onclick="toggleSettingsMenu(event)" type="button">
+              <button class="settings-btn" onclick="toggleSettingsMenu(event)" type="button" title="Page settings" aria-label="Page settings" aria-haspopup="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
               </button>
               
@@ -186,52 +183,52 @@
                   <summary>Game filters</summary>
                 <div class="set-body">
                 <label class="set-row">
-                  <span class="set-label"><span>Select several games</span><small>Pick more than one game to show at once.</small></span>
+                  <span class="set-label"><span>Pick several games</span><small>Click more than one game to show them together.</small></span>
                   <span class="toggle-switch"><input type="checkbox" id="multiSelectToggle" onchange="toggleMultiSelect()"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>Hide several games</span><small>Pick games to hide instead of show.</small></span>
+                  <span class="set-label"><span>Click to hide games</span><small>Clicking a game hides it instead of showing only it.</small></span>
                   <span class="toggle-switch"><input type="checkbox" id="multiExcludeToggle" onchange="toggleMultiExclude()"><span class="slider"></span></span>
                 </label>
                 <div class="set-row set-col">
-                  <span class="set-label"><span>Badge label</span></span>
+                  <span class="set-label"><span>Game list numbers</span><small>What each game shows beside its name.</small></span>
                   <select id="filterLabelSelect" class="todo-select" onchange="changeFilterLabelMode(this.value)"><option value="percent">Percentage (%)</option><option value="points">Points (X / X)</option><option value="achs">Achievements (X / X)</option><option value="none">Hidden</option></select>
                 </div>
                 <div class="set-row set-col">
-                  <span class="set-label"><span>Filter style</span></span>
+                  <span class="set-label"><span>Game list style</span></span>
                   <select id="filterStyleSelect" class="todo-select" onchange="changeFilterStyle(this.value)"><option value="auto">Auto (chips in List layout)</option><option value="grid">Grid (6 per row)</option><option value="chips">Compact chips</option></select>
                 </div>
                 </div>
                 </details>
                 <details class="set-group">
-                  <summary>Card details</summary>
+                  <summary>On each achievement</summary>
                 <div class="set-body">
                 <label class="set-row">
                   <span class="set-label"><span>Gold AP icons</span><small>Swap the AP diamonds for gold.</small></span>
                   <span class="toggle-switch"><input type="checkbox" id="goldApToggle" onchange="toggleGoldApRewards()"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>% complete (header)</span><small></small></span>
+                  <span class="set-label"><span>Overall AP progress bar</span><small>The bar under the player name.</small></span>
                   <span class="toggle-switch"><input type="checkbox" id="disp-heroPct" checked onchange="toggleDisplayPref('heroPct', this.checked)"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>AP reward on cards</span><small></small></span>
+                  <span class="set-label"><span>AP reward</span><small></small></span>
                   <span class="toggle-switch"><input type="checkbox" id="disp-cardAp" checked onchange="toggleDisplayPref('cardAp', this.checked)"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>% complete on tiered cards</span><small></small></span>
+                  <span class="set-label"><span>% complete: tiered</span><small></small></span>
                   <span class="toggle-switch"><input type="checkbox" id="disp-tierPct" onchange="toggleDisplayPref('tierPct', this.checked)"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>% complete on challenge cards</span><small></small></span>
+                  <span class="set-label"><span>% complete: challenge</span><small></small></span>
                   <span class="toggle-switch"><input type="checkbox" id="disp-chalPct" checked onchange="toggleDisplayPref('chalPct', this.checked)"><span class="slider"></span></span>
                 </label>
                 <label class="set-row">
-                  <span class="set-label"><span>Rarity % on cards</span><small></small></span>
+                  <span class="set-label"><span>Rarity</span><small>How many players have it.</small></span>
                   <span class="toggle-switch"><input type="checkbox" id="disp-rarity" checked onchange="toggleDisplayPref('rarity', this.checked)"><span class="slider"></span></span>
                 </label>
                 <div class="set-row set-col">
-                  <span class="set-label"><span>Tier indicator (List layout)</span></span>
+                  <span class="set-label"><span>Tier marker (List layout)</span></span>
                   <select id="tierStyleSelect" class="todo-select" onchange="changeTierStyle(this.value)"><option value="chip">Number chip (3/4)</option><option value="dots">Colour dots</option></select>
                 </div>
                 </div>
@@ -402,6 +399,6 @@
   <script src="assets/js/tips.js?v=38fca5cd"></script>
   <script src="assets/js/mw-data.js?v=1240bfdc"></script>
   <script src="assets/js/flags.js?v=1c4a0a9a"></script>
-<script src="assets/js/cabinet.js?v=11616589"></script>
+<script src="assets/js/cabinet.js?v=07a0d49f"></script>
 </body>
 </html>

@@ -35,16 +35,26 @@ module.exports = async (req, res) => {
       return res.status(200).json({ [action]: (rows || []).map((r, i) => ({ index: i, ...JSON.parse(r) })) });
     }
     if (action === 'all') {
-      let map = {}; try { map = JSON.parse((await kv.redis(['GET', 'ls:cosmap'])) || '{}'); } catch (e) {}
-      const now = Date.now(), AW = require('./_lib/awards');
+      // Everyone with ANY cosmetic: the public map, award holders, plus every raw record in Redis (gifts, manual
+      // grants, items added by hand) even if it never made it into the map. Each is read fresh from its own keys.
+      const AW = require('./_lib/awards'), now = Date.now(), ids = new Set();
       await AW.sync(true);
-      for (const u of AW.holders()) if (!map[u]) map[u] = {};
-      const players = Object.entries(map).map(([uuid, raw]) => {
-        const rec = { uuid, sup: raw.s || {}, own: new Set(raw.o || []), eq: raw.e || {}, aw: AW.ofPlayer(uuid) };
-        return { uuid, name: rec.sup.name || AW.nameOf(uuid), aw: rec.aw, tier: rec.sup.tier || null, until: Number(rec.sup.until || 0) || null, active: Number(rec.sup.until || 0) > now,
+      let map = {}; try { map = JSON.parse((await kv.redis(['GET', 'ls:cosmap'])) || '{}'); } catch (e) {}
+      Object.keys(map).forEach((u) => ids.add(u)); AW.holders().forEach((u) => ids.add(u));
+      ((await kv.redis(['SMEMBERS', 'ls:supporters'])) || []).forEach((u) => ids.add(u));
+      for (const pre of ['ls:own:', 'ls:sup:', 'ls:eq:']) {
+        let cur = '0';
+        do { const [n, keys] = await kv.redis(['SCAN', cur, 'MATCH', pre + '*', 'COUNT', '500']); cur = n; (keys || []).forEach((k) => ids.add(k.slice(pre.length))); } while (cur !== '0');
+      }
+      const players = [];
+      for (const uuid of [...ids].map(C.cleanUuid).filter(Boolean)) {
+        const rec = await C.getRecord(uuid);
+        if (!Object.keys(rec.sup).length && !rec.own.size && !rec.aw.length && !Object.keys(rec.eq).length) continue;
+        players.push({ uuid: rec.uuid || uuid, name: rec.sup.name || AW.nameOf(uuid) || (map[uuid] && map[uuid].s && map[uuid].s.name) || null, aw: rec.aw,
+          tier: rec.sup.tier || null, until: Number(rec.sup.until || 0) || null, active: Number(rec.sup.until || 0) > now,
           credit: Number(rec.sup.credit || 0), lifetime: Number(rec.sup.lifetime || 0), patron: rec.sup.patron === '1', since: Number(rec.sup.since || 0) || null,
-          own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec, now) };
-      });
+          own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec, now) });
+      }
       return res.status(200).json({ players });
     }
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());

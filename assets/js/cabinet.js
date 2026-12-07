@@ -229,7 +229,7 @@ function getWoolGameForAchievement(title, desc) {
 
 window.toggleLegacyMode = function() {
   isLegacyMode = !isLegacyMode;
-  document.getElementById('toggle-legacy-btn').classList.toggle('active', isLegacyMode);
+  document.getElementById('toggle-legacy-btn').classList.toggle('active', isLegacyMode); document.getElementById('toggle-legacy-btn').setAttribute('aria-pressed', String(!!isLegacyMode));
   updateProgressDisplay();
   populateFilters();
   renderDashboard();
@@ -238,7 +238,7 @@ window.toggleLegacyMode = function() {
 window.toggleShowCompleted = function() {
   isShowCompleted = !isShowCompleted;
   localStorage.setItem('litstats_showCompleted', isShowCompleted);
-  document.getElementById('toggle-completed-btn').classList.toggle('active', isShowCompleted);
+  document.getElementById('toggle-completed-btn').classList.toggle('active', isShowCompleted); document.getElementById('toggle-completed-btn').setAttribute('aria-pressed', String(!!isShowCompleted));
   populateFilters();
   renderDashboard();
 };

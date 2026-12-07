@@ -138,7 +138,7 @@
   function stats() {
     const act = players.filter((p) => p.active).length;
     const credit = players.reduce((s, p) => s + p.credit, 0), paid = players.reduce((s, p) => s + p.lifetime, 0);
-    const owned = players.reduce((s, p) => s + p.own.length, 0);
+    const owned = players.reduce((s, p) => s + p.own.length + (p.aw || []).length, 0);
     $('ad-stats').innerHTML = [[players.length, 'Players with cosmetics'], [act, 'Active members'], [owned, 'Items owned'], [usd(credit), 'Unspent credit'], [usd(paid), 'Paid all-time']]
       .map(([v, l]) => `<div class="ad-stat"><b>${v}</b><span>${l}</span></div>`).join('');
   }

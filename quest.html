@@ -14,10 +14,10 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="assets/css/global.css?v=5b20846a">
-  <link rel="stylesheet" href="assets/css/cabinet.css?v=4d226efe">      <!-- profile card, search bar, pin -->
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=951cde9f">      <!-- profile card, search bar, pin -->
   <link rel="stylesheet" href="assets/css/leaderboard.css?v=77478aae">  <!-- table shell for the top questers tab -->
   <link rel="stylesheet" href="assets/css/maxgames.css?v=d370cb4b">     <!-- game list + results layout (reused) -->
-  <link rel="stylesheet" href="assets/css/questing.css?v=a9537617">
+  <link rel="stylesheet" href="assets/css/questing.css?v=c0fdf209">
   <link rel="preload" as="image" href="img/lq-bg-embers.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" as="image" href="img/lq-bg-embers-light.png" media="(prefers-color-scheme: light)">
 </head>
@@ -72,6 +72,13 @@
       <div class="qt-totals" id="qt-totals"></div>
 
       <div id="qt-board">
+      <aside class="qt-rail" id="qt-rail">
+        <button type="button" class="qt-rail-head" id="qt-rail-toggle" aria-expanded="true" aria-controls="qt-chips">
+          <h2>Games</h2>
+          <span class="chevron-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+        </button>
+        <div class="qt-chips" id="qt-chips" aria-label="Filter by game"></div>
+      </aside>
       <div class="qt-head">
         <div class="qt-head-left">
           <h2 class="qt-title">Quests</h2>
@@ -99,7 +106,6 @@
         </div>
       </div>
 
-      <div class="qt-chips" id="qt-chips" aria-label="Filter by game"></div>
       <select id="qt-game" class="hidden" aria-hidden="true" tabindex="-1"></select>
 
       <div class="qt-searchrow">
@@ -182,6 +188,6 @@
 <script src="assets/js/credits.js?v=96994d80"></script>
 <script src="assets/js/flags.js?v=1c4a0a9a"></script>
 <script src="assets/js/quest-overrides.js?v=d8f99d82"></script>
-<script src="assets/js/questing.js?v=66c86393"></script>
+<script src="assets/js/questing.js?v=2f4f7fdf"></script>
 </body>
 </html>
