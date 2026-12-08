@@ -7,14 +7,17 @@
 
 /* ==========================================================================
    LitAPI: the one way page scripts talk to the LitStats API.
-   LitAPI.url('/api/quest?name=x')  -> localhost:3000 in dev, api.litstats.com live
-                                      (always the Cloudflare host, so the origin lock works)
+   LitAPI.url('/api/quest?name=x')  -> localhost:3000 in dev; in production a same-origin /api path
+                                      (the edge routes /api/* to the API, so writes need no cross-origin preflight)
    await LitAPI.player('name|uuid') -> /api/player JSON. Names are resolved by the API itself
                                       (memory -> Redis -> Mojang -> playerdb), so one request, no playerdb call.
    Errors carry e.code: 'NOT_FOUND' | 'RATE_LIMIT' | 'BAD_NAME' | 'API_ERROR' | 'NETWORK', and a readable e.message.
    ========================================================================== */
 window.LitAPI = window.LitAPI || (() => {
-  const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  // Production: a same-origin base ('' -> relative /api/*, which the edge serves from the API). This avoids the
+  // cross-origin CORS preflight to api.litstats.com, which fails in privacy-hardened and some mobile browsers that
+  // don't send a usable Origin header (the server can then emit no Access-Control-Allow-Origin, so the POST is blocked).
+  const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';
   const clean = (v) => String(v || '').trim().replace(/-/g, '').toLowerCase();
   const isUuid = (v) => /^[0-9a-f]{32}$/.test(clean(v));
   const fail = (code, message, status) => Object.assign(new Error(message), { code, status });

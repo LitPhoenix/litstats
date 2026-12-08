@@ -380,12 +380,12 @@
     wireControls();
     // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.
     if (document.querySelector('input[data-player-search]') && !window.LitSearch && !document.querySelector('script[data-lit-search]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-search.js?v=0278c0e9'; s.defer = true; s.dataset.litSearch = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-search.js?v=0bd333b6'; s.defer = true; s.dataset.litSearch = '1';
       document.head.appendChild(s);
     }
     // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
     if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=f72c1b8d'; s.defer = true; s.dataset.litCosmetics = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=63c79c86'; s.defer = true; s.dataset.litCosmetics = '1';
       document.head.appendChild(s);
     }
     paintAccount();

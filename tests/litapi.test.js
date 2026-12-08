@@ -24,12 +24,12 @@ function load(reply) {
 }
 const codeOf = async (p) => { try { await p; return 'ok'; } catch (e) { return e.code; } };
 
-test('production uses api.litstats.com; one request per lookup by name or uuid', async () => {
+test('production uses a same-origin /api base; one request per lookup by name or uuid', async () => {
   const { api, calls } = load(() => ({ json: { username: 'A', uuid: 'x' } }));
-  assert.equal(api.base, 'https://api.litstats.com');
+  assert.equal(api.base, '');                       // same-origin in production (the edge serves /api/*), so no CORS preflight
   await api.player('LitPhoenix');
   await api.player('8F1C2A3B-4C5D-6E7F-8091-A2B3C4D5E6F7');
-  assert.deepEqual(calls, ['https://api.litstats.com/api/player?name=LitPhoenix', 'https://api.litstats.com/api/player?uuid=8f1c2a3b4c5d6e7f8091a2b3c4d5e6f7']);
+  assert.deepEqual(calls, ['/api/player?name=LitPhoenix', '/api/player?uuid=8f1c2a3b4c5d6e7f8091a2b3c4d5e6f7']);
 });
 
 test('bad names never reach the network', async () => {

@@ -10,7 +10,7 @@
    ========================================================================== */
 (function () {
   if (window.LitSearch) return;
-  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
   const RECENT_KEY = 'litstats_recent', MAX_RECENT = 8, MAX_SHOWN = 8;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NAME_RE = /^[A-Za-z0-9_]{1,16}$/;

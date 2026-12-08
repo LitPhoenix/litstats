@@ -15,7 +15,8 @@
    ========================================================================== */
 (function () {
   if (window.LitCosmetics) return;
-  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
+  const AUTH = API || 'https://api.litstats.com';  // Discord sign-in is a top-level redirect (no CORS), so keep it on the API host
   const CACHE_KEY = 'litstats_cosmap_v2', CACHE_MS = 5 * 60 * 1000;
   const clean = (u) => String(u || '').replace(/-/g, '').toLowerCase();
   const TIER_C = { supporter: 'var(--ls-supporter)', champion: 'var(--ls-champion)', legend: 'var(--ls-legend)' };
@@ -187,7 +188,7 @@
     },
     login() {
       const back = new URL(location.href); back.searchParams.set('ls_auth', '1');
-      location.href = `${API}/api/auth?action=login&return=${encodeURIComponent(back.toString())}`;
+      location.href = `${AUTH}/api/auth?action=login&return=${encodeURIComponent(back.toString())}`;
     },
     async logout() {
       try { await fetch(API + '/api/auth?action=logout', { method: 'POST', credentials: 'include' }); } catch (e) {}

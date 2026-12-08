@@ -6,7 +6,7 @@
    forever each month. Buying an item keeps it forever. */
 (() => {
   const KOFI_URL = 'https://ko-fi.com/litstats';          // <- your Ko-fi page (memberships + donations)
-  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
   const PENDING = 'litstats_pending_buy';                 // item to resume buying after the Discord round trip
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,7 +61,15 @@
   const discordBtn = (label = 'Sign in with Discord', extra = '', resume = '') => `<button class="sp-btn sp-discord ${extra}" type="button" data-login${resume ? ` data-resume="${esc(resume)}"` : ''}>${DISCORD}<span>${label}</span></button>`;
 
   async function api(path, opts = {}) {
-    const r = await fetch(API + path, { credentials: 'include', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+    let r;
+    try {
+      r = await fetch(API + path, { credentials: 'include', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+    } catch (netErr) {
+      // fetch threw before any response: the request never reached us (a strict privacy setting or content blocker
+      // blocked it, or the connection dropped). Nothing was processed, so nothing was changed or charged.
+      const e = new Error("Your browser blocked the request before it reached us, so nothing was changed or charged. This is usually a strict privacy setting or an ad/content blocker — try allowing litstats.com, or message us and we'll sort it out.");
+      e.code = 'NETWORK'; throw e;
+    }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Please try again.'); e.data = d; throw e; }
     return d;
