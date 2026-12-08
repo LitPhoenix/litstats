@@ -66,7 +66,7 @@ const TAG_DB = {
   "Sheep Wars: Shopping for Wool": { type: "Secret", desc: "Break every single magic wool in a round", tip: "Magic Wool spawns in the sky on a fixed timer, look in chat for when they spawn" },
   "That Time of Year": { type: "Secret", desc: "Find the dancing Spooky Scary Skeleton in the Main Lobby", tip: "Under the well in the farm, enter the room with a painting to find the Skeleton" },
   "New Years Celebrations": { type: "Secret", desc: "Watch the fireworks go off in the SkyBlock Hub or Main lobby", tip: "On New Years Eve, fireworks will display at the end of every hour 0:00, 1:00 etc." },
-  "Pestbuster": { type: "Secret", desc: "Vacuum a Ghostfly in the Garden", tip: "Talk to Game Agent, Armorsmith, Goon, Baker, Warren (Diaz Auction). During Spooky Festival, wear Ghostly Boots and gift their ghosts 5 Bachelor's Roses. With all 5 in your garden, farm crops to spawn then vacuum a Ghostfly." },
+  "Pestbusters": { type: "Secret", desc: "Vacuum a Ghostfly in the Garden", tip: "Talk to Game Agent, Armorsmith, Goon, Baker, Warren (Diaz Auction). During Spooky Festival, wear Ghostly Boots and gift their ghosts 5 Bachelor's Roses. With all 5 in your garden, farm crops to spawn then vacuum a Ghostfly." },
   "Prestige": { type: "Prestige", level: 15 },
   "Renown": { type: "Renown", renown: 2000 },
   "Gold": { type: "Gold", cost: "30,000,000" },
