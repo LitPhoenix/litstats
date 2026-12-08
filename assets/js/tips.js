@@ -52,6 +52,8 @@ const TAG_DB = {
   "This is the Way": { type: "Secret", desc: "Find the Belly of the Beast", tip: "In the Crimson Isles, go to the coordinates -530 40 -890 and get eaten by the ghast mob" },
   "The Itsy Bitsy Spider": { type: "Secret", desc: "Feed a player to Aranya", tip: "Bring an unarmored player to the Crimson Isles cave (-335, -1003) to be killed by Aranya" },
   "[SkyBlock] Geronimo!": { type: "Secret", desc: "Get launched into the air by the Blazing Volcano", tip: "Stand atop the Blazing Volcano when it erupts (every 30 minutes)" },
+  "[SkyBlock] Wheeeeeeee!": { type: "Secret", desc: "Ride around the entire rail track on the Golemforge" },
+  "[SkyBlock] Drowning in Intelligence": { type: "Secret", desc: "Take a bath in the Cult Baths" },
   "Meal fit for a King": { type: "Secret", desc: "Put a Trophy Fish into the Melancholic Viking's furnace at the house in the Spruce Woods" },
   "Wasted Potential": { type: "Secret", desc: "Feed a Staff of the Volcano to a Cow", tip: "Feed a Staff of the Volcano (from Fire Eels or AH) to a Cow" },
   "What is this place...": { type: "Secret", desc: "Enter the secret room in The End", tip: "On the large outer spikes, enter the room at -659 36 -193" },

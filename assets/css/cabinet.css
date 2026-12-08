@@ -1144,7 +1144,7 @@ body.filters-chips .filter-pill-stat { font-size: 10px; opacity: 0.85; }
    Show / Hide settings
    ========================================================================= */
 body.hide-hero-pct .ap-progress-container { display: none !important; }
-body.hide-card-ap .ach-ap-icon, body.hide-card-ap .ach-ap-amt { display: none !important; }
+body.hide-card-ap .ach-reward { display: none !important; }       /* hide the whole AP pill, not just its contents, so no empty bubble is left (the Mega Walls skin badge is a sibling and stays) */
 body.hide-tier-pct #col-tiered .ach-pct, body.hide-chal-pct #col-challenge .ach-pct { display: none !important; }
 body.hide-rarity .ach-percent { display: none !important; }
 

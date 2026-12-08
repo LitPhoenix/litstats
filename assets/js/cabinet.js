@@ -1263,7 +1263,8 @@ function renderDashboard() {
       let pct = Math.min(100, (trueCurrentAmt / targetAmt) * 100);
       let isCompleted = ach.trulyCompleted || trueCurrentAmt >= targetAmt;
 
-      let trueMissingObj = ach.allTiers.find(t => t.tier === firstMissing) || ach.allTiers[0];
+      // "Highest tier only": base the closest-sort on the top tier being shown, not the nearest incomplete tier.
+      let trueMissingObj = isHighestTierOnly ? targetTierObj : (ach.allTiers.find(t => t.tier === firstMissing) || ach.allTiers[0]);
       let sortAmt = Math.min(trueCurrentAmt, trueMissingObj.amount);
       let sortPct = Math.min(100, (sortAmt / trueMissingObj.amount) * 100);
 
