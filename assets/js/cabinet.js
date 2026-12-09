@@ -106,35 +106,79 @@ const QUAKE_GUNS = {
 };
 
 // Dynamic single-value coin costs: an achievement whose REMAINING cost is computed from the player's live progress
-// (a perk you level up, kits / classes / guns you still have to buy), not a fixed set of parts. Keyed `[Game] Title`;
-// each returns { remaining, done, rows, note, label?, doneLabel? } from globalPlayerData. The tag shows "X left"
-// (or the done label), or `label` when the fn sets one. rows may carry { owned:true } or { favor } so the hover
-// dims owned pieces and shows a Mythic Favor price where there is no coin price.
+// (a perk you level up, kits / classes / clips / hats you still have to buy), not a fixed set of parts. Keyed
+// `[Game] Title` where Title is exactly the Hypixel achievement name; each returns { remaining, done, rows, note,
+// label?, doneLabel? } from globalPlayerData. The tag shows "X left" (or the done label), or `label` when set. `rows`
+// are only the things still to BUY (unowned, cheapest first); a row may carry { favor } for a Mythic Favor price.
+// Targets/tiers below are taken from the live Hypixel achievements resource, not guessed.
 const DYNAMIC_COST = {
-  // Paintball killstreak perks: each level L costs step*L. Godfather +5k/level, Endurance +7.5k/level, both to 30.
-  // Full totals (level 1..30) are 2,325,000 and 3,487,500, matching the old flat tags; "X left" = cost of the levels
-  // the player still has to buy to reach 30.
+  // Paintball killstreak perks (one-time, unlock level 30). Each level L costs step*L. Godfather +5k, Endurance +7.5k.
+  // Full totals (level 1..30) are 2,325,000 and 3,487,500; "X left" = cost of the levels still to buy to reach 30.
   "[Paintball] Godfather": d => paintballPerkCost(d, "godfather", 5000, 30),
   "[Paintball] Endurance": d => paintballPerkCost(d, "endurance", 7500, 30),
-  // Arena Brawl combat specializations: one upgrade per tree, levels 1..9 at fixed prices (full set 250,800).
+  // Paintball hats: Hat Collector V = collect 21 hats; The Originals = Hypixel + Rezzus; Mad Hatter = any one hat.
+  "[Paintball] Hat Collector": d => pbHatCollectorCost(d),
+  "[Paintball] The Originals": d => purchaseGate(d, PB_PKG, [["Hypixel Hat", "vip_hypixel_hat", 75000], ["Rezzus Hat", "vip_rezzus_hat", 75000]]),
+  "[Paintball] Mad Hatter":    d => pbMadHatterCost(d),
+  // Arena Brawl combat specializations (one-time): one upgrade per tree, levels 1..9 at fixed prices (full set 250,800).
   "[Arena Brawl] Melee Specialization":    d => arenaSpecCost(d, "lvl_damage"),
   "[Arena Brawl] Health Specialization":   d => arenaSpecCost(d, "lvl_health"),
   "[Arena Brawl] Energy Specialization":   d => arenaSpecCost(d, "lvl_energy"),
   "[Arena Brawl] Cooldown Specialization": d => arenaSpecCost(d, "lvl_cooldown"),
+  // Arena Brawl Magical Box V = use the Magical Box 3,000 times; boxes buy in 100 / 10 / 1 bundles.
+  "[Arena Brawl] Magical Box": d => arenaMagicalBoxCost(d),
   // Blitz kit unlocks: advanced kits cost coins, ultimate kits unlock via achievements (no coins), basic kits don't count.
-  "[Blitz] Kit Collector":      d => blitzKitCollectorCost(d, 10),   // own 10 advanced-or-ultimate kits (Tier V)
-  "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // own every advanced kit (ultimates keep their own reqs)
-  // Cops and Crims: max the three secondary guns (every upgrade to 9 + the Ammo Clip pack) for Armed and Dangerous.
+  "[Blitz] Kit Collector":      d => blitzKitCollectorCost(d, 20),   // Kit Collector V = 20 advanced-or-ultimate kits
+  "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // unlock every kit (ultimates keep their own reqs)
+  // Blitz TACTICAL NUKE INCOMING = kill with the Nuke Blitz Star, which you must buy first (15,000 coins).
+  "[Blitz] TACTICAL NUKE INCOMING": d => purchaseGate(d, BLITZ_PKG, [["Nuke Blitz Star", "nuke", 15000]]),
+  // Cops and Crims Armed and Dangerous = buy an Ammo Clip for 3 different weapons (any weapon counts).
   "[Cops and Crims] Armed and Dangerous": d => cvcArmedCost(d),
-  // Mega Walls: unlock every class for Jack of all Trades (regular classes cost coins, 9 mythics cost Mythic Favor).
+  // Mega Walls Jack of all Trades V = collect 24 classes (3 defaults are free). Coins for regular classes, Mythic Favor
+  // for the mythics; buy coins first, cheapest first.
   "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
 };
+
+const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
+const PB_PKG = ["rawStats", "Paintball", "packages"];
+
+// Own a set of packages. Each part is [name, package id, price]; "done" when every part is owned, else "X left" is the
+// cost of the ones still missing. Covers "buy this to unlock it" achievements (Blitz stars, admin hats, ...).
+function purchaseGate(data, pkgPath, parts) {
+  const owned = new Set(getPathValue(data, pkgPath) || []);
+  const rows = []; let remaining = 0, have = 0;
+  parts.forEach(([name, id, price]) => { if (owned.has(id)) have++; else { remaining += price; rows.push({ name, price }); } });
+  return { remaining, done: have === parts.length, rows, note: have === parts.length ? 'Owned' : `${have} / ${parts.length} owned` };
+}
+
 function paintballPerkCost(data, key, step, maxLvl) {
   let lvl = getPathValue(data, ["rawStats", "Paintball", key]);
   lvl = typeof lvl === 'number' ? Math.max(0, Math.min(maxLvl, lvl)) : 0;
   const rows = []; let remaining = 0;
   for (let L = lvl + 1; L <= maxLvl; L++) { const price = step * L; remaining += price; rows.push({ name: `Level ${L}`, price }); }
   return { remaining, done: lvl >= maxLvl, doneLabel: 'Maxed', rows, note: lvl >= maxLvl ? `Level ${maxLvl} reached` : `Level ${lvl} / ${maxLvl}` };
+}
+
+// Paintball hats, cheapest first. The 21 here are the Hat Collector V set; ownership is a package id in Paintball.
+const PB_HATS = [
+  ["normal_hat", 2000, "Normal"], ["speed_hat", 3000, "Speed"], ["tnt_hat", 4200, "TNT"], ["snow_hat", 4200, "Snow"],
+  ["hard_hat", 4200, "Hard"], ["ender_hat", 4200, "Ender"], ["hat_of_darkness", 4200, "Darkness"], ["trololol_hat", 4200, "Trololol"],
+  ["drunk_hat", 4200, "Drunk"], ["squid_hat", 4200, "Squid"], ["spider_hat", 4200, "Spider"], ["shaky_hat", 4200, "Shaky"],
+  ["vip_ghost_hat", 50000, "Ghost"], ["vip_noxyd_hat", 50000, "NoxyD"], ["vip_agentk_hat", 75000, "Agent K"], ["vip_rezzus_hat", 75000, "Rezzus"],
+  ["vip_hypixel_hat", 75000, "Hypixel"], ["vip_codename_b_hat", 75000, "codename_B"], ["vip_kevinkool_hat", 75000, "KevinKool"],
+  ["vip_paintballkitty_hat", 75000, "PaintballKitty"], ["vip_neonmaster_hat", 75000, "NeonMaster"]
+];
+function pbHatCollectorCost(data) {                          // Hat Collector V: collect 21 hats
+  const owned = new Set(getPathValue(data, PB_PKG) || []);
+  const rows = []; let remaining = 0, have = 0;
+  PB_HATS.forEach(([id, price, name]) => { if (owned.has(id)) have++; else { remaining += price; rows.push({ name: `${name} Hat`, price }); } });
+  return { remaining, done: have >= PB_HATS.length, rows, note: have >= PB_HATS.length ? `All ${PB_HATS.length} hats owned` : `${have} / ${PB_HATS.length} hats` };
+}
+function pbMadHatterCost(data) {                             // Mad Hatter: unlock any one hat
+  const owned = new Set(getPathValue(data, PB_PKG) || []);
+  if (PB_HATS.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A hat is owned' };
+  const [id, price, name] = PB_HATS[0];
+  return { remaining: price, done: false, rows: [{ name: `${name} Hat`, price }], note: 'Buy any hat, cheapest shown' };
 }
 
 const ARENA_SPEC_PRICES = [880, 3520, 7920, 14080, 22000, 31680, 43120, 56320, 71280];   // levels 1..9, full set 250,800
@@ -144,6 +188,18 @@ function arenaSpecCost(data, statKey) {
   const rows = []; let remaining = 0;
   for (let L = lvl + 1; L <= 9; L++) { const price = ARENA_SPEC_PRICES[L - 1]; remaining += price; rows.push({ name: `Level ${L}`, price }); }
   return { remaining, done: lvl >= 9, doneLabel: 'Maxed', rows, note: lvl >= 9 ? 'All 9 upgrades bought' : `Level ${lvl} / 9` };
+}
+function arenaMagicalBoxCost(data) {                         // Magical Box V: use the box 3,000 times
+  const cur = getPathValue(data, ["rawStats", "Arena", "magical_chest"]);
+  const have = typeof cur === 'number' ? cur : 0, target = 3000;
+  const need = Math.max(0, target - have);
+  const b100 = Math.floor(need / 100), b10 = Math.floor((need % 100) / 10), b1 = need % 10;   // biggest bundles first
+  const remaining = b100 * 45000 + b10 * 4750 + b1 * 500;
+  const rows = [];
+  if (b100) rows.push({ name: `${b100} x 100-box bundle`, price: b100 * 45000 });
+  if (b10) rows.push({ name: `${b10} x 10-box bundle`, price: b10 * 4750 });
+  if (b1) rows.push({ name: `${b1} x single box`, price: b1 * 500 });
+  return { remaining, done: have >= target, rows, note: have >= target ? `${have} boxes used` : `${have} / ${target} boxes used` };
 }
 
 // Blitz advanced (coin-bought) kits -> unlock price. Mirrors BASE_UNLOCKS in blitz.js; keys match data.blitzKits
@@ -160,12 +216,11 @@ const BLITZ_ULT_KITS = ["phoenix", "warrior", "donkeytamer", "milkman"];   // un
 const BLITZ_KIT_NAMES = { reddragon: "Red Dragon", slimeyslime: "Slimey Slime", shadowknight: "Shadow Knight", horsetamer: "Horse Tamer", wolftamer: "Wolf Tamer", creepertamer: "Creeper Tamer" };
 const blitzKitName = k => BLITZ_KIT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1);
 const blitzOwns = (kits, k) => (kits[k] || 0) >= 1;
-function blitzJackCost(data) {                               // Jack of All Trades: own every advanced kit
+function blitzJackCost(data) {                               // Jack of All Trades (one-time): unlock every kit
   const kits = (data && data.blitzKits) || {};
   const rows = []; let remaining = 0, owned = 0;
   Object.entries(BLITZ_ADV_KITS).sort((a, b) => a[1] - b[1]).forEach(([k, price]) => {
-    const has = blitzOwns(kits, k); if (has) owned++; else remaining += price;
-    rows.push({ name: blitzKitName(k), price, owned: has });
+    if (blitzOwns(kits, k)) owned++; else { remaining += price; rows.push({ name: blitzKitName(k), price }); }
   });
   const total = Object.keys(BLITZ_ADV_KITS).length;
   return { remaining, done: owned >= total, rows, note: owned >= total ? 'Every advanced kit owned (ultimate reqs still apply)' : `${owned} / ${total} advanced kits · ultimate kits keep their own reqs` };
@@ -181,48 +236,46 @@ function blitzKitCollectorCost(data, target) {               // Kit Collector: o
   return { remaining, done: ownedCount >= target, rows: buy.map(([k, p]) => ({ name: blitzKitName(k), price: p })), note: ownedCount >= target ? `${ownedCount} kits owned` : `${ownedCount} / ${target} advanced-or-ultimate kits` };
 }
 
-// Cops and Crims secondary guns for Armed and Dangerous: each fully maxed = all its upgrades at 9 plus the Ammo Clip
-// pack (in rawStats.MCGO.packages). The Pistol is free, so it has no cost-reduction tree. Gun totals are the buy-it-all
-// prices; "X left" = the totals of the guns not yet maxed.
-const CVC_GUNS = [
-  { name: "Pistol",  total: 419725, trees: ["pistol_reload_speed_reduction", "pistol_recoil_reduction", "pistol_damage_increase"], clip: "pistol_clip" },
-  { name: "Handgun", total: 571300, trees: ["handgun_cost_reduction", "handgun_reload_speed_reduction", "handgun_recoil_reduction", "handgun_damage_increase"], clip: "handgun_clip" },
-  { name: "Magnum",  total: 834448, trees: ["magnum_cost_reduction", "magnum_reload_speed_reduction", "magnum_recoil_reduction", "magnum_damage_increase"], clip: "magnum_clip" },
+// Cops and Crims Armed and Dangerous: buy an Ammo Clip for 3 different weapons. Any weapon's clip (`<gun>_clip` in
+// rawStats.MCGO.packages) counts; the cheapest way to finish is the 3 secondaries, each maxed + clipped (these totals).
+const CVC_SECONDARIES = [
+  { name: "Pistol",  total: 419725, clip: "pistol_clip" },
+  { name: "Handgun", total: 571300, clip: "handgun_clip" },
+  { name: "Magnum",  total: 834448, clip: "magnum_clip" },
 ];
 function cvcArmedCost(data) {
-  const mc = getPathValue(data, ["rawStats", "MCGO"]) || {};
-  const pkgs = new Set(mc.packages || []);
-  const rows = []; let remaining = 0, done = 0;
-  CVC_GUNS.forEach(g => {
-    const maxed = g.trees.every(t => (mc[t] || 0) >= 9) && pkgs.has(g.clip);
-    if (maxed) done++; else remaining += g.total;
-    rows.push({ name: g.name, price: g.total, owned: maxed });
-  });
-  return { remaining, done: done === CVC_GUNS.length, rows, note: done === CVC_GUNS.length ? 'All 3 guns maxed' : `${done} / ${CVC_GUNS.length} guns maxed` };
+  const pkgs = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
+  const owned = new Set(pkgs);
+  const clips = pkgs.filter(p => typeof p === 'string' && p.endsWith('_clip')).length;
+  const need = Math.max(0, 3 - clips);
+  const buy = CVC_SECONDARIES.filter(g => !owned.has(g.clip)).sort((a, b) => a.total - b.total).slice(0, need);
+  const remaining = buy.reduce((s, g) => s + g.total, 0);
+  return { remaining, done: clips >= 3, rows: buy.map(g => ({ name: `${g.name} (max + clip)`, price: g.total })), note: clips >= 3 ? `${clips} ammo clips owned` : `${clips} / 3 ammo clips` };
 }
 
-// Mega Walls classes for Jack of all Trades: unlock every class. Regular classes cost coins; the 9 mythic classes
-// cost Mythic Favor (67 in all), tracked beside the coins. Owned = rawStats.Walls3.classes.<id>.unlocked === true.
-const MW_COIN_CLASSES = { arcanist: 5000, golem: 5000, shaman: 5000, dreadlord: 15000, pigman: 15000, zombie: 15000, blaze: 15000, sheep: 15000, herobrine: 25000, enderman: 25000, squid: 25000, creeper: 25000, spider: 25000, pirate: 40000, skeleton: 40000 };   // 295,000
-const MW_MYTHIC_CLASSES = { werewolf: 5, angel: 7, assassin: 7, automaton: 7, moleman: 7, phoenix: 7, dragon: 9, renegade: 9, snowman: 9 };   // 67 Mythic Favor
+// Mega Walls Jack of all Trades V = collect 24 classes. The 3 default classes are free and always collected, so 21
+// must be bought: regular classes cost coins, the 9 mythics cost Mythic Favor. Buy coins first, cheapest first.
+// Owned = rawStats.Walls3.classes.<id>.unlocked === true.
+const MW_DEFAULT_CLASSES = ["cow", "hunter", "shark"];
+const MW_COIN_CLASSES = { arcanist: 5000, golem: 5000, shaman: 5000, dreadlord: 15000, pigman: 15000, zombie: 15000, blaze: 15000, sheep: 15000, herobrine: 25000, enderman: 25000, squid: 25000, creeper: 25000, spider: 25000, pirate: 40000, skeleton: 40000 };
+const MW_MYTHIC_CLASSES = { werewolf: 5, angel: 7, assassin: 7, automaton: 7, moleman: 7, phoenix: 7, dragon: 9, renegade: 9, snowman: 9 };
 const mwClassName = id => id.charAt(0).toUpperCase() + id.slice(1);
 const mwOwnsClass = (data, id) => getPathValue(data, ["rawStats", "Walls3", "classes", id, "unlocked"]) === true;
 function mwJackCost(data) {
-  const rows = []; let remaining = 0, favorLeft = 0, locked = 0;
-  Object.entries(MW_COIN_CLASSES).sort((a, b) => a[1] - b[1]).forEach(([id, price]) => {
-    const has = mwOwnsClass(data, id); if (!has) { remaining += price; locked++; }
-    rows.push({ name: mwClassName(id), price, owned: has });
-  });
-  Object.entries(MW_MYTHIC_CLASSES).forEach(([id, favor]) => {
-    const has = mwOwnsClass(data, id); if (!has) { favorLeft += favor; locked++; }
-    rows.push({ name: mwClassName(id), price: 0, favor, owned: has });
-  });
-  const done = locked === 0;
+  const ownedPurch = [...Object.keys(MW_COIN_CLASSES), ...Object.keys(MW_MYTHIC_CLASSES)].filter(id => mwOwnsClass(data, id)).length;
+  const ownedTotal = MW_DEFAULT_CLASSES.length + ownedPurch;    // 3 defaults are free and always collected
+  const target = 24, need = Math.max(0, target - ownedTotal);
+  const coinCand = Object.entries(MW_COIN_CLASSES).filter(([id]) => !mwOwnsClass(data, id)).sort((a, b) => a[1] - b[1]).map(([id, price]) => ({ name: mwClassName(id), price }));
+  const mythCand = Object.entries(MW_MYTHIC_CLASSES).filter(([id]) => !mwOwnsClass(data, id)).sort((a, b) => a[1] - b[1]).map(([id, favor]) => ({ name: mwClassName(id), price: 0, favor }));
+  const rows = [...coinCand, ...mythCand].slice(0, need);      // coins first, then favor; cheapest within each
+  let remaining = 0, favorLeft = 0;
+  rows.forEach(c => { if (c.favor) favorLeft += c.favor; else remaining += c.price; });
+  const done = ownedTotal >= target;
   const fmtC = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
   let label;
   if (!done && remaining > 0 && favorLeft > 0) label = `${fmtC(remaining)} + ${favorLeft} MF`;
   else if (!done && remaining === 0 && favorLeft > 0) label = `${favorLeft} MF left`;
-  return { remaining, done, rows, label, note: done ? 'Every class unlocked' : `${locked} classes locked${favorLeft ? ` · needs ${favorLeft} Mythic Favor` : ''}` };
+  return { remaining, done, rows, label, note: done ? `${ownedTotal} / ${target} classes` : `${ownedTotal} / ${target} classes${favorLeft ? ` · ${favorLeft} Mythic Favor` : ''}` };
 }
 
 
@@ -3094,7 +3147,7 @@ function dynamicCostTooltipHtml(key) {
   const cap = 14;
   const priceOf = x => x.favor ? `${x.favor} MF` : x.price.toLocaleString();
   const rows = list.slice(0, cap).map(x =>
-    `<div class="pp-row"${x.owned ? ' style="opacity:.5"' : ''}><span class="pp-name">${escHtml(x.name)}</span>${x.owned ? '<span class="pp-badge">owned</span>' : ''}<span class="pp-price">${x.owned ? '' : priceOf(x)}</span></div>`).join('');
+    `<div class="pp-row"><span class="pp-name">${escHtml(x.name)}</span><span class="pp-price">${priceOf(x)}</span></div>`).join('');
   const more = list.length > cap ? `<div class="pp-row" style="opacity:.55"><span class="pp-name">+${list.length - cap} more</span><span class="pp-price"></span></div>` : '';
   const total = r.remaining > 0 ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
   return `<div class="pp-block">${rows}${more}${total}</div><div class="pp-foot">${escHtml(r.note || '')}</div>`;
