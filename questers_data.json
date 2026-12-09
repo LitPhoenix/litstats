@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-08T12:34:19.091Z",
+  "last_update": "2026-12-09T00:26:37.506Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -401,7 +401,7 @@
     },
     {
       "country": "UK",
-      "score": 36610.6,
+      "score": 36731,
       "top_players": [
         {
           "username": "EfficiencyPvP",
@@ -412,20 +412,20 @@
           "monthly_gain": 19
         },
         {
+          "username": "Shazombie",
+          "uuid": "66923dc43af644bba499071739732284",
+          "country": "UK",
+          "current_quests": 36465,
+          "last_month_quests": 35863,
+          "monthly_gain": 602
+        },
+        {
           "username": "No2CrazyWalls",
           "uuid": "8682b351e9c241639291935776608054",
           "country": "UK",
           "current_quests": 36007,
           "last_month_quests": 35913,
           "monthly_gain": 94
-        },
-        {
-          "username": "Shazombie",
-          "uuid": "66923dc43af644bba499071739732284",
-          "country": "UK",
-          "current_quests": 35863,
-          "last_month_quests": 35863,
-          "monthly_gain": 0
         },
         {
           "username": "Weeknd",
@@ -533,9 +533,9 @@
           "username": "Cabbiss",
           "uuid": "f61b81b44faf4fc58b00405721f19f84",
           "country": "USA",
-          "current_quests": 35279,
+          "current_quests": 35282,
           "last_month_quests": 35232,
-          "monthly_gain": 47
+          "monthly_gain": 50
         },
         {
           "username": "sirumair9505",
@@ -1019,15 +1019,15 @@
     },
     {
       "country": "The Netherlands",
-      "score": 14972.4,
+      "score": 14975.4,
       "top_players": [
         {
           "username": "Timkoensurvival",
           "uuid": "743c12bffc7348fb8525effead057de2",
           "country": "The Netherlands",
-          "current_quests": 27656,
+          "current_quests": 27671,
           "last_month_quests": 27608,
-          "monthly_gain": 48
+          "monthly_gain": 63
         },
         {
           "username": "iiris",
