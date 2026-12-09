@@ -120,6 +120,13 @@ const DYNAMIC_COST = {
   "[Paintball] Hat Collector": d => pbHatCollectorCost(d),
   "[Paintball] The Originals": d => purchaseGate(d, PB_PKG, [["Hypixel Hat", "vip_hypixel_hat", 75000], ["Rezzus Hat", "vip_rezzus_hat", 75000]]),
   "[Paintball] Mad Hatter":    d => pbMadHatterCost(d),
+  // Paintball hat-ability achievements: each needs you to own that specific hat first (price from PB_HATS).
+  "[Paintball] Now you see me":      d => purchaseGate(d, PB_PKG, [["Ender Hat", "ender_hat", 4200]]),
+  "[Paintball] Explosive Death":     d => purchaseGate(d, PB_PKG, [["TNT Hat", "tnt_hat", 4200]]),
+  "[Paintball] Go home, you're drunk": d => purchaseGate(d, PB_PKG, [["Drunk Hat", "drunk_hat", 4200]]),
+  "[Paintball] Cheating Death":      d => purchaseGate(d, PB_PKG, [["Ghost Hat", "vip_ghost_hat", 50000]]),
+  "[Paintball] Espionage":           d => purchaseGate(d, PB_PKG, [["Agent K Hat", "vip_agentk_hat", 75000]]),
+  "[Paintball] Undercover Sloth":    d => purchaseGate(d, PB_PKG, [["Hypixel Hat", "vip_hypixel_hat", 75000]]),
   // Arena Brawl combat specializations (one-time): one upgrade per tree, levels 1..9 at fixed prices (full set 250,800).
   "[Arena Brawl] Melee Specialization":    d => arenaSpecCost(d, "lvl_damage"),
   "[Arena Brawl] Health Specialization":   d => arenaSpecCost(d, "lvl_health"),
