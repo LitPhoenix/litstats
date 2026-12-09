@@ -144,6 +144,11 @@ const DYNAMIC_COST = {
   "[Blitz] TACTICAL NUKE INCOMING": d => purchaseGate(d, BLITZ_PKG, [["Nuke Blitz Star", "nuke", 15000]]),
   // Cops and Crims Armed and Dangerous = buy an Ammo Clip for 3 different weapons (any weapon counts).
   "[Cops and Crims] Armed and Dangerous": d => cvcArmedCost(d),
+  "[Cops and Crims] umadbro?":        d => cvcEquipAny(d, "taunt_",  null,            200,   "Any Taunt"),
+  "[Cops and Crims] Snazzy":          d => cvcEquipAny(d, "emblem_", "active_emblem", 50000, "Cheapest Emblem"),
+  "[Cops and Crims] Rubbing It In":   d => cvcEquipAny(d, "glyph_",  "active_glyph",  50000, "Cheapest Glyph"),
+  "[Cops and Crims] Stylistic":       d => cvcEquipAny(d, "scheme_", "active_scheme", 50000, "Cheapest Scheme"),
+  "[Cops and Crims] Is it good now?": d => cvcGunAllUpgrades(d),   // all upgrades on the Pistol (cheapest gun to max)
   // Mega Walls Jack of all Trades V = collect 24 classes (3 defaults are free). Coins for regular classes, Mythic Favor
   // for the mythics; buy coins first, cheapest first.
   "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
@@ -276,6 +281,35 @@ function cvcArmedCost(data) {
   const buy = CVC_SECONDARIES.filter(g => !owned.has(g.clip)).sort((a, b) => a.total - b.total).slice(0, need);
   const remaining = buy.reduce((s, g) => s + g.total, 0);
   return { remaining, done: clips >= 3, rows: buy.map(g => ({ name: `${g.name} (max + clip)`, price: g.total })), note: clips >= 3 ? `${clips} ammo clips owned` : `${clips} / 3 ammo clips` };
+}
+// Cops and Crims "equip a X" achievements: owning any item of a cosmetic category is the gate. Done if any package
+// with the prefix is owned (or the active_* slot is set); else the cheapest coin purchase.
+function cvcEquipAny(data, prefix, activeKey, price, label) {
+  const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
+  const active = activeKey ? getPathValue(data, ["rawStats", "MCGO", activeKey]) : null;
+  const has = owned.some(p => typeof p === 'string' && p.startsWith(prefix)) || (typeof active === 'string' && active.length > 0);
+  if (has) return { remaining: 0, done: true, rows: [], note: 'Owned' };
+  return { remaining: price, done: false, rows: [{ name: label, price }], note: 'Buy the cheapest, shown' };
+}
+// Is it good now? = acquire all upgrades on a gun. The Pistol is the cheapest gun to fully upgrade: 3 tracks (it has
+// no cost-reduction track) on this tier schedule plus the Ammo Clip. 3 x 131,575 + 25,000 = 419,725.
+const PISTOL_TIER = [50, 100, 250, 625, 1550, 4000, 10000, 25000, 90000];   // tiers 1..9, same for damage/recoil/reload
+function cvcGunAllUpgrades(data) {
+  const base = ["rawStats", "MCGO"];
+  const owned = new Set(getPathValue(data, [...base, "packages"]) || []);
+  const TRACKS = [["pistol_damage_increase", "Damage"], ["pistol_recoil_reduction", "Recoil"], ["pistol_reload_speed_reduction", "Reload"]];
+  const rows = []; let remaining = 0, lvlTotal = 0;
+  TRACKS.forEach(([key, lbl]) => {
+    let lvl = getPathValue(data, [...base, key]);
+    lvl = typeof lvl === 'number' ? Math.max(0, Math.min(9, lvl)) : 0;
+    lvlTotal += lvl;
+    for (let L = lvl + 1; L <= 9; L++) { remaining += PISTOL_TIER[L - 1]; rows.push({ name: `${lbl} ${L}`, price: PISTOL_TIER[L - 1] }); }
+  });
+  const haveClip = owned.has("pistol_clip");
+  if (!haveClip) { remaining += 25000; rows.push({ name: "Ammo Clip", price: 25000 }); }
+  rows.sort((a, b) => a.price - b.price);
+  const done = lvlTotal >= 27 && haveClip;
+  return { remaining, done, doneLabel: 'Maxed', rows, note: done ? 'Pistol fully upgraded' : `Pistol ${lvlTotal} / 27 upgrades${haveClip ? ' plus clip' : ', clip left'}` };
 }
 
 // Mega Walls Jack of all Trades V = collect 24 classes. The 3 default classes are free and always collected, so 21
