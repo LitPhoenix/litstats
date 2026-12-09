@@ -106,21 +106,123 @@ const QUAKE_GUNS = {
 };
 
 // Dynamic single-value coin costs: an achievement whose REMAINING cost is computed from the player's live progress
-// (a perk you level up, a counter you buy toward), not a fixed set of parts. Keyed `[Game] Title`; each returns
-// { remaining, done, rows:[{name,price}], note } from globalPlayerData. The tag shows "X left" (or "Maxed").
+// (a perk you level up, kits / classes / guns you still have to buy), not a fixed set of parts. Keyed `[Game] Title`;
+// each returns { remaining, done, rows, note, label?, doneLabel? } from globalPlayerData. The tag shows "X left"
+// (or the done label), or `label` when the fn sets one. rows may carry { owned:true } or { favor } so the hover
+// dims owned pieces and shows a Mythic Favor price where there is no coin price.
 const DYNAMIC_COST = {
   // Paintball killstreak perks: each level L costs step*L. Godfather +5k/level, Endurance +7.5k/level, both to 30.
   // Full totals (level 1..30) are 2,325,000 and 3,487,500, matching the old flat tags; "X left" = cost of the levels
   // the player still has to buy to reach 30.
   "[Paintball] Godfather": d => paintballPerkCost(d, "godfather", 5000, 30),
   "[Paintball] Endurance": d => paintballPerkCost(d, "endurance", 7500, 30),
+  // Arena Brawl combat specializations: one upgrade per tree, levels 1..9 at fixed prices (full set 250,800).
+  "[Arena Brawl] Melee Specialization":    d => arenaSpecCost(d, "lvl_damage"),
+  "[Arena Brawl] Health Specialization":   d => arenaSpecCost(d, "lvl_health"),
+  "[Arena Brawl] Energy Specialization":   d => arenaSpecCost(d, "lvl_energy"),
+  "[Arena Brawl] Cooldown Specialization": d => arenaSpecCost(d, "lvl_cooldown"),
+  // Blitz kit unlocks: advanced kits cost coins, ultimate kits unlock via achievements (no coins), basic kits don't count.
+  "[Blitz] Kit Collector":      d => blitzKitCollectorCost(d, 10),   // own 10 advanced-or-ultimate kits (Tier V)
+  "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // own every advanced kit (ultimates keep their own reqs)
+  // Cops and Crims: max the three secondary guns (every upgrade to 9 + the Ammo Clip pack) for Armed and Dangerous.
+  "[Cops and Crims] Armed and Dangerous": d => cvcArmedCost(d),
+  // Mega Walls: unlock every class for Jack of all Trades (regular classes cost coins, 9 mythics cost Mythic Favor).
+  "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
 };
 function paintballPerkCost(data, key, step, maxLvl) {
   let lvl = getPathValue(data, ["rawStats", "Paintball", key]);
   lvl = typeof lvl === 'number' ? Math.max(0, Math.min(maxLvl, lvl)) : 0;
   const rows = []; let remaining = 0;
   for (let L = lvl + 1; L <= maxLvl; L++) { const price = step * L; remaining += price; rows.push({ name: `Level ${L}`, price }); }
-  return { remaining, done: lvl >= maxLvl, rows, note: lvl >= maxLvl ? `Level ${maxLvl} reached` : `Level ${lvl} / ${maxLvl}` };
+  return { remaining, done: lvl >= maxLvl, doneLabel: 'Maxed', rows, note: lvl >= maxLvl ? `Level ${maxLvl} reached` : `Level ${lvl} / ${maxLvl}` };
+}
+
+const ARENA_SPEC_PRICES = [880, 3520, 7920, 14080, 22000, 31680, 43120, 56320, 71280];   // levels 1..9, full set 250,800
+function arenaSpecCost(data, statKey) {
+  let lvl = getPathValue(data, ["rawStats", "Arena", statKey]);
+  lvl = typeof lvl === 'number' ? Math.max(0, Math.min(9, lvl)) : 0;
+  const rows = []; let remaining = 0;
+  for (let L = lvl + 1; L <= 9; L++) { const price = ARENA_SPEC_PRICES[L - 1]; remaining += price; rows.push({ name: `Level ${L}`, price }); }
+  return { remaining, done: lvl >= 9, doneLabel: 'Maxed', rows, note: lvl >= 9 ? 'All 9 upgrades bought' : `Level ${lvl} / 9` };
+}
+
+// Blitz advanced (coin-bought) kits -> unlock price. Mirrors BASE_UNLOCKS in blitz.js; keys match data.blitzKits
+// (kit name with spaces stripped). Ultimate kits unlock through achievements, so they count toward the achievements
+// but add no coins. Basic/free kits count toward neither achievement.
+const BLITZ_ADV_KITS = {
+  horsetamer: 100000, astronaut: 30000, troll: 35000, reaper: 10000, shark: 30000, reddragon: 50000,
+  toxicologist: 30000, rogue: 30000, warlock: 20000, slimeyslime: 20000, jockey: 5000, golem: 25000,
+  viking: 10000, shadowknight: 15000, pigman: 10000, paladin: 20000, necromancer: 30000, florist: 10000,
+  diver: 10000, arachnologist: 30000, blaze: 20000, wolftamer: 40000, tim: 40000, farmer: 10000,
+  creepertamer: 30000, snowman: 385000
+};   // full set = 1,045,000
+const BLITZ_ULT_KITS = ["phoenix", "warrior", "donkeytamer", "milkman"];   // unlocked via achievements/XP, not coins
+const BLITZ_KIT_NAMES = { reddragon: "Red Dragon", slimeyslime: "Slimey Slime", shadowknight: "Shadow Knight", horsetamer: "Horse Tamer", wolftamer: "Wolf Tamer", creepertamer: "Creeper Tamer" };
+const blitzKitName = k => BLITZ_KIT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1);
+const blitzOwns = (kits, k) => (kits[k] || 0) >= 1;
+function blitzJackCost(data) {                               // Jack of All Trades: own every advanced kit
+  const kits = (data && data.blitzKits) || {};
+  const rows = []; let remaining = 0, owned = 0;
+  Object.entries(BLITZ_ADV_KITS).sort((a, b) => a[1] - b[1]).forEach(([k, price]) => {
+    const has = blitzOwns(kits, k); if (has) owned++; else remaining += price;
+    rows.push({ name: blitzKitName(k), price, owned: has });
+  });
+  const total = Object.keys(BLITZ_ADV_KITS).length;
+  return { remaining, done: owned >= total, rows, note: owned >= total ? 'Every advanced kit owned (ultimate reqs still apply)' : `${owned} / ${total} advanced kits · ultimate kits keep their own reqs` };
+}
+function blitzKitCollectorCost(data, target) {               // Kit Collector: own `target` advanced-or-ultimate kits
+  const kits = (data && data.blitzKits) || {};
+  const ownedAdv = Object.keys(BLITZ_ADV_KITS).filter(k => blitzOwns(kits, k)).length;
+  const ownedUlt = BLITZ_ULT_KITS.filter(k => blitzOwns(kits, k)).length;
+  const ownedCount = ownedAdv + ownedUlt;
+  const need = Math.max(0, target - ownedCount);
+  const buy = Object.entries(BLITZ_ADV_KITS).filter(([k]) => !blitzOwns(kits, k)).sort((a, b) => a[1] - b[1]).slice(0, need);
+  const remaining = buy.reduce((s, [, p]) => s + p, 0);
+  return { remaining, done: ownedCount >= target, rows: buy.map(([k, p]) => ({ name: blitzKitName(k), price: p })), note: ownedCount >= target ? `${ownedCount} kits owned` : `${ownedCount} / ${target} advanced-or-ultimate kits` };
+}
+
+// Cops and Crims secondary guns for Armed and Dangerous: each fully maxed = all its upgrades at 9 plus the Ammo Clip
+// pack (in rawStats.MCGO.packages). The Pistol is free, so it has no cost-reduction tree. Gun totals are the buy-it-all
+// prices; "X left" = the totals of the guns not yet maxed.
+const CVC_GUNS = [
+  { name: "Pistol",  total: 419725, trees: ["pistol_reload_speed_reduction", "pistol_recoil_reduction", "pistol_damage_increase"], clip: "pistol_clip" },
+  { name: "Handgun", total: 571300, trees: ["handgun_cost_reduction", "handgun_reload_speed_reduction", "handgun_recoil_reduction", "handgun_damage_increase"], clip: "handgun_clip" },
+  { name: "Magnum",  total: 834448, trees: ["magnum_cost_reduction", "magnum_reload_speed_reduction", "magnum_recoil_reduction", "magnum_damage_increase"], clip: "magnum_clip" },
+];
+function cvcArmedCost(data) {
+  const mc = getPathValue(data, ["rawStats", "MCGO"]) || {};
+  const pkgs = new Set(mc.packages || []);
+  const rows = []; let remaining = 0, done = 0;
+  CVC_GUNS.forEach(g => {
+    const maxed = g.trees.every(t => (mc[t] || 0) >= 9) && pkgs.has(g.clip);
+    if (maxed) done++; else remaining += g.total;
+    rows.push({ name: g.name, price: g.total, owned: maxed });
+  });
+  return { remaining, done: done === CVC_GUNS.length, rows, note: done === CVC_GUNS.length ? 'All 3 guns maxed' : `${done} / ${CVC_GUNS.length} guns maxed` };
+}
+
+// Mega Walls classes for Jack of all Trades: unlock every class. Regular classes cost coins; the 9 mythic classes
+// cost Mythic Favor (67 in all), tracked beside the coins. Owned = rawStats.Walls3.classes.<id>.unlocked === true.
+const MW_COIN_CLASSES = { arcanist: 5000, golem: 5000, shaman: 5000, dreadlord: 15000, pigman: 15000, zombie: 15000, blaze: 15000, sheep: 15000, herobrine: 25000, enderman: 25000, squid: 25000, creeper: 25000, spider: 25000, pirate: 40000, skeleton: 40000 };   // 295,000
+const MW_MYTHIC_CLASSES = { werewolf: 5, angel: 7, assassin: 7, automaton: 7, moleman: 7, phoenix: 7, dragon: 9, renegade: 9, snowman: 9 };   // 67 Mythic Favor
+const mwClassName = id => id.charAt(0).toUpperCase() + id.slice(1);
+const mwOwnsClass = (data, id) => getPathValue(data, ["rawStats", "Walls3", "classes", id, "unlocked"]) === true;
+function mwJackCost(data) {
+  const rows = []; let remaining = 0, favorLeft = 0, locked = 0;
+  Object.entries(MW_COIN_CLASSES).sort((a, b) => a[1] - b[1]).forEach(([id, price]) => {
+    const has = mwOwnsClass(data, id); if (!has) { remaining += price; locked++; }
+    rows.push({ name: mwClassName(id), price, owned: has });
+  });
+  Object.entries(MW_MYTHIC_CLASSES).forEach(([id, favor]) => {
+    const has = mwOwnsClass(data, id); if (!has) { favorLeft += favor; locked++; }
+    rows.push({ name: mwClassName(id), price: 0, favor, owned: has });
+  });
+  const done = locked === 0;
+  const fmtC = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+  let label;
+  if (!done && remaining > 0 && favorLeft > 0) label = `${fmtC(remaining)} + ${favorLeft} MF`;
+  else if (!done && remaining === 0 && favorLeft > 0) label = `${favorLeft} MF left`;
+  return { remaining, done, rows, label, note: done ? 'Every class unlocked' : `${locked} classes locked${favorLeft ? ` · needs ${favorLeft} Mythic Favor` : ''}` };
 }
 
 
@@ -1157,9 +1259,10 @@ function computeAchievementTags(ach) {
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
     let tagColour = 'var(--gold)', affordCls = '';
     if (r.done) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
-    else if (typeof have === 'number') { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
-    else tagColour = dimGold;
-    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${r.done ? 'Maxed' : fmt(r.remaining) + ' left'}</span>`;
+    else if (typeof have === 'number' && r.remaining > 0) { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
+    else if (r.remaining > 0) tagColour = dimGold;
+    const dynText = r.done ? (r.doneLabel || 'Owned') : (r.label || fmt(r.remaining) + ' left');
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${dynText}</span>`;
     if (r.note) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
   }
 
@@ -2986,11 +3089,14 @@ function multiCostTooltipHtml(key) {
 function dynamicCostTooltipHtml(key) {
   const dyn = DYNAMIC_COST[key]; if (!dyn) return '';
   const r = dyn(globalPlayerData);
-  if (r.done || !r.rows.length) return `<div class="pp-foot">${escHtml(r.note || 'Maxed')}</div>`;
-  const cap = 8;
-  const rows = r.rows.slice(0, cap).map(x => `<div class="pp-row"><span class="pp-name">${escHtml(x.name)}</span><span class="pp-price">${x.price.toLocaleString()}</span></div>`).join('');
-  const more = r.rows.length > cap ? `<div class="pp-row" style="opacity:.55"><span class="pp-name">+${r.rows.length - cap} more</span><span class="pp-price"></span></div>` : '';
-  const total = `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>`;
+  const list = r.rows || [];
+  if (!list.length) return `<div class="pp-foot">${escHtml(r.note || (r.done ? 'Done' : ''))}</div>`;
+  const cap = 14;
+  const priceOf = x => x.favor ? `${x.favor} MF` : x.price.toLocaleString();
+  const rows = list.slice(0, cap).map(x =>
+    `<div class="pp-row"${x.owned ? ' style="opacity:.5"' : ''}><span class="pp-name">${escHtml(x.name)}</span>${x.owned ? '<span class="pp-badge">owned</span>' : ''}<span class="pp-price">${x.owned ? '' : priceOf(x)}</span></div>`).join('');
+  const more = list.length > cap ? `<div class="pp-row" style="opacity:.55"><span class="pp-name">+${list.length - cap} more</span><span class="pp-price"></span></div>` : '';
+  const total = r.remaining > 0 ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
   return `<div class="pp-block">${rows}${more}${total}</div><div class="pp-foot">${escHtml(r.note || '')}</div>`;
 }
 
