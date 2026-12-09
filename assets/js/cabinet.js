@@ -134,6 +134,9 @@ const DYNAMIC_COST = {
   "[Arena Brawl] Cooldown Specialization": d => arenaSpecCost(d, "lvl_cooldown"),
   // Arena Brawl Magical Box V = use the Magical Box 3,000 times; boxes buy in 100 / 10 / 1 bundles.
   "[Arena Brawl] Magical Box": d => arenaMagicalBoxCost(d),
+  "[Arena Brawl] Runic Enhancements": d => arenaRuneUnlockCost(d),               // unlock any one rune (500 each)
+  "[Arena Brawl] Disco Star": d => purchaseGate(d, ARENA_PKG, [["Disco Hat", "disco", 1000000]]),   // needs 3,000 wins + all combat upgrades first (see tip)
+  "[Arena Brawl] Magical Shenanigans": d => arenaFirstBoxCost(d),                // open the Magical Box once (500)
   // Blitz kit unlocks: advanced kits cost coins, ultimate kits unlock via achievements (no coins), basic kits don't count.
   "[Blitz] Kit Collector":      d => blitzKitCollectorCost(d, 20),   // Kit Collector V = 20 advanced-or-ultimate kits
   "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // unlock every kit (ultimates keep their own reqs)
@@ -148,6 +151,7 @@ const DYNAMIC_COST = {
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
 const PB_PKG = ["rawStats", "Paintball", "packages"];
+const ARENA_PKG = ["rawStats", "Arena", "packages"];
 
 // Own a set of packages. Each part is [name, package id, price]; "done" when every part is owned, else "X left" is the
 // cost of the ones still missing. Covers "buy this to unlock it" achievements (Blitz stars, admin hats, ...).
@@ -207,6 +211,20 @@ function arenaMagicalBoxCost(data) {                         // Magical Box V: u
   if (b10) rows.push({ name: `${b10} x 10-box bundle`, price: b10 * 4750 });
   if (b1) rows.push({ name: `${b1} x single box`, price: b1 * 500 });
   return { remaining, done: have >= target, rows, note: have >= target ? `${have} boxes used` : `${have} / ${target} boxes used` };
+}
+const ARENA_RUNES = [
+  ["rune_damage", "Rune of Damage"], ["rune_energy", "Rune of Energy"], ["rune_slowing", "Rune of Slowing"],
+  ["rune_speed", "Rune of Speed"], ["rune_tank", "Rune of Defence"]
+];   // each unlocks for 500 coins in the shop
+function arenaRuneUnlockCost(data) {                         // Runic Enhancements: unlock any one rune (500 each)
+  const owned = new Set(getPathValue(data, ARENA_PKG) || []);
+  if (ARENA_RUNES.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A rune is unlocked' };
+  return { remaining: 500, done: false, rows: [{ name: ARENA_RUNES[0][1], price: 500 }], note: 'Unlock any rune' };
+}
+function arenaFirstBoxCost(data) {                           // Magical Shenanigans: open the Magical Box once (500/box)
+  const have = getPathValue(data, ["rawStats", "Arena", "magical_chest"]);
+  const n = typeof have === 'number' ? have : 0;
+  return { remaining: n >= 1 ? 0 : 500, done: n >= 1, rows: n >= 1 ? [] : [{ name: 'Open the Magical Box', price: 500 }], note: n >= 1 ? 'Box opened' : 'Buy and open one box' };
 }
 
 // Blitz advanced (coin-bought) kits -> unlock price. Mirrors BASE_UNLOCKS in blitz.js; keys match data.blitzKits
