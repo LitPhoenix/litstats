@@ -178,6 +178,8 @@ const DYNAMIC_COST = {
   "[Mega Walls] Zombie Leader":                  d => mwMaxClass(d, 'zombie'),
   "[Mega Walls] Herobrine Super Saiyan":         d => mwMaxClass(d, 'herobrine'),
   "[Mega Walls] Skeleton Supremacy":             d => mwMaxClass(d, 'skeleton'),
+  // Quake Looking Fancy: unlock any hat (cheapest 350).
+  "[Quake] Looking Fancy": d => quakeFirstHat(d),
 };
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
@@ -251,6 +253,11 @@ function arenaRuneUnlockCost(data) {                         // Runic Enhancemen
   const owned = new Set(getPathValue(data, ARENA_PKG) || []);
   if (ARENA_RUNES.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A rune is unlocked' };
   return { remaining: 500, done: false, rows: [{ name: ARENA_RUNES[0][1], price: 500 }], note: 'Unlock any rune' };
+}
+function quakeFirstHat(data) {                               // Looking Fancy: unlock any Quake hat (cheapest 350)
+  const owned = getPathValue(data, QK_PKG) || [];
+  if (owned.some(p => typeof p === 'string' && p.endsWith('hat'))) return { remaining: 0, done: true, rows: [], note: 'A hat is unlocked' };
+  return { remaining: 350, done: false, rows: [{ name: 'Cheapest hat', price: 350 }], note: 'Unlock any hat' };
 }
 function arenaFirstBoxCost(data) {                           // Magical Shenanigans: open the Magical Box once (500/box)
   const have = getPathValue(data, ["rawStats", "Arena", "magical_chest"]);
