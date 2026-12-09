@@ -228,15 +228,36 @@
   const priceTable = (c, key) => MW_UPGRADES[{ Mythic: 'mythic', Default: 'default' }[MW_KIT[c]?.type] || 'regular'][key === 'kit' || key === 'ability' ? key : 'passive'];
   const tick = ok => ok ? ' <span class="c-green">✔</span>' : ' <span class="c-red">✖</span>';
   const kShort = n => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'K' : String(n);
+  // An upgrade's description for tier t: plain text in grey, each {a/b/c} value shown in light green. From tier II up,
+  // the previous tier's value is shown before it in dark grey with an arrow (so you see what this upgrade changes).
+  function upLine(up, t) {
+    const html = String(up).split(/(\{[^}]*\})/).map((part) => {
+      const m = /^\{([^}]*)\}$/.exec(part);
+      if (!m) return esc(part);
+      const vals = m[1].split('/'), nw = vals[Math.min(t, vals.length) - 1];
+      if (t <= 1 || vals.length < 2) return `<span class="c-green">${esc(nw)}</span>`;
+      const old = vals[Math.min(t - 1, vals.length) - 1];
+      return old === nw ? `<span class="c-green">${esc(nw)}</span>`
+        : `<span class="c-dgrey">${esc(old)}</span> ➡ <span class="c-green">${esc(nw)}</span>`;
+    }).join('');
+    return { text: html, cls: 'c-grey' };
+  }
   function upgradeSlots(c, key, name) {
     const sl = F.slots[key], d = CD[c], lv = d?.lv?.[key] ?? null, P = priceTable(c, key);
     const S = MW?.stats || {}, pc = d?.pc || {}, finals = (pc.final_kills || 0) + (pc.final_assists || 0), wins = pc.wins || 0;
     const title = key === 'kit' ? `${c} Kit` : name || `${c} ${sl.label}`;
+    // what the upgrade does at this tier (mw-classes.js MW_SKILL_INFO); absent = cost-only tooltip, as before
+    const info = (typeof MW_SKILL_INFO === 'object' && MW_SKILL_INFO[c] && MW_SKILL_INFO[c][key]) || null;
     const slots = [];
     for (let t = 1; t <= sl.max; t++) {
       const max = t === sl.max, lines = [];
+      if (info && info.up) lines.push(upLine(info.up, t), { text: ' ' });
+      else if (info && info.lv && info.lv[t - 1]) lines.push({ text: esc(info.lv[t - 1]), cls: 'c-grey' }, { text: ' ' });
       let state = lv == null ? 'gray' : t <= lv ? 'lime' : 'red';
-      if (t === 1 || (lv != null && t <= lv)) lines.push(lv == null ? { text: 'Starting level', cls: 'c-grey' } : { text: 'Unlocked', cls: 'c-green' });
+      if (t === 1 || (lv != null && t <= lv)) {
+        if (t > 1) lines.push({ text: `Cost: <span class="c-gold">${n0(P.coins[t - 2])} coins</span>`, cls: 'c-grey' });   // keep the price on tiers you own, for reference
+        lines.push(lv == null ? { text: 'Starting level', cls: 'c-grey' } : { text: 'Unlocked', cls: 'c-green' });
+      }
       else {
         const cost = P.coins[t - 2], need = P.need?.[t - 2], next = lv != null && t === lv + 1;
         const coinsOk = S.coins != null && S.coins >= cost, needOk = !need || (finals >= need[0] && wins >= need[1]);
@@ -271,7 +292,7 @@
       let state = have == null ? 'gray' : owned ? 'lime' : 'red';
       const lines = [];
       if (!t) lines.push({ text: 'Starting size', cls: owned ? 'c-green' : 'c-grey' });
-      else if (owned) lines.push({ text: 'Unlocked', cls: 'c-green' });
+      else if (owned) { if (E.coins[t - 1]) lines.push({ text: `Cost: <span class="c-gold">${n0(E.coins[t - 1])} coins</span>`, cls: 'c-grey' }); lines.push({ text: 'Unlocked', cls: 'c-green' }); }
       else {
         lines.push({ text: cost ? `Cost: <span class="c-gold">${n0(cost)} coins</span>${next ? tick((S.coins || 0) >= cost) : ''}` : 'Cost: not added yet', cls: 'c-grey' });
         if (next && cost && (S.coins || 0) >= cost) { state = 'yellow'; lines.push({ text: 'Ready to buy!', cls: 'c-yellow' }); }
@@ -315,6 +336,7 @@
       const badge = !d ? '' : pr ? prPill(pr, ' mw-cr-p') : `<span class="mw-cr-p" title="${kit ? `Kit ${ROM[kit]}` : 'Kit level unknown'}">${kit ? ROM[kit] : '–'}</span>`;
       return `<button type="button" class="mw-cr${d && pr ? ` pr pr-${Math.min(5, pr)}` : ''}${d && pr >= 5 ? ' maxed' : ''}" data-c="${c}" style="--p:${pct.toFixed(1)}%" ${c === selCls ? 'aria-current="true"' : ''} title="${d ? `${c} · ${pr ? `Prestige ${ROM[pr]}` : kit ? `Kit ${ROM[kit]}` : 'No prestige'}${nx ? ` · ${n0(d.cp)} / ${n0(nx.cp)} class points to Prestige ${ROM[pr + 1]}` : ' · maxed'}` : c}">${face(equipped(c))}<span class="nm">${c}</span>${badge}</button>`; }).join('');
     const c = selCls, k = MW_KIT[c] || {}, d = CD[c], p = d?.prestige ?? 0, next = p < 5 ? p + 1 : null, nx = next && MW_PRESTIGE[next];
+    const SI = (typeof MW_SKILL_INFO === 'object' && MW_SKILL_INFO[c]) || {};   // ability/upgrade descriptions (mw-classes.js)
     const coins = MW?.stats?.coins ?? null, eq = equipped(c);
     const skill = (key, name, desc) => { const sl = F.slots[key], lv = d?.lv?.[key]; return `<div class="mw-skill"><div><small>${sl.label}</small><b>${esc(name || (key === 'kit' ? `${c} kit` : 'Not added yet'))}</b></div>
       <div class="lv">${lv == null ? '' : lv >= sl.max ? '<span class="mw-badge ok">Maxed</span>' : `<span class="mw-num">${ROM[lv] || lv} / ${ROM[sl.max]}</span>`}${upgradeSlots(c, key, name)}</div>${desc ? `<p class="mw-muted">${esc(desc)}</p>` : ''}</div>`; };
@@ -330,7 +352,7 @@
         ${d ? `<div class="mw-mini">${stat('FKDR', ratio(pc.final_kills || 0, pc.final_deaths || 0))}${stat('WLR', ratio(pc.wins || 0, pc.losses || 0))}${stat('Class points', `<span class="mw-cp">${n0(d.cp)}</span>`)}${stat('Wins', n0(pc.wins))}${stat('Games', n0(pc.games_played))}</div>` : ''}
         <button class="settings-btn" type="button" data-go="skins">View skins in 3D</button></div>
       <div class="mw-panel"><div class="mw-panel-bar"><h2>Kit &amp; upgrades</h2>${d ? '' : '<span class="mw-muted">Not loaded</span>'}</div>
-        ${skill('kit', '', '')}${skill('ability', k.ability, '')}${skill('p1', k.p1, '')}${skill('p2', k.p2, '')}${skill('gt', k.gt, '')}${ecRow(c)}${energyRows(c)}${kitRow(c)}</div>
+        ${skill('kit', '', SI.kit && SI.kit.desc)}${skill('ability', k.ability, SI.ability && SI.ability.desc)}${skill('p1', k.p1, SI.p1 && SI.p1.desc)}${skill('p2', k.p2, SI.p2 && SI.p2.desc)}${skill('gt', k.gt, SI.gt && SI.gt.desc)}${ecRow(c)}${energyRows(c)}${kitRow(c)}</div>
       <div class="mw-panel"><div class="mw-panel-bar"><h2>Prestige progress</h2>${d ? `<span class="mw-badge ${p === 5 ? 'ok' : ''}">${p === 5 ? 'Maxed' : 'Prestige ' + ROM[p]}</span>` : ''}</div>
         <div class="mw-steps">${[1, 2, 3, 4, 5].map(i => `${i > 1 ? `<i class="${i <= p ? 'done' : ''}"></i>` : ''}<span class="mw-step ${i <= p ? 'done' : i === next ? 'next' + (canPr ? ' can' : '') : ''}"${i === next && canPr ? ' title="Ready to buy"' : ''}>${ROM[i]}</span>`).join('')}</div>
         ${canPr ? `<div class="mw-ready-banner">▲ Ready to prestige: you can buy Prestige ${ROM[next]} now</div>` : ''}

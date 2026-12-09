@@ -265,6 +265,14 @@ const BASE_UNLOCKS = {
     'creepertamer': 30000, 'snowman': 385000
 };
 
+// Ultimate kits unlock via a tier-V achievement, not coins: { display name, player stat, tier-V amount }.
+const ULTIMATE_REQS = {
+  donkeytamer: { ach: 'Mob Master', stat: 'blitz_mob_master', need: 1000 },
+  ranger: { ach: 'Ranged Combat', stat: 'blitz_ranged_combat', need: 1000 },
+  phoenix: { ach: 'Kit Collector', stat: 'blitz_kit_collector', need: 20 },
+  warrior: { ach: 'Fighting Expert', stat: 'blitz_fighting_expert', need: 1000 }
+};
+
 const UPGRADE_COSTS = [0, 80, 400, 1000, 3000, 12000, 50000, 100000, 250000, 1000000];
 
 const STAR_COSTS = {
@@ -440,6 +448,7 @@ function updateKitCoins(kitName, selectedTierIndex) {
 window.enablePreviewAll = function() {
     window.PLAYER_KITS = null;
     window.PLAYER_PRESTIGES = null;
+    window.PLAYER_RAW_ACH = null;
     window.KIT_STATS = null;
     sessionStorage.removeItem('active_player_session');
     sessionStorage.removeItem('blitz_user');
@@ -502,6 +511,7 @@ async function fetchBlitzPlayer() {
         if (vData.blitzKits) {
             window.PLAYER_KITS = normalizeKitMap(vData.blitzKits);
             window.PLAYER_PRESTIGES = normalizeKitMap(vData.blitzPrestiges || {});
+            window.PLAYER_RAW_ACH = vData.rawAchievements || {};
             window.KIT_STATS = normalizeKitMap(vData.kitStats || {});
 
             const ramboExp = vData.overallStats?.exp_rambo || 0;
@@ -659,7 +669,18 @@ function initChest() {
         }
         const name = !owned ? k.name : p >= 2 ? `${k.name} ${STAR_P2}${STAR_P2}` : p >= 1 ? `${k.name} ${STAR_P1}` : `${k.name} ${NUM_ROMAN[lvl - 1]}`;
         const tier = [!owned ? '' : p >= 2 ? 'lvl-p2' : p >= 1 ? 'lvl-p1' : 'lvl-' + lvl, HEAD_ART.test(getBlitzAssetUrl(k)) ? 'mc-head' : ''].filter(Boolean).join(' ');
-        const lines = [...(k.lore ? [{ text: k.lore, cls: 'c-grey' }] : []), { text: ' ', cls: '' }, { text: 'Click to view upgrades!', cls: 'c-yellow' }];
+        const ult = ULTIMATE_REQS[key], unlockCost = BASE_UNLOCKS[key], rawAch = window.PLAYER_RAW_ACH || {};
+        let costLines;
+        if (ult) {
+          const have = rawAch[ult.stat] || 0, met = have >= ult.need;
+          costLines = [{ text: `<span class="c-grey">Requires:</span> <span class="c-aqua">${ult.ach} V</span>`, cls: '' },
+            { text: `<span class="c-grey">Progress:</span> <span class="${met ? 'c-green' : 'c-yellow'}">${have.toLocaleString()} / ${ult.need.toLocaleString()}${met ? ' ✓' : ''}</span>`, cls: '' }];
+        } else if (unlockCost) {
+          costLines = [{ text: `<span class="c-grey">Cost:</span> <span class="c-gold">${unlockCost.toLocaleString()} coins</span>`, cls: '' }];
+        } else {
+          costLines = [{ text: `<span class="c-grey">Cost:</span> <span class="c-green">FREE</span>`, cls: '' }];
+        }
+        const lines = [...(k.lore ? [{ text: k.lore, cls: 'c-grey' }] : []), { text: ' ', cls: '' }, ...costLines, { text: 'Click to view upgrades!', cls: 'c-yellow' }];
         html += MCEngine.makeSlotHtml({ id: k.id, name, rarity: 'uncommon', stack: k.stack || null, lines, customImg: k.customImg || null },
             getBlitzAssetUrl(k), null, { cls: tier, attrs: `data-kit="${k.name}"` });
     }

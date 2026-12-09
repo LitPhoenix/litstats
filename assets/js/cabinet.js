@@ -41,6 +41,68 @@ const arcadeGamesList = ["Blocking Dead", "Bounty Hunters", "Creeper Attack", "D
 const tntGamesList = ["Bow Spleef", "PVP Run", "TNT Run", "TNT Tag", "TNT Wizards", "Other"];
 const woolGamesList = ["Capture the Wool", "Sheep Wars", "Wool Wars", "Other"];
 
+// Display game name -> the rawStats key that holds that game's coins, for colouring coin-cost tags by affordability.
+const COIN_GAME_KEY = { 'Arena Brawl': 'Arena', 'Blitz': 'HungerGames', 'Warlords': 'Battleground', 'Smash Heroes': 'SuperSmash', 'TNT Games': 'TNTGames', 'Quake': 'Quake', 'VampireZ': 'VampireZ', 'Cops and Crims': 'MCGO', 'Mega Walls': 'Walls3', 'Paintball': 'Paintball', 'Build Battle': 'BuildBattle', 'Murder Mystery': 'MurderMystery', 'Duels': 'Duels', 'SkyWars': 'SkyWars', 'Bed Wars': 'Bedwars', 'UHC': 'UHC', 'Speed UHC': 'SpeedUHC', 'Wool Games': 'WoolGames', 'TKR': 'GingerBread', 'Walls': 'Walls' };
+
+// The searched player's current spendable shop currency for a game: coins for most, but The Pit spends gold (profile.cash).
+// Lets a cost tag colour by whether the player can actually afford it.
+function gameCurrency(cleanGame) {
+  const rs = globalPlayerData && globalPlayerData.rawStats;
+  if (!rs) return undefined;
+  if (cleanGame === 'Pit' || cleanGame === 'The Pit') return rs.Pit && rs.Pit.profile ? rs.Pit.profile.cash : undefined;
+  const key = COIN_GAME_KEY[cleanGame];
+  return key && rs[key] ? rs[key].coins : undefined;
+}
+
+// Multi-part purchase costs: an achievement that needs several cosmetics. Each part is [name, package id, price]. The
+// tag shows the REMAINING cost (parts the player does not already own, read from `pkg`), and the breakdown lists each.
+const QK_PKG = ["rawStats", "Quake", "packages"];
+const MULTI_COST = {
+  "[Quake] Joined the dark side": { pkg: QK_PKG, parts: [["Large barrel", "barrel.large_ball", 9000], ["Polished marbled case", "case.shiny_stone_hoe", 2000], ["Black laser", "sight.black", 500000], ["Obsidian muzzle", "muzzle.obsidian", 50000]] },
+  "[Quake] Love is in the air": { pkg: QK_PKG, parts: [["Star barrel", "barrel.star", 9000], ["Polished plated case", "case.shiny_gold_hoe", 14000], ["Red laser", "sight.red", 5000], ["Redstone muzzle", "muzzle.redstone", 7500]] },
+  "[Quake] Going up in life": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Reinforced case", "case.iron_hoe", 2500], ["Red laser", "sight.red", 5000]] },
+  "[Quake] It's soo Shiny!": { pkg: QK_PKG, parts: [["Star barrel", "barrel.star", 9000], ["Plated case", "case.gold_hoe", 4000], ["Yellow laser", "sight.yellow", 0]] },
+  "[Quake] Lookin' good!": { pkg: QK_PKG, parts: [["Star barrel", "barrel.star", 9000], ["Polished bling case", "case.shiny_diamond_hoe", 100000], ["Diamond laser", "sight.diamond", 50000], ["Prismarine muzzle", "muzzle.prismarine", 100000]] },
+  "[Quake] Diamonds to you!": { pkg: QK_PKG, parts: [["Creeper barrel", "barrel.creeper", 9000], ["Bling case", "case.diamond_hoe", 7000], ["Green laser", "sight.green", 4000]] },
+  "[Quake] Tubular": { pkg: QK_PKG, parts: [["Disco hat", "discohat", 75000], ["Disco chestplate", "discokit", 75000], ["Disco leggings", "disco_leggings", 75000], ["Disco boots", "disco_boots", 75000]] },
+  "[Quake] My precioussss": { pkg: QK_PKG, parts: [["Large barrel", "barrel.large_ball", 9000], ["Polished marbled case", "case.shiny_stone_hoe", 2000], ["Blue laser", "sight.blue", 7000]] },
+  "[Quake] Presidential!": { pkg: QK_PKG, parts: [["Large barrel", "barrel.large_ball", 9000], ["Polished bling case", "case.shiny_diamond_hoe", 100000], ["Purple laser", "sight.purple", 8000], ["Diamond muzzle", "muzzle.diamond", 9000]] },
+  "[Quake] wat": { pkg: QK_PKG, parts: [["Polished bling case", "case.shiny_diamond_hoe", 100000], ["Orange laser", "sight.orange", 100000], ["Lapis muzzle", "muzzle.lapis", 25000]] },
+  "[Quake] Thanks, Grandma!": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Plated case", "case.gold_hoe", 4000], ["Emerald laser", "sight.emerald", 50000], ["Command block muzzle", "muzzle.command_block", 100000]] },
+  "[Quake] I liek turtles": { pkg: QK_PKG, parts: [["Large barrel", "barrel.large_ball", 9000], ["Reinforced case", "case.iron_hoe", 2500], ["Green laser", "sight.green", 4000], ["Iron muzzle", "muzzle.iron", 8200]] },
+  "[Quake] Squish": { pkg: QK_PKG, parts: [["Marbled case", "case.stone_hoe", 1000], ["Green laser", "sight.green", 4000]] },
+  "[Quake] Grab it all": { pkg: QK_PKG, parts: [["Marbled case", "case.stone_hoe", 1000], ["Green laser", "sight.green", 4000], ["Melon muzzle", "muzzle.melon", 125000]] },
+  "[Quake] I only use Apple sorry": { pkg: QK_PKG, parts: [["Star barrel", "barrel.star", 9000], ["Polished reinforced case", "case.shiny_iron_hoe", 200000], ["Gold laser", "sight.gold", 50000], ["Obsidian muzzle", "muzzle.obsidian", 50000]] },
+  "[Quake] Bubbly, isn't it?": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Bling case", "case.diamond_hoe", 7000], ["Blue laser", "sight.blue", 7000], ["Prismarine muzzle", "muzzle.prismarine", 100000]] },
+  "[Quake] Redstoner": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Varnished wood case", "case.shiny_wood_hoe", 2000], ["Red laser", "sight.red", 5000], ["Redstone muzzle", "muzzle.redstone", 7500]] },
+  "[Quake] Show me the money!": { pkg: QK_PKG, parts: [["Polished bling case", "case.shiny_diamond_hoe", 100000]] },
+};
+
+// Every Quake gun and its parts [package id, price], for the Weapon Arsenal hover (guns owned + the cheapest you're missing).
+const QUAKE_GUNS = {
+  "Basic Railgun": [["sight.yellow", 0]],
+  "BFG": [["barrel.large_ball", 9000], ["case.shiny_stone_hoe", 2000], ["sight.blue", 7000]],
+  "Bling Bling Thing": [["barrel.large_ball", 9000], ["case.shiny_diamond_hoe", 100000], ["sight.purple", 8000], ["muzzle.diamond", 9000]],
+  "The Turtle": [["barrel.large_ball", 9000], ["case.iron_hoe", 2500], ["sight.green", 4000], ["muzzle.iron", 8200]],
+  "Railgun of Darkness": [["barrel.large_ball", 9000], ["case.shiny_stone_hoe", 2000], ["sight.black", 500000], ["muzzle.obsidian", 50000]],
+  "The Reaper": [["barrel.large_ball", 9000], ["case.shiny_diamond_hoe", 100000], ["sight.black", 500000], ["muzzle.soul_sand", 500000]],
+  "Creeper Railgun": [["barrel.creeper", 9000], ["case.diamond_hoe", 7000], ["sight.green", 4000]],
+  "The Snail": [["barrel.creeper", 9000], ["sight.red", 5000], ["muzzle.wood", 5000]],
+  "Superior Railgun": [["barrel.burst", 9000], ["case.iron_hoe", 2500], ["sight.red", 5000]],
+  "Redstoner": [["barrel.burst", 9000], ["case.shiny_wood_hoe", 2000], ["sight.red", 5000], ["muzzle.redstone", 7500]],
+  "Cookie Cannon": [["barrel.burst", 9000], ["case.gold_hoe", 4000], ["sight.emerald", 50000], ["muzzle.command_block", 100000]],
+  "Platinum Smelter": [["barrel.burst", 9000], ["case.shiny_iron_hoe", 200000], ["sight.silver", 250000], ["muzzle.iron", 8200]],
+  "Blue Lagoon": [["barrel.burst", 9000], ["case.diamond_hoe", 7000], ["sight.blue", 7000], ["muzzle.prismarine", 100000]],
+  "Hyper Beam Railgun": [["barrel.star", 9000], ["case.gold_hoe", 4000], ["sight.yellow", 0]],
+  "Apple Corer": [["barrel.star", 9000], ["case.shiny_iron_hoe", 200000], ["sight.gold", 50000], ["muzzle.obsidian", 50000]],
+  "Lovegun": [["barrel.star", 9000], ["case.shiny_gold_hoe", 14000], ["sight.red", 5000], ["muzzle.redstone", 7500]],
+  "Fabled Railgun": [["barrel.star", 9000], ["case.shiny_diamond_hoe", 100000], ["sight.diamond", 50000], ["muzzle.prismarine", 100000]],
+  "The Worm": [["case.stone_hoe", 1000], ["sight.green", 4000]],
+  "The Harvester": [["case.stone_hoe", 1000], ["sight.green", 4000], ["muzzle.melon", 125000]],
+  "Le Bizarre": [["case.shiny_diamond_hoe", 100000], ["sight.orange", 100000], ["muzzle.lapis", 25000]],
+  "Budder Slapper": [["case.shiny_gold_hoe", 14000], ["sight.yellow", 0], ["muzzle.gold", 7500]],
+};
+
 
 // Bed Wars Dreamfeast "main path": 21 items, bought with Ticket Tarts at 1, 5, 10, 15 ... 95, 100 (1,051 total).
 // The 21 apiKeys in path order (cheapest first), taken from menuConfig on the Bed Wars page.
@@ -105,12 +167,32 @@ const CustomChallengeTrackers = {
 "pit:nosferatu":         { path: ["rawStats", "Pit", "pit_stats_ptl", "vampire_healed_hp"], max: 15000 },
 "pit:raginghunter":      { path: ["rawStats", "Pit", "pit_stats_ptl", "rage_potatoes_eaten"], max: 100 },
 
-// Quake guns: the 0.85s trigger (needed for The Reaper / Platinum Smelter) is gated behind MLG V (100k kills)
-"quake:rip":             { compute: quakeGunProgress, max: 100000, unit: "kills" },
-"quake:platinumplated":  { compute: quakeGunProgress, max: 100000, unit: "kills" },
 
 // Blitz: closest Ultimate kit to 10,000 kit XP
 "blitz:ultimatecompletist": { compute: blitzUltimateProgress, max: 10000, unit: "XP" },
+
+// Challenge progress trackers added from the achievement list.
+"arenabrawl:discostar":      { path: ["rawStats", "Arena", "wins"], max: 3000, unit: "wins" },     // Disco Hat: 3,000 Arena Brawl wins
+"paintball:godfather":       { path: ["rawStats", "Paintball", "godfather"], max: 30 },            // Godfather XXX: Godfather killstreak level 30
+"paintball:endurance":       { path: ["rawStats", "Paintball", "endurance"], max: 30 },            // Endurance XXX: Endurance killstreak level 30
+"easter:springhero":         { path: ["rawStats", "Walls3", "shaman_b_activations_deathmatch"], max: 100, unit: "triggers" },  // Shaman Heroism (passive 1 = skill b) in Deathmatch
+"blitz:ultimateprestiger":   { compute: blitzUltimateProgress, max: 10000, unit: "XP", gated: true },   // closest Ultimate kit to 10k XP (prestiging it is the unlock)
+"blitz:evenshinier":         { compute: blitzEvenShinierProgress, max: 100, gated: true },          // closest kit toward a Prestige II (buying it is the unlock)
+"tntgames:jackofallwizards": { compute: tntWizardsProgress, max: 9, unit: "classes" },             // 250 kills with each of 9 Wizard classes
+"tntgames:grandmaster":      { compute: tntGrandMasterProgress, max: 5, unit: "modes" },            // Grand Master hat: 150 wins in each of the 5 modes
+"smashheroes:reachingthestars": { compute: smashPrestigeProgress, max: 5 },                        // prestige a hero 5 times (pg_<HERO>)
+"warlords:warlord":          { compute: warlordsClosestProgress, max: 90, unit: "level" },         // closest class to Lv90
+"megawalls:completionist":   { compute: mwCompletionistProgress, max: 5000, unit: "CP", gated: true },  // closest class to Prestige V (prestiging it is the unlock)
+"megawalls:magnate":         { compute: mwMagnateProgress, max: 2000, unit: "CP", gated: true },        // closest class to Prestige IV
+"megawalls:wunderbar":       { compute: mwWunderbarProgress, max: 1000, unit: "CP", gated: true },      // closest class to Prestige III
+"blitz:collector":           { compute: blitzCollectorProgress, max: 3, unit: "kits" },                // 3 kits at max level (10)
+"speeduhc:masterofmasters":  { compute: suhcMasterProgress, max: 2000, unit: "kills", gated: true },    // closest Mastery to its 2,000-kill prestige requirement
+"skywars:kitconnoisseur":    { compute: swKitConnoisseurProgress, max: 38, unit: "kits" },               // win a solo game with every standard kit
+"skywars:diggingthroughthedescent": { compute: swDiggingProgress, max: 78, unit: "opals" },              // Archeologist kit: opals on the Angel's Descent route
+"skywars:blasphemous":       { compute: swBlasphemousProgress, max: 149, unit: "opals" },                // Fallen Angel kit: opals on the Angel's Descent route
+"murdermystery:murdererspinnacle": { compute: mmMurdererProgress, max: 19, unit: "challenges" },         // all Classic Descent challenges
+"murdermystery:alphaspinnacle":    { compute: mmAlphaProgress, max: 17, unit: "challenges" },            // all Infection Descent challenges
+"murdermystery:assassinspinnacle": { compute: mmAssassinProgress, max: 15, unit: "challenges" },         // all Assassins Descent challenges
 }
 
 // Case-insensitive object walk, so "uhc" / "UHC" style key mistakes cannot silently give 0.
@@ -125,11 +207,6 @@ function getPathValue(obj, path) {
   return val;
 }
 
-function quakeGunProgress(data) {
-  const q = getPathValue(data, ["rawStats", "Quake"]) || {};
-  const kills = (q.kills || 0) + (q.kills_teams || 0);
-  return { current: kills };
-}
 
 const BLITZ_ULTIMATES = [
   { stat: "exp_warrior", name: "Warrior" }, { stat: "exp_donkeytamer", name: "Donkeytamer" },
@@ -143,6 +220,166 @@ function blitzUltimateProgress(data) {
   });
   const closest = best.name || "Warrior";
   return { current: best.xp, note: `Closest: ${closest}` };
+}
+
+const TNT_WIZARD_CLASSES = [
+  ["new_firewizard_kills", "Fire"], ["new_icewizard_kills", "Ice"], ["new_witherwizard_kills", "Wither"],
+  ["new_kineticwizard_kills", "Kinetic"], ["new_bloodwizard_kills", "Blood"], ["new_toxicwizard_kills", "Toxic"],
+  ["new_hydrowizard_kills", "Hydro"], ["new_ancientwizard_kills", "Ancient"], ["new_stormwizard_kills", "Storm"]
+];
+function tntWizardsProgress(data) {                    // Jack-of-all-Wizards: 250 kills with each Wizard class
+  let done = 0; const missing = [];
+  TNT_WIZARD_CLASSES.forEach(([stat, name]) => {
+    const k = getPathValue(data, ["rawStats", "TNTGames", stat]) || 0;
+    if (k >= 250) done++; else missing.push(`${name} (${k}/250)`);
+  });
+  return { current: done, note: missing.length ? `Need: ${missing.join(", ")}` : `All ${TNT_WIZARD_CLASSES.length} classes done` };
+}
+
+const TNT_GM_MODES = [
+  ["wins_tntrun", "TNT Run"], ["wins_pvprun", "PVP Run"], ["wins_bowspleef", "Bow Spleef"],
+  ["wins_tntag", "TNT Tag"], ["wins_capture", "TNT Wizards"]
+];
+function tntGrandMasterProgress(data) {                 // Grand Master: 150 wins in each of the 5 TNT Games modes
+  let done = 0; const missing = [];
+  TNT_GM_MODES.forEach(([stat, name]) => {
+    const w = getPathValue(data, ["rawStats", "TNTGames", stat]) || 0;
+    if (w >= 150) done++; else missing.push(`${name} (${w}/150)`);
+  });
+  return { current: done, note: missing.length ? `Missing: ${missing.join(", ")}` : `All 5 modes done` };
+}
+
+function smashPrestigeProgress(data) {                 // Reaching the Stars: prestige a hero 5 times (pg_<HERO>, level 20 lets you prestige)
+  const ss = getPathValue(data, ["rawStats", "SuperSmash"]) || {};
+  let best = { hero: null, pg: -1, lv: 0 };
+  Object.keys(ss).forEach(k => {
+    if (!k.startsWith("lastLevel_")) return;
+    const hero = k.slice(10), pg = ss["pg_" + hero] || 0, lv = ss[k] || 0;
+    if (pg > best.pg || (pg === best.pg && lv > best.lv)) best = { hero, pg, lv };
+  });
+  if (!best.hero) return { current: 0 };
+  const disp = best.hero.toLowerCase().split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return { current: best.pg, note: `Closest: ${disp} (Prestige ${best.pg}, Lv ${best.lv}/20)` };
+}
+
+const WARLORDS_SPECS = [["warlords_mage_level", "Mage"], ["warlords_warrior_level", "Warrior"], ["warlords_paladin_level", "Paladin"], ["warlords_shaman_level", "Shaman"]];
+function warlordsClosestProgress(data) {               // Warlord: Lv90 with any class (spec levels live in the tiered achievements)
+  let best = { name: null, lv: -1 };
+  WARLORDS_SPECS.forEach(([key, name]) => {
+    const lv = getPathValue(data, ["rawAchievements", key]) || 0;
+    if (lv > best.lv) best = { name, lv };
+  });
+  if (!best.name) return { current: 0 };
+  return { current: best.lv, note: `Closest: ${best.name} (Lv ${best.lv})` };
+}
+
+const MW_CP_CLASSES = ["angel", "arcanist", "assassin", "automaton", "blaze", "cow", "creeper", "dragon", "dreadlord", "enderman", "golem", "herobrine", "hunter", "moleman", "phoenix", "pigman", "pirate", "renegade", "shaman", "shark", "sheep", "skeleton", "snowman", "spider", "squid", "werewolf", "zombie"];
+function mwClosestToCp(data, target, pres) {           // closest class to a prestige's class-point cost (rawStats.Walls3.<class>_class_points)
+  const w = getPathValue(data, ["rawStats", "Walls3"]) || {};
+  let best = { name: null, cp: -1 };
+  MW_CP_CLASSES.forEach(c => { const cp = w[c + "_class_points"] || 0; if (cp > best.cp) best = { name: c, cp }; });
+  if (!best.name) return { current: 0 };
+  const disp = best.name.charAt(0).toUpperCase() + best.name.slice(1);
+  return { current: Math.min(best.cp, target), note: best.cp >= target ? `${disp} ready for Prestige ${pres} (${best.cp.toLocaleString()} CP)` : `Closest: ${disp} (${best.cp.toLocaleString()} CP)` };
+}
+function mwCompletionistProgress(data) { return mwClosestToCp(data, 5000, "V"); }    // Completionist: Prestige V (5,000 CP)
+function mwMagnateProgress(data) { return mwClosestToCp(data, 2000, "IV"); }         // Magnate: Prestige IV (2,000 CP)
+function mwWunderbarProgress(data) { return mwClosestToCp(data, 1000, "III"); }      // Wunderbar: Prestige III (1,000 CP)
+function blitzCollectorProgress(data) {                // Collector: unlock 3 max-level (10) kits
+  const bk = data.blitzKits || {}, done = Object.values(bk).filter(l => typeof l === "number" && l >= 10).length;
+  return { current: Math.min(done, 3), note: done >= 3 ? `${done} kits at level 10` : `${done} / 3 kits at level 10` };
+}
+function suhcMasterProgress(data) {                     // Master of Masters: prestige a Mastery (2,000 kills with it is the requirement)
+  const s = getPathValue(data, ["rawStats", "SpeedUHC"]) || {};
+  let best = { name: null, k: -1 };
+  Object.keys(s).forEach(key => { const m = /^kills_mastery_(.+)$/.exec(key); if (m && typeof s[key] === 'number' && s[key] > best.k) best = { name: m[1], k: s[key] }; });
+  if (!best.name) return { current: 0 };
+  const disp = best.name.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return { current: Math.min(best.k, 2000), note: `Closest: ${disp} (${best.k.toLocaleString()} kills)` };
+}
+const SW_KIT_EXCLUDE = new Set(["archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
+function swKitConnoisseurProgress(data) {               // Kit Connoisseur: win a solo game with every (38) standard kit
+  const sw = getPathValue(data, ["rawStats", "SkyWars"]) || {};
+  const won = new Set();
+  Object.keys(sw).forEach(k => {
+    const m = /^wins_kit_(?:basic|advanced)_(?:normal|insane)_(.+)$/.exec(k);
+    if (m && sw[k] >= 1) { const id = m[1].replace(/[^a-z0-9]/gi, "").toLowerCase(); if (!SW_KIT_EXCLUDE.has(id)) won.add(id); }
+  });
+  return { current: Math.min(won.size, 38), note: `${won.size} / 38 kits won` };
+}
+
+// Angel's Descent essential route to each kit [apiKey, opalCost, maxTier]: the single tree path from Avarice to the kit.
+// Passing a node only needs its tier 1 (floor(opalCost/maxTier)); maxing further is off-route. Totals: Arch 78, Fallen 149.
+const SW_OPAL_ARCHEOLOGIST = [
+  ["avarice", 5, 5], ["projectiletrail_kings", 1, 0], ["shard_seeker", 5, 5], ["meticulous_miner", 5, 5],
+  ["hide_and_seek", 2, 0], ["midas_gift", 4, 4], ["angels_offering", 5, 0], ["first_blood", 1, 0],
+  ["fortune_teller", 2, 0], ["fireproof", 15, 5], ["corrupted_coinage", 6, 2], ["librarian", 10, 0],
+  ["luckier_charm", 6, 3], ["apothecary", 4, 0], ["sorcerers_spell", 20, 5], ["fruit_finder", 10, 0],
+  ["ender_end_game", 5, 0], ["smarty_pants", 2, 0], ["diamond_in_the_rough", 10, 5], ["telekinesis", 5, 0],
+  ["archeologist_kit_opal", 13, 0]
+];
+const SW_OPAL_FALLEN_ANGEL = SW_OPAL_ARCHEOLOGIST.concat([
+  ["opalsmith", 7, 0], ["double_edged_sword", 9, 0], ["kill_xp_boost", 10, 0], ["perk_slot", 20, 0], ["fallen_angel_kit", 25, 0]
+]);
+const swEssentialCost = node => node[2] ? Math.floor(node[1] / node[2]) : node[1];   // tier-1 price to pass the node
+function swOpalRouteProgress(data, route) {
+  const sw = getPathValue(data, ["rawStats", "SkyWars"]) || {};
+  const pkgs = (Array.isArray(sw.packages) ? sw.packages : []).map(p => String(p).toLowerCase());
+  const owns = (key, maxTier) => {                      // same unlock test the /skywars tree uses
+    if (maxTier) {
+      const raw = sw[key] ?? sw[`solo_${key}`] ?? sw[`angels_descent_${key}`];
+      if (typeof raw === "number" && raw > 0) return true;
+      for (let t = maxTier; t >= 1; t--) if (pkgs.includes(`${key}_${t}`) || pkgs.includes(`angels_descent_${key}_${t}`)) return true;
+      return false;
+    }
+    const raw = sw[key] ?? sw[`angels_descent_${key}`];
+    return (typeof raw === "number" && raw > 0) || raw === true || pkgs.includes(`angels_descent_${key}`) || pkgs.includes(key);
+  };
+  let spent = 0;
+  route.forEach(node => { if (owns(node[0], node[2])) spent += swEssentialCost(node); });
+  return { current: spent, note: "Opals on the essential route to the kit, not total spent" };
+}
+function swDiggingProgress(d) { return swOpalRouteProgress(d, SW_OPAL_ARCHEOLOGIST); }   // Digging Through The Descent
+function swBlasphemousProgress(d) { return swOpalRouteProgress(d, SW_OPAL_FALLEN_ANGEL); }   // Blasphemous
+
+// Murder Mystery "Descent Into Madness" trees [apiKey, requirement]: a Pinnacle = finish every challenge in that mode's
+// tree. Read from rawStats.MurderMystery.descent[apiKey] / .challenges[apiKey] (progress + claimed), as the /mm page does.
+const MM_TREES = {
+  classic: [["Firststeps",1],["Sneaky",3],["Highroller",20],["Localspecialty",5],["Cornucopia",5],["Legacy",1],["Survival",1],["Serialtrapper",3],["Trapping101",5],["Quickdraw",3],["Deadlyprecision",10],["Jobsearch",15],["Hero",4],["Makeshiftshield",5],["Pythagoreandisposal",3],["Panekiller",4],["Lawmaker",15],["Bloodlust",100],["Trulymad",100]],
+  infection: [["Reloaded",1],["Firstofmany",1],["Oneofus",2],["Mowingdown",4],["Distanttransmission",1],["Viralknife",1],["Postpandemic",1],["Cuttingtheroots",2],["Exponentiation",25],["Holdground",2],["Patientzero",1],["Silverbullet",15],["Lurkingcontagion",30],["Crowdcontrol",33],["Contagioncontained",25],["Doubledosage",2],["Totaloutbreak",1]],
+  assassins: [["Firstjob",1],["Armed",1],["Slaughterhouse",1],["Cleanjob",1],["Selfdefense",1],["Eyeonprey",2],["Collateral",2],["Bountyhunter",15],["Dualproficiency",3],["Huntsman",6],["Deadoralive",15],["Grandslam",1],["Deathdefy",1],["Seasonedhitman",100],["Crimsonjoy",1]]
+};
+function mmPinnacleProgress(data, mode) {
+  const mm = getPathValue(data, ["rawStats", "MurderMystery"]) || {};
+  const descent = mm.descent || {}, challenges = mm.challenges || {};
+  const tree = MM_TREES[mode];
+  let done = 0;
+  tree.forEach(([key, req]) => {
+    const v = descent[key] || challenges[key] || {};
+    const prog = typeof v.progress === "number" ? v.progress : 0;
+    if (v.claimed === true || prog >= req) done++;
+  });
+  const left = tree.length - done;
+  return { current: done, note: left ? `${left} challenge${left === 1 ? "" : "s"} left` : "All challenges complete" };
+}
+function mmMurdererProgress(d) { return mmPinnacleProgress(d, "classic"); }    // Murderer's Pinnacle
+function mmAlphaProgress(d) { return mmPinnacleProgress(d, "infection"); }      // Alpha's Pinnacle
+function mmAssassinProgress(d) { return mmPinnacleProgress(d, "assassins"); }   // Assassin's Pinnacle
+
+function blitzEvenShinierProgress(data) {              // Even Shinier: closest kit to a Prestige II (500 wins + 5,000 kills)
+  const ks = data.kitStats || {};                      // kitStats already totals solo + team wins/kills per kit
+  let best = { name: null, prog: -1, wins: 0, kills: 0 };
+  Object.keys(ks).forEach(kit => {
+    const wins = ks[kit].wins || 0, kills = ks[kit].kills || 0;
+    const prog = Math.min(wins / 500, kills / 5000);   // the requirement you are furthest from
+    if (prog > best.prog) best = { name: kit, prog, wins, kills };
+  });
+  if (!best.name) return { current: 0, note: "Play some Blitz kits first" };
+  const disp = best.name.charAt(0).toUpperCase() + best.name.slice(1), ready = best.prog >= 1;
+  return {
+    current: Math.round(Math.min(best.prog, 1) * 100),
+    note: ready ? `Ready to buy: ${disp} (${best.wins} wins, ${best.kills} kills). Not owned yet.` : `Closest: ${disp} · ${best.wins}/500 wins, ${best.kills}/5000 kills`
+  };
 }
 
 
@@ -813,7 +1050,7 @@ function computeAchievementTags(ach) {
 
         tagsHtml += `<span class="sleek-tag" style="--tag-color: ${bCol};"><span style="color: var(--text);">${rStr}</span></span>`;
       } else {
-        let tagText;
+        let tagText, affordCls = '', tagColour = colour;
         if (typeName === 'Map') {
           tagText = tagData.map;
         } else if (tagData.cost && typeName !== 'Secret' && typeName !== 'Broken') {
@@ -824,10 +1061,17 @@ function computeAchievementTags(ach) {
               ? (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K'
               : num;
           tagText = `${formattedCost} ${typeName}`;
+          // a flat price is the TOTAL cost, so colour only by whether the player can afford it in that game's currency
+          const have = gameCurrency(cleanGame);
+          const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
+          // bright gold is reserved for "you can afford this"; can't-afford and untracked currencies are muted, so a
+          // flat price never masquerades as affordable
+          if (typeof have === 'number') { if (have >= num) affordCls = ' can-afford'; else { affordCls = ' cant-afford'; tagColour = dimGold; } }
+          else tagColour = dimGold;
         } else {
           tagText = typeName;
         }
-        tagsHtml += `<span class="sleek-tag" style="--tag-color: ${colour};">${tagText}</span>`;
+        tagsHtml += `<span class="sleek-tag${affordCls}" style="--tag-color: ${tagColour};">${tagText}</span>`;
       }
     }
 
@@ -852,6 +1096,37 @@ function computeAchievementTags(ach) {
   const priceInfo = livePriceFor(ach.game, ach.title);
   if (priceInfo) {
     if (!(tagData && tagData.cost)) tagsHtml += priceInfo.tagHtml;
+  }
+
+  const mcKey = `[${cleanGame}] ${ach.title}`, mc = MULTI_COST[mcKey];
+  if (mc) {
+    const owned = new Set(getPathValue(globalPlayerData, mc.pkg) || []);
+    let remaining = 0, missing = 0;
+    mc.parts.forEach(([n, id, price]) => { if (!owned.has(id)) { remaining += price; missing++; } });
+    const allOwned = missing === 0;
+    const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
+    const have = gameCurrency(cleanGame);
+    const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
+    let tagColour = 'var(--gold)', affordCls = '';
+    if (allOwned) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';   // muted, not an eyesore
+    else if (typeof have === 'number') { affordCls = have >= remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
+    else tagColour = dimGold;
+    // a price tag (hover shows the part breakdown); "left" marks it as the REMAINING cost, so it isn't read as a flat total
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-multicost="${mcKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${allOwned ? 'Owned' : fmt(remaining) + ' left'}</span>`;
+    const foot = allOwned ? 'All parts owned' : `Missing ${missing} piece${missing === 1 ? '' : 's'}`;
+    tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${foot}</i></div>`;
+  }
+
+  if (cleanGame === 'Quake' && ach.title === 'Weapon Arsenal') {
+    const r = arsenalReach19();
+    const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
+    const coins = gameCurrency(cleanGame);
+    const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
+    let tagColour = 'var(--gold)', affordCls = '';
+    if (r.reached) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
+    else if (typeof coins === 'number') { affordCls = coins >= r.cost ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
+    else tagColour = dimGold;
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${r.reached ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
   }
 
   ach.tagsHtml = tagsHtml;
@@ -947,13 +1222,14 @@ function renderDashboard() {
       let cleanGame = a.game.replace('Max ', '');
       const tData = TAG_DB[`[${cleanGame}] ${a.title}`] || TAG_DB[a.title];
       // live AH/BZ priced achievements count as Cost even without a TAG_DB entry
-      if (activeTagF === 'Cost' && hasPriceEntry(a.game, a.title)) return true;
+      if (activeTagF === 'Cost' && (hasPriceEntry(a.game, a.title) || MULTI_COST[`[${cleanGame}] ${a.title}`])) return true;
       if (!tData) return false;
 
       const types = [].concat(tData.type || []);
       if (activeTagF === 'Cost') return tData.cost !== undefined || types.includes('Coins') || types.includes('Gold');
       if (activeTagF === 'Renown') return tData.renown !== undefined || types.includes('Renown');
       if (activeTagF === 'Prestige') return types.includes('Prestige');
+      if (activeTagF === 'Tip') return tData.tip !== undefined;
 
       return types.includes(activeTagF);
     });
@@ -1234,11 +1510,10 @@ function renderDashboard() {
     if (isChallenge) {
       ach.calcPct = (ach.gamePercentUnlocked || ach.gamePct || 0);
 
-      if(ach.customTargetAmt !== undefined) {
-         ach.isCompleted = ach.customCurrentAmt >= ach.customTargetAmt || ach.trulyCompleted;
-      } else {
-         ach.isCompleted = ach.trulyCompleted;
-      }
+      // A custom tracker is MY estimate of progress, never proof of completion: a player can hit every stat target and
+      // still not hold the achievement (an unclaimed hat, a hidden extra condition, API lag). Completion is ALWAYS the
+      // Hypixel API's flag, never the tracker reaching its max. Do not change this to trust the stat; it will lie.
+      ach.isCompleted = ach.trulyCompleted;
       challenges.push(ach);
     } else {
       if (!ach.allTiers) ach.allTiers = [{ tier: ach.tier || 1, amount: ach.amount || 1, reward: ach.reward || 0 }];
@@ -2583,7 +2858,7 @@ function priceBreakdown(game, title) {
   const entry = PRICE_INDEX[normTitle(title)];
   if (!entry) return null;
   const options = (entry.options || [{ label: null, items: entry.items }]).map(opt => {
-    const pieces = opt.items.map(it => { const p = unitPrice(it); return { name: it.name, price: p ? p.price : null, src: p ? p.src : null }; });
+    const pieces = opt.items.map(it => { const p = unitPrice(it), q = it.qty || 1; return { name: it.name, qty: q, price: p ? p.price * q : null, src: p ? p.src : null }; });
     const complete = pieces.every(x => x.price !== null);
     return { label: opt.label, pieces, complete, total: complete ? pieces.reduce((a, x) => a + x.price, 0) : null };
   });
@@ -2611,7 +2886,7 @@ function priceTooltipHtml(game, title) {
   if (!info) return '';
   const multi = info.options.length > 1;
   const blocks = info.options.map(o => {
-    const rows = o.pieces.map(x => `<div class="pp-row"><span class="pp-name">${escHtml(x.name)}</span>` +
+    const rows = o.pieces.map(x => `<div class="pp-row"><span class="pp-name">${x.qty > 1 ? x.qty + '× ' : ''}${escHtml(x.name)}</span>` +
       (x.price === null ? `<span class="pp-none">no price</span>` : `<span class="pp-badge">${x.src === 'AH' ? 'AH' : x.src === 'Fixed' ? 'FEE' : 'BZ'}</span><span class="pp-price">${Math.round(x.price).toLocaleString()}</span>`) + `</div>`).join('');
     const isBest = multi && info.best === o;
     const head = multi ? `<div class="pp-head${isBest ? ' pp-best' : ''}">${escHtml(o.label)}${isBest ? '<span>Cheapest</span>' : ''}</div>` : '';
@@ -2622,12 +2897,64 @@ function priceTooltipHtml(game, title) {
   return `${blocks}<div class="pp-foot">BZ = Bazaar instant-buy, AH = lowest BIN, FEE = fixed cost. Updated ${mins < 1 ? 'just now' : mins + 'm ago'}</div>`;
 }
 
+// Cheapest path to owning 19 Quake guns (Weapon Arsenal): greedily buy the currently-cheapest missing gun,
+// adding its parts to the pool each round so shared parts are never paid for twice. Returns the running cost.
+function arsenalReach19() {
+  const acquired = new Set(getPathValue(globalPlayerData, QK_PKG) || []);
+  const has = ([id, price]) => price === 0 || acquired.has(id);   // free default parts (yellow laser) always count as owned
+  const guns = Object.entries(QUAKE_GUNS).map(([name, parts]) => ({ name, parts }));
+  const owned = guns.filter(g => g.parts.every(has)).map(g => g.name);   // guns you actually own every part of
+  const ownedCount = owned.length;
+  // Cheapest path to OWN 19 guns: greedily buy the currently-cheapest unowned gun, banking its parts so shared parts are
+  // paid once. This is a simulation for the cost only; it NEVER grows ownedCount (a gun you can afford is not one you own).
+  const pool = guns.filter(g => !g.parts.every(has));
+  const buy = []; let cost = 0, n = ownedCount;
+  while (n < 19 && pool.length) {
+    pool.forEach(g => { g._c = g.parts.filter(p => !has(p)).reduce((s, p) => s + p[1], 0); });
+    pool.sort((a, b) => a._c - b._c);
+    const g = pool.shift();
+    g.parts.forEach(([id]) => acquired.add(id));
+    cost += g._c; buy.push({ name: g.name, cost: g._c }); n++;
+  }
+  return { owned, ownedCount, cost, buy, reached: ownedCount >= 19, total: guns.length };
+}
+
+// Weapon Arsenal hover: the cheapest guns to buy to reach 19 owned, with the running total.
+function weaponArsenalTooltipHtml() {
+  const r = arsenalReach19();
+  const cap = (arr, n) => arr.length > n ? arr.slice(0, n).concat(`+${arr.length - n} more`) : arr;
+  const ownedRows = r.ownedCount
+    ? cap(r.owned, 12).map(x => `<div class="pp-row"><span class="pp-name">${escHtml(x)}</span>${/^\+/.test(x) ? '' : '<span class="pp-badge">owned</span>'}</div>`).join('')
+    : `<div class="pp-row"><span class="pp-name" style="opacity:.6">none owned yet</span></div>`;
+  const ownedBlock = `<div class="pp-block"><div class="pp-head">You own ${r.ownedCount} / ${r.total} guns (can win with these)</div>${ownedRows}</div>`;
+  if (r.reached) return `${ownedBlock}<div class="pp-foot">Enough guns owned, now win a game with 19 of them</div>`;
+  const buyRows = cap(r.buy, 10).map(m => typeof m === 'string'
+    ? `<div class="pp-row"><span class="pp-name" style="opacity:.6">${m}</span></div>`
+    : `<div class="pp-row"><span class="pp-name">${escHtml(m.name)}</span><span class="pp-price">${m.cost.toLocaleString()}</span></div>`).join('');
+  const total = `<div class="pp-row pp-total"><span class="pp-name">To 19 guns</span><span class="pp-price">${r.cost.toLocaleString()}</span></div>`;
+  return `${ownedBlock}<div class="pp-block"><div class="pp-head">Cheapest guns to buy</div>${buyRows}${total}</div><div class="pp-foot">Prices skip parts you already own</div>`;
+}
+
+// Breakdown for a multi-part cost (owned parts dimmed with an "owned" badge, then the remaining total + a minimal note).
+function multiCostTooltipHtml(key) {
+  const mc = MULTI_COST[key]; if (!mc) return '';
+  const owned = new Set(getPathValue(globalPlayerData, mc.pkg) || []);
+  let remaining = 0, missing = 0;
+  const rows = mc.parts.map(([name, id, price]) => {
+    const has = owned.has(id); if (!has) { remaining += price; missing++; }
+    return `<div class="pp-row"${has ? ' style="opacity:.5"' : ''}><span class="pp-name">${escHtml(name)}</span>${has ? '<span class="pp-badge">owned</span>' : ''}<span class="pp-price">${price.toLocaleString()}</span></div>`;
+  }).join('');
+  const total = missing ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${remaining.toLocaleString()}</span></div>` : '';
+  const foot = missing ? `Missing ${missing} piece${missing === 1 ? '' : 's'}` : 'All parts owned';
+  return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${foot}</div>`;
+}
+
 (function setupPriceTooltip() {
   if (typeof document === 'undefined') return;
   let tip = null, current = null;
   const hide = () => { if (tip) tip.style.display = 'none'; current = null; };
   const show = el => {
-    const html = priceTooltipHtml(el.dataset.priceGame, el.dataset.priceTitle);
+    const html = el.dataset.arsenal ? weaponArsenalTooltipHtml() : el.dataset.multicost ? multiCostTooltipHtml(el.dataset.multicost) : priceTooltipHtml(el.dataset.priceGame, el.dataset.priceTitle);
     if (!html) return hide();
     if (!tip) { tip = document.createElement('div'); tip.id = 'price-tooltip'; document.body.appendChild(tip); }
     tip.innerHTML = html;

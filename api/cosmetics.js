@@ -31,8 +31,8 @@ module.exports = async (req, res) => {
     }
     const b = body(req), uuid = C.cleanUuid(b.uuid);
     if (!user.uuids.includes(uuid)) return fail(res, 403, 'That Minecraft account is not linked to you.');
-    if (b.buy) { const r = await C.buy(uuid, String(b.buy)); return res.status(r.ok ? 200 : 402).json(r); }
-    if (b.free) { const r = await C.claimFree(uuid, String(b.free)); return res.status(r.ok ? 200 : 409).json(r); }
+    if (b.buy) { const r = await C.buy(uuid, String(b.buy), user['n:' + uuid]); return res.status(r.ok ? 200 : 402).json(r); }
+    if (b.free) { const r = await C.claimFree(uuid, String(b.free), user['n:' + uuid]); return res.status(r.ok ? 200 : 409).json(r); }
     return res.status(200).json(await C.equip(uuid, b.loadout || {}));
   } catch (e) {
     console.error('cosmetics', e);

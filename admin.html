@@ -101,7 +101,9 @@
 <div id="ad-toast" role="status"></div>
 <script>
 (() => {
-  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : 'https://api.litstats.com';
+  // Same-origin in production (the edge serves /api/* from Vercel), so admin calls carry no cross-origin preflight —
+  // which strict-privacy browsers block, exactly like the shop did. Local dev still talks to the dev server.
+  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = (c) => '$' + ((c || 0) / 100).toFixed(2);
@@ -109,7 +111,7 @@
   const head = (p) => `https://minotar.net/helm/${encodeURIComponent(p.uuid || p.name || 'MHF_Steve')}/48`;
   let token = '', players = [], cat = null, sel = null, sort = { k: 'active', d: -1 };
   try { token = sessionStorage.getItem('ls_admin') || ''; } catch (e) {}
-  $('ad-env').textContent = API.replace('https://', '');
+  $('ad-env').textContent = API ? API.replace('https://', '') : location.host;
 
   const toast = (m) => { const t = $('ad-toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2600); };
   async function call(action, body) {

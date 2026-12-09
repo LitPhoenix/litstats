@@ -56,6 +56,7 @@ const ITEMS = [
   shopBadge('ic-star', 'Star', null),
   shopBadge('ic-gem', 'Diamond', null),
   shopBadge('ic-clover', 'Lucky Clover', null),
+  badge('ic-axolotl', 'Axolotl', 'shop', { price: BADGE_PRICE, kind: 'Badge', art: 'img/badges/axolotl.png' }),
 
   plate('rx-phoenix', 'Phoenix', 1, { desc: 'Golden feathers and sparks.' }),
   shopPlate('rx-embers', 'Embers', 'Rising embers.'),
@@ -249,14 +250,14 @@ async function grant(uuid, o = {}) {
   if (items.length) cmds.push(['SADD', P + 'own:' + uuid, ...items]);
   // a given item logged like a purchase: sets stay one entry (the set's own id), like buying one
   const logged = o.bought ? [...new Set((o.items || []).map((i) => itemOf(i)).filter((i) => i && i.need !== 'award' && i.slot !== 'time').map((i) => i.id))] : [];
-  if (logged.length) cmds.push(['LPUSH', P + 'purchases', ...logged.map((id) => JSON.stringify({ t: now, uuid, id, price: 0, gift: 1 }))], ['LTRIM', P + 'purchases', '0', '999']);
+  if (logged.length) cmds.push(['LPUSH', P + 'purchases', ...logged.map((id) => JSON.stringify({ t: now, uuid, id, price: 0, gift: 1, name: o.name || null }))], ['LTRIM', P + 'purchases', '0', '999']);
   cmds.push(['SADD', P + 'supporters', uuid]);
   await kv.pipeline(cmds);
   return rebuild(uuid);
 }
 
-/** Spend store credit on a shop item. Never lets credit go below zero. */
-async function buy(uuid, id) {
+/** Spend store credit on a shop item. Never lets credit go below zero. (name: so the buy shows in "Recently".) */
+async function buy(uuid, id, name) {
   uuid = cleanUuid(uuid);
   const it = itemOf(id);
   if (!forSale(it, Date.now(), true)) return { ok: false, error: 'That is not for sale.' };
@@ -270,9 +271,9 @@ async function buy(uuid, id) {
     await kv.redis(['HINCRBY', P + 'sup:' + uuid, 'credit', String(price)]);
     return { ok: false, error: `Not enough credit: ${it.name} costs ${usd(price)}.`, credit: left + price, need: -left };
   }
-  await kv.pipeline([['LPUSH', P + 'purchases', JSON.stringify({ t: Date.now(), uuid, id: it.id, price })], ['LTRIM', P + 'purchases', '0', '999']]);
-  if (it.grant) return { ok: true, id: it.id, credit: left, look: await grant(uuid, { ...it.grant }) };
-  await grant(uuid, { items: missing || [it.id] });
+  await kv.pipeline([['LPUSH', P + 'purchases', JSON.stringify({ t: Date.now(), uuid, id: it.id, price, name: name || null })], ['LTRIM', P + 'purchases', '0', '999']]);
+  if (it.grant) return { ok: true, id: it.id, credit: left, look: await grant(uuid, { ...it.grant, name }) };
+  await grant(uuid, { items: missing || [it.id], name });
   return { ok: true, id: it.id, credit: left, look: await wearNow(uuid, it.bundle || [it.id]) };
 }
 
@@ -303,7 +304,7 @@ function freePick(rec, now = Date.now()) {
   return { slots: k.slots, n: k.n, used, left: Math.max(0, k.n - used), resets: nextMonth(now) };
 }
 /** Keep one shop item forever, free, as one of this month's membership keeps. */
-async function claimFree(uuid, id) {
+async function claimFree(uuid, id, name) {
   uuid = cleanUuid(uuid);
   const rec = await getRecord(uuid), pick = freePick(rec), it = itemOf(id), early = rankOf(tierOf(rec.sup)) >= EARLY_RANK;
   if (!pick) return { ok: false, error: 'Keeping an item each month is a membership perk.' };
@@ -316,8 +317,8 @@ async function claimFree(uuid, id) {
   const n = Number(await kv.redis(['HINCRBY', P + 'sup:' + uuid, field, '1'])) + legacy;   // atomic: two tabs can't both win
   if (n > pick.n) { await kv.redis(['HINCRBY', P + 'sup:' + uuid, field, '-1']); return full; }
   const last = 'free:' + monthKey(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 0));   // last month's counter
-  await kv.pipeline([['HDEL', P + 'sup:' + uuid, last], ['LPUSH', P + 'purchases', JSON.stringify({ t: now, uuid, id: it.id, price: 0, free: 1 })], ['LTRIM', P + 'purchases', '0', '999']]);
-  await grant(uuid, { items: [it.id] });
+  await kv.pipeline([['HDEL', P + 'sup:' + uuid, last], ['LPUSH', P + 'purchases', JSON.stringify({ t: now, uuid, id: it.id, price: 0, free: 1, name: name || null })], ['LTRIM', P + 'purchases', '0', '999']]);
+  await grant(uuid, { items: [it.id], name });
   return { ok: true, id: it.id, left: pick.n - n, look: await wearNow(uuid, [it.id]) };
 }
 
@@ -368,15 +369,23 @@ async function options(uuid) {
 
 /** Live numbers for the shop: supporter count, what people recently bought and how many own each item. */
 async function stats() {
-  const [supporters, recentRaw, mapRaw] = await kv.pipeline([['SCARD', P + 'supporters'], ['LRANGE', P + 'purchases', '0', '7'], ['GET', P + 'cosmap']]);
+  const [supporters, recentRaw, mapRaw] = await kv.pipeline([['SCARD', P + 'supporters'], ['LRANGE', P + 'purchases', '0', '15'], ['GET', P + 'cosmap']]);
   let map = {}; try { map = JSON.parse(mapRaw || '{}'); } catch (e) {}
   const owners = {};
   Object.values(map).forEach((raw) => (raw.o || []).forEach((id) => { const k = ALIAS[id] || id; owners[k] = (owners[k] || 0) + 1; }));
   const nameOf = (uuid) => (map[uuid] && map[uuid].s && map[uuid].s.name) || null;
   const bought = (recentRaw || []).map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter(Boolean)
-    .map((r) => ({ t: r.t, id: r.id, name: nameOf(r.uuid), ...(r.free ? { free: 1 } : {}) }));
+    .map((r) => ({ t: r.t, id: r.id, uuid: r.uuid, name: r.name || nameOf(r.uuid), ...(r.free ? { free: 1 } : {}) }));
   const awarded = AW.recent().map((r) => ({ t: r.t, id: r.id, name: nameOf(r.uuid) || r.name }));   // contributor badges etc.
-  const recent = [...bought, ...awarded].filter((r) => r.name).sort((a, b) => b.t - a.t).slice(0, 8);
+  const ranked = [...bought, ...awarded].sort((a, b) => b.t - a.t).slice(0, 16);
+  // Buys logged before the name was stored on the record have no name here; fill them from the player cache
+  // (ls:p:<uuid>.name) so real purchases still show. Bounded to the 16 newest; the catalog reply is CDN-cached.
+  const missing = ranked.filter((r) => !r.name && r.uuid);
+  if (missing.length) {
+    const got = await kv.pipeline(missing.map((r) => ['HGET', P + 'p:' + r.uuid, 'name']));
+    missing.forEach((r, i) => { if (got[i]) r.name = got[i]; });
+  }
+  const recent = ranked.filter((r) => r.name).slice(0, 8).map(({ uuid, ...r }) => r);
   return { supporters: Number(supporters || 0), recent, owners };
 }
 

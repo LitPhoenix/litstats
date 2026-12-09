@@ -3,6 +3,11 @@
 const TAG_DB = {
   "Untouched": { type: "Broken", tip: "Obtainable on Dwarven, Nordic, Outback and Jungle, if these maps don't work, try leave a game you know your team will win, or eat a gapple before your absorption ends when the walls fall" },
   "[Duels] Shut Down": { type: "Broken", tip: "Currently broken" },
+  "[Pit] Obelix": { tip: "Use the Mineman perk, which gives 3 cobblestone per kill. You can't hit 64 exactly, so at 63 place 2 cobble (down to 61) and your next kill makes it 64." },
+  "[Warlords] Warlord": { type: "Coins", cost: "2892075" },
+  "[Halloween] Howl-o-ween": { type: "Coins", cost: "40000" },
+  "[Quake] Looking Fancy": { type: "Coins", cost: "350" },
+  "[SkyWars] Kit Connoisseur": { tip: "Win a solo Normal or Insane game with every kit. 38 total, excludes Tournament, Descent and Head kits" },
   "Hot Potato": { type: "Secret", desc: "Pass the hot potato after fishing it" },
   "Main Lobby: Keep Quiet": { type: "Secret", desc: "Talk to Albus, the librarian", tip: "Go to 143 66 -31 and sneak click the NPC three times" },
   "Main Lobby: Code Breaker": { type: "Secret", desc: "Enter the code into the vault", tip: "Enter the 3 part code at (-33 16 90). Numbers #1) sneak click 3x at the Librarian #2) catch a secret fish and hover over it in chat #3) chest at 208 37 -158." },
@@ -119,7 +124,7 @@ const TAG_DB = {
   "#pigrider77": { type: "Coins", cost: "1,416,480", tip: "Could ride the pig mob while using the pig taunt" },
   "[Blitz] Collector": { type: "Coins", cost: "4,249,440", tip: "3 standard Level X kits costs 4,249,440, however it's free to level Ultimate kits" },
   "So Shiny": { type: "Coins", cost: "3,416,480", tip: "Standard Prestige kit costs 3,416,480, if you prestige an Ultimate kit, you only spend 2,000,000 extra" },
-  "Even Shinier": { type: "Coins", cost: "3,916,480", tip: "Standard Prestige II kit costs 3,916,480, if you prestige an Ultimate kit, you only spend 2,500,000 extra" },
+  "Even Shinier": { type: "Coins", cost: "3,916,480", tip: "Prestige II needs 500 wins and 5,000 kills with a kit. If you prestige an Ultimate kit, you only spend 2.5M extra" },
   "Ultimate Prestiger": { type: "Coins", cost: "2,000,000" },
   "[Blitz] Jack of All Trades": { type: "Coins", cost: "1,045,000", tip: "Need Ultimate kit requirements too" },
   "[Smash Heroes] Tinman Challenge": { type: "Coins", cost: "10,000" },
@@ -200,8 +205,6 @@ const TAG_DB = {
   "Zombie Leader": { type: "Coins", cost: "67,500" },
   "Herobrine Super Saiyan": { type: "Coins", cost: "77,500" },
   "Skeleton Supremacy": { type: "Coins", cost: "92,500" },
-  "The Golden Dragon's Egg": { type: "Coins", cost: "500,000,000", tip: "Requires 50x Enchanted Gold Blocks, 1 of each Perfect Amethyst, Jade, Sapphire, Amber, Topaz" },
-  "The Jade Dragon's Egg": { type: "Coins", cost: "500,000,000", tip: "Requires 1x Shiniest, 64x Figstone, 64x Mangcore, 64x Helixis" },
   "Ring Ring... Who's this?": { type: "Coins", cost: "100,000" },
   "Rough Deal": { type: "Coins", cost: "4,000,000" },
   "Scam?": { type: "Coins", cost: "1,000,000" },
@@ -241,8 +244,9 @@ const TAG_DB = {
   "There are Levels to This": { tip: "Use the Lucky Charm Blitz Star, and level up kill effect after Lucky Charm ends" },
   "[SkyBlock] Explosive Ending": { tip: "Requires destroying all crystals and letting the Dragon die naturally below 450k HP, which fails if a player kills it early or with Ferocity" },
   "Happy AND Winning": { tip: "Every Friday from 3pm to 7pm EDT" },
-  "R. I. P.": { type: "Coins", cost: "2,000,000", tip: "Needs the 0.85s trigger, which requires MLG V (100,000 kills), Winner V and the Quakezodia boots" },
-  "Platinum plated": { type: "Coins", cost: "2,000,000", tip: "Needs the 0.85s trigger, which requires MLG V (100,000 kills), Winner V and the Quakezodia boots" },
+  "R. I. P.": { type: "Coins", cost: "2,000,000" },
+  "Platinum plated": { type: "Coins", cost: "2,000,000" },
+  "Billy Talent": { type: "Coins", cost: "1,000", tip: "Any single part counts as custom, the cheapest is the Marbled case at 1,000 coins" },
   "Well Traveled": { type: "Map", map: "Transport" },
   "I Am Your Shield": { type: "Map", map: "Transport" },
   "Totally Tubular": { type: "Map", map: "Transport" },
@@ -273,7 +277,7 @@ const TAG_DB = {
 //   options: alternatives, the cheapest one is shown with its label
 // P(id, name): id is the Hypixel item ID, name is only used as a fallback lookup and for the label.
 // Items on the Bazaar use the instant-buy price, everything else the lowest Auction House BIN.
-const P = (id, name) => ({ id, name });
+const P = (id, name, qty) => ({ id, name, qty });   // qty: how many are needed (default 1), multiplied into the total
 // FIXED(name, coins): a set cost that is not on the market (NPC / reforge fee), added to the total as-is.
 const FIXED = (name, coins) => ({ name, fixed: coins });
 const armorSet = (idPrefix, label, pieces = ["HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS"]) =>
@@ -329,5 +333,7 @@ const PRICE_DB = {
   "Upgrades people, Upgrades!": RECOMBOBULATOR,
   "Mystical": RECOMBOBULATOR,
   "Seriously?": RECOMBOBULATOR,
-  "Gotcha!": { items: [P("POCKET_BLACK_HOLE", "Pocket Black Hole")] }
+  "Gotcha!": { items: [FIXED("Coins (Albert)", 100000), P("FIG_LOG", "Fig Log", 64)] },
+  "The Golden Dragon's Egg": { items: [FIXED("Coins", 500000000), P("ENCHANTED_GOLD_BLOCK", "Enchanted Gold Block", 50), P("PERFECT_AMETHYST_GEM", "Perfect Amethyst"), P("PERFECT_JADE_GEM", "Perfect Jade"), P("PERFECT_SAPPHIRE_GEM", "Perfect Sapphire"), P("PERFECT_AMBER_GEM", "Perfect Amber"), P("PERFECT_TOPAZ_GEM", "Perfect Topaz")] },
+  "The Jade Dragon's Egg": { items: [FIXED("Coins", 500000000), FIXED("Shiniest (Agatha's Shop)", 100000), P("FIGSTONE", "Figstone", 64), P("MANGCORE", "Mangcore", 64), P("HELIXIS", "Helixis", 64)] }
 };

@@ -347,7 +347,11 @@ main.sp {
 html[data-theme="minecraft"] .sp-panel, html[data-theme="minecraft"] .sp-tier, html[data-theme="minecraft"] .sp-card, html[data-theme="minecraft"] .sp-try-card { background: var(--surface-block); border-radius: 0; }
 
 /* The leaderboard preview: the nameplate scene ends before the score column, so the number stays readable. */
-.sp-board .sp-row.ls-row::after { right: 84px; }
+/* the preview board shows the nameplate scene spanning the whole row (not just a right-hand band), fading in from
+   the left; the stat sits on top so it gets full-strength text with a background-coloured halo to stay readable */
+.sp-board .sp-row.ls-row::after { left: 0; right: 0; width: auto; aspect-ratio: auto; max-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.3) 34%, #000 72%); mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.3) 34%, #000 72%); }
+.sp-board .sp-row.ls-row .sp-val { color: var(--text); text-shadow: 0 1px 3px color-mix(in srgb, var(--bg) 82%, transparent); }
 .sp-look .sp-row.ls-row::after { right: 84px; }
 
 /* a set with a piece already owned: why its price is lower */

@@ -112,7 +112,8 @@ const MW_KIT = {
     kit: [['diamond_sword', 'Diamond Sword', 1, UX], ['bow', 'Bow'], ['potion_heal', 'Potion of Heal 8❤', 2], ['potion_speed', 'Potion of Speed II (0:15)', 2], ['cooked_beef', 'Steak', 3], ['diamond_boots', 'Diamond Boots', 1, `${UX}, Protection II, Feather Falling II`]] },
   Shark:     { type: 'Default', ability: 'From the Depths', p1: 'Blood Rage', p2: 'Food Hunt', gt: 'Sea Treasure', energy: [18, 18],
     kit: [['diamond_sword', 'Diamond Sword', 1, UX], ['bow', 'Bow'], ['potion_heal', 'Potion of Heal 8❤', 2], ['potion_speed', 'Potion of Speed (0:15)', 2], ['cooked_cod', 'Cooked Fish', 6], ['iron_helmet', 'Iron Helmet', 1, 'Aqua Affinity I, Respiration II, Protection I'], ['diamond_boots', 'Diamond Boots', 1, `${UX}, Depth Strider III, Protection II`]] },
-  Sheep:     { type: 'Regular', ability: '', p1: 'Dyed Disguise', p2: 'Thick Coat', gt: 'Magical Wool', energy: [10, 5], kit: [] },
+  Sheep:     { type: 'Regular', ability: 'Wool War', p1: 'Dyed Disguise', p2: 'Thick Coat', gt: 'Magical Wool', energy: [10, 5],
+    kit: [['iron_sword', 'Iron Sword', 1, UX], ['bow', 'Bow'], ['potion_heal', 'Potion of Heal 8❤', 2], ['potion_speed', 'Potion of Speed II (0:15)', 2], ['cooked_beef', 'Steak', 3], ['iron_chestplate', 'Iron Chestplate', 1, `${UX}, Protection III`], ['diamond_leggings', 'Diamond Leggings', 1, `${UX}, Protection I`]] },
   Skeleton:  { type: 'Regular', ability: 'Explosive Arrow', p1: 'Salvaging', p2: 'Agile', gt: 'Efficiency', energy: [0, 25],
     kit: [['iron_sword', 'Iron Sword', 1, UX], ['bow', 'Bow', 1, 'Power III'], ['potion_heal', 'Potion of Heal 8❤', 2], ['potion_speed', 'Potion of Speed II (0:15)', 2], ['arrow', 'Arrow', 64], ['cooked_beef', 'Steak', 3], ['iron_axe', 'Iron Axe', 1, `${UX}, Efficiency I`], ['diamond_helmet', 'Diamond Helmet', 1, `${UX}, Projectile Protection III`]] },
   Snowman:   { type: 'Mythic',  ability: 'Ice Bolts', p1: 'Blizzard', p2: 'Snowman Companion', gt: 'Winter Treasure', energy: [8, 8],
@@ -125,6 +126,251 @@ const MW_KIT = {
     kit: [['diamond_sword', 'Diamond Sword', 1, UX], ['bow', 'Bow'], ['potion_heal', 'Potion of Heal 8❤', 1], ['potion_speed', 'Potion of Speed II & Jump V (0:15)', 3], ['cooked_beef', 'Steak', 5], ['diamond_chestplate', 'Diamond Chestplate', 1, UX]] },
   Zombie:    { type: 'Regular', ability: 'Circle of Healing', p1: 'Toughness', p2: 'Berserk', gt: 'Well Trained', energy: [12, 12],
     kit: [['iron_sword', 'Iron Sword', 1, UX], ['bow', 'Bow'], ['potion_heal', 'Potion of Heal 10❤', 1], ['potion_speed', 'Potion of Speed II (0:15)', 2], ['cooked_beef', 'Steak', 3], ['diamond_chestplate', 'Diamond Chestplate', 1, `${UX}, Protection III`]] }
+};
+
+/* Per-class skill text for the Kit & upgrades panel. Keyed by class, then slot (kit/ability/p1/p2/gt).
+     desc = one-line summary shown in grey under the skill name;
+     up   = the upgrade description (skills). Wrap each value that changes per tier in {a/b/c}: the tooltip shows
+            that tier's value in green, and from tier II up the previous value before it in dark grey with an arrow.
+            Give as many values as there are tiers (5 for ability, 3 for passives/gathering).
+     lv   = per-tier text used for kits (lv[0] = tier I … lv[4] = Kit V), shown in grey.
+   Anything absent falls back to the old behaviour: no description, and a cost-only upgrade tooltip.
+   Source: Hypixel Wiki (hypixel.fandom.com) Mega Walls class pages. */
+const MW_SKILL_INFO = {
+  Arcanist: {
+    ability: { desc: 'Right-click your sword (100 energy) to fire a piercing beam that hits every enemy in a line up to 34 blocks and can mine ore.',
+      up: 'Cast a beam that hits players for {1.5/1.625/1.75/1.875/2} damage. It pierces, does splash damage, reaches 34 blocks and can mine ore.' },
+    p1: { desc: 'Kills and assists grant Speed, plus Regeneration on kills and a little healing on assists.',
+      up: 'On a kill, gain Regeneration II for {3/4/5}s and Speed {II/II/III} for 6s. On an assist, gain Speed {I/II/II} for 3s and heal 1 HP.' },
+    p2: { desc: 'Taking enough hits makes you explode for area damage and refund energy (1s cooldown).',
+      up: 'After being hit {7/6/5} times, explode for 2 damage in a 5×5 and gain 34 energy.' },
+    gt: { desc: 'Mining ore grants energy; during prep you mine ore in a 3×3 and earn bonus energy.',
+      up: 'Mining ore grants {10/15/20} energy. During prep, +40 energy per ore and mine stone in a 3×3.' },
+    kit: { desc: 'Blast-protected leggings, basic weapons and potions; upgrades add protection, speed and healing.',
+      lv: ['Iron Sword, Bow, Iron Leggings (Blast Prot I), Heal 8❤, Steak', 'Leggings gain Protection I, add a Speed II potion, Steak ×2', 'Leggings Protection II, a second Speed II potion', 'Diamond Leggings (Prot II, Blast Prot II), Heal ×2, Steak ×3', 'Diamond Sword, leggings Protection III'] }
+  },
+  Blaze: {
+    ability: { desc: 'Right-click your sword (100 energy) to shoot three fireballs that explode on impact.',
+      up: 'Shoot three fireballs that explode on impact, each dealing {2/2.25/2.5/2.75/3} damage.' },
+    p1: { desc: 'Killing players summons blazes to fight at your side.',
+      up: 'After killing {3/2/1} player(s), spawn {1/1/2} blaze(s) to fight for you.' },
+    p2: { desc: 'Repeated melee hits grant Regeneration and ignite the last enemy; bow shots count double.',
+      up: 'Every {12/10/8} melee hits grant Regeneration I and ignite the enemy for 3s. Bow shots count as 2 and give Regeneration II.' },
+    gt: { desc: 'Mining ore grants Regeneration III (10s cooldown).',
+      up: 'Every {3/2/1} ore mined, gain Regeneration III for 2.5s.' },
+    kit: { desc: 'Sword, a Power bow, fire-protected leggings, arrows and potions.',
+      lv: ['Iron Sword, Power I Bow, Iron Leggings (Prot I, Fire Prot I), Heal 8❤, 32 arrows, Steak', 'Leggings +Projectile Prot I, +Speed II potion, 56 arrows, Steak ×2', 'Diamond Sword, leggings Prot II + Fire Prot II, 80 arrows', 'Bow Power II, leggings Proj Prot II, Heal ×2, 104 arrows, Steak ×3', 'Leggings Protection III'] }
+  },
+  Cow: {
+    ability: { desc: 'Right-click your sword (100 energy) for Resistance I and Regeneration II; allies within 7 blocks get Regeneration II.',
+      up: 'Moo for Resistance I and Regeneration II; allies within 7 blocks get Regeneration II for {1.5/1.75/2/2.25/2.5}s.' },
+    p1: { desc: 'Below 20 HP a milk-bucket shield forms, softening the next 4 hits and healing you.',
+      up: 'After falling below 20 HP, a milk shield forms for 20s, blocking the next 4 hits by {12.5/18.75/25}%. Each block heals {1/1.5/2} HP.' },
+    p2: { desc: 'Drinking milk heals nearby non-Cow allies and refills their hunger.',
+      up: 'Drinking milk heals allies within 7 blocks for {2/3/4} HP and refills their hunger. Other Cows are not healed.' },
+    gt: { desc: 'Mining stone before the walls fall gives milk buckets (Resistance + Regen).',
+      up: 'Every {100/80/60} stone mined gives 2 milk buckets (before the walls fall).' },
+    kit: { desc: 'Chestplate, basic weapons, milk buckets, healing and speed.',
+      lv: ['Iron Sword, Bow, Iron Chestplate, Heal 6❤, Milk, Bread ×2', 'Chestplate Prot I, Heal 8❤, +Speed II potion, Bread ×4', 'Chestplate Prot II, Speed ×2, Milk ×2', 'Chestplate Prot III, Heal 10❤, Bread ×6', 'Diamond Chestplate (Prot I), Milk ×3'] }
+  },
+  Creeper: {
+    ability: { desc: 'Right-click your sword (100 energy); after 3 seconds you explode, hitting enemies within 6 blocks (less damage farther out).',
+      up: 'After 3s, explode for up to {6/7/8/9/10} damage within 6 blocks, losing {0.2/0.4/0.6/0.8/1} per block of distance (min 5).' },
+    p1: { desc: 'Dying spawns a Resistance creeper; your placed TNT auto-primes and only hurts you and enemies.',
+      up: 'Every {3/2/1} deaths spawn a Resistance creeper. Placed TNT auto-primes, dealing {62.5/75/87.5}% damage to you and enemies only (sneak for normal TNT).' },
+    p2: { desc: 'Below 20 HP gain Speed II and Regeneration; your own blasts trigger a shorter, half-cooldown burst.',
+      up: 'Below 20 HP, gain Speed II and Regeneration I for {8/10/12}s. Self-blasts at 20+ HP give {2/3/4}s at half cooldown.' },
+    gt: { desc: 'Mining coal ore drops TNT; coal blocks drop 9.',
+      up: 'Every {3/2/1} coal ore mined drops a TNT (coal blocks drop 9).' },
+    kit: { desc: 'Leggings, basic weapons, potions and TNT.',
+      lv: ['Iron Sword, Bow, Iron Leggings (Blast Prot I), Heal 8❤, Steak, TNT', 'Leggings Blast Prot II, +Speed II potion, Steak ×2, TNT ×2', 'Leggings Prot I + Blast Prot III, Speed ×2, TNT ×3', 'Leggings Prot II + Blast Prot IV, Heal ×2, Steak ×3, TNT ×4', 'Diamond Leggings (Prot II, Blast Prot V), TNT ×5'] }
+  },
+  Dreadlord: {
+    ability: { desc: 'Right-click your sword (100 energy) to launch three wither skulls that explode on impact.',
+      up: 'Launch three wither skulls dealing {5/5.75/6.5/7.25/8} total damage.' },
+    p1: { desc: 'Hitting enemies restores your hunger and health.',
+      up: 'Every {6/5/4} hits on players restore 3 hunger and 2 HP.' },
+    p2: { desc: 'Killing an enemy grants bonus damage and Regeneration I.',
+      up: 'On kill, gain +{55/70/85}% damage and Regeneration I for {2/3.5/5}s.' },
+    gt: { desc: 'Mining iron auto-smelts it and periodically drops a piece of iron armour.',
+      up: 'Every {3/2/1} iron ore auto-smelts to an ingot; every {30/25/20} ore also drops a rotating iron armour piece.' },
+    kit: { desc: 'Helmet, a strong sword and potions.',
+      lv: ['Iron Sword, Bow, Iron Helmet, Heal 8❤, Steak', 'Helmet Fire Prot I, +Speed II potion, Steak ×2', 'Diamond Sword, helmet +Blast Prot I, Speed ×2', 'Diamond Helmet, Heal ×2, Steak ×3', 'Sword Smite I, helmet Blast Prot II'] }
+  },
+  Enderman: {
+    ability: { desc: 'Right-click your sword (100 energy) to teleport to the nearest player (through walls) and gain Speed; long teleports give Weakness.',
+      up: 'Teleport up to {15/17.5/20/22.5/25} blocks to the nearest player with Speed {I/I/II/II/III} for 5s. Through 10+ blocks also gives Weakness IV.' },
+    p1: { desc: 'Periodically keep your inventory on death; heal on kills and assists.',
+      up: 'Every {5/4/3} deaths, keep your inventory (non-kit diamonds still drop). Heal {1/2/3} HP on kill and {0.5/1/1.5} on assist.' },
+    p2: { desc: 'Reaching 100 energy grants Regeneration I.',
+      up: 'Reaching 100 energy grants Regeneration I for {5/7.5/10}s (cooldown {10/12/15}s).' },
+    gt: { desc: 'Mining a block also breaks adjacent blocks of the same type (off in Deathmatch).',
+      up: 'Every {5/4/3} ore, stone or logs broken, also destroy adjacent blocks of the same type (off in Deathmatch).' },
+    kit: { desc: 'Boots, basic weapons and potions.',
+      lv: ['Iron Sword, Bow, Iron Boots, Heal 8❤, Steak', '+Speed II potion, Steak ×2', 'Speed ×2', 'Boots Projectile Prot I, Heal ×2, Steak ×3', 'Diamond Boots (Projectile Prot II)'] }
+  },
+  Golem: {
+    ability: { desc: 'Right-click your sword (100 energy); a shockwave deals true damage and pulls enemies within 4.5 blocks inward.',
+      up: 'A shockwave deals {4/4.5/5/5.5/6} true damage within 4.5 blocks and pulls enemies inward.' },
+    p1: { desc: 'Killing a player grants Absorption II.',
+      up: 'Killing a player grants Absorption II for {5/7.5/10}s.' },
+    p2: { desc: 'Permanent resistance to true damage; projectiles grant Resistance I.',
+      up: 'Take {10/15/20}% less true damage; arrows or snowballs grant Resistance I for {6/7.5/9}s.' },
+    gt: { desc: 'Chopping logs also drops iron blocks.',
+      up: 'Every {6/5/4} logs chopped also drops an iron block.' },
+    kit: { desc: 'Strong boots and chestplate, an Efficiency axe, Regeneration and debuff potions.',
+      lv: ['Iron Sword, Bow, Iron Boots (Prot I), Iron Axe (Eff I), Regen III potion, Steak', '+Iron Chestplate (Prot I), +Slow/Weakness splash, Steak ×2', 'Diamond Boots, splash ×2', 'Diamond Chestplate, Regen ×2, Steak ×3', 'Chestplate and boots Protection I'] }
+  },
+  Herobrine: {
+    ability: { desc: 'Right-click your sword (100 energy); strike all enemies within 5 blocks for true damage.',
+      up: 'Strike all enemies within 5 blocks for {3/3.5/4/4.5/5} true damage.' },
+    p1: { desc: 'Killing a player boosts melee damage by 85% briefly.',
+      up: 'Killing a player grants +85% melee damage for {4/5/6}s.' },
+    p2: { desc: 'Repeated attacks grant Speed II and Regeneration I.',
+      up: 'Every {5/4/3} attacks grant Speed II (3s) and Regeneration I (5s).' },
+    gt: { desc: 'Greatly raises your chance to find a loot chest while mining.',
+      up: 'Raises your mining loot-chest chance by +{200/250/300}%.' },
+    kit: { desc: 'Helmet, basic weapons and Heal + Regen potions.',
+      lv: ['Iron Sword, Bow, Chainmail Helmet, Heal 6❤ + Regen V, Steak', '+Speed II potion, Steak ×2', 'Iron Helmet (Prot I), Speed ×2', 'Helmet +Aqua Affinity I, potions ×2, Steak ×3', 'Diamond Sword, helmet Prot II'] }
+  },
+  Hunter: {
+    ability: { desc: 'Left-click your bow (100 energy); fully charged bows fire homing arrows and your hits heal you.',
+      up: 'For {8/8.5/9/9.5/10}s, fully charged bows fire homing arrows; hits heal you (0.25 HP melee, 1 HP homing).' },
+    p1: { desc: 'Being hit may spawn an animal ally; a carrot on a stick summons a rideable pig.',
+      up: 'When hit, {10/15/20}% chance to spawn a random animal ally. A carrot on a stick summons a rideable pig.' },
+    p2: { desc: 'Periodically grants a random positive buff.',
+      up: 'Every {40/30/20}s, gain a random buff (Speed, Regen, Resistance, Haste, Absorption or double damage).' },
+    gt: { desc: 'Loot chests may hold Regeneration/Absorption golden apples.',
+      up: '{25/37.5/50}% chance for a loot chest to hold a golden apple (Regeneration III + Absorption I).' },
+    kit: { desc: 'Helmet, boots, an Infinity bow, golden apples and a carrot on a stick.',
+      lv: ['Iron Sword, Infinity Bow, Iron Helmet, Iron Boots, Golden Apple, Steak, Carrot on a Stick', 'Helmet Proj Prot I, boots Prot I, Apple ×2, Steak ×2', 'Bow +Power I, helmet +Prot I, Apple ×3', 'Diamond Helmet, boots Prot II, Apple ×4, Steak ×3', 'Sword Sharpness I, helmet Prot II + Proj Prot II, Apple ×5'] }
+  },
+  Moleman: {
+    ability: { desc: 'Charge forward, instantly breaking blocks in your path and damaging enemies you hit.' },
+    p1: { desc: 'Chance to gain Speed and Haste for a few seconds while mining a block.' },
+    p2: { desc: 'All food restores more saturation.' }
+  },
+  Pigman: {
+    ability: { desc: 'Right-click your sword (100 energy); flame vortices hit enemies within 7 blocks and your next melee hits deal +25%.',
+      up: 'Flame vortices hit enemies within 7 blocks for up to {4/4.5/5/5.5/6} damage; your next {2/2/3/3/4} melee hits deal +25%.' },
+    p1: { desc: 'Repeated attacks grant you Regeneration and heal low-health nearby allies.',
+      up: 'Every {8/7/6} attacks grant you Regeneration I; nearby allies under 20 HP gain Resistance I and Regeneration I.' },
+    p2: { desc: 'Below 20 HP, gain Resistance II.',
+      up: 'Below 20 HP, gain Resistance II for {5/6/7}s.' },
+    gt: { desc: 'Loot chests periodically contain a set of iron armour.',
+      up: 'Every {3/2/1} loot chests contain a set of iron armour (helmet, leggings, boots).' },
+    kit: { desc: 'Chestplate, an improved sword and potions.',
+      lv: ['Iron Sword, Bow, Iron Chestplate, Heal 6❤, Steak', 'Chestplate Prot I, Heal 8❤, +Speed II potion, Steak ×2', 'Diamond Sword, Speed ×2', 'Chestplate Prot II, Heal 10❤, Steak ×3', 'Diamond Chestplate'] }
+  },
+  Pirate: {
+    ability: { desc: 'Right-click your sword (100 energy) to fire a piercing cannonball; after the first hit it explodes and knocks back.',
+      up: 'Fire a cannonball for {5/5.75/6.5/7.25/8} damage; it pierces (half to the next) then explodes with knockback.' },
+    p1: { desc: 'Companion parrots spawn over time (max 6) and attack on command.',
+      up: 'A companion parrot spawns every {40/30/20}s (max 6); set them to guard, lock on, or hold.' },
+    p2: { desc: 'Below a health threshold, gain Speed II and Absorption II.',
+      up: 'Below {18/21/24} HP, gain Speed II (15s) and Absorption II (5s).' },
+    gt: { desc: 'Kills periodically drop a random treasure (kills count double in Deathmatch).',
+      up: 'Every {6/4/2} kills drops a random Matey treasure (doubled in Deathmatch).' },
+    kit: { desc: 'Helmet, boots, basic weapons and Regen-Absorption potions.',
+      lv: ['Iron Sword, Bow, Iron Helmet, Iron Boots, Regen + Absorption potion (3s), Steak', 'Helmet and boots Prot I, potion 6s, Steak ×2', 'Prot II, potion 9s', 'Diamond Helmet (Prot I), potion ×2, Steak ×3', 'Diamond Boots (Prot I)'] }
+  },
+  Shaman: {
+    ability: { desc: 'Right-click your sword (100 energy) to summon a destructive tornado that damages enemies within 6 blocks and tears up blocks (max 3 at once).',
+      up: 'Summon a tornado dealing {1.25/1.375/1.5/1.625/1.75} damage/sec within 6 blocks for 5s, destroying blocks (max 3).' },
+    p1: { desc: 'Every 6 attacks, your next hit grants Speed II and applies Weakness.',
+      up: 'Every 6 attacks, your next hit grants Speed II and applies Weakness I for {3/4/5}s.' },
+    p2: { desc: 'Taking hits spawns a guardian wolf (max 3).',
+      up: 'Every {8/7/6} hits taken spawns a guardian wolf for {6/9/12}s (max 3; 14 HP, 65% damage).' },
+    gt: { desc: 'Mining iron ore also drops an oak log and a piece of coal.',
+      up: 'Every {4/3/2} iron ore mined also drops an oak log and a coal.' },
+    kit: { desc: 'Boots, basic weapons and potions.',
+      lv: ['Iron Sword, Bow, Iron Boots, Heal 8❤, Steak', 'Boots Feather Falling I, +Speed II potion, Steak ×2', 'Boots +Prot I, Speed ×2', 'Diamond Boots (Feather Falling II), Heal ×2, Steak ×3', 'Diamond Sword, boots Prot II'] }
+  },
+  Shark: {
+    ability: { desc: 'Right-click your sword (100 energy) to make a water pool: allies get Speed + Depth Strider, enemies get Slowness, you get Regeneration.',
+      up: 'Create a water pool for {3/3.5/4/4.5/5}s: allies get Speed and Depth Strider, enemies get Slowness, you get Regeneration I.' },
+    p1: { desc: 'Below 20 HP, deal more damage per low-health player nearby; you and allies hit harder in water.',
+      up: 'Below 20 HP, deal +{12/16/20}% damage per low-HP player nearby (max 5). You and allies deal +{0.25/0.5/0.75} in water.' },
+    p2: { desc: 'Kills and assists heal you and refill hunger.',
+      up: 'Kills grant Regeneration III for {2/3/4}s; assists heal {2/3/4} HP.' },
+    gt: { desc: 'Every few loot chests, the next doubles its contents.',
+      up: 'Every {4/3/2} loot chests, the next doubles its contents.' },
+    kit: { desc: 'Aquatic helmet and boots, basic weapons and potions.',
+      lv: ['Iron Sword, Bow, Iron Helmet (Aqua Affinity I), Iron Boots (Depth Strider I), Heal 8❤, Cooked Fish ×2', 'Helmet +Respiration I, boots Prot I, +Speed II potion, Fish ×4', 'Respiration II, Depth Strider II, Speed ×2', 'Diamond Sword, boots Prot II, Heal ×2, Fish ×6', 'Helmet Prot I, Diamond Boots (Depth Strider III, Prot II)'] }
+  },
+  Sheep: {
+    ability: { desc: 'Right-click your sword (100 energy); gain Regeneration II and Speed I and turn blocks you touch into team-colour wool that heals allies.',
+      up: 'For {4/5/6/7/8}s, gain Regeneration II and Speed I and turn blocks you touch into team-colour wool that heals allies.' },
+    p1: { desc: 'Disguise your nametag as the nearest enemy; your first hit while disguised deals +150% and Slowness.',
+      up: 'Disguise your nametag as the nearest enemy within 20 blocks for {6/8/10}s; your first hit then deals +150% and Slowness I.' },
+    p2: { desc: 'The next incoming hit is fully absorbed and gives you 20 energy.',
+      up: 'The next incoming hit is fully absorbed and grants 20 energy (cooldown {25/20/15}s).' },
+    gt: { desc: 'Loot chests and kills grant Magical Wool that buffs allies who pick it up.',
+      up: 'Every {6/5/4} loot chests or kills grants Magical Wool that buffs allies who pick it up (final kills always drop it).' },
+    kit: { desc: 'Chestplate, leggings, basic weapons, potions and Efficiency V shears.',
+      lv: ['Iron Sword, Bow, Iron Leggings, Heal 4❤, Shears (Eff V), Steak', 'Leggings Prot I, Heal 8❤, +Speed II potion, Steak ×2', '+Iron Chestplate (Prot I), Speed ×2', 'Chestplate Prot II, Heal ×2, Steak ×3', 'Chestplate Prot III, Diamond Leggings (Prot I)'] }
+  },
+  Skeleton: {
+    ability: { desc: 'Right-click your bow (100 energy); your next arrow explodes on impact, damaging enemies and breaking blocks.',
+      up: 'Your next arrow explodes for {4/4.5/5/5.5/6} damage within 6 blocks and breaks blocks.' },
+    p1: { desc: 'Landing bow shots returns arrows and some saturation.',
+      up: 'Every {3/2/1} bow hits on enemies returns 2 arrows and some saturation.' },
+    p2: { desc: 'Bow hits grant Speed II and Regeneration I.',
+      up: 'Bow hits grant Speed II and Regeneration I for {5/6/7}s.' },
+    gt: { desc: 'Mining ore or logs triples the next block drops (diamonds doubled).',
+      up: 'Every {3/2/1} iron, coal or logs mined triples the next block drops (diamonds doubled).' },
+    kit: { desc: 'Helmet, a powerful bow, an Efficiency axe, potions and arrows.',
+      lv: ['Iron Sword, Power I Bow, Gold Helmet, Iron Axe (Eff I), Heal 8❤, 30 arrows, Steak', 'Bow Power II, helmet Proj Prot I, +Speed II potion, 45 arrows, Steak ×2', 'Chainmail Helmet (Proj Prot II), 60 arrows', 'Bow Power III, Iron Helmet (Proj Prot III), Heal ×2, 64 arrows, Steak ×3', 'Diamond Helmet (Prot I, Proj Prot III)'] }
+  },
+  Snowman: {
+    ability: { desc: 'Right-click your bow (60 energy) to fire three piercing ice bolts; two or more hits also apply Slowness II.' }
+  },
+  Spider: {
+    ability: { desc: 'Right-click your sword (100 energy) to leap; on landing, damage and slow nearby enemies, building damage with distance (direct hits deal 1.5×).',
+      up: 'On landing, deal 3 damage and Slowness I within 4 blocks, +1 per 4 blocks travelled (max +{3/3.5/4/4.5/5}). Direct hits deal 1.5×.' },
+    p1: { desc: 'Periodically your next melee hit poisons the enemy.',
+      up: 'Every {6/5/4} melee hits, your next poisons the enemy for 3 damage over 5s.' },
+    p2: { desc: 'After a leap, four quick melee hits grant energy and Speed; toggle Arced/Arrowed leap on your shovel.',
+      up: 'Four melee hits within 3s of a leap grant {10/15/20} energy and Speed I for {3/4/5}s. Toggle Arced/Arrowed leap on the shovel.' },
+    gt: { desc: 'Mining blocks with a shovel drops iron ingots.',
+      up: 'Every {3/2/1} blocks mined with a shovel gives an iron ingot.' },
+    kit: { desc: 'Boots, basic weapons, an Efficiency shovel and potions (Bane of Arthropods sword at max).',
+      lv: ['Iron Sword, Bow, Iron Boots (Feather Falling I), Iron Shovel (Eff I), Heal 8❤, Steak', 'Boots Prot I, +Speed II potion, Steak ×2', 'Boots Prot II, Speed ×2', 'Diamond Boots, Heal ×2, Steak ×3', 'Diamond Sword (Bane of Arthropods IV), boots Prot I'] }
+  },
+  Squid: {
+    ability: { desc: 'Right-click your sword (100 energy) to pull in enemies within 5.25 blocks, deal 3.5 damage and heal from it.',
+      up: 'Pull in enemies within 5.25 blocks for 3.5 damage and heal {50/55/60/65/70}% of it (max 7 HP).' },
+    p1: { desc: 'Drinking a potion blinds nearby enemies.',
+      up: 'Drinking a potion blinds enemies within {3/4/5} blocks for {1/2/3}s.' },
+    p2: { desc: 'Below 21 HP, gain strong Regeneration V and Resistance I.',
+      up: 'Below 21 HP, gain Regeneration V and Resistance I for {0.9/1.2/1.5}s (2 HP every 0.3s).' },
+    gt: { desc: 'Every few loot chests, the next holds three Absorption II potions.',
+      up: 'Every {7/6/5} loot chests, the next holds 3 Absorption II potions (1 min).' },
+    kit: { desc: 'Boots, basic weapons and potions.',
+      lv: ['Iron Sword, Bow, Iron Boots (Prot I), Heal 6❤, Cooked Salmon ×2', 'Boots Prot II, Heal ×2, Salmon ×4', '+Speed II potion', 'Boots Prot III + Depth Strider I, Heal ×3, Salmon ×6', 'Diamond Boots (Depth Strider II)'] }
+  },
+  Werewolf: {
+    ability: { desc: 'Right-click your sword (100 energy) for Speed II; damaging unique enemies builds burst damage released when Speed ends, and you heal from damage dealt.',
+      up: 'Gain Speed II for {4/4.5/5/5.5/6}s; each unique enemy hit adds {0.67/0.84/1/1.34/1.67} burst (1–5) released when Speed ends. Heal 25% of damage dealt (max 10 HP).' },
+    p1: { desc: 'Two consecutive hits without taking damage grant Speed I and Resistance I.',
+      up: 'Two consecutive hits without taking damage grant Speed I and Resistance I for {3/4.5/6}s.' },
+    p2: { desc: 'Eating steak has a chance to grant Regeneration I.' },
+    gt: { desc: 'Enemies may drop steak when killed (more on final kills).' },
+    kit: { desc: 'Chestplate, basic weapons and Speed + Jump potions (kit tiers unlock with class points).',
+      lv: ['Iron Sword, Bow, Iron Chestplate, Heal 6❤, Speed II + Jump V potion, Steak', 'Chestplate Prot I, Steak ×2', 'Chestplate Prot II, Heal 8❤, potion ×2, Steak ×3', 'Diamond Sword, Chestplate Prot III, Heal 10❤, Steak ×4', 'Diamond Chestplate, potion ×3, Steak ×5'] }
+  },
+  Zombie: {
+    ability: { desc: 'Right-click your sword (100 energy) to instantly heal yourself and allies within 5 blocks.',
+      up: 'Instantly heal {5/5.75/6.5/7.25/8} HP; allies within 5 blocks heal {3/3.5/4/4.5/5} HP.' },
+    p1: { desc: 'Taking hits grants a second of Resistance I.',
+      up: 'Every {5/4/3} hits taken grants Resistance I for 1s.' },
+    p2: { desc: 'Being hit by an arrow boosts melee damage and gives Speed II.',
+      up: 'After an arrow hits you, gain +{50/62.5/75}% melee damage and Speed II for {4/5/6}s.' },
+    gt: { desc: 'Permanent Haste III before the walls fall; mining grants Haste II bursts.',
+      up: 'Permanent Haste III before the walls fall; breaking {3/2/1} blocks grants Haste II for {3/4/5}s.' },
+    kit: { desc: 'Helmet and a high-Protection chestplate, basic weapons and potions.',
+      lv: ['Iron Sword, Bow, Iron Chestplate, Heal 6❤, Steak', 'Chestplate Prot II, Heal 8❤, +Speed II potion, Steak ×2', 'Chestplate Prot IV, Speed ×2', 'Iron Helmet, Diamond Chestplate (Prot II), Heal 10❤, Steak ×3', 'Helmet Prot I, chestplate Prot III'] }
+  }
 };
 
 /* ---------- Skin metadata for the Skins tab ----------
