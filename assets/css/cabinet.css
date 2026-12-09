@@ -1278,6 +1278,8 @@ body.density-compact .price-tag .pt-val { padding: 1px 6px 1px 5px; }
 body.density-list .ach-title .sleek-tag.price-tag { padding: 0; }
 body.density-list .price-tag .pt-src { padding: 0 5px 0 6px; }
 body.density-list .price-tag .pt-val { padding: 0 6px 0 5px; }
+/* mc-tag ("Owned" / "X left") is plain text, not the src|val split, so it needs its own padding back in list layout */
+body.density-list .ach-title .sleek-tag.price-tag.mc-tag { padding: 0 7px; }
 
 /* hover breakdown */
 #price-tooltip { display: none; position: fixed; z-index: 10000; min-width: 230px; max-width: 320px; padding: 10px 12px; pointer-events: none;

@@ -105,6 +105,24 @@ const QUAKE_GUNS = {
   "Budder Slapper": [["case.shiny_gold_hoe", 14000], ["sight.yellow", 0], ["muzzle.gold", 7500]],
 };
 
+// Dynamic single-value coin costs: an achievement whose REMAINING cost is computed from the player's live progress
+// (a perk you level up, a counter you buy toward), not a fixed set of parts. Keyed `[Game] Title`; each returns
+// { remaining, done, rows:[{name,price}], note } from globalPlayerData. The tag shows "X left" (or "Maxed").
+const DYNAMIC_COST = {
+  // Paintball killstreak perks: each level L costs step*L. Godfather +5k/level, Endurance +7.5k/level, both to 30.
+  // Full totals (level 1..30) are 2,325,000 and 3,487,500, matching the old flat tags; "X left" = cost of the levels
+  // the player still has to buy to reach 30.
+  "[Paintball] Godfather": d => paintballPerkCost(d, "godfather", 5000, 30),
+  "[Paintball] Endurance": d => paintballPerkCost(d, "endurance", 7500, 30),
+};
+function paintballPerkCost(data, key, step, maxLvl) {
+  let lvl = getPathValue(data, ["rawStats", "Paintball", key]);
+  lvl = typeof lvl === 'number' ? Math.max(0, Math.min(maxLvl, lvl)) : 0;
+  const rows = []; let remaining = 0;
+  for (let L = lvl + 1; L <= maxLvl; L++) { const price = step * L; remaining += price; rows.push({ name: `Level ${L}`, price }); }
+  return { remaining, done: lvl >= maxLvl, rows, note: lvl >= maxLvl ? `Level ${maxLvl} reached` : `Level ${lvl} / ${maxLvl}` };
+}
+
 
 // Bed Wars Dreamfeast "main path": 21 items, bought with Ticket Tarts at 1, 5, 10, 15 ... 95, 100 (1,051 total).
 // The 21 apiKeys in path order (cheapest first), taken from menuConfig on the Bed Wars page.
@@ -1131,6 +1149,20 @@ function computeAchievementTags(ach) {
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${r.reached ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
   }
 
+  const dynKey = `[${cleanGame}] ${ach.title}`, dyn = DYNAMIC_COST[dynKey];
+  if (dyn) {
+    const r = dyn(globalPlayerData);
+    const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
+    const have = gameCurrency(cleanGame);
+    const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
+    let tagColour = 'var(--gold)', affordCls = '';
+    if (r.done) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
+    else if (typeof have === 'number') { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
+    else tagColour = dimGold;
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${r.done ? 'Maxed' : fmt(r.remaining) + ' left'}</span>`;
+    if (r.note) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
+  }
+
   ach.tagsHtml = tagsHtml;
   ach.tipHtml = tipHtml;
   return ach;
@@ -1224,7 +1256,7 @@ function renderDashboard() {
       let cleanGame = a.game.replace('Max ', '');
       const tData = TAG_DB[`[${cleanGame}] ${a.title}`] || TAG_DB[a.title];
       // live AH/BZ priced achievements count as Cost even without a TAG_DB entry
-      if (activeTagF === 'Cost' && (hasPriceEntry(a.game, a.title) || MULTI_COST[`[${cleanGame}] ${a.title}`])) return true;
+      if (activeTagF === 'Cost' && (hasPriceEntry(a.game, a.title) || MULTI_COST[`[${cleanGame}] ${a.title}`] || DYNAMIC_COST[`[${cleanGame}] ${a.title}`])) return true;
       if (!tData) return false;
 
       const types = [].concat(tData.type || []);
@@ -2951,12 +2983,23 @@ function multiCostTooltipHtml(key) {
   return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${foot}</div>`;
 }
 
+function dynamicCostTooltipHtml(key) {
+  const dyn = DYNAMIC_COST[key]; if (!dyn) return '';
+  const r = dyn(globalPlayerData);
+  if (r.done || !r.rows.length) return `<div class="pp-foot">${escHtml(r.note || 'Maxed')}</div>`;
+  const cap = 8;
+  const rows = r.rows.slice(0, cap).map(x => `<div class="pp-row"><span class="pp-name">${escHtml(x.name)}</span><span class="pp-price">${x.price.toLocaleString()}</span></div>`).join('');
+  const more = r.rows.length > cap ? `<div class="pp-row" style="opacity:.55"><span class="pp-name">+${r.rows.length - cap} more</span><span class="pp-price"></span></div>` : '';
+  const total = `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>`;
+  return `<div class="pp-block">${rows}${more}${total}</div><div class="pp-foot">${escHtml(r.note || '')}</div>`;
+}
+
 (function setupPriceTooltip() {
   if (typeof document === 'undefined') return;
   let tip = null, current = null;
   const hide = () => { if (tip) tip.style.display = 'none'; current = null; };
   const show = el => {
-    const html = el.dataset.arsenal ? weaponArsenalTooltipHtml() : el.dataset.multicost ? multiCostTooltipHtml(el.dataset.multicost) : priceTooltipHtml(el.dataset.priceGame, el.dataset.priceTitle);
+    const html = el.dataset.arsenal ? weaponArsenalTooltipHtml() : el.dataset.multicost ? multiCostTooltipHtml(el.dataset.multicost) : el.dataset.dyncost ? dynamicCostTooltipHtml(el.dataset.dyncost) : priceTooltipHtml(el.dataset.priceGame, el.dataset.priceTitle);
     if (!html) return hide();
     if (!tip) { tip = document.createElement('div'); tip.id = 'price-tooltip'; document.body.appendChild(tip); }
     tip.innerHTML = html;
