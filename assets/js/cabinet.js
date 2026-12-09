@@ -165,6 +165,19 @@ const DYNAMIC_COST = {
   // Mega Walls Jack of all Trades V = collect 24 classes (3 defaults are free). Coins for regular classes, Mythic Favor
   // for the mythics; buy coins first, cheapest first.
   "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
+  "[Mega Walls] The Gatherer":                   d => mwFirstUpgrade(d, 'gather'),
+  "[Mega Walls] Going to the Gym":               d => mwFirstUpgrade(d, 'skill'),
+  "[Mega Walls] Save your stuff":                d => mwEnderchestFirst(d),
+  "[Mega Walls] This Is Not Even My Final Form": d => mwMaxAnyNonStarter(d),
+  "[Mega Walls] This is my final form!":         d => mwReachPrestige(d, 1),
+  "[Mega Walls] Veteran":                        d => mwVeteranCost(d),
+  "[Mega Walls] Wunderbar":                      d => mwReachPrestige(d, 3),
+  "[Mega Walls] Magnate":                        d => mwReachPrestige(d, 4),
+  "[Mega Walls] Completionist":                  d => mwReachPrestige(d, 5),
+  "[Mega Walls] Moctezuma":                      d => mwPrestigeCount(d, 16),
+  "[Mega Walls] Zombie Leader":                  d => mwMaxClass(d, 'zombie'),
+  "[Mega Walls] Herobrine Super Saiyan":         d => mwMaxClass(d, 'herobrine'),
+  "[Mega Walls] Skeleton Supremacy":             d => mwMaxClass(d, 'skeleton'),
 };
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
@@ -445,6 +458,142 @@ function mwJackCost(data) {
   return { remaining, done, rows, label, note: done ? `${ownedTotal} / ${target} classes` : `${ownedTotal} / ${target} classes${favorLeft ? ` · ${favorLeft} Mythic Favor` : ''}` };
 }
 
+// ---- Mega Walls skill / prestige cost model (ap.html does not load mw-classes.js, so the ladders are inlined). ----
+// Coin ladders by class type: kit/ability = tiers II..V, passives (Passive 1, Passive 2, Gathering) = tiers II..III.
+// Regular passive is [1000,3500], NOT mw-classes.js' [2000,5000]: every live achievement cost proves a maxed regular
+// class = 52,500 coins (e.g. the Prestige I achievement = 52,500 + 250,000 = 302,500). mw-classes.js may be off here.
+const MW_UP = {
+  default: { kit: [200, 600, 2000, 5000], ability: [500, 1000, 2000, 3000], passive: [1000, 3500] },
+  regular: { kit: [500, 2000, 7000, 15000], ability: [1000, 2000, 4000, 7500], passive: [1000, 3500] },
+  mythic:  { kit: [200, 600, 2000, 5000], ability: [500, 1000, 2000, 3000], passive: [1000, 3500] },
+};
+const MW_PRESTIGE_COINS = [0, 250000, 500000, 500000, 750000, 1000000];   // coins for the k-th prestige
+const MW_PRESTIGE_CP    = [0, 250, 500, 1000, 2000, 5000];                 // class points to reach prestige k
+const MW_ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+const MW_CLASS_TYPE = {
+  cow: 'default', hunter: 'default', shark: 'default',
+  arcanist: 'regular', blaze: 'regular', creeper: 'regular', dreadlord: 'regular', enderman: 'regular', golem: 'regular',
+  herobrine: 'regular', pigman: 'regular', pirate: 'regular', shaman: 'regular', sheep: 'regular', skeleton: 'regular',
+  spider: 'regular', squid: 'regular', zombie: 'regular',
+  angel: 'mythic', assassin: 'mythic', automaton: 'mythic', dragon: 'mythic', moleman: 'mythic', phoenix: 'mythic',
+  renegade: 'mythic', snowman: 'mythic', werewolf: 'mythic',
+};
+const MW_ALL_CLASSES = Object.keys(MW_CLASS_TYPE);
+const MW_NON_DEFAULT = MW_ALL_CLASSES.filter(id => MW_CLASS_TYPE[id] !== 'default');
+const MW_SKILLS = [
+  { key: 'skill_level_d', slot: 'kit',     max: 5, label: 'Kit' },
+  { key: 'skill_level_a', slot: 'ability', max: 5, label: 'Ability' },
+  { key: 'skill_level_b', slot: 'passive', max: 3, label: 'Passive 1' },
+  { key: 'skill_level_c', slot: 'passive', max: 3, label: 'Passive 2' },
+  { key: 'skill_level_g', slot: 'passive', max: 3, label: 'Gathering' },
+];
+const mwFmtCoins = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+const mwPrestige = (data, id) => getPathValue(data, ['rawStats', 'Walls3', 'classes', id, 'prestige']) || 0;
+const mwSkillLvl = (data, id, key) => { const v = getPathValue(data, ['rawStats', 'Walls3', 'classes', id, key]); return typeof v === 'number' ? v : null; };
+// Coins to max every skill of one class. Prestige I+ => already fully maxed. A missing skill key => tier I.
+function mwClassMaxCost(data, id) {
+  const type = MW_CLASS_TYPE[id] || 'regular';
+  if (mwPrestige(data, id) >= 1) return { remaining: 0, done: true, rows: [], maxed: MW_SKILLS.length };
+  let remaining = 0, maxed = 0; const rows = [];
+  MW_SKILLS.forEach(s => {
+    const ladder = MW_UP[type][s.slot];
+    const cur = mwSkillLvl(data, id, s.key) ?? 1;
+    if (cur >= s.max) { maxed++; return; }
+    let sub = 0; for (let t = cur + 1; t <= s.max; t++) sub += ladder[t - 2];
+    remaining += sub;
+    rows.push({ name: `${mwClassName(id)} ${s.label} ${MW_ROM[cur + 1]} to ${MW_ROM[s.max]}`, price: sub });
+  });
+  return { remaining, done: maxed === MW_SKILLS.length, rows, maxed };
+}
+// Max all skills of ONE specific class (Zombie Leader etc.). Includes the class unlock cost if not yet owned.
+function mwMaxClass(data, id) {
+  const r = mwClassMaxCost(data, id);
+  const owns = mwOwnsClass(data, id);
+  let remaining = r.remaining; const rows = r.rows.slice();
+  if (!owns) { const u = MW_COIN_CLASSES[id] || 0; remaining += u; rows.unshift({ name: `Unlock ${mwClassName(id)}`, price: u }); }
+  const done = owns && r.done;
+  return { remaining, done, doneLabel: 'Maxed', rows,
+    note: done ? `All ${MW_SKILLS.length} skills maxed` : (owns ? `${r.maxed} / ${MW_SKILLS.length} skills maxed` : `${mwClassName(id)} not unlocked`) };
+}
+// Max all skills on any ONE non-starter class. Cheapest coin path = a Regular class (unlock if needed, then max it).
+// Mythic maxing also needs Finals/wins or Mythic Favor, so mythics are excluded from the coin estimate (done covers them).
+function mwMaxAnyNonStarter(data) {
+  if (MW_NON_DEFAULT.some(id => (mwOwnsClass(data, id) && mwClassMaxCost(data, id).done)))
+    return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], note: 'A non-starter class is fully upgraded' };
+  let best = null;
+  MW_NON_DEFAULT.filter(id => MW_CLASS_TYPE[id] === 'regular').forEach(id => {
+    const m = mwClassMaxCost(data, id); const rows = m.rows.slice(); let coins = m.remaining;
+    if (!mwOwnsClass(data, id)) { const u = MW_COIN_CLASSES[id] || 0; coins += u; rows.unshift({ name: `Unlock ${mwClassName(id)}`, price: u }); }
+    if (!best || coins < best.coins) best = { id, coins, rows, maxed: m.maxed };
+  });
+  return { remaining: best.coins, done: false, rows: best.rows, note: `Cheapest: ${mwClassName(best.id)} (${best.maxed} / 5 skills maxed)` };
+}
+// Cheapest coins to reach Prestige `target` on any one class (max it first if at Prestige 0). Class points gate each
+// step (play-earned) and are only noted. Mythics skipped for the coin estimate; done-detection covers every class.
+function mwReachPrestige(data, target) {
+  if (MW_ALL_CLASSES.some(id => mwPrestige(data, id) >= target))
+    return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: `Prestige ${MW_ROM[target]} reached` };
+  let best = null;
+  MW_ALL_CLASSES.forEach(id => {
+    if (MW_CLASS_TYPE[id] === 'mythic') return;
+    const p = mwPrestige(data, id); if (p >= target) return;
+    const rows = []; let coins = 0;
+    if (p === 0) { const m = mwClassMaxCost(data, id); if (!m.done) { coins += m.remaining; rows.push(...m.rows); } }
+    for (let k = p + 1; k <= target; k++) { coins += MW_PRESTIGE_COINS[k]; rows.push({ name: `${mwClassName(id)} Prestige ${MW_ROM[k]}`, price: MW_PRESTIGE_COINS[k] }); }
+    if (!best || coins < best.coins) best = { id, coins, rows };
+  });
+  return { remaining: best.coins, done: false, rows: best.rows, note: `Cheapest via ${mwClassName(best.id)} · needs ${MW_PRESTIGE_CP[target].toLocaleString()} class points` };
+}
+// Moctezuma: unlock `target` Prestige upgrades in total (sum of every class's prestige). Cheapest extra = a Prestige I
+// on an un-prestiged class (own + max it first if needed). Class points still gate each step (noted).
+function mwPrestigeCount(data, target) {
+  let count = 0; MW_ALL_CLASSES.forEach(id => count += mwPrestige(data, id));
+  if (count >= target) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: `${count} Prestige upgrades unlocked` };
+  const need = target - count, steps = [];
+  MW_ALL_CLASSES.forEach(id => {
+    const p = mwPrestige(data, id); if (p >= 5) return;
+    let cost = MW_PRESTIGE_COINS[p + 1];
+    if (p === 0) {
+      if (MW_CLASS_TYPE[id] === 'mythic') return;
+      const m = mwClassMaxCost(data, id); if (!m.done) cost += m.remaining;
+      if (!mwOwnsClass(data, id)) cost += (MW_COIN_CLASSES[id] || 0);
+    }
+    steps.push({ id, cost, to: p + 1 });
+  });
+  steps.sort((a, b) => a.cost - b.cost);
+  const take = steps.slice(0, need);
+  return { remaining: take.reduce((s, x) => s + x.cost, 0), done: false, rows: take.map(x => ({ name: `${mwClassName(x.id)} Prestige ${MW_ROM[x.to]}`, price: x.cost })),
+    note: `${count} / ${target} Prestige upgrades · each step also needs class points` };
+}
+// Veteran: unlock 12 classes (3 defaults free, so the 9 cheapest coin classes). Same shape as mwJackCost, target 12.
+function mwVeteranCost(data) {
+  const ownedPurch = [...Object.keys(MW_COIN_CLASSES), ...Object.keys(MW_MYTHIC_CLASSES)].filter(id => mwOwnsClass(data, id)).length;
+  const ownedTotal = MW_DEFAULT_CLASSES.length + ownedPurch, target = 12, need = Math.max(0, target - ownedTotal);
+  const coinCand = Object.entries(MW_COIN_CLASSES).filter(([id]) => !mwOwnsClass(data, id)).sort((a, b) => a[1] - b[1]).map(([id, price]) => ({ name: mwClassName(id), price }));
+  const mythCand = Object.entries(MW_MYTHIC_CLASSES).filter(([id]) => !mwOwnsClass(data, id)).sort((a, b) => a[1] - b[1]).map(([id, favor]) => ({ name: mwClassName(id), price: 0, favor }));
+  const rows = [...coinCand, ...mythCand].slice(0, need);
+  let remaining = 0, favorLeft = 0; rows.forEach(c => { if (c.favor) favorLeft += c.favor; else remaining += c.price; });
+  const done = ownedTotal >= target; let label;
+  if (!done && remaining > 0 && favorLeft > 0) label = `${mwFmtCoins(remaining)} + ${favorLeft} MF`;
+  else if (!done && remaining === 0 && favorLeft > 0) label = `${favorLeft} MF left`;
+  return { remaining, done, rows, label, note: `${ownedTotal} / ${target} classes` };
+}
+// The Gatherer / Going to the Gym: unlock your first (Gathering) skill upgrade on any class. Cheapest on a Default class.
+function mwFirstUpgrade(data, which) {
+  const keys = which === 'gather' ? ['skill_level_g'] : MW_SKILLS.map(s => s.key);
+  const done = MW_ALL_CLASSES.some(id => mwPrestige(data, id) >= 1 || keys.some(k => (mwSkillLvl(data, id, k) || 1) >= 2));
+  if (done) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: which === 'gather' ? 'A Gathering upgrade is unlocked' : 'A skill upgrade is unlocked' };
+  const price = which === 'gather' ? MW_UP.default.passive[0] : MW_UP.default.kit[0];   // 1,000 / 200
+  const name = which === 'gather' ? 'First Gathering upgrade (Default class)' : 'First Kit upgrade (Default class)';
+  return { remaining: price, done: false, rows: [{ name, price }], note: 'Cheapest on a Default class' };
+}
+// Save your stuff: buy an Ender Chest upgrade (row 4 = 10,000). Done once any class has 4+ rows.
+function mwEnderchestFirst(data) {
+  const done = MW_ALL_CLASSES.some(id => (getPathValue(data, ['rawStats', 'Walls3', 'classes', id, 'enderchest_rows']) || 3) >= 4)
+            || (getPathValue(data, ['rawStats', 'Walls3', 'new_echest']) || 3) >= 4;
+  if (done) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: 'An Ender Chest upgrade is owned' };
+  return { remaining: 10000, done: false, rows: [{ name: 'Ender Chest row 4', price: 10000 }], note: 'Buy a 4th Ender Chest row' };
+}
 
 // Bed Wars Dreamfeast "main path": 21 items, bought with Ticket Tarts at 1, 5, 10, 15 ... 95, 100 (1,051 total).
 // The 21 apiKeys in path order (cheapest first), taken from menuConfig on the Bed Wars page.
