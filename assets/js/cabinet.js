@@ -466,12 +466,12 @@ function mwJackCost(data) {
 }
 
 // ---- Mega Walls skill / prestige cost model (ap.html does not load mw-classes.js, so the ladders are inlined). ----
-// Coin ladders by class type: kit/ability = tiers II..V, passives (Passive 1, Passive 2, Gathering) = tiers II..III.
-// Regular passive is [1000,3500], NOT mw-classes.js' [2000,5000]: every live achievement cost proves a maxed regular
-// class = 52,500 coins (e.g. the Prestige I achievement = 52,500 + 250,000 = 302,500). mw-classes.js may be off here.
+// Coin ladders by class type, copied verbatim from MW_UPGRADES in mw-classes.js: kit/ability = tiers II..V, passives
+// (Passive 1, Passive 2, Gathering) = tiers II..III. Starter passive is [1000,3500], regular passive [2000,5000], so a
+// maxed starter class = 27,800 coins and a maxed regular class = 60,000.
 const MW_UP = {
   default: { kit: [200, 600, 2000, 5000], ability: [500, 1000, 2000, 3000], passive: [1000, 3500] },
-  regular: { kit: [500, 2000, 7000, 15000], ability: [1000, 2000, 4000, 7500], passive: [1000, 3500] },
+  regular: { kit: [500, 2000, 7000, 15000], ability: [1000, 2000, 4000, 7500], passive: [2000, 5000] },
   mythic:  { kit: [200, 600, 2000, 5000], ability: [500, 1000, 2000, 3000], passive: [1000, 3500] },
 };
 const MW_PRESTIGE_COINS = [0, 250000, 500000, 500000, 750000, 1000000];   // coins for the k-th prestige
