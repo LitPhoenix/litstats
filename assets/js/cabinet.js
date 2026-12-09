@@ -137,6 +137,7 @@ const DYNAMIC_COST = {
   "[Arena Brawl] Runic Enhancements": d => arenaRuneUnlockCost(d),               // unlock any one rune (500 each)
   "[Arena Brawl] Disco Star": d => purchaseGate(d, ARENA_PKG, [["Disco Hat", "disco", 1000000]]),   // needs 3,000 wins + all combat upgrades first (see tip)
   "[Arena Brawl] Magical Shenanigans": d => arenaFirstBoxCost(d),                // open the Magical Box once (500)
+  "[Arena Brawl] Maximum Runic Magic": d => arenaMaxRuneCost(d),                 // max any one rune (500 unlock + ladder = 296,250)
   // Blitz kit unlocks: advanced kits cost coins, ultimate kits unlock via achievements (no coins), basic kits don't count.
   "[Blitz] Kit Collector":      d => blitzKitCollectorCost(d, 20),   // Kit Collector V = 20 advanced-or-ultimate kits
   "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // unlock every kit (ultimates keep their own reqs)
@@ -155,6 +156,7 @@ const DYNAMIC_COST = {
   "[Blitz] Unfortunate":              d => purchaseGate(d, BLITZ_PKG, [["Roulette Blitz Star", "roulette", 10000]]),
   "[Blitz] Are you not entertained?": d => purchaseGate(d, BLITZ_PKG, [["Gladiator Blitz Star", "gladiator", 10000]]),
   "[Blitz] Experimentation":          d => purchaseGate(d, BLITZ_PKG, [["Regeneration Kill Effect", "regeneration", 5000], ["Resistance Kill Effect", "resistance", 5000], ["Rapid Fire Kill Effect", "rapid_fire", 5000], ["Level Up Kill Effect", "level_up", 5000], ["Gravedigger Kill Effect", "gravedigger", 5000]]),
+  "[Blitz] #pigrider77":              d => blitzKitToLevel(d, "meatmaster", 10),   // Meatmaster X gives the pig spawn egg
   // Cops and Crims Armed and Dangerous = buy an Ammo Clip for 3 different weapons (any weapon counts).
   "[Cops and Crims] Armed and Dangerous": d => cvcArmedCost(d),
   "[Cops and Crims] umadbro?":        d => cvcEquipAny(d, "taunt_",  null,            200,   "Any Taunt"),
@@ -162,6 +164,9 @@ const DYNAMIC_COST = {
   "[Cops and Crims] Rubbing It In":   d => cvcEquipAny(d, "glyph_",  "active_glyph",  50000, "Cheapest Glyph"),
   "[Cops and Crims] Stylistic":       d => cvcEquipAny(d, "scheme_", "active_scheme", 50000, "Cheapest Scheme"),
   "[Cops and Crims] Is it good now?": d => cvcGunAllUpgrades(d),   // all upgrades on the Pistol (cheapest gun to max)
+  "[Cops and Crims] Better Version Of Yourself": d => cvcCharUpgradesCost(d),   // max Pocket Change + Strength Training + Bounty Hunter
+  "[Cops and Crims] Grafitti King": d => cvcSprayAny(d),                        // own any spray
+  "[Cops and Crims] Street Artist": d => cvcStreetArtist(d),                    // 2 sprays + 5 callouts
   // Mega Walls Jack of all Trades V = collect 24 classes (3 defaults are free). Coins for regular classes, Mythic Favor
   // for the mythics; buy coins first, cheapest first.
   "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
@@ -180,6 +185,7 @@ const DYNAMIC_COST = {
   "[Mega Walls] Skeleton Supremacy":             d => mwMaxClass(d, 'skeleton'),
   // Quake Looking Fancy: unlock any hat (cheapest 350).
   "[Quake] Looking Fancy": d => quakeFirstHat(d),
+  "[Quake] Billy Talent": d => quakeBillyTalent(d),   // swap one default part for any purchased part (cheapest 1,000)
 };
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
@@ -254,10 +260,36 @@ function arenaRuneUnlockCost(data) {                         // Runic Enhancemen
   if (ARENA_RUNES.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A rune is unlocked' };
   return { remaining: 500, done: false, rows: [{ name: ARENA_RUNES[0][1], price: 500 }], note: 'Unlock any rune' };
 }
+const ARENA_RUNE_UP = [3250, 13000, 29250, 52000, 81250, 117000];   // cost from rune level i to i+1 (API level 0..5); max 6
+function arenaMaxRuneCost(data) {                            // Maximum Runic Magic: max any rune (500 unlock + ladder = 296,250)
+  const base = ["rawStats", "Arena"];
+  const owned = new Set(getPathValue(data, [...base, "packages"]) || []);
+  let best = null;
+  ARENA_RUNES.forEach(([id, name]) => {
+    const unlocked = owned.has(id);
+    let lvl = getPathValue(data, [...base, "rune_level_" + id.slice(5)]);
+    lvl = typeof lvl === 'number' ? Math.max(0, Math.min(6, lvl)) : 0;
+    let cost = unlocked ? 0 : 500;
+    for (let L = lvl; L < 6; L++) cost += ARENA_RUNE_UP[L];
+    if (!best || cost < best.cost) best = { name, cost, lvl, unlocked };
+  });
+  if (best.cost === 0) return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], note: 'A rune is maxed' };
+  const rows = [];
+  if (!best.unlocked) rows.push({ name: `Unlock ${best.name}`, price: 500 });
+  for (let L = best.lvl; L < 6; L++) rows.push({ name: `${best.name} to level ${L + 2}`, price: ARENA_RUNE_UP[L] });
+  return { remaining: best.cost, done: false, doneLabel: 'Maxed', rows, note: `Cheapest: ${best.name} at level ${best.lvl + 1} / 7` };
+}
 function quakeFirstHat(data) {                               // Looking Fancy: unlock any Quake hat (cheapest 350)
   const owned = getPathValue(data, QK_PKG) || [];
   if (owned.some(p => typeof p === 'string' && p.endsWith('hat'))) return { remaining: 0, done: true, rows: [], note: 'A hat is unlocked' };
   return { remaining: 350, done: false, rows: [{ name: 'Cheapest hat', price: 350 }], note: 'Unlock any hat' };
+}
+function quakeBillyTalent(data) {                            // Billy Talent: own any purchased gun part (cheapest Marbled case 1,000)
+  const owned = new Set(getPathValue(data, QK_PKG) || []);
+  const priced = new Set();
+  Object.values(QUAKE_GUNS).forEach(parts => parts.forEach(([id, price]) => { if (price > 0) priced.add(id); }));
+  if ([...priced].some(id => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A custom part is owned' };
+  return { remaining: 1000, done: false, rows: [{ name: 'Marbled case', price: 1000 }], note: 'Buy any custom gun part' };
 }
 function arenaFirstBoxCost(data) {                           // Magical Shenanigans: open the Magical Box once (500/box)
   const have = getPathValue(data, ["rawStats", "Arena", "magical_chest"]);
@@ -307,6 +339,13 @@ const BLITZ_PRESTIGE_STEPS = [0, 2000000, 500000];
 const BLITZ_DEFAULT_KITS = ["armorer", "meatmaster", "archer", "baker", "fisherman", "hunter", "knight", "ranger", "scout", "speleologist", "rambo", "guardian", "hypetrain"];
 const BLITZ_ULTIMATE_SET = ["phoenix", "warrior", "donkeytamer", "milkman", "ranger", "rambo"];   // leveled by free XP, not coins
 function blitzUpTo(L, target) { let c = 0; for (let i = Math.max(1, L); i < target; i++) c += BLITZ_UP_COSTS[i]; return c; }
+function blitzKitToLevel(data, kit, target) {                // a specific kit to a level (Meatmaster X gives the pig egg = #pigrider77)
+  const kits = (data && data.blitzKits) || {};
+  const L = Math.min(target, Number(kits[kit]) || 1);
+  const rows = []; let remaining = 0;
+  for (let i = L; i < target; i++) { remaining += BLITZ_UP_COSTS[i]; rows.push({ name: `${blitzKitName(kit)} level ${i} to ${i + 1}`, price: BLITZ_UP_COSTS[i] }); }
+  return { remaining, done: L >= target, doneLabel: 'Maxed', rows, note: L >= target ? `${blitzKitName(kit)} at level X` : `${blitzKitName(kit)} at level ${L} / ${target}` };
+}
 function blitzKitLevelCost(data, target) {                   // Lucky #7 (7) / Finally (10): level the player's best kit up
   const kits = (data && data.blitzKits) || {};
   let best = 1;
@@ -438,6 +477,40 @@ function cvcGunAllUpgrades(data) {
   rows.sort((a, b) => a.price - b.price);
   const done = lvlTotal >= 27 && haveClip;
   return { remaining, done, doneLabel: 'Maxed', rows, note: done ? 'Pistol fully upgraded' : `Pistol ${lvlTotal} / 27 upgrades${haveClip ? ' plus clip' : ', clip left'}` };
+}
+
+// Better Version Of Yourself: max all 3 character upgrades (Pocket Change, Strength Training, Bounty Hunter). Each has
+// 9 levels on this schedule (full track 263,150; three tracks 789,450). Body Armor is NOT a character upgrade here.
+const CVC_CHAR_TIER = [100, 200, 500, 1250, 3100, 8000, 20000, 50000, 180000];
+const CVC_CHAR_TRACKS = [["pocket_change", "Pocket Change"], ["strength_training", "Strength Training"], ["bounty_hunter", "Bounty Hunter"]];
+function cvcCharUpgradesCost(data) {
+  const base = ["rawStats", "MCGO"];
+  const rows = []; let remaining = 0, maxed = 0;
+  CVC_CHAR_TRACKS.forEach(([key, lbl]) => {
+    let lvl = getPathValue(data, [...base, key]);
+    lvl = typeof lvl === 'number' ? Math.max(0, Math.min(9, lvl)) : 0;
+    if (lvl >= 9) maxed++;
+    for (let L = lvl + 1; L <= 9; L++) { remaining += CVC_CHAR_TIER[L - 1]; rows.push({ name: `${lbl} ${L}`, price: CVC_CHAR_TIER[L - 1] }); }
+  });
+  rows.sort((a, b) => a.price - b.price);
+  return { remaining, done: maxed === CVC_CHAR_TRACKS.length, doneLabel: 'Maxed', rows, note: maxed === CVC_CHAR_TRACKS.length ? 'All 3 upgrades maxed' : `${maxed} / 3 character upgrades maxed` };
+}
+// Sprays (bare package ids). Ocelot and Creeper need no rank; the other three need MVP+. Any spray is 300 coins.
+const CVC_SPRAYS = [["ocelot", "Blue Ocelot"], ["creeper", "Red Creeper"], ["mvp", "MVP+ FTW"], ["headshot", "Headshot"], ["rekt", "#REKT"]];
+function cvcSprayAny(data) {                                 // Grafitti King: own any spray
+  const owned = new Set(getPathValue(data, ["rawStats", "MCGO", "packages"]) || []);
+  if (CVC_SPRAYS.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A spray is owned' };
+  return { remaining: 300, done: false, rows: [{ name: 'Blue Ocelot spray', price: 300 }], note: 'Buy any spray' };
+}
+function cvcStreetArtist(data) {                             // Street Artist: own 2 sprays and 5 callouts (300 / 100 each)
+  const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
+  const sprays = CVC_SPRAYS.filter(([id]) => owned.includes(id)).length;
+  const callouts = owned.filter(p => typeof p === 'string' && p.startsWith("callout_")).length;
+  const needS = Math.max(0, 2 - sprays), needC = Math.max(0, 5 - callouts);
+  const rows = []; let remaining = 0;
+  if (needS) { remaining += needS * 300; rows.push({ name: `${needS} spray${needS > 1 ? 's' : ''}`, price: needS * 300 }); }
+  if (needC) { remaining += needC * 100; rows.push({ name: `${needC} callout${needC > 1 ? 's' : ''}`, price: needC * 100 }); }
+  return { remaining, done: sprays >= 2 && callouts >= 5, rows, note: sprays >= 2 && callouts >= 5 ? '2 sprays and 5 callouts owned' : `${sprays} / 2 sprays, ${callouts} / 5 callouts` };
 }
 
 // Mega Walls Jack of all Trades V = collect 24 classes. The 3 default classes are free and always collected, so 21
