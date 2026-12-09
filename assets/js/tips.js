@@ -244,8 +244,6 @@ const TAG_DB = {
   "There are Levels to This": { tip: "Use the Lucky Charm Blitz Star, and level up kill effect after Lucky Charm ends" },
   "[SkyBlock] Explosive Ending": { tip: "Requires destroying all crystals and letting the Dragon die naturally below 450k HP, which fails if a player kills it early or with Ferocity" },
   "Happy AND Winning": { tip: "Every Friday from 3pm to 7pm EDT" },
-  "R. I. P.": { type: "Coins", cost: "2,000,000" },
-  "Platinum plated": { type: "Coins", cost: "2,000,000" },
   "Billy Talent": { type: "Coins", cost: "1,000", tip: "Any single part counts as custom, the cheapest is the Marbled case at 1,000 coins" },
   "Well Traveled": { type: "Map", map: "Transport" },
   "I Am Your Shield": { type: "Map", map: "Transport" },

@@ -76,6 +76,8 @@ const MULTI_COST = {
   "[Quake] Bubbly, isn't it?": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Bling case", "case.diamond_hoe", 7000], ["Blue laser", "sight.blue", 7000], ["Prismarine muzzle", "muzzle.prismarine", 100000]] },
   "[Quake] Redstoner": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Varnished wood case", "case.shiny_wood_hoe", 2000], ["Red laser", "sight.red", 5000], ["Redstone muzzle", "muzzle.redstone", 7500]] },
   "[Quake] Show me the money!": { pkg: QK_PKG, parts: [["Polished bling case", "case.shiny_diamond_hoe", 100000]] },
+  "[Quake] R. I. P.": { pkg: QK_PKG, parts: [["Large barrel", "barrel.large_ball", 9000], ["Polished bling case", "case.shiny_diamond_hoe", 100000], ["Black laser", "sight.black", 500000], ["Soul sand muzzle", "muzzle.soul_sand", 500000]] },
+  "[Quake] Platinum plated": { pkg: QK_PKG, parts: [["Burst barrel", "barrel.burst", 9000], ["Polished reinforced case", "case.shiny_iron_hoe", 200000], ["Silver laser", "sight.silver", 250000], ["Iron muzzle", "muzzle.iron", 8200]] },
 };
 
 // Every Quake gun and its parts [package id, price], for the Weapon Arsenal hover (guns owned + the cheapest you're missing).
