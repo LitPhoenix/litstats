@@ -142,6 +142,19 @@ const DYNAMIC_COST = {
   "[Blitz] Jack of All Trades": d => blitzJackCost(d),               // unlock every kit (ultimates keep their own reqs)
   // Blitz TACTICAL NUKE INCOMING = kill with the Nuke Blitz Star, which you must buy first (15,000 coins).
   "[Blitz] TACTICAL NUKE INCOMING": d => purchaseGate(d, BLITZ_PKG, [["Nuke Blitz Star", "nuke", 15000]]),
+  "[Blitz] Can't Decide!":            d => blitzCantDecideCost(d, 7),
+  "[Blitz] Lucky #7":                 d => blitzKitLevelCost(d, 7),
+  "[Blitz] Finally":                  d => blitzKitLevelCost(d, 10),
+  "[Blitz] Collector":                d => blitzLevelXKitsCost(d, 3),
+  "[Blitz] Blitz Maniac":             d => blitzStarsBoughtCost(d, 10),
+  "[Blitz] So Shiny":                 d => blitzPrestigeCost(d, 1, false),
+  "[Blitz] Even Shinier":             d => blitzPrestigeCost(d, 2, false),
+  "[Blitz] Ultimate Prestiger":       d => blitzPrestigeCost(d, 1, true),
+  "[Blitz] Raised by Wolves":         d => purchaseGate(d, BLITZ_PKG, [["Wolf Tamer Kit", "wolftamer", 40000]]),
+  "[Blitz] HORSEEEYYY":               d => purchaseGate(d, BLITZ_PKG, [["Horse Tamer Kit", "horsetamer", 100000]]),
+  "[Blitz] Unfortunate":              d => purchaseGate(d, BLITZ_PKG, [["Roulette Blitz Star", "roulette", 10000]]),
+  "[Blitz] Are you not entertained?": d => purchaseGate(d, BLITZ_PKG, [["Gladiator Blitz Star", "gladiator", 10000]]),
+  "[Blitz] Experimentation":          d => purchaseGate(d, BLITZ_PKG, [["Regeneration Kill Effect", "regeneration", 5000], ["Resistance Kill Effect", "resistance", 5000], ["Rapid Fire Kill Effect", "rapid_fire", 5000], ["Level Up Kill Effect", "level_up", 5000], ["Gravedigger Kill Effect", "gravedigger", 5000]]),
   // Cops and Crims Armed and Dangerous = buy an Ammo Clip for 3 different weapons (any weapon counts).
   "[Cops and Crims] Armed and Dangerous": d => cvcArmedCost(d),
   "[Cops and Crims] umadbro?":        d => cvcEquipAny(d, "taunt_",  null,            200,   "Any Taunt"),
@@ -264,6 +277,101 @@ function blitzKitCollectorCost(data, target) {               // Kit Collector: o
   const buy = Object.entries(BLITZ_ADV_KITS).filter(([k]) => !blitzOwns(kits, k)).sort((a, b) => a[1] - b[1]).slice(0, need);
   const remaining = buy.reduce((s, [, p]) => s + p, 0);
   return { remaining, done: ownedCount >= target, rows: buy.map(([k, p]) => ({ name: blitzKitName(k), price: p })), note: ownedCount >= target ? `${ownedCount} kits owned` : `${ownedCount} / ${target} advanced-or-ultimate kits` };
+}
+
+// Blitz level / prestige / star cost model. BLITZ_UP_COSTS mirrors UPGRADE_COSTS in blitz.js (level L -> L+1); sum
+// L1..6 = 66,480 and L1..9 = 1,416,480, matching the Lucky #7 / Finally achievement costs. Prestige fees: +2,000,000
+// to reach Prestige I (at level X), +500,000 for Prestige II (confirmed by the site's own So Shiny / Even Shinier tips).
+const BLITZ_UP_COSTS = [0, 80, 400, 1000, 3000, 12000, 50000, 100000, 250000, 1000000];
+const BLITZ_PRESTIGE_STEPS = [0, 2000000, 500000];
+const BLITZ_DEFAULT_KITS = ["armorer", "meatmaster", "archer", "baker", "fisherman", "hunter", "knight", "ranger", "scout", "speleologist", "rambo", "guardian", "hypetrain"];
+const BLITZ_ULTIMATE_SET = ["phoenix", "warrior", "donkeytamer", "milkman", "ranger", "rambo"];   // leveled by free XP, not coins
+function blitzUpTo(L, target) { let c = 0; for (let i = Math.max(1, L); i < target; i++) c += BLITZ_UP_COSTS[i]; return c; }
+function blitzKitLevelCost(data, target) {                   // Lucky #7 (7) / Finally (10): level the player's best kit up
+  const kits = (data && data.blitzKits) || {};
+  let best = 1;
+  Object.values(kits).forEach(v => { const L = Math.min(target, Number(v) || 0); if (L > best) best = L; });
+  const rows = []; let remaining = 0;
+  for (let L = best; L < target; L++) { remaining += BLITZ_UP_COSTS[L]; rows.push({ name: `Level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] }); }
+  return { remaining, done: best >= target, doneLabel: 'Maxed', rows, note: best >= target ? `Level ${target} reached` : `Best kit at level ${best} / ${target}` };
+}
+function blitzLevelXKitsCost(data, target) {                 // Collector: own `target` kits at level X (10)
+  const kits = (data && data.blitzKits) || {};
+  const levels = Object.values(kits).map(v => Math.min(10, Number(v) || 0)).filter(L => L >= 1);
+  while (levels.length < target) levels.push(1);
+  const atX = levels.filter(L => L >= 10).length;
+  const need = Math.max(0, target - atX);
+  const todo = levels.filter(L => L < 10).sort((a, b) => blitzUpTo(a, 10) - blitzUpTo(b, 10)).slice(0, need);
+  const rows = []; let remaining = 0;
+  todo.forEach(L => { const c = blitzUpTo(L, 10); remaining += c; rows.push({ name: `A kit from level ${L} to X`, price: c }); });
+  return { remaining, done: atX >= target, rows, note: atX >= target ? `${atX} level X kits` : `${atX} / ${target} level X kits` };
+}
+function blitzCantDecideCost(data, target) {                 // Can't Decide!: purchase one level on at least `target` kits
+  const kits = (data && data.blitzKits) || {};
+  const isDefault = k => BLITZ_DEFAULT_KITS.includes(k);
+  let have = 0, freeDefaults = 0;
+  Object.entries(kits).forEach(([k, v]) => {
+    const L = Number(v) || 0;
+    if (isDefault(k) ? L >= 2 : L >= 1) have++;
+    else if (isDefault(k) && L >= 1) freeDefaults++;
+  });
+  const need = Math.max(0, target - have);
+  const rows = []; let remaining = 0;
+  const viaDefault = Math.min(need, freeDefaults);
+  for (let i = 0; i < viaDefault; i++) { remaining += 80; rows.push({ name: 'Upgrade a kit one level', price: 80 }); }
+  const advNeed = need - viaDefault;
+  if (advNeed > 0) {
+    Object.entries(BLITZ_ADV_KITS).filter(([k]) => (Number(kits[k]) || 0) < 1).sort((a, b) => a[1] - b[1]).slice(0, advNeed)
+      .forEach(([k, p]) => { remaining += p; rows.push({ name: `Unlock ${blitzKitName(k)}`, price: p }); });
+  }
+  return { remaining, done: have >= target, rows, note: have >= target ? `${have} kits with a purchased level` : `${have} / ${target} kits with a purchased level` };
+}
+const BLITZ_STAR_PRICES = {   // keyed by package id; mirrors starCosts in api/player.js
+  assassin: 10000, wobbuffet: 20000, vaulthunter: 15000, witherwarrior: 10000,
+  gremlin: 5000, roulette: 10000, invoker: 10000, ironman: 10000,
+  nuke: 15000, ninja: 5000, robinhood: 10000, supplies: 10000,
+  shotgun: 20000, koolmove: 20000, lockdown: 5000, time_warp: 10000,
+  acid_rain: 15000, infection: 15000, pickpocket: 5000, ragnarok: 10000,
+  gladiator: 10000, zookeeper: 10000, switcheroo: 10000, imprison: 20000
+};
+const BLITZ_STAR_NAMES = {
+  assassin: 'Assassin', wobbuffet: 'Iron Man', vaulthunter: 'Vault Hunter', witherwarrior: 'Wither Warrior',
+  gremlin: 'Gremlin', roulette: 'Roulette', invoker: 'Invoker', ironman: 'Iron Man',
+  nuke: 'Nuke', ninja: 'Ninja', robinhood: 'Robin Hood', supplies: 'Supplies',
+  shotgun: 'No Country For Old Men', koolmove: 'Kool Move', lockdown: 'Lockdown', time_warp: 'Time Warp',
+  acid_rain: 'Acid Rain', infection: 'Infection', pickpocket: 'Pickpocket', ragnarok: 'Ragnarok',
+  gladiator: 'Gladiator', zookeeper: 'Zookeeper', switcheroo: 'Switcheroo', imprison: 'Stasis'
+};
+function blitzStarsBoughtCost(data, target) {                // Blitz Maniac: purchase `target` Blitz Stars
+  const owned = new Set(getPathValue(data, BLITZ_PKG) || []);
+  const have = Object.keys(BLITZ_STAR_PRICES).filter(id => owned.has(id)).length;
+  const need = Math.max(0, target - have);
+  const buy = Object.entries(BLITZ_STAR_PRICES).filter(([id]) => !owned.has(id)).sort((a, b) => a[1] - b[1]).slice(0, need);
+  const remaining = buy.reduce((s, [, p]) => s + p, 0);
+  return { remaining, done: have >= target, rows: buy.map(([id, p]) => ({ name: BLITZ_STAR_NAMES[id] || id, price: p })), note: have >= target ? `${have} Blitz Stars owned` : `${have} / ${target} Blitz Stars` };
+}
+// So Shiny (any kit, Prestige I) / Even Shinier (any kit, Prestige II) / Ultimate Prestiger (ultimate kit, Prestige I).
+// Prestige needs a level X kit first: coins for a standard kit, but free XP leveling for ultimate kits (so the cheapest
+// route is usually an ultimate), then a flat prestige fee. Picks the cheapest eligible kit.
+function blitzPrestigeCost(data, targetP, ultimateOnly) {
+  const kits = (data && data.blitzKits) || {};
+  const pres = (data && data.blitzPrestiges) || {};
+  const keys = ultimateOnly ? BLITZ_ULTIMATE_SET : Object.keys(kits).filter(k => (Number(kits[k]) || 0) >= 1);
+  const roman = ['', 'I', 'II'];
+  if (keys.some(k => (Number(pres[k]) || 0) >= targetP))
+    return { remaining: 0, done: true, rows: [], note: `Prestige ${roman[targetP]} kit owned` };
+  const pool = keys.length ? keys : [null];
+  let best = Infinity, bestRows = [];
+  pool.forEach(k => {
+    const isUlt = ultimateOnly || (k && BLITZ_ULTIMATE_SET.includes(k));
+    const p = k ? (Number(pres[k]) || 0) : 0;
+    const L = k ? Math.min(10, Number(kits[k]) || 1) : 1;
+    const rows = []; let cost = 0;
+    if (!isUlt && p === 0 && L < 10) { const up = blitzUpTo(L, 10); cost += up; rows.push({ name: `Reach level X (from level ${L})`, price: up }); }
+    for (let i = p + 1; i <= targetP; i++) { cost += BLITZ_PRESTIGE_STEPS[i]; rows.push({ name: `Prestige ${roman[i]}`, price: BLITZ_PRESTIGE_STEPS[i] }); }
+    if (cost < best) { best = cost; bestRows = rows; }
+  });
+  return { remaining: best, done: false, rows: bestRows, note: `Prestige ${roman[targetP]} not yet unlocked` };
 }
 
 // Cops and Crims Armed and Dangerous: buy an Ammo Clip for 3 different weapons. Any weapon's clip (`<gun>_clip` in
