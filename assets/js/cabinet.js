@@ -4171,9 +4171,9 @@ function multiCostTooltipHtml(key) {
   let remaining = 0, missing = 0;
   const unownedParts = [], ownedParts = [];
   mc.parts.forEach(([name, id, price]) => { if (owned.has(id)) ownedParts.push({ name, price }); else { remaining += price; missing++; unownedParts.push({ name, price }); } });
-  const rows = ppItemRowsHtml(obtained ? [] : unownedParts, ownedParts, 40);
+  const rows = ppItemRowsHtml(unownedParts, ownedParts, 40);
   const total = (!obtained && missing) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${remaining.toLocaleString()}</span></div>` : '';
-  const foot = obtained ? 'Obtained' : (missing ? `Missing ${missing} piece${missing === 1 ? '' : 's'}` : 'All parts owned');
+  const foot = missing ? `Missing ${missing} piece${missing === 1 ? '' : 's'}` : (obtained ? 'Obtained' : 'All parts owned');
   return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${foot}</div>`;
 }
 
@@ -4193,11 +4193,13 @@ function ppItemRowsHtml(unowned, owned, cap) {
 function dynamicCostTooltipHtml(key) {
   const r = runDynamicCost(key, globalPlayerData); if (!r) return '';
   const obtained = isTagObtained(key);
-  const unowned = obtained ? [] : (r.rows || []), owned = r.ownedRows || [];
+  // A tiered achievement can be obtained at a lower tier while classes/items remain for higher tiers,
+  // so keep showing the still-to-buy rows; only the aggregate "Remaining" total is suppressed when obtained.
+  const unowned = r.rows || [], owned = r.ownedRows || [];
   if (!unowned.length && !owned.length) return `<div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || (r.done ? 'Done' : '')))}</div>`;
   const rows = ppItemRowsHtml(unowned, owned, 30);
   const total = (!obtained && r.remaining > 0) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
-  return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || ''))}</div>`;
+  return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${escHtml(obtained ? (r.done ? 'Obtained' : (r.note || 'Obtained')) : (r.note || ''))}</div>`;
 }
 
 (function setupPriceTooltip() {
