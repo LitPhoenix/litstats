@@ -220,6 +220,13 @@ const DYNAMIC_COST = {
   "[Speed UHC] Master of Masters": d => speedUhcPrestigeMastery(d),
   // Turbo Kart Racers: win a gold trophy wearing D. Goggles (a 25,000-coin shop cosmetic).
   "[TKR] Show Off": d => ({ remaining: 25000, done: false, rows: [{ name: 'D. Goggles', price: 25000 }], ownedRows: [], note: 'Win a gold trophy wearing D. Goggles' }),
+  // VampireZ / Walls perk ladders (stat is 0-indexed) and Walls starter kits.
+  "[VampireZ] Robbed!":              d => perkLadderCost(d, "VampireZ", "loot_drops", VZ_LOOT_DROPS, "Loot Drops Survivor"),
+  "[Walls] Conan the Barbarian":     d => perkLadderCost(d, "Walls", "berserk", WALLS_BERSERK, "Berserk"),
+  "[Walls] This isn't VampireZ...":  d => perkLadderCost(d, "Walls", "vampirism", WALLS_VAMPIRISM, "Vampirism"),
+  "[Walls] MOAR!!":                  d => wallsStarterKits(d, 15),
+  // Warlords: reach Lv90 with any class (fully upgrade the closest).
+  "[Warlords] Warlord":              d => warlordMaxCost(d),
 };
 
 // Run a DYNAMIC_COST entry safely. A missing helper (ReferenceError) or odd player data must never break the whole
@@ -1142,12 +1149,32 @@ function tntAltEffect(data) {                                // 2fancy4me: own a
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [{ name: 'Alternative effect', price: 100000 }], note: 'An alternate effect is owned' }
              : { remaining: 100000, done: false, rows: [{ name: 'Alternative effect', price: 100000 }], ownedRows: [], note: 'Needs 5,000 kills with that wizard class first' };
 }
-function bbHatMaster(data) {                                 // The Hat Master: unlock the Master Builder Hat (652,937)
+// Build Battle hats [package id, name, coin price]. The Master Builder Hat needs every one of these unlocked first.
+const BB_HATS = [
+  ["summer_hat", "Summer Hat", 900], ["winter_hat", "Winter Hat", 900], ["scholars_cap", "Scholar's Cap", 900],
+  ["builder_hat", "Builder Hat", 1000], ["creeper_head", "Creeper Head Hat", 1200], ["zombie_skull", "Zombie Skull Hat", 1200],
+  ["skeleton_skull", "Skeleton Skull Hat", 1200], ["wither_skull", "Wither Skull Hat", 1200],
+  ["luminous_hat", "Luminous Hat", 1200], ["bakers_hat", "Baker's Hat", 1200],
+  ["scotland_hat", "Scotland Hat", 1500], ["canada_hat", "Canada Hat", 1500], ["miners_hat", "Miner's Hat", 1500],
+  ["desert_hat", "Desert Hat", 1500], ["lumberjack_hat", "Lumberjack Hat", 1500], ["goldigger", "Goldigger Hat", 1500],
+  ["bankers_draught", "Banker's Draught Hat", 1500],
+  ["batters_helmet", "Batter's Helmet", 1800], ["the_milkman", "The Milkman Hat", 1800], ["the_superfan", "The Superfan Hat", 1800],
+  ["the_attendant", "The Attendant Hat", 1800],
+  ["over_the_rainbow", "Over The Rainbow Hat", 2000], ["frying_pan", "Frying Pan Hat", 2000], ["spaceman_helmet", "Spaceman Helmet", 2000],
+  ["forester_hat", "Forest Hat", 5000], ["treasure_hat", "Treasure Hat", 10000], ["bounty_hat", "Bounty Hat", 10000],
+  ["jumpman_hat", "Jumpman Hat", 10000], ["gnome_hat", "Gnome Hat", 20000], ["let_there_be_light_hat", "Let There Be Light Hat", 30000],
+  ["shocked_hat", ":o Hat", 50000], ["shiny_hat", "Shiny Hat", 75000], ["hardcore_hat", "Hardcore Hat", 75000],
+  ["boogie_woogie_hat", "Boogie Woogie Hat", 100000], ["musician_hat", "Musician Hat", 100000]
+];
+const bbOwnsHat = (owned, id) => owned.has(id) || owned.has("hats_" + id);
+function bbHatMaster(data) {                                 // The Hat Master: unlock the Master Builder Hat (needs every prior hat)
   const owned = new Set(getPathValue(data, ["rawStats", "BuildBattle", "packages"]) || []);
-  const has = owned.has("master_builder_hat") || owned.has("hats_master_builder_hat");
-  const row = { name: "Master Builder Hat", price: 652937 };
-  return has ? { remaining: 0, done: true, rows: [], ownedRows: [row], note: 'Owned' }
-             : { remaining: 652937, done: false, rows: [row], ownedRows: [], note: 'Unlock the Master Builder Hat' };
+  const ownedRows = [], rows = []; let remaining = 0;
+  BB_HATS.forEach(([id, name, price]) => { if (bbOwnsHat(owned, id)) ownedRows.push({ name, price }); else { remaining += price; rows.push({ name, price }); } });
+  const hasMaster = bbOwnsHat(owned, "master_builder_hat");
+  if (hasMaster) ownedRows.push({ name: "Master Builder Hat", price: 133337 }); else { remaining += 133337; rows.push({ name: "Master Builder Hat", price: 133337 }); }
+  return { remaining, done: hasMaster, doneLabel: 'Owned', rows, ownedRows,
+    note: hasMaster ? 'Master Builder Hat owned' : `${ownedRows.length} / ${BB_HATS.length} hats owned, then the Master Builder Hat` };
 }
 const BB_LEGACY_HATS = ["summer_hat", "winter_hat", "scholars_cap", "builder_hat", "creeper_head", "zombie_skull", "skeleton_skull", "wither_skull", "scotland_hat", "canada_hat", "miners_hat", "desert_hat", "lumberjack_hat", "batters_helmet", "the_milkman", "the_superfan", "the_attendant", "luminous_hat", "bakers_hat", "goldigger", "bankers_draught", "over_the_rainbow", "frying_pan", "spaceman_helmet", "forester_hat", "treasure_hat", "bounty_hat", "jumpman_hat", "gnome_hat", "let_there_be_light_hat", "shocked_hat", "shiny_hat", "hardcore_hat", "boogie_woogie_hat", "musician_hat", "master_builder_hat", "tnt_hat", "emerald_hat", "ancient_hat"];
 function bbFancyHat(data) {                                  // Fancy: buy and equip any hat (cheapest 900)
@@ -1161,6 +1188,74 @@ function duelsFirstGlyph(data) {                             // Express Yourself
   const has = owned.some(p => typeof p === 'string' && p.startsWith("glyph_"));
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [], note: 'A glyph is owned' }
              : { remaining: 5000, done: false, rows: [{ name: 'Cheapest glyph', price: 5000 }], ownedRows: [], note: 'Buy any Bridge glyph, cheapest shown' };
+}
+
+// ---- Perk ladders: the raw stat is the 0-indexed highest tier owned (stat 2 = level III), so level = stat + 1. ----
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+function perkLadderCost(data, game, key, ladder, label) {
+  const stat = getPathValue(data, ["rawStats", game, key]);
+  const maxT = ladder.length;
+  const lvl = typeof stat === 'number' ? Math.min(maxT, stat + 1) : 0;   // tiers owned
+  const rows = [], ownedRows = []; let remaining = 0;
+  for (let t = 1; t <= lvl; t++) ownedRows.push({ name: `${label} ${ROMAN[t]}`, price: ladder[t - 1] });
+  for (let t = lvl + 1; t <= maxT; t++) { remaining += ladder[t - 1]; rows.push({ name: `${label} ${ROMAN[t]}`, price: ladder[t - 1] }); }
+  return { remaining, done: lvl >= maxT, doneLabel: 'Maxed', rows, ownedRows, note: lvl >= maxT ? `${label} maxed` : `${label} ${ROMAN[lvl] || 0} / ${ROMAN[maxT]}` };
+}
+const VZ_LOOT_DROPS = [2500, 5000, 10000, 20000, 40000, 100000, 120000, 140000, 160000, 180000, 200000];   // Loot Drops Survivor I..XI
+const WALLS_BERSERK = [4600, 5500, 8500];       // Berserk I..III (Conan the Barbarian)
+const WALLS_VAMPIRISM = [4600, 5500, 6500];     // Vampirism I..III (This isn't VampireZ...)
+
+// Walls classic starter kits: [package id, name, tier-1 unlock price]. "MOAR!!" = unlock 15 of them.
+const WALLS_STARTERS = [
+  ["chef", "Chef", 350], ["redstone_expert", "Redstone Expert", 350], ["snack_lover", "Snack Lover", 350],
+  ["guitarist", "Guitarist", 350], ["necromancer", "Necromancer", 350], ["farmer", "Farmer", 350],
+  ["step", "Watch Your Step!", 350], ["trap_engineer", "Trap Engineer", 350], ["escapist", "Escapist", 350],
+  ["hunter", "Hunter", 1350], ["bacon", "Bacon", 1350], ["cats_eye", "Cat's Eye", 1350],
+  ["sage", "Sage", 1450], ["artisan", "Artisan", 1590], ["fisherman", "Fisherman", 2900],
+  ["bomberman", "Bomberman", 2900], ["smart_boy", "Smart Boy", 2900], ["ready", "Ready For Anything", 2900],
+  ["blacksmith", "Blacksmith", 2900], ["chemist", "Chemist", 2900], ["master_troll", "Master Troll", 3000],
+  ["fireproof", "Fireproof", 3300], ["ecologist", "Ecologist", 3500], ["lazyman", "Lazy Man", 5400]
+];
+function wallsStarterKits(data, target) {   // MOAR!!: unlock `target` (15) starter kits (buying tier 1 unlocks one)
+  const owned = new Set(getPathValue(data, ["rawStats", "Walls", "packages"]) || []);
+  const ownedRows = [], unowned = [];
+  WALLS_STARTERS.forEach(([id, name, price]) => { (owned.has(id) ? ownedRows : unowned).push({ name, price }); });
+  const have = ownedRows.length, need = Math.max(0, target - have);
+  const buy = unowned.sort((a, b) => a.price - b.price).slice(0, need);
+  const remaining = buy.reduce((s, r) => s + r.price, 0);
+  return { remaining, done: have >= target, rows: buy, ownedRows, note: have >= target ? `${have} starter kits unlocked` : `${have} / ${target} starter kits` };
+}
+
+// Warlords (internal game key "Battleground"): class level = the sum of its 10 upgrade lines (5 skill + 5 combat), each
+// tier I..IX, so Lv90 = every line maxed. Skill/combat upgrade tiers have their own coin ladders.
+const WARLORDS_CLASSES = ["warrior", "mage", "paladin", "shaman"];
+const WL_SKILL_LADDER = [1560, 2350, 3750, 6400, 11500, 21900, 43750, 91900, 202500];   // skill upgrade tiers I..IX
+const WL_COMBAT_LADDER = [780, 1175, 1875, 3200, 5750, 10950, 21875, 45950, 101250];     // combat upgrade tiers I..IX
+const WL_SKILL_LINES = ["skill1", "skill2", "skill3", "skill4", "skill5"];
+const WL_COMBAT_LINES = [["health", "Health"], ["energy", "Energy"], ["cooldown", "Cooldown"], ["critchance", "Crit Chance"], ["critmultiplier", "Crit Multiplier"]];
+function wlClassLevel(bg, cls) {
+  let s = 0;
+  WL_SKILL_LINES.forEach(l => { s += Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); });
+  WL_COMBAT_LINES.forEach(([l]) => { s += Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); });
+  return s;
+}
+function warlordMaxCost(data) {   // Warlord: reach Lv90 with any class = fully upgrade the closest class
+  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {};
+  let best = null;
+  WARLORDS_CLASSES.forEach(cls => {
+    const lv = getPathValue(data, ["rawAchievements", "warlords_" + cls + "_level"]) || wlClassLevel(bg, cls);
+    if (!best || lv > best.lv) best = { cls, lv };
+  });
+  const cls = best.cls, disp = cls.charAt(0).toUpperCase() + cls.slice(1);
+  const rows = [], ownedRows = []; let remaining = 0;
+  const addLine = (line, ladder, lname) => {
+    const t = Math.min(9, Math.max(0, bg[cls + "_" + line] || 0));
+    for (let i = 1; i <= t; i++) ownedRows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
+    for (let i = t + 1; i <= 9; i++) { remaining += ladder[i - 1]; rows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] }); }
+  };
+  WL_SKILL_LINES.forEach((l, idx) => addLine(l, WL_SKILL_LADDER, "Skill " + (idx + 1)));
+  WL_COMBAT_LINES.forEach(([l, nm]) => addLine(l, WL_COMBAT_LADDER, nm));
+  return { remaining, done: best.lv >= 90, doneLabel: 'Maxed', rows, ownedRows, note: best.lv >= 90 ? `${disp} at Lv90` : `Closest: ${disp} (Lv ${best.lv} / 90)` };
 }
 
 const SW_KIT_EXCLUDE = new Set(["archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
