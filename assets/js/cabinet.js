@@ -245,7 +245,7 @@ const DYNAMIC_COST = {
   "[UHC] Death's Scythe":            uhcUltimate("Death's Scythe"),
   "[UHC] Ghost Rider":               uhcUltimate("Daredevil"),
   "[UHC] Axe of Perun":              uhcUltimate("Axe of Perun"),
-  "[UHC] Deux Ex Machina":           uhcUltimate("Deux Ex Machina"),
+  "[UHC] Deux Ex Machina":           uhcUltimate("Deus Ex Machina"),
   "[UHC] Tablets of Destiny":        uhcUltimate("Tablets of Destiny"),
   "[UHC] Exodus":                    uhcUltimate("Exodus"),
   "[UHC] Dragon Warrior":            d => uhcDragonWarrior(d),
@@ -1387,7 +1387,8 @@ function uhcUltimate(name) {
     });
     if (owned.has(cfg.pkg)) ownedRows.push({ name, price: cfg.craft });
     else { remaining += cfg.craft; rows.push({ name, price: cfg.craft }); }
-    return { remaining, done: false, label: remaining === 0 ? 'Ready' : undefined, rows, ownedRows,
+    // Everything purchasable is owned -> show "Owned" like the site's other owned-item achievements; the hover note carries the remaining in-game action.
+    return { remaining, done: remaining === 0, rows, ownedRows,
       note: remaining === 0 ? `${name} unlocked, craft it in a game` : `Needs ${cfg.profs.map(p => UHC_PROF_NAME[p]).join(' + ')} maxed` };
   };
 }
@@ -1395,12 +1396,12 @@ function uhcDragonWarrior(data) {   // Dragon Warrior: craft Dragon Sword + Drag
   const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
   const rows = [], ownedRows = []; let remaining = 0;
   ["weaponsmith", "armorsmith"].forEach(p => { if (uhcProfMaxed(u, owned, p)) ownedRows.push({ name: UHC_PROF_NAME[p], price: UHC_PROF[p].max }); else { remaining += UHC_PROF[p].max; rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); } });
-  return { remaining, done: false, label: remaining === 0 ? 'Ready' : undefined, rows, ownedRows, note: remaining === 0 ? 'Craft the Dragon Sword and Armor in one game' : 'Needs Weaponsmithing + Armorsmithing maxed' };
+  return { remaining, done: remaining === 0, rows, ownedRows, note: remaining === 0 ? 'Craft the Dragon Sword and Armor in one game' : 'Needs Weaponsmithing + Armorsmithing maxed' };
 }
 function uhcTreasureHunter(data) {   // Treasure Hunter: find El Dorado (Strategist maxed, then find it in a game)
   const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
   const maxed = uhcProfMaxed(u, owned, "strategist");
-  return { remaining: maxed ? 0 : 225250, done: false, label: maxed ? 'Ready' : undefined, rows: maxed ? [] : [{ name: "Max Strategist", price: 225250 }], ownedRows: maxed ? [{ name: "Strategist", price: 225250 }] : [], note: maxed ? "Find El Dorado in a game" : "Needs Strategist maxed" };
+  return { remaining: maxed ? 0 : 225250, done: maxed, rows: maxed ? [] : [{ name: "Max Strategist", price: 225250 }], ownedRows: maxed ? [{ name: "Strategist", price: 225250 }] : [], note: maxed ? "Find El Dorado in a game" : "Needs Strategist maxed" };
 }
 function uhcAccidentalSummoning(data) {   // Accidental Summoning: spawn a dragon from Pandora's Box (9,250 recipe)
   const owned = new Set(getPathValue(data, ["rawStats", "UHC", "packages"]) || []);
@@ -2325,7 +2326,7 @@ function computeAchievementTags(ach) {
     if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
     else if (typeof have === 'number' && r.remaining > 0) { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
     else if (r.remaining > 0) tagColour = dimGold;
-    const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || (r.remaining > 0 ? fmt(r.remaining) + ' left' : 'Ready'));
+    const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || (r.remaining > 0 ? fmt(r.remaining) + ' left' : (r.doneLabel || 'Owned')));
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${dynText}</span>`;
     if (r.note && !obtained) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
   }
