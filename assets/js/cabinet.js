@@ -243,12 +243,12 @@ const DYNAMIC_COST = {
   "[UHC] Dice of God":               uhcUltimate("Dice of God"),
   "[UHC] Chest of Fate":             uhcUltimate("Chest of Fate"),
   "[UHC] Death's Scythe":            uhcUltimate("Death's Scythe"),
-  "[UHC] Ghost Rider":               uhcUltimate("Ghost Rider"),
+  "[UHC] Ghost Rider":               uhcUltimate("Daredevil"),
   "[UHC] Axe of Perun":              uhcUltimate("Axe of Perun"),
   "[UHC] Deux Ex Machina":           uhcUltimate("Deux Ex Machina"),
   "[UHC] Tablets of Destiny":        uhcUltimate("Tablets of Destiny"),
   "[UHC] Exodus":                    uhcUltimate("Exodus"),
-  "[UHC] Dragon Warrior":            uhcUltimate("Dragon Warrior"),
+  "[UHC] Dragon Warrior":            d => uhcDragonWarrior(d),
   "[UHC] Extra Powerful":            uhcManyUltimates(3, "Cheapest 3"),
   "[UHC] Ultimately Wealthy":        uhcManyUltimates(10, "Cheapest 10"),
   // Build Battle: unlock 25 songs (any).
@@ -1338,7 +1338,8 @@ function uhcCheapestPrestige(data, upToP2) {   // Prestigious! / Elite Prestige:
     if (!UHC_PROF[p].p1) return;   // Apprentice has no prestige
     const fee = UHC_PROF[p].p1 + (upToP2 ? UHC_PROF[p].p2 : 0);
     const c = uhcProfRemaining(u, owned, p) + fee;
-    if (!best || c < best.c) best = { p, c, fee };
+    // Engineering wins ties over the equally-priced Survivalism (its perks are more useful to keep prestiged).
+    if (!best || c < best.c || (c === best.c && p === "engineering")) best = { p, c, fee };
   });
   if (already || !best) return { remaining: 0, done: already, rows: [], ownedRows: [], note: already ? (upToP2 ? "A profession has Prestige 1 and 2" : "A profession is prestiged") : "" };
   const p = best.p, rem = uhcProfRemaining(u, owned, p), rows = [], ownedRows = [];
@@ -1374,34 +1375,32 @@ function uhcFirstCraft(data) {   // This is only the first one: unlock any Ultim
 }
 // Extra-ultimate crafts: each needs certain professions maxed; `total` is the full cost (professions + the craft fee),
 // so the craft fee = total - sum(required professions' max). The achievement is only confirmed by the completed flag.
-const UHC_ULTS = {
-  "Dice of God":        { total: 359687, profs: ["bloodcraft", "engineering"] },
-  "Chest of Fate":      { total: 386624, profs: ["bloodcraft", "engineering", "survivalism"] },
-  "Death's Scythe":     { total: 515375, profs: ["bloodcraft", "weaponsmith"] },
-  "Ghost Rider":        { total: 617437, profs: ["hunter", "bloodcraft", "survivalism"] },
-  "Axe of Perun":       { total: 279843, profs: ["weaponsmith", "enchanting"] },
-  "Deux Ex Machina":    { total: 493281, profs: ["bloodcraft", "alchemy", "cooking"] },
-  "Tablets of Destiny": { total: 379843, profs: ["engineering", "enchanting"] },
-  "Exodus":             { total: 824937, profs: ["cooking", "armorsmith", "bloodcraft", "engineering"] },
-  "Dragon Warrior":     { total: 215250, profs: ["weaponsmith", "armorsmith"] },
-};
+// Extra-ultimate craft achievement: price the named ultimate (its entry in UHC_EXTRA_ULTS; "Daredevil" for Ghost
+// Rider). The recipe is the coin unlock; once owned (or professions done) only the in-game craft remains -> "Ready".
 function uhcUltimate(name) {
   return data => {
-    const cfg = UHC_ULTS[name], u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
-    const craft = cfg.total - cfg.profs.reduce((s, p) => s + UHC_PROF[p].max, 0);
+    const cfg = UHC_EXTRA_ULTS[name], u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
     const rows = [], ownedRows = []; let remaining = 0;
     cfg.profs.forEach(p => {
       if (uhcProfMaxed(u, owned, p)) ownedRows.push({ name: UHC_PROF_NAME[p], price: UHC_PROF[p].max });
       else { remaining += UHC_PROF[p].max; rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); }
     });
-    if (craft > 0) { remaining += craft; rows.push({ name: "Craft " + name, price: craft }); }
-    return { remaining, done: false, rows, ownedRows, note: `Needs ${cfg.profs.map(p => UHC_PROF_NAME[p]).join(' + ')} maxed` };
+    if (owned.has(cfg.pkg)) ownedRows.push({ name, price: cfg.craft });
+    else { remaining += cfg.craft; rows.push({ name, price: cfg.craft }); }
+    return { remaining, done: false, label: remaining === 0 ? 'Ready' : undefined, rows, ownedRows,
+      note: remaining === 0 ? `${name} unlocked, craft it in a game` : `Needs ${cfg.profs.map(p => UHC_PROF_NAME[p]).join(' + ')} maxed` };
   };
 }
-function uhcTreasureHunter(data) {   // Treasure Hunter: find El Dorado (Strategist maxed)
+function uhcDragonWarrior(data) {   // Dragon Warrior: craft Dragon Sword + Dragon Armor in one game (Weaponsmithing + Armorsmithing)
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+  const rows = [], ownedRows = []; let remaining = 0;
+  ["weaponsmith", "armorsmith"].forEach(p => { if (uhcProfMaxed(u, owned, p)) ownedRows.push({ name: UHC_PROF_NAME[p], price: UHC_PROF[p].max }); else { remaining += UHC_PROF[p].max; rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); } });
+  return { remaining, done: false, label: remaining === 0 ? 'Ready' : undefined, rows, ownedRows, note: remaining === 0 ? 'Craft the Dragon Sword and Armor in one game' : 'Needs Weaponsmithing + Armorsmithing maxed' };
+}
+function uhcTreasureHunter(data) {   // Treasure Hunter: find El Dorado (Strategist maxed, then find it in a game)
   const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
   const maxed = uhcProfMaxed(u, owned, "strategist");
-  return { remaining: maxed ? 0 : 225250, done: false, rows: maxed ? [] : [{ name: "Max Strategist", price: 225250 }], ownedRows: maxed ? [{ name: "Strategist", price: 225250 }] : [], note: "Needs Strategist maxed" };
+  return { remaining: maxed ? 0 : 225250, done: false, label: maxed ? 'Ready' : undefined, rows: maxed ? [] : [{ name: "Max Strategist", price: 225250 }], ownedRows: maxed ? [{ name: "Strategist", price: 225250 }] : [], note: maxed ? "Find El Dorado in a game" : "Needs Strategist maxed" };
 }
 function uhcAccidentalSummoning(data) {   // Accidental Summoning: spawn a dragon from Pandora's Box (9,250 recipe)
   const owned = new Set(getPathValue(data, ["rawStats", "UHC", "packages"]) || []);
@@ -1416,7 +1415,7 @@ const UHC_EXTRA_ULTS = {
   "Chest of Fate":      { pkg: "chest_of_fate",      craft: 75000,  profs: ["bloodcraft", "engineering", "survivalism"] },
   "Death's Scythe":     { pkg: "deaths_scythe",      craft: 200000, profs: ["bloodcraft", "weaponsmith"] },
   "Daredevil":          { pkg: "daredevil",          craft: 150000, profs: ["hunter", "bloodcraft", "survivalism"] },
-  "Axe of Perun":       { pkg: "axe_of_perun",       craft: 94312,  profs: ["weaponsmith", "enchanting"] },
+  "Axe of Perun":       { pkg: "axe_of_perun",       craft: 150000, profs: ["weaponsmith", "enchanting"] },
   "Deus Ex Machina":    { pkg: "deus_ex_machina",    craft: 100000, profs: ["bloodcraft", "alchemy", "cooking"] },
   "Tablets of Destiny": { pkg: "tablets_of_destiny", craft: 250000, profs: ["engineering", "enchanting"] },
   "Exodus":             { pkg: "exodus",             craft: 350000, profs: ["cooking", "armorsmith", "bloodcraft", "engineering"] },
@@ -1452,7 +1451,7 @@ function uhcManyUltimates(targetCount, label) {
     uhcCombos(pool, Math.min(need, pool.length)).forEach(set => { const c = uhcSetCost(u, owned, set); if (!best || c.total < best.c.total) best = { set, c }; });
     const rows = [];
     best.c.profs.forEach(p => { if (!uhcProfMaxed(u, owned, p)) rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); });
-    best.set.forEach(nm => rows.push({ name: "Craft " + nm, price: UHC_EXTRA_ULTS[nm].craft }));
+    best.set.forEach(nm => rows.push({ name: nm, price: UHC_EXTRA_ULTS[nm].craft }));
     return { remaining: best.c.total, done: false, rows, ownedRows, note: `${label}: ${best.set.join(', ')}` };
   };
 }
@@ -2326,7 +2325,7 @@ function computeAchievementTags(ach) {
     if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
     else if (typeof have === 'number' && r.remaining > 0) { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
     else if (r.remaining > 0) tagColour = dimGold;
-    const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || fmt(r.remaining) + ' left');
+    const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || (r.remaining > 0 ? fmt(r.remaining) + ' left' : 'Ready'));
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${dynText}</span>`;
     if (r.note && !obtained) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
   }
