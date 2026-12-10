@@ -218,6 +218,8 @@ const DYNAMIC_COST = {
   "[Duels] Express Yourself":      d => duelsFirstGlyph(d),
   "[Speed UHC] Feels Good Man":    d => speedUhcFirstKit(d),
   "[Speed UHC] Master of Masters": d => speedUhcPrestigeMastery(d),
+  // Turbo Kart Racers: win a gold trophy wearing D. Goggles (a 25,000-coin shop cosmetic).
+  "[TKR] Show Off": d => ({ remaining: 25000, done: false, rows: [{ name: 'D. Goggles', price: 25000 }], ownedRows: [], note: 'Win a gold trophy wearing D. Goggles' }),
 };
 
 // Run a DYNAMIC_COST entry safely. A missing helper (ReferenceError) or odd player data must never break the whole
@@ -250,12 +252,18 @@ function purchaseGate(data, pkgPath, parts) {
 }
 
 function paintballPerkCost(data, key, step, maxLvl) {
-  let lvl = getPathValue(data, ["rawStats", "Paintball", key]);
-  lvl = typeof lvl === 'number' ? Math.max(0, Math.min(maxLvl, lvl)) : 0;
+  // The godfather/endurance stat is 0-indexed (0 = level 1) and the killstreak runs to 50, but the "XXX"
+  // achievement only needs level 30, so a player at the achievement reads 29. Interpret as stat + 1, capped at 30.
+  let stat = getPathValue(data, ["rawStats", "Paintball", key]);
+  let lvl = typeof stat === 'number' ? Math.min(maxLvl, stat + 1) : 0;
   const rows = [], ownedRows = []; let remaining = 0;
   for (let L = 1; L <= lvl; L++) ownedRows.push({ name: `Level ${L}`, price: step * L });
   for (let L = lvl + 1; L <= maxLvl; L++) { const price = step * L; remaining += price; rows.push({ name: `Level ${L}`, price }); }
   return { remaining, done: lvl >= maxLvl, doneLabel: 'Maxed', rows, ownedRows, note: lvl >= maxLvl ? `Level ${maxLvl} reached` : `Level ${lvl} / ${maxLvl}` };
+}
+function pbPerkBar(data, key) {   // progress-bar current for the 0-indexed Godfather/Endurance stat (level 30 = stat 29)
+  const stat = getPathValue(data, ["rawStats", "Paintball", key]);
+  return { current: typeof stat === 'number' ? Math.min(30, stat + 1) : 0 };
 }
 
 // Paintball hats, cheapest first. The 21 here are the Hat Collector V set; ownership is a package id in Paintball.
@@ -454,6 +462,8 @@ const BLITZ_ADV_KITS = {
   creepertamer: 30000, snowman: 385000
 };   // full set = 1,045,000
 const BLITZ_ULT_KITS = ["phoenix", "warrior", "donkeytamer", "milkman"];   // unlocked via achievements/XP, not coins
+// Ultimate kits unlock from a Blitz achievement, not coins (mirrors ULTIMATE_ACHIEVEMENTS in blitz.js).
+const BLITZ_ULT_ACH = { ranger: "Ranged Combat V", warrior: "Fighting Expert V", phoenix: "Kit Collector V", donkeytamer: "Mob Master V", milkman: "Kit XP Collector V" };
 const BLITZ_KIT_NAMES = { reddragon: "Red Dragon", slimeyslime: "Slimey Slime", shadowknight: "Shadow Knight", horsetamer: "Horse Tamer", wolftamer: "Wolf Tamer", creepertamer: "Creeper Tamer" };
 const blitzKitName = k => BLITZ_KIT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1);
 const blitzOwns = (kits, k) => (kits[k] || 0) >= 1;
@@ -463,8 +473,10 @@ function blitzJackCost(data) {                               // Jack of All Trad
   Object.entries(BLITZ_ADV_KITS).sort((a, b) => a[1] - b[1]).forEach(([k, price]) => {
     if (blitzOwns(kits, k)) { owned++; ownedRows.push({ name: blitzKitName(k), price }); } else { remaining += price; rows.push({ name: blitzKitName(k), price }); }
   });
+  // ultimate kits unlock through their own achievement (no coins); list them after the coin rows with the achievement name as the "price"
+  Object.entries(BLITZ_ULT_ACH).forEach(([k, ach]) => { (blitzOwns(kits, k) ? ownedRows : rows).push({ name: blitzKitName(k), req: ach }); });
   const total = Object.keys(BLITZ_ADV_KITS).length;
-  return { remaining, done: owned >= total, rows, ownedRows, note: owned >= total ? 'Every advanced kit owned (ultimate reqs still apply)' : `${owned} / ${total} advanced kits · ultimate kits keep their own reqs` };
+  return { remaining, done: owned >= total, rows, ownedRows, note: owned >= total ? 'Every advanced kit owned (ultimate kits unlock from achievements)' : `${owned} / ${total} advanced kits · ultimate kits unlock from achievements` };
 }
 function blitzKitCollectorCost(data, target) {               // Kit Collector: own `target` advanced-or-ultimate kits
   const kits = (data && data.blitzKits) || {};
@@ -496,23 +508,27 @@ function blitzKitToLevel(data, kit, target) {                // a specific kit t
 }
 function blitzKitLevelCost(data, target) {                   // Lucky #7 (7) / Finally (10): level the player's best kit up
   const kits = (data && data.blitzKits) || {};
-  let best = 1;
-  Object.values(kits).forEach(v => { const L = Math.min(target, Number(v) || 0); if (L > best) best = L; });
+  let best = 1, bestKey = null;
+  Object.entries(kits).forEach(([k, v]) => { const L = Math.min(target, Number(v) || 0); if (L > best) { best = L; bestKey = k; } });
+  const name = bestKey ? blitzKitName(bestKey) : 'Best kit';
   const rows = [], ownedRows = []; let remaining = 0;
-  for (let L = 1; L < best; L++) ownedRows.push({ name: `Level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] });
-  for (let L = best; L < target; L++) { remaining += BLITZ_UP_COSTS[L]; rows.push({ name: `Level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] }); }
-  return { remaining, done: best >= target, doneLabel: 'Maxed', rows, ownedRows, note: best >= target ? `Level ${target} reached` : `Best kit at level ${best} / ${target}` };
+  for (let L = 1; L < best; L++) ownedRows.push({ name: `${name} level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] });
+  for (let L = best; L < target; L++) { remaining += BLITZ_UP_COSTS[L]; rows.push({ name: `${name} level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] }); }
+  return { remaining, done: best >= target, doneLabel: 'Maxed', rows, ownedRows, note: best >= target ? `${name} at level ${target}` : `${name} at level ${best} / ${target}` };
 }
 function blitzLevelXKitsCost(data, target) {                 // Collector: own `target` kits at level X (10)
   const kits = (data && data.blitzKits) || {};
   const ownedRows = Object.entries(kits).filter(([, v]) => (Number(v) || 0) >= 10).map(([k]) => ({ name: blitzKitName(k), price: blitzUpTo(1, 10) }));
   const atX = ownedRows.length;
   const need = Math.max(0, target - atX);
-  const partial = Object.values(kits).map(v => Math.min(10, Number(v) || 0)).filter(L => L >= 1 && L < 10);
-  while (partial.length < need) partial.push(1);
-  const todo = partial.sort((a, b) => blitzUpTo(a, 10) - blitzUpTo(b, 10)).slice(0, need);
+  // closest kits still below level 10, cheapest-to-finish first, named so the hover reads e.g. "Reaper (7/10)"
+  const partial = Object.entries(kits).map(([k, v]) => ({ k, L: Math.min(10, Number(v) || 0) })).filter(o => o.L >= 1 && o.L < 10).sort((a, b) => blitzUpTo(a.L, 10) - blitzUpTo(b.L, 10));
   const rows = []; let remaining = 0;
-  todo.forEach(L => { const c = blitzUpTo(L, 10); remaining += c; rows.push({ name: `A kit from level ${L} to X`, price: c }); });
+  for (let i = 0; i < need; i++) {
+    const o = partial[i];
+    if (o) { const c = blitzUpTo(o.L, 10); remaining += c; rows.push({ name: `${blitzKitName(o.k)} (${o.L}/10)`, price: c }); }
+    else { const c = blitzUpTo(1, 10); remaining += c; rows.push({ name: 'A new kit to level X', price: c }); }
+  }
   return { remaining, done: atX >= target, rows, ownedRows, note: atX >= target ? `${atX} level X kits` : `${atX} / ${target} level X kits` };
 }
 function blitzCantDecideCost(data, target) {                 // Can't Decide!: purchase one level on at least `target` kits
@@ -642,7 +658,15 @@ function cvcGunAllUpgrades(data) {
   const finished = cvcFinishedGun(data);
   if (finished) {
     const name = finished.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-    return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], note: `${name} fully upgraded` };
+    // show what they own on the finished gun (the tracks they maxed + clip, and the gun's full-upgrade total when known)
+    const mcgo = getPathValue(data, ["rawStats", "MCGO"]) || {};
+    const TR = [["damage_increase", "Damage"], ["recoil_reduction", "Recoil"], ["reload_speed_reduction", "Reload"], ["cost_reduction", "Cost Reduction"]];
+    const ownedRows = [];
+    TR.forEach(([suf, lbl]) => { const lvl = mcgo[finished + "_" + suf]; if (typeof lvl === 'number' && lvl >= 1) ownedRows.push({ name: `${name} ${lbl} (lvl ${Math.min(9, lvl)})` }); });
+    ownedRows.push({ name: `${name} Ammo Clip` });
+    const sec = CVC_SECONDARIES.find(g => g.clip === finished + "_clip");
+    if (sec) ownedRows.push({ name: `${name} full upgrade`, price: sec.total });
+    return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], ownedRows, note: `${name} fully upgraded` };
   }
   const base = ["rawStats", "MCGO"];
   const owned = new Set(getPathValue(data, [...base, "packages"]) || []);
@@ -964,14 +988,15 @@ const CustomChallengeTrackers = {
 
 // Challenge progress trackers added from the achievement list.
 "arenabrawl:discostar":      { path: ["rawStats", "Arena", "wins"], max: 3000, unit: "wins" },     // Disco Hat: 3,000 Arena Brawl wins
-"paintball:godfather":       { path: ["rawStats", "Paintball", "godfather"], max: 30 },            // Godfather XXX: Godfather killstreak level 30
-"paintball:endurance":       { path: ["rawStats", "Paintball", "endurance"], max: 30 },            // Endurance XXX: Endurance killstreak level 30
+"paintball:godfather":       { compute: d => pbPerkBar(d, "godfather"), max: 30 },                 // Godfather XXX: killstreak level 30 (stat is 0-indexed)
+"paintball:endurance":       { compute: d => pbPerkBar(d, "endurance"), max: 30 },                 // Endurance XXX: killstreak level 30 (stat is 0-indexed)
 "easter:springhero":         { path: ["rawStats", "Walls3", "shaman_b_activations_deathmatch"], max: 100, unit: "triggers" },  // Shaman Heroism (passive 1 = skill b) in Deathmatch
 "blitz:ultimateprestiger":   { compute: blitzUltimateProgress, max: 10000, unit: "XP", gated: true },   // closest Ultimate kit to 10k XP (prestiging it is the unlock)
 "blitz:evenshinier":         { compute: blitzEvenShinierProgress, max: 100, gated: true },          // closest kit toward a Prestige II (buying it is the unlock)
 "tntgames:jackofallwizards": { compute: tntWizardsProgress, max: 9, unit: "classes" },             // 250 kills with each of 9 Wizard classes
 "tntgames:grandmaster":      { compute: tntGrandMasterProgress, max: 5, unit: "modes" },            // Grand Master hat: 150 wins in each of the 5 modes
 "smashheroes:reachingthestars": { compute: smashPrestigeProgress, max: 5 },                        // prestige a hero 5 times (pg_<HERO>)
+"smashheroes:youngapprenticeyouarenot": { compute: smashYoungApprenticeProgress, max: 6, unit: "steps" },  // 5 prestiges + the Master Skin
 "warlords:warlord":          { compute: warlordsClosestProgress, max: 90, unit: "level" },         // closest class to Lv90
 "megawalls:completionist":   { compute: mwCompletionistProgress, max: 5000, unit: "CP", gated: true },  // closest class to Prestige V (prestiging it is the unlock)
 "megawalls:magnate":         { compute: mwMagnateProgress, max: 2000, unit: "CP", gated: true },        // closest class to Prestige IV
@@ -1051,6 +1076,14 @@ function smashPrestigeProgress(data) {                 // Reaching the Stars: pr
   if (!best.hero) return { current: 0 };
   const disp = best.hero.toLowerCase().split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   return { current: best.pg, note: `Closest: ${disp} (Prestige ${best.pg}, Lv ${best.lv}/20)` };
+}
+function smashYoungApprenticeProgress(data) {          // Young Apprentice: 5 prestiges on a hero, then the Master Skin = 6 steps
+  const ss = getPathValue(data, ["rawStats", "SuperSmash"]) || {};
+  const best = smashBestPrestigeHero(ss);
+  const pg = best ? Math.min(5, best.pg) : 0;
+  const hasSkin = Object.keys(ss).some(k => k.startsWith("masterArmor_") && ss[k] === true);
+  const disp = best ? smashHeroName(best.hero) : null;
+  return { current: pg + (hasSkin ? 1 : 0), note: hasSkin ? "Master Skin unlocked" : disp ? `Closest: ${disp} (Prestige ${pg}/5)` : "Prestige a hero 5 times, then buy its Master Skin" };
 }
 
 const WARLORDS_SPECS = [["warlords_mage_level", "Mage"], ["warlords_warrior_level", "Warrior"], ["warlords_paladin_level", "Paladin"], ["warlords_shaman_level", "Shaman"]];
@@ -1941,44 +1974,47 @@ function computeAchievementTags(ach) {
     const owned = new Set(getPathValue(globalPlayerData, mc.pkg) || []);
     let remaining = 0, missing = 0;
     mc.parts.forEach(([n, id, price]) => { if (!owned.has(id)) { remaining += price; missing++; } });
-    const allOwned = missing === 0;
+    const obtained = isTagObtained(mcKey), allOwned = missing === 0, isDone = allOwned || obtained;
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
     const have = gameCurrency(cleanGame);
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
     let tagColour = 'var(--gold)', affordCls = '';
-    if (allOwned) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';   // muted, not an eyesore
+    if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';   // muted, not an eyesore
     else if (typeof have === 'number') { affordCls = have >= remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
     else tagColour = dimGold;
     // a price tag (hover shows the part breakdown); "left" marks it as the REMAINING cost, so it isn't read as a flat total
-    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-multicost="${mcKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${allOwned ? 'Owned' : fmt(remaining) + ' left'}</span>`;
-    const foot = allOwned ? 'All parts owned' : `Missing ${missing} piece${missing === 1 ? '' : 's'}`;
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-multicost="${mcKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${isDone ? 'Owned' : fmt(remaining) + ' left'}</span>`;
+    const foot = obtained ? 'Owned' : (allOwned ? 'All parts owned' : `Missing ${missing} piece${missing === 1 ? '' : 's'}`);
     tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${foot}</i></div>`;
   }
 
   if (cleanGame === 'Quake' && ach.title === 'Weapon Arsenal') {
+    const obtained = isTagObtained('[Quake] Weapon Arsenal');
     const r = arsenalReach19();
+    const isDone = r.reached || obtained;
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
     const coins = gameCurrency(cleanGame);
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
     let tagColour = 'var(--gold)', affordCls = '';
-    if (r.reached) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
+    if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
     else if (typeof coins === 'number') { affordCls = coins >= r.cost ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
     else tagColour = dimGold;
-    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${r.reached ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
+    tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${isDone ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
   }
 
   const dynKey = `[${cleanGame}] ${ach.title}`, r = runDynamicCost(dynKey, globalPlayerData);
   if (r) {
+    const obtained = isTagObtained(dynKey), isDone = r.done || obtained;   // obtained = earned per the API, never "X left"
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
     const have = gameCurrency(cleanGame);
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
     let tagColour = 'var(--gold)', affordCls = '';
-    if (r.done) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
+    if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
     else if (typeof have === 'number' && r.remaining > 0) { affordCls = have >= r.remaining ? ' can-afford' : ' cant-afford'; if (affordCls === ' cant-afford') tagColour = dimGold; }
     else if (r.remaining > 0) tagColour = dimGold;
-    const dynText = r.done ? (r.doneLabel || 'Owned') : (r.label || fmt(r.remaining) + ' left');
+    const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || fmt(r.remaining) + ' left');
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${dynText}</span>`;
-    if (r.note) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
+    if (r.note && !obtained) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
   }
 
   ach.tagsHtml = tagsHtml;
@@ -1990,6 +2026,17 @@ function computeAchievementTags(ach) {
 const _tagCache = new Map();
 let _tagPlayerRef = null, _tagPlayerId = 0;   // bump an id whenever a different player's data is loaded
 function tagPlayerId() { if (globalPlayerData !== _tagPlayerRef) { _tagPlayerRef = globalPlayerData; _tagPlayerId++; } return _tagPlayerId; }
+// An achievement is "obtained" per the Hypixel API completed lists, independent of any cost tracker. Used to
+// suppress the "X left" cost tag once the achievement is actually earned (see memory tracker-done-only-from-api).
+// Rebuilt whenever a different player's data is loaded. Key format matches the cost-tag keys: "[CleanGame] Title".
+let _obtainedRef = null; const _obtainedSet = new Set();
+function isTagObtained(key) {
+  if (globalPlayerData !== _obtainedRef) {
+    _obtainedRef = globalPlayerData; _obtainedSet.clear();
+    if (globalPlayerData) [globalPlayerData.completedAchievements, globalPlayerData.legacyCompleted].forEach(l => (l || []).forEach(a => { if (a && a.game && a.title) _obtainedSet.add(`[${String(a.game).replace('Max ', '')}] ${a.title}`); }));
+  }
+  return _obtainedSet.has(key);
+}
 function applyAchievementTags(ach) {
   const key = `${showSecretTags}${showBrokenTags}|${priceVersion}|${tagPlayerId()}|${ach.game}|${ach.title}`;
   let c = _tagCache.get(key);
@@ -3775,13 +3822,14 @@ function arsenalReach19() {
 
 // Weapon Arsenal hover: the cheapest guns to buy to reach 19 owned, with the running total.
 function weaponArsenalTooltipHtml() {
+  const obtained = isTagObtained('[Quake] Weapon Arsenal');
   const r = arsenalReach19();
   const cap = (arr, n) => arr.length > n ? arr.slice(0, n).concat(`+${arr.length - n} more`) : arr;
   const ownedRows = r.ownedCount
     ? cap(r.owned, 12).map(x => `<div class="pp-row"><span class="pp-name">${escHtml(x)}</span>${/^\+/.test(x) ? '' : '<span class="pp-badge">owned</span>'}</div>`).join('')
     : `<div class="pp-row"><span class="pp-name" style="opacity:.6">none owned yet</span></div>`;
   const ownedBlock = `<div class="pp-block"><div class="pp-head">You own ${r.ownedCount} / ${r.total} guns (can win with these)</div>${ownedRows}</div>`;
-  if (r.reached) return `${ownedBlock}<div class="pp-foot">Enough guns owned, now win a game with 19 of them</div>`;
+  if (r.reached || obtained) return `${ownedBlock}<div class="pp-foot">${obtained ? 'Obtained' : 'Enough guns owned, now win a game with 19 of them'}</div>`;
   const buyRows = cap(r.buy, 10).map(m => typeof m === 'string'
     ? `<div class="pp-row"><span class="pp-name" style="opacity:.6">${m}</span></div>`
     : `<div class="pp-row"><span class="pp-name">${escHtml(m.name)}</span><span class="pp-price">${m.cost.toLocaleString()}</span></div>`).join('');
@@ -3792,21 +3840,22 @@ function weaponArsenalTooltipHtml() {
 // Breakdown for a multi-part cost (owned parts dimmed with an "owned" badge, then the remaining total + a minimal note).
 function multiCostTooltipHtml(key) {
   const mc = MULTI_COST[key]; if (!mc) return '';
+  const obtained = isTagObtained(key);
   const owned = new Set(getPathValue(globalPlayerData, mc.pkg) || []);
   let remaining = 0, missing = 0;
   const unownedParts = [], ownedParts = [];
   mc.parts.forEach(([name, id, price]) => { if (owned.has(id)) ownedParts.push({ name, price }); else { remaining += price; missing++; unownedParts.push({ name, price }); } });
-  const rows = ppItemRowsHtml(unownedParts, ownedParts, 40);
-  const total = missing ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${remaining.toLocaleString()}</span></div>` : '';
-  const foot = missing ? `Missing ${missing} piece${missing === 1 ? '' : 's'}` : 'All parts owned';
+  const rows = ppItemRowsHtml(obtained ? [] : unownedParts, ownedParts, 40);
+  const total = (!obtained && missing) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${remaining.toLocaleString()}</span></div>` : '';
+  const foot = obtained ? 'Obtained' : (missing ? `Missing ${missing} piece${missing === 1 ? '' : 's'}` : 'All parts owned');
   return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${foot}</div>`;
 }
 
 // Tooltip rows for an item list: still-to-buy items first (cheapest first), then owned items (cheapest first) with an
 // "owned" badge. Mythic Favor prices sort after coin prices within their group.
 function ppItemRowsHtml(unowned, owned, cap) {
-  const priceOf = x => x.favor ? `${x.favor} MF` : (typeof x.price === 'number' ? x.price.toLocaleString() : '');
-  const sortKey = x => x.favor ? 1e12 + x.favor : (x.price || 0);
+  const priceOf = x => x.favor ? `${x.favor} MF` : x.req ? x.req : (typeof x.price === 'number' ? x.price.toLocaleString() : '');
+  const sortKey = x => x.req ? 2e12 : x.favor ? 1e12 + x.favor : (x.price || 0);
   const byPrice = (a, b) => sortKey(a) - sortKey(b);
   const items = [...unowned.slice().sort(byPrice).map(x => ({ x, has: false })), ...owned.slice().sort(byPrice).map(x => ({ x, has: true }))];
   const row = ({ x, has }) => `<div class="pp-row"${has ? ' style="opacity:.5"' : ''}><span class="pp-name">${escHtml(x.name)}</span>${has ? '<span class="pp-badge">owned</span>' : ''}<span class="pp-price">${priceOf(x)}</span></div>`;
@@ -3817,11 +3866,12 @@ function ppItemRowsHtml(unowned, owned, cap) {
 
 function dynamicCostTooltipHtml(key) {
   const r = runDynamicCost(key, globalPlayerData); if (!r) return '';
-  const unowned = r.rows || [], owned = r.ownedRows || [];
-  if (!unowned.length && !owned.length) return `<div class="pp-foot">${escHtml(r.note || (r.done ? 'Done' : ''))}</div>`;
+  const obtained = isTagObtained(key);
+  const unowned = obtained ? [] : (r.rows || []), owned = r.ownedRows || [];
+  if (!unowned.length && !owned.length) return `<div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || (r.done ? 'Done' : '')))}</div>`;
   const rows = ppItemRowsHtml(unowned, owned, 30);
-  const total = r.remaining > 0 ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
-  return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${escHtml(r.note || '')}</div>`;
+  const total = (!obtained && r.remaining > 0) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
+  return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || ''))}</div>`;
 }
 
 (function setupPriceTooltip() {

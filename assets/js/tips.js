@@ -106,7 +106,7 @@ const TAG_DB = {
   "Blitz Maniac": { tip: "Price shown is the minimum\nView Blitz Star prices [here](www.litstats.com/blitz?tab=stars)" },
   "Experimentation": { tip: "Each kill effect costs 5,000 coins, there are 5 in total" },
   "HORSEEEYYY": { tip: "Could get Horsetamer during Blitz Hour" },
-  "#pigrider77": { tip: "Unlock Meatmaster level X, which gives the pig spawn egg" },
+  "#pigrider77": { tip: "Riding the pig taunt works too, also you may get MeatMaster X from picking a random kit during Blitz hour" },
   "[Blitz] Collector": { tip: "3 standard Level X kits costs 4,249,440, however it's free to level Ultimate kits" },
   "So Shiny": { tip: "Standard Prestige kit costs 3,416,480, if you prestige an Ultimate kit, you only spend 2,000,000 extra" },
   "Even Shinier": { tip: "Prestige II needs 500 wins and 5,000 kills with a kit. If you prestige an Ultimate kit, you only spend 2.5M extra" },
