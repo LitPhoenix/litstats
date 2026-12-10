@@ -494,9 +494,17 @@ const BLITZ_ADV_KITS = {
   diver: 10000, arachnologist: 30000, blaze: 20000, wolftamer: 40000, tim: 40000, farmer: 10000,
   creepertamer: 30000, snowman: 385000
 };   // full set = 1,045,000
-const BLITZ_ULT_KITS = ["phoenix", "warrior", "donkeytamer", "milkman"];   // unlocked via achievements/XP, not coins
-// Ultimate kits unlock from a Blitz achievement, not coins (mirrors ULTIMATE_ACHIEVEMENTS in blitz.js).
-const BLITZ_ULT_ACH = { ranger: "Ranged Combat V", warrior: "Fighting Expert V", phoenix: "Kit Collector V", donkeytamer: "Mob Master V", milkman: "Kit XP Collector V" };
+// Ultimate kits unlock from a tier-V achievement, NOT coins. Their blitzKits level is force-set to >=1 by the API
+// (api/player.js: ranger/rambo are default kits, the others get level 1 whenever an exp_ field exists), so the level
+// is NOT an ownership signal. Detect ownership by the achievement stat reaching tier V (verified vs the resource).
+const BLITZ_ULT_REQS = {
+  ranger:      { stat: "blitz_ranged_combat",            need: 1000,  ach: "Ranged Combat V" },
+  warrior:     { stat: "blitz_fighting_expert",          need: 1000,  ach: "Fighting Expert V" },
+  donkeytamer: { stat: "blitz_mob_master",               need: 1000,  ach: "Mob Master V" },
+  phoenix:     { stat: "blitz_kit_collector",            need: 20,    ach: "Kit Collector V" },
+  milkman:     { stat: "blitz_kit_experience_collector", need: 25000, ach: "Kit Experience Collector V" },
+};
+const blitzUltOwned = (data, k) => (((data && data.rawAchievements) || {})[BLITZ_ULT_REQS[k].stat] || 0) >= BLITZ_ULT_REQS[k].need;
 const BLITZ_KIT_NAMES = { reddragon: "Red Dragon", slimeyslime: "Slimey Slime", shadowknight: "Shadow Knight", horsetamer: "Horse Tamer", wolftamer: "Wolf Tamer", creepertamer: "Creeper Tamer" };
 const blitzKitName = k => BLITZ_KIT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1);
 const blitzOwns = (kits, k) => (kits[k] || 0) >= 1;
@@ -506,15 +514,17 @@ function blitzJackCost(data) {                               // Jack of All Trad
   Object.entries(BLITZ_ADV_KITS).sort((a, b) => a[1] - b[1]).forEach(([k, price]) => {
     if (blitzOwns(kits, k)) { owned++; ownedRows.push({ name: blitzKitName(k), price }); } else { remaining += price; rows.push({ name: blitzKitName(k), price }); }
   });
-  // ultimate kits unlock through their own achievement (no coins); list them after the coin rows with the achievement name as the "price"
-  Object.entries(BLITZ_ULT_ACH).forEach(([k, ach]) => { (blitzOwns(kits, k) ? ownedRows : rows).push({ name: blitzKitName(k), req: ach }); });
-  const total = Object.keys(BLITZ_ADV_KITS).length;
-  return { remaining, done: owned >= total, rows, ownedRows, note: owned >= total ? 'Every advanced kit owned (ultimate kits unlock from achievements)' : `${owned} / ${total} advanced kits · ultimate kits unlock from achievements` };
+  // ultimate kits unlock through a tier-V achievement (no coins); ownership is the achievement stat, not the level
+  let ultOwned = 0;
+  Object.keys(BLITZ_ULT_REQS).forEach(k => { const has = blitzUltOwned(data, k); if (has) ultOwned++; (has ? ownedRows : rows).push({ name: blitzKitName(k), req: BLITZ_ULT_REQS[k].ach }); });
+  const advTotal = Object.keys(BLITZ_ADV_KITS).length, ultTotal = Object.keys(BLITZ_ULT_REQS).length;
+  const done = owned >= advTotal && ultOwned >= ultTotal;
+  return { remaining, done, rows, ownedRows, note: done ? 'Every kit unlocked' : `${owned} / ${advTotal} advanced kits · ${ultOwned} / ${ultTotal} ultimate kits (achievement-unlocked)` };
 }
 function blitzKitCollectorCost(data, target) {               // Kit Collector: own `target` advanced-or-ultimate kits
   const kits = (data && data.blitzKits) || {};
   const ownedAdv = Object.keys(BLITZ_ADV_KITS).filter(k => blitzOwns(kits, k)).length;
-  const ownedUlt = BLITZ_ULT_KITS.filter(k => blitzOwns(kits, k)).length;
+  const ownedUlt = Object.keys(BLITZ_ULT_REQS).filter(k => blitzUltOwned(data, k)).length;
   const ownedCount = ownedAdv + ownedUlt;
   const need = Math.max(0, target - ownedCount);
   const buy = Object.entries(BLITZ_ADV_KITS).filter(([k]) => !blitzOwns(kits, k)).sort((a, b) => a[1] - b[1]).slice(0, need);
