@@ -225,8 +225,12 @@ const DYNAMIC_COST = {
   "[Walls] Conan the Barbarian":     d => perkLadderCost(d, "Walls", "berserk", WALLS_BERSERK, "Berserk"),
   "[Walls] This isn't VampireZ...":  d => perkLadderCost(d, "Walls", "vampirism", WALLS_VAMPIRISM, "Vampirism"),
   "[Walls] MOAR!!":                  d => wallsStarterKits(d, 15),
-  // Warlords: reach Lv90 with any class (fully upgrade the closest).
-  "[Warlords] Warlord":              d => warlordMaxCost(d),
+  // Warlords: reach Lv90 with any class (fully upgrade the closest); per-class tiers top out at Lv80.
+  "[Warlords] Warlord":                   d => warlordMaxCost(d),
+  "[Warlords] Icy Hot":                   d => warlordClassLevelCost(d, "mage", 80),
+  "[Warlords] Anger Management":          d => warlordClassLevelCost(d, "warrior", 80),
+  "[Warlords] Knight of Justice":         d => warlordClassLevelCost(d, "paladin", 80),
+  "[Warlords] Master of the Elements":    d => warlordClassLevelCost(d, "shaman", 80),
   // UHC: profession / kit / prestige / extra-ultimate achievements (subtract what the player has already maxed).
   "[UHC] Wealthy Champion":          d => uhcWealthyChampion(d),
   "[UHC] Prestigious!":              d => uhcCheapestPrestige(d, false),
@@ -1274,6 +1278,16 @@ function warlordMaxCost(data) {   // Warlord: reach Lv90 with any class = fully 
   WL_SKILL_LINES.forEach((l, idx) => addLine(l, WL_SKILL_LADDER, "Skill " + (idx + 1)));
   WL_COMBAT_LINES.forEach(([l, nm]) => addLine(l, WL_COMBAT_LADDER, nm));
   return { remaining, done: best.lv >= 90, doneLabel: 'Maxed', rows, ownedRows, note: best.lv >= 90 ? `${disp} at Lv90` : `Closest: ${disp} (Lv ${best.lv} / 90)` };
+}
+function warlordClassLevelCost(data, cls, target) {   // per-class tiered achievement: cheapest upgrades to reach Lv`target`
+  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {}, disp = cls.charAt(0).toUpperCase() + cls.slice(1);
+  const lv = getPathValue(data, ["rawAchievements", "warlords_" + cls + "_level"]) || wlClassLevel(bg, cls);
+  const steps = [];
+  WL_SKILL_LINES.forEach((l, i) => { const t = Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); for (let x = t + 1; x <= 9; x++) steps.push({ name: `${disp} Skill ${i + 1} ${ROMAN[x]}`, price: WL_SKILL_LADDER[x - 1] }); });
+  WL_COMBAT_LINES.forEach(([l, nm]) => { const t = Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); for (let x = t + 1; x <= 9; x++) steps.push({ name: `${disp} ${nm} ${ROMAN[x]}`, price: WL_COMBAT_LADDER[x - 1] }); });
+  steps.sort((a, b) => a.price - b.price);
+  const take = steps.slice(0, Math.max(0, target - lv));
+  return { remaining: take.reduce((s, x) => s + x.price, 0), done: lv >= target, doneLabel: 'Maxed', rows: take, ownedRows: [], note: lv >= target ? `${disp} at Lv${target}` : `${disp} Lv ${lv} / ${target}` };
 }
 
 // ---- UHC: profession perk trees + recipes, kits, and extra-ultimate crafts. "max" is the shop's full perks+recipes
