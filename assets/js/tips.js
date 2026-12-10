@@ -152,8 +152,7 @@ const TAG_DB = {
   "Exchange": { type: "Coins", cost: "320,000" },
   "[Mega Walls] Jack of all Trades": { tip: "Regular classes cost coins, the 9 mythic classes cost 67 Mythic Favor in all" },
   "Ring Ring... Who's this?": { type: "Coins", cost: "100,000" },
-  "Rough Deal": { type: "Coins", cost: "4,000,000" },
-  "Scam?": { type: "Coins", cost: "1,000,000" },
+  "Gotcha!": { tip: "Bought from Albert" },
   "Kit Mastery": { type: "Coins", cost: "25,000" },
   "This is only the first one": { type: "Coins", cost: "50", tip: "Apprentice Helmet is the cheapest" },
   "Prestigious!": { type: "Coins", cost: "76,937", tip: "Engineering or Survivalism are the cheapest" },
@@ -253,8 +252,10 @@ const PRICE_DB = {
   "United in Blood": { items: [P("MIDAS_SWORD", "Midas' Sword"), P("MIDAS_JEWEL", "Midas' Jewel"), FIXED("Gilded reforge fee", 5000000)] },
   "Higher Enchants": { items: [P("ENCHANTMENT_INFINITE_QUIVER_6", "Infinite Quiver VI")] },
   "Dullahan": { items: [P("HORSEMAN_CANDLE", "Horseman Candle")] },
+  "Scam?": { items: [FIXED("Fairy Soul", 1000000)] },
+  "Rough Deal": { items: [FIXED("Protection VI Book", 4000000)] },
   "Absorb it all!": { options: [
-    { label: "Sponge", items: [P("SPONGE", "Sponge")] },
+    { label: "Sponge Armor", items: armorSet("SPONGE", "Sponge") },
     { label: "Shark Scale Armor", items: armorSet("SHARK_SCALE", "Shark Scale") }
   ] },
   "Supreme Farmer": { items: armorSet("FARM_ARMOR", "Farm Armor") },
@@ -267,14 +268,14 @@ const PRICE_DB = {
   "Forbidden Fruit": { items: armorSet("FERMENTO", "Fermento") },
   "Memories of a Bal": { items: armorSet("DIVAN", "Divan") },
   "I believe I can fly!": { items: armorSet("BAT_PERSON", "Bat Person") },
-  "Gottagofast": { items: armorSet("SPEEDSTER", "Speedster") },
+  "Gottagofast": { items: [P("SUGAR_CANE", "Sugar Cane", 108), P("ENCHANTED_SUGAR", "Enchanted Sugar", 96), P("ENCHANTED_SUGAR_CANE", "Enchanted Sugar Cane", 48)] },   // raw mats to craft a Speed Artifact
   "Glass Cannon": { items: armorSet("ELEGANT_TUXEDO", "Elegant Tuxedo", ["CHESTPLATE", "LEGGINGS", "BOOTS"]) },
   "I Am Groot": { items: armorSet("GROWTH", "Growth") },
   "Precious Minerals": { items: armorSet("EMERALD_ARMOR", "Emerald Armor") },
   "Upgrades people, Upgrades!": RECOMBOBULATOR,
   "Mystical": RECOMBOBULATOR,
   "Seriously?": RECOMBOBULATOR,
-  "Gotcha!": { items: [FIXED("Coins (Albert)", 100000), P("FIG_LOG", "Fig Log", 64)] },
+  "Gotcha!": { items: [FIXED("Pocket Black Hole", 100000), P("FIG_LOG", "Fig Log", 64)] },
   "The Golden Dragon's Egg": { items: [FIXED("Coins", 500000000), P("ENCHANTED_GOLD_BLOCK", "Enchanted Gold Block", 50), P("PERFECT_AMETHYST_GEM", "Perfect Amethyst"), P("PERFECT_JADE_GEM", "Perfect Jade"), P("PERFECT_SAPPHIRE_GEM", "Perfect Sapphire"), P("PERFECT_AMBER_GEM", "Perfect Amber"), P("PERFECT_TOPAZ_GEM", "Perfect Topaz")] },
   "The Jade Dragon's Egg": { items: [FIXED("Coins", 500000000), FIXED("Shiniest (Agatha's Shop)", 100000), P("FIGSTONE", "Figstone", 64), P("MANGCORE", "Mangcore", 64), P("HELIXIS", "Helixis", 64)] }
 };
