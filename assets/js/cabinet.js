@@ -190,6 +190,24 @@ const DYNAMIC_COST = {
   // Seasonal achievements that gate on another game's purchase.
   "[Halloween] Howl-o-ween": d => purchaseGate(d, BLITZ_PKG, [["Wolf Tamer Kit", "wolftamer", 40000]]),   // Blitz kit
   "[Halloween] See Through": d => purchaseGate(d, PB_PKG, [["Ghost Hat", "vip_ghost_hat", 50000]]),         // Paintball hat
+  // Smash Heroes: challenges gated on owning the hero, plus hero count / prestige / master skin.
+  "[Smash Heroes] Tinman Challenge":       d => smashHeroGate(d, "TINMAN", "Tinman", 10000),
+  "[Smash Heroes] Marauder Challenge":     d => smashHeroGate(d, "MARAUDER", "Marauder", 10000),
+  "[Smash Heroes] Get Over Here!":         d => smashHeroGate(d, "MARAUDER", "Marauder", 10000),
+  "[Smash Heroes] Spooderman Challenge":   d => smashHeroGate(d, "SPODERMAN", "Spooderman", 25000),
+  "[Smash Heroes] Pug Challenge":          d => smashHeroGate(d, "PUG", "Pug", 25000),
+  "[Smash Heroes] Cryomancer Challenge":   d => smashHeroGate(d, "FROSTY", "Cryomancer", 25000),
+  "[Smash Heroes] Karakot Challenge":      d => smashHeroGate(d, "GOKU", "Karakot", 50000),
+  "[Smash Heroes] Skullfire Challenge":    d => smashHeroGate(d, "SKULLFIRE", "Skullfire", 50000),
+  "[Smash Heroes] Void Crawler Challenge": d => smashHeroGate(d, "DUSK_CRAWLER", "Void Crawler", 100000),
+  "[Smash Heroes] Shoop Challenge":        d => smashHeroGate(d, "SHOOP_DA_WHOOP", "Shoop", 150000),
+  "[Smash Heroes] Handyman":               d => smashHandyman(d),
+  "[Smash Heroes] Reaching the Sky":       d => smashReachSky(d),
+  "[Smash Heroes] Reaching the Stars":     d => smashReachStars(d),
+  "[Smash Heroes] Young Apprentice, You are not": d => smashMasterSkin(d),
+  // The Pit: a gold threshold and the per-prestige El Gato gold upgrade.
+  "[Pit] Gold Magnate": d => pitGoldMagnate(d),
+  "[Pit] Maximizado":   d => pitMaximizado(d),
 };
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
@@ -294,6 +312,87 @@ function quakeBillyTalent(data) {                            // Billy Talent: ow
   Object.values(QUAKE_GUNS).forEach(parts => parts.forEach(([id, price]) => { if (price > 0) priced.add(id); }));
   if ([...priced].some(id => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A custom part is owned' };
   return { remaining: 1000, done: false, rows: [{ name: 'Marbled case', price: 1000 }], note: 'Buy any custom gun part' };
+}
+
+// Smash Heroes: 12 purchasable heroes [dataKey, display, coins], cheapest first. The 4 default heroes are free and never
+// appear in rawStats.SuperSmash.classes. Prices from the Hypixel wiki (match the site's static tips). Cheapest 9 = 295,000.
+const SMASH_HEROES = [
+  ["TINMAN", "Tinman", 10000], ["MARAUDER", "Marauder", 10000], ["SPODERMAN", "Spooderman", 25000],
+  ["PUG", "Pug", 25000], ["FROSTY", "Cryomancer", 25000], ["SERGEANT_SHIELD", "Sergeant Shield", 25000],
+  ["GOKU", "Karakot", 50000], ["SKULLFIRE", "Skullfire", 50000], ["SANIC", "Sanic", 75000],
+  ["DUSK_CRAWLER", "Void Crawler", 100000], ["SHOOP_DA_WHOOP", "Shoop", 150000], ["GREEN_HOOD", "Green Hood", 200000]
+];
+const smashHeroName = h => (SMASH_HEROES.find(x => x[0] === h) || [, { THE_BULK: "Bulk", BOTMUN: "Botmon", GENERAL_CLUCK: "General Cluck", CAKE_MONSTER: "Cake Monster" }[h] || h])[1];
+const SMASH_PRESTIGE_COSTS = [50000, 120000, 250000, 400000, 750000];   // P0->P1 .. P4->P5; full ladder 1,570,000
+function smashHeroGate(d, heroKey, name, price) {            // challenges that need you to own that hero
+  const owned = getPathValue(d, ["rawStats", "SuperSmash", "classes", heroKey]) === true;
+  return owned ? { remaining: 0, done: true, rows: [], note: `${name} owned` }
+               : { remaining: price, done: false, rows: [{ name, price }], note: `Unlock ${name}` };
+}
+function smashBestPrestigeHero(ss) {                         // hero with the highest prestige (tiebreak level)
+  let best = null;
+  Object.keys(ss).forEach(k => {
+    if (!k.startsWith("lastLevel_")) return;
+    const hero = k.slice(10), pg = ss["pg_" + hero] || 0, lv = ss[k] || 0;
+    if (!best || pg > best.pg || (pg === best.pg && lv > best.lv)) best = { hero, pg, lv };
+  });
+  return best;
+}
+function smashHandyman(d) {                                  // Handyman: purchase and unlock 9 heroes
+  const classes = getPathValue(d, ["rawStats", "SuperSmash", "classes"]) || {};
+  const ownedSet = new Set(Object.keys(classes).filter(k => classes[k] === true).map(k => k.toUpperCase()));
+  const target = 9, owned = SMASH_HEROES.filter(([k]) => ownedSet.has(k)).length;
+  const buy = SMASH_HEROES.filter(([k]) => !ownedSet.has(k)).slice(0, Math.max(0, target - owned));
+  return { remaining: buy.reduce((s, [, , p]) => s + p, 0), done: owned >= target, rows: buy.map(([, n, p]) => ({ name: n, price: p })),
+    note: owned >= target ? `${owned} heroes owned` : `${owned} / ${target} heroes` };
+}
+function smashReachSky(d) {                                  // Reaching the Sky: prestige any hero once (50,000)
+  const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
+  const best = smashBestPrestigeHero(ss);
+  if (best && best.pg >= 1) return { remaining: 0, done: true, rows: [], note: "A hero is prestiged" };
+  return { remaining: 50000, done: false, rows: [{ name: "First prestige", price: 50000 }], note: "Prestige any Level 20 hero" };
+}
+function smashReachStars(d) {                                // Reaching the Stars: prestige a hero 5 times (ladder 1,570,000)
+  const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
+  const best = smashBestPrestigeHero(ss);
+  const pg = best ? Math.min(5, best.pg) : 0;
+  if (pg >= 5) return { remaining: 0, done: true, rows: [], note: "A hero reached Prestige 5" };
+  const rows = []; let remaining = 0;
+  for (let P = pg; P < 5; P++) { const price = SMASH_PRESTIGE_COSTS[P]; remaining += price; rows.push({ name: `Prestige ${P + 1}`, price }); }
+  return { remaining, done: false, rows, note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg})` : "Prestige a hero to 5" };
+}
+function smashMasterSkin(d) {                                // Young Apprentice: unlock a Master Skin (P5 L20 + 250,000)
+  const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
+  if (Object.keys(ss).some(k => k.startsWith("masterArmor_") && ss[k] === true)) return { remaining: 0, done: true, rows: [], note: "A Master Skin is unlocked" };
+  const best = smashBestPrestigeHero(ss);
+  const pg = best ? Math.min(5, best.pg) : 0;
+  const rows = []; let remaining = 0;
+  for (let P = pg; P < 5; P++) { const price = SMASH_PRESTIGE_COSTS[P]; remaining += price; rows.push({ name: `Prestige ${P + 1}`, price }); }
+  remaining += 250000; rows.push({ name: "Master Skin", price: 250000 });
+  return { remaining, done: false, rows, note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg}, Lv ${best.lv} / 20)` : "Need a Prestige 5, Level 20 hero" };
+}
+
+function pitGoldMagnate(d) {                                 // Gold Magnate: have 250,000 gold (current cash snapshot)
+  const cash = getPathValue(d, ["rawStats", "Pit", "profile", "cash"]);
+  const have = typeof cash === "number" ? cash : 0, target = 250000;
+  const remaining = Math.max(0, Math.round(target - have));
+  return { remaining, done: have >= target, rows: remaining ? [{ name: "Gold to reach 250,000", price: remaining }] : [],
+    note: have >= target ? "You have 250,000g" : `${Math.round(have).toLocaleString()} / 250,000g` };
+}
+function pitCurrentPrestige(d) {
+  const prof = getPathValue(d, ["rawStats", "Pit", "profile"]) || {};
+  if (Array.isArray(prof.prestiges) && prof.prestiges.length) return prof.prestiges.length;
+  let best = 0; Object.keys(prof).forEach(k => { const m = /^unlocks_(\d+)$/.exec(k); if (m) best = Math.max(best, +m[1]); });
+  return best;
+}
+function pitMaximizado(d) {                                  // Maximizado: max out El Gato this prestige (15,000 total)
+  const prof = getPathValue(d, ["rawStats", "Pit", "profile"]) || {};
+  const p = pitCurrentPrestige(d);
+  const unlocks = (p > 0 ? prof["unlocks_" + p] : prof["unlocks"]) || prof["unlocks"] || [];
+  const tier = unlocks.filter(u => u && u.key === "el_gato").reduce((m, u) => Math.max(m, u.tier || 0), -1);
+  if (tier >= 5) return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], note: "El Gato maxed this prestige" };
+  return { remaining: 15000, done: false, doneLabel: "Maxed", rows: [{ name: "Max El Gato", price: 15000 }],
+    note: tier < 0 ? "El Gato not bought this prestige" : `El Gato tier ${tier + 1} / 6` };
 }
 function arenaFirstBoxCost(data) {                           // Magical Shenanigans: open the Magical Box once (500/box)
   const have = getPathValue(data, ["rawStats", "Arena", "magical_chest"]);
