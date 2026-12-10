@@ -972,23 +972,25 @@ const BW_MAIN_PATH_KEYS = [
 ];   // costs 1, 5, 10, 15 ... 95, 100 tarts
 const bwTartCost = i => i === 0 ? 1 : i * 5;                 // 1, 5, 10, ... 100
 const BW_MAIN_PATH_TOTAL = 1051;
+const BW_TART_TICKETS = 750;                                 // a Ticket Tart is baked from 750 Slumber tickets
 
 function bwDreamfeastMainPath(data) {
   if (BW_MAIN_PATH_KEYS.length !== 21) return null;           // not configured yet: card falls back to a plain challenge
-  const bw = (data && data.bedwars) || {};
-  const boon = bw.boon || {}, feast = bw.dreamfeast || {}, toggles = bw.toggles || {};
+  const bw = getPathValue(data, ["rawStats", "Bedwars"]) || (data && data.bedwars) || {};
+  const boon = bw.boon || {}, feast = bw.dreamfeast || {}, toggles = bw.toggles || {}, slumb = bw.slumber || {};
   const owned = key => {                                      // same unlock test the Dreamfeast page uses
     const lower = key.toLowerCase();
     return Boolean(boon[key] || boon[lower] || boon[key.replace('_boon', '')] || feast[key] || feast[lower] || feast[`${key}_boon`] || toggles[key] || toggles[lower]);
   };
-  let items = 0, tarts = 0, next = null;
-  BW_MAIN_PATH_KEYS.forEach((key, i) => {
-    if (owned(key)) { items++; tarts += bwTartCost(i); }
-    else if (next === null) next = i;
-  });
+  let spent = 0;                                              // Tarts already spent reaching the main-path items owned
+  BW_MAIN_PATH_KEYS.forEach((key, i) => { if (owned(key)) spent += bwTartCost(i); });
+  const have = (slumb.item && slumb.item.slumber_item_ticket_tart) || 0;   // Tarts baked but not yet spent, in inventory
+  const tickets = slumb.slumber_ticket !== undefined ? slumb.slumber_ticket : (slumb.tickets || 0);
+  const ready = Math.floor(tickets / BW_TART_TICKETS);        // more Tarts they could bake right now (750 tickets each)
+  const total = spent + have + ready;
   return {
-    current: tarts,
-    note: items >= 21 ? `All 21 main path items bought` : `${items} / 21 main path items${next !== null ? ` · next one costs ${bwTartCost(next)} Tart${bwTartCost(next) === 1 ? '' : 's'}` : ''}`
+    current: spent,
+    note: `${spent.toLocaleString()} spent · ${have.toLocaleString()} owned · ${ready.toLocaleString()} ready to bake = ${total.toLocaleString()} total Tarts`
   };
 }
 
