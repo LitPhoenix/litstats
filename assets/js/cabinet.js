@@ -249,6 +249,10 @@ const DYNAMIC_COST = {
   "[UHC] Tablets of Destiny":        uhcUltimate("Tablets of Destiny"),
   "[UHC] Exodus":                    uhcUltimate("Exodus"),
   "[UHC] Dragon Warrior":            uhcUltimate("Dragon Warrior"),
+  "[UHC] Extra Powerful":            uhcManyUltimates(3, "Cheapest 3"),
+  "[UHC] Ultimately Wealthy":        uhcManyUltimates(10, "Cheapest 10"),
+  // Build Battle: unlock 25 songs (any).
+  "[Build Battle] Musician":         d => bbMusician(d),
 };
 
 // Run a DYNAMIC_COST entry safely. A missing helper (ReferenceError) or odd player data must never break the whole
@@ -1404,6 +1408,73 @@ function uhcAccidentalSummoning(data) {   // Accidental Summoning: spawn a drago
   const has = owned.has("pandoras_box");
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [{ name: "Pandora's Box", price: 9250 }], note: "Pandora's Box unlocked" }
              : { remaining: 9250, done: false, rows: [{ name: "Pandora's Box", price: 9250 }], ownedRows: [], note: "Unlock Pandora's Box" };
+}
+// The 12 Extra Ultimates [package id, craft fee, required professions]. Extra Powerful (craft 3) and Ultimately
+// Wealthy (unlock 10) pick the cheapest N, counting a profession only once across the chosen set (shared reqs).
+const UHC_EXTRA_ULTS = {
+  "Dice of God":        { pkg: "dice_of_god",        craft: 100000, profs: ["bloodcraft", "engineering"] },
+  "Chest of Fate":      { pkg: "chest_of_fate",      craft: 75000,  profs: ["bloodcraft", "engineering", "survivalism"] },
+  "Death's Scythe":     { pkg: "deaths_scythe",      craft: 200000, profs: ["bloodcraft", "weaponsmith"] },
+  "Daredevil":          { pkg: "daredevil",          craft: 150000, profs: ["hunter", "bloodcraft", "survivalism"] },
+  "Axe of Perun":       { pkg: "axe_of_perun",       craft: 94312,  profs: ["weaponsmith", "enchanting"] },
+  "Deus Ex Machina":    { pkg: "deus_ex_machina",    craft: 100000, profs: ["bloodcraft", "alchemy", "cooking"] },
+  "Tablets of Destiny": { pkg: "tablets_of_destiny", craft: 250000, profs: ["engineering", "enchanting"] },
+  "Exodus":             { pkg: "exodus",             craft: 350000, profs: ["cooking", "armorsmith", "bloodcraft", "engineering"] },
+  "King's Rod":         { pkg: "kings_rod",          craft: 50000,  profs: ["survivalism", "engineering"] },
+  "Cornucopia":         { pkg: "cornucopia",         craft: 50000,  profs: ["cooking", "engineering"] },
+  "Potion of Vitality": { pkg: "potion_of_vitality", craft: 100000, profs: ["survivalism", "alchemy"] },
+  "Voidbox":            { pkg: "voidbox",            craft: 50000,  profs: ["bloodcraft", "hunter"] },
+};
+function uhcSetCost(u, owned, names) {   // cost to unlock this set of ultimates: craft fees + union of not-yet-maxed professions
+  let craft = 0; const profs = new Set();
+  names.forEach(nm => { craft += UHC_EXTRA_ULTS[nm].craft; UHC_EXTRA_ULTS[nm].profs.forEach(p => profs.add(p)); });
+  let profCost = 0; profs.forEach(p => { if (!uhcProfMaxed(u, owned, p)) profCost += UHC_PROF[p].max; });
+  return { total: craft + profCost, profs: [...profs] };
+}
+function uhcCombos(arr, k) {
+  const out = [];
+  (function rec(start, acc) {
+    if (acc.length === k) { out.push(acc.slice()); return; }
+    for (let i = start; i < arr.length; i++) { acc.push(arr[i]); rec(i + 1, acc); acc.pop(); }
+  })(0, []);
+  return out;
+}
+function uhcManyUltimates(targetCount, label) {
+  return data => {
+    const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+    const all = Object.keys(UHC_EXTRA_ULTS);
+    const have = all.filter(nm => owned.has(UHC_EXTRA_ULTS[nm].pkg));
+    const ownedRows = have.map(nm => ({ name: nm, price: UHC_EXTRA_ULTS[nm].craft }));
+    const need = Math.max(0, targetCount - have.length);
+    if (need === 0) return { remaining: 0, done: true, rows: [], ownedRows, note: `${have.length} extra ultimates unlocked` };
+    const pool = all.filter(nm => !owned.has(UHC_EXTRA_ULTS[nm].pkg));
+    let best = null;
+    uhcCombos(pool, Math.min(need, pool.length)).forEach(set => { const c = uhcSetCost(u, owned, set); if (!best || c.total < best.c.total) best = { set, c }; });
+    const rows = [];
+    best.c.profs.forEach(p => { if (!uhcProfMaxed(u, owned, p)) rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); });
+    best.set.forEach(nm => rows.push({ name: "Craft " + nm, price: UHC_EXTRA_ULTS[nm].craft }));
+    return { remaining: best.c.total, done: false, rows, ownedRows, note: `${label}: ${best.set.join(', ')}` };
+  };
+}
+
+// Build Battle "Musician": unlock 25 songs (any songs, 5,000 each). Songs are shop packages that aren't hats, toggles
+// or meta flags; this is a best-effort count (the API has no song marker), but the Owned state stays API-driven.
+const BB_HAT_IDS = new Set(BB_HATS.map(h => h[0]).concat(["tnt_hat", "emerald_hat", "ancient_hat", "master_builder_hat"]));
+function bbSongCount(owned) {
+  let n = 0;
+  owned.forEach(p => {
+    if (typeof p !== 'string') return;
+    if (BB_HAT_IDS.has(p) || p.startsWith("hats_") || p.endsWith("_toggle") || p.startsWith("bb_") || p.startsWith("emblem") || p === "super_votes") return;
+    n++;
+  });
+  return n;
+}
+function bbMusician(data) {
+  const owned = getPathValue(data, ["rawStats", "BuildBattle", "packages"]) || [];
+  const songs = bbSongCount(new Set(owned)), have = Math.min(25, songs), need = Math.max(0, 25 - songs);
+  return { remaining: need * 5000, done: songs >= 25,
+    rows: need ? [{ name: `${need} more song${need === 1 ? '' : 's'}`, price: need * 5000 }] : [],
+    ownedRows: [], note: songs >= 25 ? '25+ songs unlocked' : `${have} / 25 songs (5,000 each)` };
 }
 
 const SW_KIT_EXCLUDE = new Set(["archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
