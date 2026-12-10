@@ -308,27 +308,29 @@ const ARENA_RUNES = [
 ];   // each unlocks for 500 coins in the shop
 function arenaRuneUnlockCost(data) {                         // Runic Enhancements: unlock any one rune (500 each)
   const owned = new Set(getPathValue(data, ARENA_PKG) || []);
-  if (ARENA_RUNES.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A rune is unlocked' };
-  return { remaining: 500, done: false, rows: [{ name: ARENA_RUNES[0][1], price: 500 }], note: 'Unlock any rune' };
+  const ownedRows = ARENA_RUNES.filter(([id]) => owned.has(id)).map(([, name]) => ({ name, price: 500 }));
+  if (ownedRows.length) return { remaining: 0, done: true, rows: [], ownedRows, note: 'A rune is unlocked' };
+  return { remaining: 500, done: false, rows: [{ name: ARENA_RUNES[0][1], price: 500 }], ownedRows: [], note: 'Unlock any rune' };
 }
 const ARENA_RUNE_UP = [3250, 13000, 29250, 52000, 81250, 117000];   // cost from rune level i to i+1 (API level 0..5); max 6
 function arenaMaxRuneCost(data) {                            // Maximum Runic Magic: max any rune (500 unlock + ladder = 296,250)
   const base = ["rawStats", "Arena"];
   const owned = new Set(getPathValue(data, [...base, "packages"]) || []);
-  let best = null;
+  const ownedRows = []; let best = null;
   ARENA_RUNES.forEach(([id, name]) => {
     const unlocked = owned.has(id);
     let lvl = getPathValue(data, [...base, "rune_level_" + id.slice(5)]);
     lvl = typeof lvl === 'number' ? Math.max(0, Math.min(6, lvl)) : 0;
+    if (unlocked) { let inv = 500; for (let L = 0; L < lvl; L++) inv += ARENA_RUNE_UP[L]; ownedRows.push({ name: `${name} (level ${lvl + 1})`, price: inv }); }
     let cost = unlocked ? 0 : 500;
     for (let L = lvl; L < 6; L++) cost += ARENA_RUNE_UP[L];
     if (!best || cost < best.cost) best = { name, cost, lvl, unlocked };
   });
-  if (best.cost === 0) return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], note: 'A rune is maxed' };
+  if (best.cost === 0) return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], ownedRows, note: 'A rune is maxed' };
   const rows = [];
   if (!best.unlocked) rows.push({ name: `Unlock ${best.name}`, price: 500 });
   for (let L = best.lvl; L < 6; L++) rows.push({ name: `${best.name} to level ${L + 2}`, price: ARENA_RUNE_UP[L] });
-  return { remaining: best.cost, done: false, doneLabel: 'Maxed', rows, note: `Cheapest: ${best.name} at level ${best.lvl + 1} / 7` };
+  return { remaining: best.cost, done: false, doneLabel: 'Maxed', rows, ownedRows, note: `Cheapest: ${best.name} at level ${best.lvl + 1} / 7` };
 }
 function quakeFirstHat(data) {                               // Looking Fancy: unlock any Quake hat (cheapest 350)
   const owned = getPathValue(data, QK_PKG) || [];
@@ -367,6 +369,17 @@ function smashBestPrestigeHero(ss) {                         // hero with the hi
   });
   return best;
 }
+// owned rows for the prestige achievements: every hero at Prestige 1+, with the coins spent to reach it.
+function smashPrestigedRows(ss) {
+  const rows = [];
+  Object.keys(ss).forEach(k => {
+    if (!k.startsWith("pg_")) return;
+    const pg = Math.min(5, ss[k] || 0); if (pg < 1) return;
+    let c = 0; for (let i = 0; i < pg; i++) c += SMASH_PRESTIGE_COSTS[i];
+    rows.push({ name: `${smashHeroName(k.slice(3))} (Prestige ${pg})`, price: c });
+  });
+  return rows;
+}
 function smashHandyman(d) {                                  // Handyman: purchase and unlock 9 heroes
   const classes = getPathValue(d, ["rawStats", "SuperSmash", "classes"]) || {};
   const ownedSet = new Set(Object.keys(classes).filter(k => classes[k] === true).map(k => k.toUpperCase()));
@@ -379,27 +392,27 @@ function smashHandyman(d) {                                  // Handyman: purcha
 function smashReachSky(d) {                                  // Reaching the Sky: prestige any hero once (50,000)
   const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
   const best = smashBestPrestigeHero(ss);
-  if (best && best.pg >= 1) return { remaining: 0, done: true, rows: [], note: "A hero is prestiged" };
-  return { remaining: 50000, done: false, rows: [{ name: "First prestige", price: 50000 }], note: "Prestige any Level 20 hero" };
+  if (best && best.pg >= 1) return { remaining: 0, done: true, rows: [], ownedRows: smashPrestigedRows(ss), note: "A hero is prestiged" };
+  return { remaining: 50000, done: false, rows: [{ name: "First prestige", price: 50000 }], ownedRows: [], note: "Prestige any Level 20 hero" };
 }
 function smashReachStars(d) {                                // Reaching the Stars: prestige a hero 5 times (ladder 1,570,000)
   const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
   const best = smashBestPrestigeHero(ss);
   const pg = best ? Math.min(5, best.pg) : 0;
-  if (pg >= 5) return { remaining: 0, done: true, rows: [], note: "A hero reached Prestige 5" };
+  if (pg >= 5) return { remaining: 0, done: true, rows: [], ownedRows: smashPrestigedRows(ss), note: "A hero reached Prestige 5" };
   const rows = []; let remaining = 0;
   for (let P = pg; P < 5; P++) { const price = SMASH_PRESTIGE_COSTS[P]; remaining += price; rows.push({ name: `Prestige ${P + 1}`, price }); }
-  return { remaining, done: false, rows, note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg})` : "Prestige a hero to 5" };
+  return { remaining, done: false, rows, ownedRows: smashPrestigedRows(ss), note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg})` : "Prestige a hero to 5" };
 }
 function smashMasterSkin(d) {                                // Young Apprentice: unlock a Master Skin (P5 L20 + 250,000)
   const ss = getPathValue(d, ["rawStats", "SuperSmash"]) || {};
-  if (Object.keys(ss).some(k => k.startsWith("masterArmor_") && ss[k] === true)) return { remaining: 0, done: true, rows: [], note: "A Master Skin is unlocked" };
+  if (Object.keys(ss).some(k => k.startsWith("masterArmor_") && ss[k] === true)) return { remaining: 0, done: true, rows: [], ownedRows: smashPrestigedRows(ss), note: "A Master Skin is unlocked" };
   const best = smashBestPrestigeHero(ss);
   const pg = best ? Math.min(5, best.pg) : 0;
   const rows = []; let remaining = 0;
   for (let P = pg; P < 5; P++) { const price = SMASH_PRESTIGE_COSTS[P]; remaining += price; rows.push({ name: `Prestige ${P + 1}`, price }); }
   remaining += 250000; rows.push({ name: "Master Skin", price: 250000 });
-  return { remaining, done: false, rows, note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg}, Lv ${best.lv} / 20)` : "Need a Prestige 5, Level 20 hero" };
+  return { remaining, done: false, rows, ownedRows: smashPrestigedRows(ss), note: best ? `Closest: ${smashHeroName(best.hero)} (Prestige ${best.pg}, Lv ${best.lv} / 20)` : "Need a Prestige 5, Level 20 hero" };
 }
 
 function pitGoldMagnate(d) {                                 // Gold Magnate: have 250,000 gold (current cash snapshot)
@@ -420,8 +433,8 @@ function pitMaximizado(d) {                                  // Maximizado: max 
   const p = pitCurrentPrestige(d);
   const unlocks = (p > 0 ? prof["unlocks_" + p] : prof["unlocks"]) || prof["unlocks"] || [];
   const tier = unlocks.filter(u => u && u.key === "el_gato").reduce((m, u) => Math.max(m, u.tier || 0), -1);
-  if (tier >= 5) return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], note: "El Gato maxed this prestige" };
-  return { remaining: 15000, done: false, doneLabel: "Maxed", rows: [{ name: "Max El Gato", price: 15000 }],
+  if (tier >= 5) return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], ownedRows: [{ name: "El Gato", price: 15000 }], note: "El Gato maxed this prestige" };
+  return { remaining: 15000, done: false, doneLabel: "Maxed", rows: [{ name: "Max El Gato", price: 15000 }], ownedRows: [],
     note: tier < 0 ? "El Gato not bought this prestige" : `El Gato tier ${tier + 1} / 6` };
 }
 function arenaFirstBoxCost(data) {                           // Magical Shenanigans: open the Magical Box once (500/box)
@@ -476,36 +489,39 @@ function blitzUpTo(L, target) { let c = 0; for (let i = Math.max(1, L); i < targ
 function blitzKitToLevel(data, kit, target) {                // a specific kit to a level (Meatmaster X gives the pig egg = #pigrider77)
   const kits = (data && data.blitzKits) || {};
   const L = Math.min(target, Number(kits[kit]) || 1);
-  const rows = []; let remaining = 0;
+  const rows = [], ownedRows = []; let remaining = 0;
+  for (let i = 1; i < L; i++) ownedRows.push({ name: `${blitzKitName(kit)} level ${i} to ${i + 1}`, price: BLITZ_UP_COSTS[i] });
   for (let i = L; i < target; i++) { remaining += BLITZ_UP_COSTS[i]; rows.push({ name: `${blitzKitName(kit)} level ${i} to ${i + 1}`, price: BLITZ_UP_COSTS[i] }); }
-  return { remaining, done: L >= target, doneLabel: 'Maxed', rows, note: L >= target ? `${blitzKitName(kit)} at level X` : `${blitzKitName(kit)} at level ${L} / ${target}` };
+  return { remaining, done: L >= target, doneLabel: 'Maxed', rows, ownedRows, note: L >= target ? `${blitzKitName(kit)} at level X` : `${blitzKitName(kit)} at level ${L} / ${target}` };
 }
 function blitzKitLevelCost(data, target) {                   // Lucky #7 (7) / Finally (10): level the player's best kit up
   const kits = (data && data.blitzKits) || {};
   let best = 1;
   Object.values(kits).forEach(v => { const L = Math.min(target, Number(v) || 0); if (L > best) best = L; });
-  const rows = []; let remaining = 0;
+  const rows = [], ownedRows = []; let remaining = 0;
+  for (let L = 1; L < best; L++) ownedRows.push({ name: `Level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] });
   for (let L = best; L < target; L++) { remaining += BLITZ_UP_COSTS[L]; rows.push({ name: `Level ${L} to ${L + 1}`, price: BLITZ_UP_COSTS[L] }); }
-  return { remaining, done: best >= target, doneLabel: 'Maxed', rows, note: best >= target ? `Level ${target} reached` : `Best kit at level ${best} / ${target}` };
+  return { remaining, done: best >= target, doneLabel: 'Maxed', rows, ownedRows, note: best >= target ? `Level ${target} reached` : `Best kit at level ${best} / ${target}` };
 }
 function blitzLevelXKitsCost(data, target) {                 // Collector: own `target` kits at level X (10)
   const kits = (data && data.blitzKits) || {};
-  const levels = Object.values(kits).map(v => Math.min(10, Number(v) || 0)).filter(L => L >= 1);
-  while (levels.length < target) levels.push(1);
-  const atX = levels.filter(L => L >= 10).length;
+  const ownedRows = Object.entries(kits).filter(([, v]) => (Number(v) || 0) >= 10).map(([k]) => ({ name: blitzKitName(k), price: blitzUpTo(1, 10) }));
+  const atX = ownedRows.length;
   const need = Math.max(0, target - atX);
-  const todo = levels.filter(L => L < 10).sort((a, b) => blitzUpTo(a, 10) - blitzUpTo(b, 10)).slice(0, need);
+  const partial = Object.values(kits).map(v => Math.min(10, Number(v) || 0)).filter(L => L >= 1 && L < 10);
+  while (partial.length < need) partial.push(1);
+  const todo = partial.sort((a, b) => blitzUpTo(a, 10) - blitzUpTo(b, 10)).slice(0, need);
   const rows = []; let remaining = 0;
   todo.forEach(L => { const c = blitzUpTo(L, 10); remaining += c; rows.push({ name: `A kit from level ${L} to X`, price: c }); });
-  return { remaining, done: atX >= target, rows, note: atX >= target ? `${atX} level X kits` : `${atX} / ${target} level X kits` };
+  return { remaining, done: atX >= target, rows, ownedRows, note: atX >= target ? `${atX} level X kits` : `${atX} / ${target} level X kits` };
 }
 function blitzCantDecideCost(data, target) {                 // Can't Decide!: purchase one level on at least `target` kits
   const kits = (data && data.blitzKits) || {};
   const isDefault = k => BLITZ_DEFAULT_KITS.includes(k);
-  let have = 0, freeDefaults = 0;
+  let have = 0, freeDefaults = 0; const ownedRows = [];
   Object.entries(kits).forEach(([k, v]) => {
     const L = Number(v) || 0;
-    if (isDefault(k) ? L >= 2 : L >= 1) have++;
+    if (isDefault(k) ? L >= 2 : L >= 1) { have++; ownedRows.push({ name: blitzKitName(k), price: isDefault(k) ? 80 : (BLITZ_ADV_KITS[k] || 80) }); }
     else if (isDefault(k) && L >= 1) freeDefaults++;
   });
   const need = Math.max(0, target - have);
@@ -517,7 +533,7 @@ function blitzCantDecideCost(data, target) {                 // Can't Decide!: p
     Object.entries(BLITZ_ADV_KITS).filter(([k]) => (Number(kits[k]) || 0) < 1).sort((a, b) => a[1] - b[1]).slice(0, advNeed)
       .forEach(([k, p]) => { remaining += p; rows.push({ name: `Unlock ${blitzKitName(k)}`, price: p }); });
   }
-  return { remaining, done: have >= target, rows, note: have >= target ? `${have} kits with a purchased level` : `${have} / ${target} kits with a purchased level` };
+  return { remaining, done: have >= target, rows, ownedRows, note: have >= target ? `${have} kits with a purchased level` : `${have} / ${target} kits with a purchased level` };
 }
 const BLITZ_STAR_PRICES = {   // keyed by package id; mirrors starCosts in api/player.js
   assassin: 10000, wobbuffet: 20000, vaulthunter: 15000, witherwarrior: 10000,
@@ -541,7 +557,8 @@ function blitzStarsBoughtCost(data, target) {                // Blitz Maniac: pu
   const need = Math.max(0, target - have);
   const buy = Object.entries(BLITZ_STAR_PRICES).filter(([id]) => !owned.has(id)).sort((a, b) => a[1] - b[1]).slice(0, need);
   const remaining = buy.reduce((s, [, p]) => s + p, 0);
-  return { remaining, done: have >= target, rows: buy.map(([id, p]) => ({ name: BLITZ_STAR_NAMES[id] || id, price: p })), note: have >= target ? `${have} Blitz Stars owned` : `${have} / ${target} Blitz Stars` };
+  const ownedRows = Object.entries(BLITZ_STAR_PRICES).filter(([id]) => owned.has(id)).map(([id, p]) => ({ name: BLITZ_STAR_NAMES[id] || id, price: p }));
+  return { remaining, done: have >= target, rows: buy.map(([id, p]) => ({ name: BLITZ_STAR_NAMES[id] || id, price: p })), ownedRows, note: have >= target ? `${have} Blitz Stars owned` : `${have} / ${target} Blitz Stars` };
 }
 // So Shiny (any kit, Prestige I) / Even Shinier (any kit, Prestige II) / Ultimate Prestiger (ultimate kit, Prestige I).
 // Prestige needs a level X kit first: coins for a standard kit, but free XP leveling for ultimate kits (so the cheapest
@@ -551,8 +568,12 @@ function blitzPrestigeCost(data, targetP, ultimateOnly) {
   const pres = (data && data.blitzPrestiges) || {};
   const keys = ultimateOnly ? BLITZ_ULTIMATE_SET : Object.keys(kits).filter(k => (Number(kits[k]) || 0) >= 1);
   const roman = ['', 'I', 'II'];
+  const ownedRows = Object.entries(pres).filter(([, p]) => (Number(p) || 0) >= 1).map(([k, p]) => {
+    const pp = Math.min(2, Number(p)); let c = 0; for (let i = 1; i <= pp; i++) c += BLITZ_PRESTIGE_STEPS[i];
+    return { name: `${blitzKitName(k)} Prestige ${roman[pp]}`, price: c };
+  });
   if (keys.some(k => (Number(pres[k]) || 0) >= targetP))
-    return { remaining: 0, done: true, rows: [], note: `Prestige ${roman[targetP]} kit owned` };
+    return { remaining: 0, done: true, rows: [], ownedRows, note: `Prestige ${roman[targetP]} kit owned` };
   const pool = keys.length ? keys : [null];
   let best = Infinity, bestRows = [];
   pool.forEach(k => {
@@ -564,7 +585,7 @@ function blitzPrestigeCost(data, targetP, ultimateOnly) {
     for (let i = p + 1; i <= targetP; i++) { cost += BLITZ_PRESTIGE_STEPS[i]; rows.push({ name: `Prestige ${roman[i]}`, price: BLITZ_PRESTIGE_STEPS[i] }); }
     if (cost < best) { best = cost; bestRows = rows; }
   });
-  return { remaining: best, done: false, rows: bestRows, note: `Prestige ${roman[targetP]} not yet unlocked` };
+  return { remaining: best, done: false, rows: bestRows, ownedRows, note: `Prestige ${roman[targetP]} not yet unlocked` };
 }
 
 // Cops and Crims Armed and Dangerous: buy an Ammo Clip for 3 different weapons. Any weapon's clip (`<gun>_clip` in
@@ -581,16 +602,24 @@ function cvcArmedCost(data) {
   const need = Math.max(0, 3 - clips);
   const buy = CVC_SECONDARIES.filter(g => !owned.has(g.clip)).sort((a, b) => a.total - b.total).slice(0, need);
   const remaining = buy.reduce((s, g) => s + g.total, 0);
-  return { remaining, done: clips >= 3, rows: buy.map(g => ({ name: `${g.name} (max + clip)`, price: g.total })), note: clips >= 3 ? `${clips} ammo clips owned` : `${clips} / 3 ammo clips` };
+  const ownedRows = pkgs.filter(p => typeof p === 'string' && p.endsWith('_clip')).map(id => {
+    const sec = CVC_SECONDARIES.find(g => g.clip === id);
+    return sec ? { name: `${sec.name} (max + clip)`, price: sec.total } : { name: `${id.replace(/_clip$/, '').replace(/_/g, ' ')} clip` };
+  });
+  return { remaining, done: clips >= 3, rows: buy.map(g => ({ name: `${g.name} (max + clip)`, price: g.total })), ownedRows, note: clips >= 3 ? `${clips} ammo clips owned` : `${clips} / 3 ammo clips` };
 }
 // Cops and Crims "equip a X" achievements: owning any item of a cosmetic category is the gate. Done if any package
 // with the prefix is owned (or the active_* slot is set); else the cheapest coin purchase.
 function cvcEquipAny(data, prefix, activeKey, price, label) {
   const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
   const active = activeKey ? getPathValue(data, ["rawStats", "MCGO", activeKey]) : null;
-  const has = owned.some(p => typeof p === 'string' && p.startsWith(prefix)) || (typeof active === 'string' && active.length > 0);
-  if (has) return { remaining: 0, done: true, rows: [], note: 'Owned' };
-  return { remaining: price, done: false, rows: [{ name: label, price }], note: 'Buy the cheapest, shown' };
+  const ownedList = owned.filter(p => typeof p === 'string' && p.startsWith(prefix));
+  const has = ownedList.length > 0 || (typeof active === 'string' && active.length > 0);
+  if (has) {
+    const nm = id => id.slice(prefix.length).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() || id;
+    return { remaining: 0, done: true, rows: [], ownedRows: ownedList.map(id => ({ name: nm(id) })), note: `${ownedList.length || 1} owned` };
+  }
+  return { remaining: price, done: false, rows: [{ name: label, price }], ownedRows: [], note: 'Buy the cheapest, shown' };
 }
 // Is it good now? = acquire all upgrades on a gun. The Pistol is the cheapest gun to fully upgrade: 3 tracks (it has
 // no cost-reduction track) on this tier schedule plus the Ammo Clip. 3 x 131,575 + 25,000 = 419,725.
@@ -654,8 +683,9 @@ function cvcCharUpgradesCost(data) {
 const CVC_SPRAYS = [["ocelot", "Blue Ocelot"], ["creeper", "Red Creeper"], ["mvp", "MVP+ FTW"], ["headshot", "Headshot"], ["rekt", "#REKT"]];
 function cvcSprayAny(data) {                                 // Grafitti King: own any spray
   const owned = new Set(getPathValue(data, ["rawStats", "MCGO", "packages"]) || []);
-  if (CVC_SPRAYS.some(([id]) => owned.has(id))) return { remaining: 0, done: true, rows: [], note: 'A spray is owned' };
-  return { remaining: 300, done: false, rows: [{ name: 'Blue Ocelot spray', price: 300 }], note: 'Buy any spray' };
+  const ownedRows = CVC_SPRAYS.filter(([id]) => owned.has(id)).map(([, name]) => ({ name, price: 300 }));
+  if (ownedRows.length) return { remaining: 0, done: true, rows: [], ownedRows, note: 'A spray is owned' };
+  return { remaining: 300, done: false, rows: [{ name: 'Blue Ocelot spray', price: 300 }], ownedRows: [], note: 'Buy any spray' };
 }
 function cvcStreetArtist(data) {                             // Street Artist: own 2 sprays and 5 callouts (300 / 100 each)
   const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
@@ -665,17 +695,23 @@ function cvcStreetArtist(data) {                             // Street Artist: o
   const rows = []; let remaining = 0;
   if (needS) { remaining += needS * 300; rows.push({ name: `${needS} spray${needS > 1 ? 's' : ''}`, price: needS * 300 }); }
   if (needC) { remaining += needC * 100; rows.push({ name: `${needC} callout${needC > 1 ? 's' : ''}`, price: needC * 100 }); }
-  return { remaining, done: sprays >= 2 && callouts >= 5, rows, note: sprays >= 2 && callouts >= 5 ? '2 sprays and 5 callouts owned' : `${sprays} / 2 sprays, ${callouts} / 5 callouts` };
+  const ownedRows = CVC_SPRAYS.filter(([id]) => owned.includes(id)).map(([, name]) => ({ name, price: 300 }));
+  if (callouts) ownedRows.push({ name: `${callouts} callout${callouts > 1 ? 's' : ''}`, price: callouts * 100 });
+  return { remaining, done: sprays >= 2 && callouts >= 5, rows, ownedRows, note: sprays >= 2 && callouts >= 5 ? '2 sprays and 5 callouts owned' : `${sprays} / 2 sprays, ${callouts} / 5 callouts` };
 }
 // Warfare Stylist: unlock 4 armor variations. The armor packages are <tier>_<ocelot|creeper>_<helmet|armor> (ocelot=Cop,
 // creeper=Crim); helmets cost 350, vests 650, so the cheapest 4 are helmets.
 function cvcArmorVariations(data) {
   const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
-  const have = owned.filter(p => typeof p === 'string' && /ocelot|creeper/.test(p) && /helmet|armor/.test(p)).length;
+  const pieces = owned.filter(p => typeof p === 'string' && /ocelot|creeper/.test(p) && /helmet|armor/.test(p));
+  const have = pieces.length;
   const need = Math.max(0, 4 - have);
   const rows = []; let remaining = 0;
   for (let i = 0; i < need; i++) { remaining += 350; rows.push({ name: 'Armor helmet variation', price: 350 }); }
-  return { remaining, done: have >= 4, rows, note: have >= 4 ? `${have} armor variations owned` : `${have} / 4 armor variations` };
+  // owned pieces: helmets 350, vests (armor) 650. ocelot = Cop, creeper = Crim.
+  const pretty = id => (/ocelot/.test(id) ? 'Cop ' : 'Crim ') + (/helmet/.test(id) ? 'Helmet' : 'Vest') + (/^mvp/.test(id) ? ' (MVP+)' : /^vip/.test(id) ? ' (VIP)' : '');
+  const ownedRows = pieces.map(id => ({ name: pretty(id), price: /helmet/.test(id) ? 350 : 650 }));
+  return { remaining, done: have >= 4, rows, ownedRows, note: have >= 4 ? `${have} armor variations owned` : `${have} / 4 armor variations` };
 }
 
 // Mega Walls Jack of all Trades V = collect 24 classes. The 3 default classes are free and always collected, so 21
@@ -740,46 +776,56 @@ const mwSkillLvl = (data, id, key) => { const v = getPathValue(data, ['rawStats'
 // Coins to max every skill of one class. Prestige I+ => already fully maxed. A missing skill key => tier I.
 function mwClassMaxCost(data, id) {
   const type = MW_CLASS_TYPE[id] || 'regular';
-  if (mwPrestige(data, id) >= 1) return { remaining: 0, done: true, rows: [], maxed: MW_SKILLS.length };
-  let remaining = 0, maxed = 0; const rows = [];
+  const prestiged = mwPrestige(data, id) >= 1;   // a prestiged class is always fully maxed
+  let remaining = 0, maxed = 0; const rows = [], ownedRows = [];
   MW_SKILLS.forEach(s => {
     const ladder = MW_UP[type][s.slot];
-    const cur = mwSkillLvl(data, id, s.key) ?? 1;
-    if (cur >= s.max) { maxed++; return; }
+    const full = ladder.reduce((a, b) => a + b, 0);
+    const cur = prestiged ? s.max : (mwSkillLvl(data, id, s.key) ?? 1);
+    if (cur >= s.max) { maxed++; ownedRows.push({ name: `${mwClassName(id)} ${s.label}`, price: full }); return; }
     let sub = 0; for (let t = cur + 1; t <= s.max; t++) sub += ladder[t - 2];
     remaining += sub;
     rows.push({ name: `${mwClassName(id)} ${s.label} ${MW_ROM[cur + 1]} to ${MW_ROM[s.max]}`, price: sub });
   });
-  return { remaining, done: maxed === MW_SKILLS.length, rows, maxed };
+  return { remaining, done: maxed === MW_SKILLS.length, rows, ownedRows, maxed };
 }
 // Max all skills of ONE specific class (Zombie Leader etc.). Includes the class unlock cost if not yet owned.
 function mwMaxClass(data, id) {
   const r = mwClassMaxCost(data, id);
   const owns = mwOwnsClass(data, id);
-  let remaining = r.remaining; const rows = r.rows.slice();
+  let remaining = r.remaining; const rows = r.rows.slice(); const ownedRows = r.ownedRows.slice();
   if (!owns) { const u = MW_COIN_CLASSES[id] || 0; remaining += u; rows.unshift({ name: `Unlock ${mwClassName(id)}`, price: u }); }
+  else ownedRows.unshift({ name: `${mwClassName(id)} unlocked`, price: MW_COIN_CLASSES[id] || 0 });
   const done = owns && r.done;
-  return { remaining, done, doneLabel: 'Maxed', rows,
+  return { remaining, done, doneLabel: 'Maxed', rows, ownedRows,
     note: done ? `All ${MW_SKILLS.length} skills maxed` : (owns ? `${r.maxed} / ${MW_SKILLS.length} skills maxed` : `${mwClassName(id)} not unlocked`) };
 }
 // Max all skills on any ONE non-starter class. Cheapest coin path = a Regular class (unlock if needed, then max it).
 // Mythic maxing also needs Finals/wins or Mythic Favor, so mythics are excluded from the coin estimate (done covers them).
 function mwMaxAnyNonStarter(data) {
-  if (MW_NON_DEFAULT.some(id => (mwOwnsClass(data, id) && mwClassMaxCost(data, id).done)))
-    return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], note: 'A non-starter class is fully upgraded' };
+  const doneId = MW_NON_DEFAULT.find(id => (mwOwnsClass(data, id) && mwClassMaxCost(data, id).done));
+  if (doneId) return { remaining: 0, done: true, doneLabel: 'Maxed', rows: [], ownedRows: mwMaxClass(data, doneId).ownedRows, note: `${mwClassName(doneId)} is fully upgraded` };
   let best = null;
   MW_NON_DEFAULT.filter(id => MW_CLASS_TYPE[id] === 'regular').forEach(id => {
     const m = mwClassMaxCost(data, id); const rows = m.rows.slice(); let coins = m.remaining;
     if (!mwOwnsClass(data, id)) { const u = MW_COIN_CLASSES[id] || 0; coins += u; rows.unshift({ name: `Unlock ${mwClassName(id)}`, price: u }); }
-    if (!best || coins < best.coins) best = { id, coins, rows, maxed: m.maxed };
+    if (!best || coins < best.coins) best = { id, coins, rows, ownedRows: m.ownedRows, maxed: m.maxed };
   });
-  return { remaining: best.coins, done: false, rows: best.rows, note: `Cheapest: ${mwClassName(best.id)} (${best.maxed} / 5 skills maxed)` };
+  return { remaining: best.coins, done: false, rows: best.rows, ownedRows: best.ownedRows, note: `Cheapest: ${mwClassName(best.id)} (${best.maxed} / 5 skills maxed)` };
 }
 // Cheapest coins to reach Prestige `target` on any one class (max it first if at Prestige 0). Class points gate each
 // step (play-earned) and are only noted. Mythics skipped for the coin estimate; done-detection covers every class.
+// owned rows for the prestige achievements: every class already at Prestige 1+, with the coins spent to reach it.
+function mwPrestigedRows(data) {
+  return MW_ALL_CLASSES.filter(id => mwPrestige(data, id) >= 1).map(id => {
+    const p = Math.min(5, mwPrestige(data, id)); let c = 0; for (let k = 1; k <= p; k++) c += MW_PRESTIGE_COINS[k];
+    return { name: `${mwClassName(id)} Prestige ${MW_ROM[p]}`, price: c };
+  });
+}
 function mwReachPrestige(data, target) {
+  const ownedRows = mwPrestigedRows(data);
   if (MW_ALL_CLASSES.some(id => mwPrestige(data, id) >= target))
-    return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: `Prestige ${MW_ROM[target]} reached` };
+    return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], ownedRows, note: `Prestige ${MW_ROM[target]} reached` };
   let best = null;
   MW_ALL_CLASSES.forEach(id => {
     if (MW_CLASS_TYPE[id] === 'mythic') return;
@@ -789,13 +835,13 @@ function mwReachPrestige(data, target) {
     for (let k = p + 1; k <= target; k++) { coins += MW_PRESTIGE_COINS[k]; rows.push({ name: `${mwClassName(id)} Prestige ${MW_ROM[k]}`, price: MW_PRESTIGE_COINS[k] }); }
     if (!best || coins < best.coins) best = { id, coins, rows };
   });
-  return { remaining: best.coins, done: false, rows: best.rows, note: `Cheapest via ${mwClassName(best.id)} · needs ${MW_PRESTIGE_CP[target].toLocaleString()} class points` };
+  return { remaining: best.coins, done: false, rows: best.rows, ownedRows, note: `Cheapest via ${mwClassName(best.id)} · needs ${MW_PRESTIGE_CP[target].toLocaleString()} class points` };
 }
 // Moctezuma: unlock `target` Prestige upgrades in total (sum of every class's prestige). Cheapest extra = a Prestige I
 // on an un-prestiged class (own + max it first if needed). Class points still gate each step (noted).
 function mwPrestigeCount(data, target) {
   let count = 0; MW_ALL_CLASSES.forEach(id => count += mwPrestige(data, id));
-  if (count >= target) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: `${count} Prestige upgrades unlocked` };
+  if (count >= target) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], ownedRows: mwPrestigedRows(data), note: `${count} Prestige upgrades unlocked` };
   const need = target - count, steps = [];
   MW_ALL_CLASSES.forEach(id => {
     const p = mwPrestige(data, id); if (p >= 5) return;
@@ -809,7 +855,7 @@ function mwPrestigeCount(data, target) {
   });
   steps.sort((a, b) => a.cost - b.cost);
   const take = steps.slice(0, need);
-  return { remaining: take.reduce((s, x) => s + x.cost, 0), done: false, rows: take.map(x => ({ name: `${mwClassName(x.id)} Prestige ${MW_ROM[x.to]}`, price: x.cost })),
+  return { remaining: take.reduce((s, x) => s + x.cost, 0), done: false, rows: take.map(x => ({ name: `${mwClassName(x.id)} Prestige ${MW_ROM[x.to]}`, price: x.cost })), ownedRows: mwPrestigedRows(data),
     note: `${count} / ${target} Prestige upgrades · each step also needs class points` };
 }
 // Veteran: unlock 12 classes (3 defaults free, so the 9 cheapest coin classes). Same shape as mwJackCost, target 12.
@@ -820,10 +866,12 @@ function mwVeteranCost(data) {
   const mythCand = Object.entries(MW_MYTHIC_CLASSES).filter(([id]) => !mwOwnsClass(data, id)).sort((a, b) => a[1] - b[1]).map(([id, favor]) => ({ name: mwClassName(id), price: 0, favor }));
   const rows = [...coinCand, ...mythCand].slice(0, need);
   let remaining = 0, favorLeft = 0; rows.forEach(c => { if (c.favor) favorLeft += c.favor; else remaining += c.price; });
+  const ownedRows = [...Object.entries(MW_COIN_CLASSES).filter(([id]) => mwOwnsClass(data, id)).map(([id, price]) => ({ name: mwClassName(id), price })),
+                     ...Object.entries(MW_MYTHIC_CLASSES).filter(([id]) => mwOwnsClass(data, id)).map(([id, favor]) => ({ name: mwClassName(id), favor }))];
   const done = ownedTotal >= target; let label;
   if (!done && remaining > 0 && favorLeft > 0) label = `${mwFmtCoins(remaining)} + ${favorLeft} MF`;
   else if (!done && remaining === 0 && favorLeft > 0) label = `${favorLeft} MF left`;
-  return { remaining, done, rows, label, note: `${ownedTotal} / ${target} classes` };
+  return { remaining, done, rows, ownedRows, label, note: `${ownedTotal} / ${target} classes` };
 }
 // The Gatherer / Going to the Gym: unlock your first (Gathering) skill upgrade on any class. Cheapest on a Default class.
 function mwFirstUpgrade(data, which) {
@@ -834,12 +882,17 @@ function mwFirstUpgrade(data, which) {
   const name = which === 'gather' ? 'First Gathering upgrade (Default class)' : 'First Kit upgrade (Default class)';
   return { remaining: price, done: false, rows: [{ name, price }], note: 'Cheapest on a Default class' };
 }
-// Save your stuff: buy an Ender Chest upgrade (row 4 = 10,000). Done once any class has 4+ rows.
+// Save your stuff: buy an Ender Chest upgrade (row 4 = 10,000, row 5 = 25,000). Done once any class has 4+ rows.
+const MW_ENDERCHEST = [10000, 25000];   // coins for the 4th and 5th rows
 function mwEnderchestFirst(data) {
-  const done = MW_ALL_CLASSES.some(id => (getPathValue(data, ['rawStats', 'Walls3', 'classes', id, 'enderchest_rows']) || 3) >= 4)
-            || (getPathValue(data, ['rawStats', 'Walls3', 'new_echest']) || 3) >= 4;
-  if (done) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], note: 'An Ender Chest upgrade is owned' };
-  return { remaining: 10000, done: false, rows: [{ name: 'Ender Chest row 4', price: 10000 }], note: 'Buy a 4th Ender Chest row' };
+  const ownedRows = [];
+  MW_ALL_CLASSES.forEach(id => {
+    const r = getPathValue(data, ['rawStats', 'Walls3', 'classes', id, 'enderchest_rows']) || 3;
+    if (r >= 4) { let c = 0; for (let i = 4; i <= Math.min(5, r); i++) c += MW_ENDERCHEST[i - 4]; ownedRows.push({ name: `${mwClassName(id)} Ender Chest (${r} rows)`, price: c }); }
+  });
+  const done = ownedRows.length > 0 || (getPathValue(data, ['rawStats', 'Walls3', 'new_echest']) || 3) >= 4;
+  if (done) return { remaining: 0, done: true, doneLabel: 'Owned', rows: [], ownedRows, note: ownedRows.length ? `Ender Chest upgraded on ${ownedRows.length} class${ownedRows.length === 1 ? '' : 'es'}` : 'An Ender Chest upgrade is owned' };
+  return { remaining: 10000, done: false, rows: [{ name: 'Ender Chest row 4', price: 10000 }], ownedRows: [], note: 'Buy a 4th Ender Chest row' };
 }
 
 // Bed Wars Dreamfeast "main path": 21 items, bought with Ticket Tarts at 1, 5, 10, 15 ... 95, 100 (1,051 total).
