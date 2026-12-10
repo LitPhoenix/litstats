@@ -167,6 +167,7 @@ const DYNAMIC_COST = {
   "[Cops and Crims] Better Version Of Yourself": d => cvcCharUpgradesCost(d),   // max Pocket Change + Strength Training + Bounty Hunter
   "[Cops and Crims] Grafitti King": d => cvcSprayAny(d),                        // own any spray
   "[Cops and Crims] Street Artist": d => cvcStreetArtist(d),                    // 2 sprays + 5 callouts
+  "[Cops and Crims] Warfare Stylist": d => cvcArmorVariations(d),               // own 4 armor variations
   // Mega Walls Jack of all Trades V = collect 24 classes (3 defaults are free). Coins for regular classes, Mythic Favor
   // for the mythics; buy coins first, cheapest first.
   "[Mega Walls] Jack of all Trades": d => mwJackCost(d),
@@ -511,6 +512,16 @@ function cvcStreetArtist(data) {                             // Street Artist: o
   if (needS) { remaining += needS * 300; rows.push({ name: `${needS} spray${needS > 1 ? 's' : ''}`, price: needS * 300 }); }
   if (needC) { remaining += needC * 100; rows.push({ name: `${needC} callout${needC > 1 ? 's' : ''}`, price: needC * 100 }); }
   return { remaining, done: sprays >= 2 && callouts >= 5, rows, note: sprays >= 2 && callouts >= 5 ? '2 sprays and 5 callouts owned' : `${sprays} / 2 sprays, ${callouts} / 5 callouts` };
+}
+// Warfare Stylist: unlock 4 armor variations. The armor packages are <tier>_<ocelot|creeper>_<helmet|armor> (ocelot=Cop,
+// creeper=Crim); helmets cost 350, vests 650, so the cheapest 4 are helmets.
+function cvcArmorVariations(data) {
+  const owned = getPathValue(data, ["rawStats", "MCGO", "packages"]) || [];
+  const have = owned.filter(p => typeof p === 'string' && /ocelot|creeper/.test(p) && /helmet|armor/.test(p)).length;
+  const need = Math.max(0, 4 - have);
+  const rows = []; let remaining = 0;
+  for (let i = 0; i < need; i++) { remaining += 350; rows.push({ name: 'Armor helmet variation', price: 350 }); }
+  return { remaining, done: have >= 4, rows, note: have >= 4 ? `${have} armor variations owned` : `${have} / 4 armor variations` };
 }
 
 // Mega Walls Jack of all Trades V = collect 24 classes. The 3 default classes are free and always collected, so 21
