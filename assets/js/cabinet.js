@@ -227,6 +227,24 @@ const DYNAMIC_COST = {
   "[Walls] MOAR!!":                  d => wallsStarterKits(d, 15),
   // Warlords: reach Lv90 with any class (fully upgrade the closest).
   "[Warlords] Warlord":              d => warlordMaxCost(d),
+  // UHC: profession / kit / prestige / extra-ultimate achievements (subtract what the player has already maxed).
+  "[UHC] Wealthy Champion":          d => uhcWealthyChampion(d),
+  "[UHC] Prestigious!":              d => uhcCheapestPrestige(d, false),
+  "[UHC] Elite Prestige":            d => uhcCheapestPrestige(d, true),
+  "[UHC] Kit Mastery":               d => uhcKitMastery(d),
+  "[UHC] Ace Kit":                   d => uhcAceKit(d),
+  "[UHC] This is only the first one": d => uhcFirstCraft(d),
+  "[UHC] Treasure Hunter":           d => uhcTreasureHunter(d),
+  "[UHC] Accidental Summoning":      d => uhcAccidentalSummoning(d),
+  "[UHC] Dice of God":               uhcUltimate("Dice of God"),
+  "[UHC] Chest of Fate":             uhcUltimate("Chest of Fate"),
+  "[UHC] Death's Scythe":            uhcUltimate("Death's Scythe"),
+  "[UHC] Ghost Rider":               uhcUltimate("Ghost Rider"),
+  "[UHC] Axe of Perun":              uhcUltimate("Axe of Perun"),
+  "[UHC] Deux Ex Machina":           uhcUltimate("Deux Ex Machina"),
+  "[UHC] Tablets of Destiny":        uhcUltimate("Tablets of Destiny"),
+  "[UHC] Exodus":                    uhcUltimate("Exodus"),
+  "[UHC] Dragon Warrior":            uhcUltimate("Dragon Warrior"),
 };
 
 // Run a DYNAMIC_COST entry safely. A missing helper (ReferenceError) or odd player data must never break the whole
@@ -1256,6 +1274,122 @@ function warlordMaxCost(data) {   // Warlord: reach Lv90 with any class = fully 
   WL_SKILL_LINES.forEach((l, idx) => addLine(l, WL_SKILL_LADDER, "Skill " + (idx + 1)));
   WL_COMBAT_LINES.forEach(([l, nm]) => addLine(l, WL_COMBAT_LADDER, nm));
   return { remaining, done: best.lv >= 90, doneLabel: 'Maxed', rows, ownedRows, note: best.lv >= 90 ? `${disp} at Lv90` : `Closest: ${disp} (Lv ${best.lv} / 90)` };
+}
+
+// ---- UHC: profession perk trees + recipes, kits, and extra-ultimate crafts. "max" is the shop's full perks+recipes
+// total per profession; a profession is maxed when its three perk lines are full (a>=1, b>=3, c>=3) and all 4 recipes
+// are owned. p1/p2 are the Prestige 1 / Prestige 2 fees. Recipe package ids double as the extra-ultimate cost source.
+const UHC_PROF = {
+  apprentice:   { max: 50924,  p1: 0,      p2: 0,      crafts: ["apprentice_helmet", "apprentice_sword", "apprentice_bow"] },
+  survivalism:  { max: 51937,  p1: 25000,  p2: 150000, crafts: ["apples", "eight_steaks", "resist_pot", "seven_league_boots"] },
+  engineering:  { max: 51937,  p1: 25000,  p2: 150000, crafts: ["iron_ingots", "obsidian", "tarnhelm", "philosopher_pick"] },
+  alchemy:      { max: 77906,  p1: 37500,  p2: 150000, crafts: ["nether_wart", "regen_potion", "blaze_rod", "panacea"] },
+  enchanting:   { max: 77906,  p1: 37500,  p2: 150000, crafts: ["enchant_bottles", "light_enchanting", "light_anvil", "book_of_thoth"] },
+  toolsmithing: { max: 107625, p1: 25000,  p2: 150000, crafts: ["forge", "efficiency_pickaxe", "lumberjack_axe", "quick_pick"] },
+  weaponsmith:  { max: 107625, p1: 50000,  p2: 200000, crafts: ["vorpal_sword", "power_one_book", "sharp_one_book", "dragon_sword"] },
+  armorsmith:   { max: 107625, p1: 50000,  p2: 200000, crafts: ["eight_leather", "prot_book", "proj_prot_book", "dragon_armor"] },
+  cooking:      { max: 107625, p1: 50000,  p2: 200000, crafts: ["melon", "eight_glowstone", "light_apple", "holy_water"] },
+  hunter:       { max: 207750, p1: 100000, p2: 500000, crafts: ["arrows_economy", "saddle", "fenrir", "fate_call_craft"] },
+  bloodcraft:   { max: 207750, p1: 100000, p2: 500000, crafts: ["golden_head", "pandoras_box", "cupids_bow", "fenrir"] },
+  invention:    { max: 207750, p1: 100000, p2: 500000, crafts: ["backpack", "masters_compass", "enhancement_book", "lucky_shears"] },
+  strategist:   { max: 225250, p1: 100000, p2: 500000, crafts: ["gold_pack", "potion_of_velocity", "the_deep", "el_dorado"] },
+};
+const UHC_PROF_NAME = { apprentice: "Apprentice", survivalism: "Survivalism", engineering: "Engineering", alchemy: "Alchemy", enchanting: "Enchanting", toolsmithing: "Toolsmithing", weaponsmith: "Weaponsmithing", armorsmith: "Armorsmithing", cooking: "Cooking", hunter: "Hunter", bloodcraft: "Bloodcraft", invention: "Invention", strategist: "Strategist" };
+function uhcProfMaxed(u, owned, p) {
+  // The perk tree (lines a/b/c full) is the reliable maxed signal; recipe ids vary, so they are not required here.
+  const la = u["perk_" + p + "_line_a"] || 0, lb = u["perk_" + p + "_line_b"] || 0, lc = u["perk_" + p + "_line_c"] || 0;
+  return la >= 1 && lb >= 3 && lc >= 3;
+}
+const uhcProfRemaining = (u, owned, p) => uhcProfMaxed(u, owned, p) ? 0 : UHC_PROF[p].max;
+function uhcWealthyChampion(data) {   // Wealthy Champion: max 7 professions (the 7 cheapest to finish)
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+  const profs = Object.keys(UHC_PROF).map(p => ({ p, maxed: uhcProfMaxed(u, owned, p), max: UHC_PROF[p].max }));
+  const maxedCount = profs.filter(x => x.maxed).length, need = Math.max(0, 7 - maxedCount);
+  const toMax = profs.filter(x => !x.maxed).sort((a, b) => a.max - b.max).slice(0, need);
+  return { remaining: toMax.reduce((s, x) => s + x.max, 0), done: maxedCount >= 7,
+    rows: toMax.map(x => ({ name: "Max " + UHC_PROF_NAME[x.p], price: x.max })),
+    ownedRows: profs.filter(x => x.maxed).map(x => ({ name: UHC_PROF_NAME[x.p], price: x.max })),
+    note: maxedCount >= 7 ? `${maxedCount} professions maxed` : `${maxedCount} / 7 professions maxed` };
+}
+function uhcCheapestPrestige(data, upToP2) {   // Prestigious! / Elite Prestige: cheapest profession to prestige (P1, or P1+P2)
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+  const target = upToP2 ? 2 : 1;
+  const already = Object.keys(UHC_PROF).some(p => (u["perk_" + p + "_prestige"] || 0) >= target);
+  let best = null;
+  Object.keys(UHC_PROF).forEach(p => {
+    if (!UHC_PROF[p].p1) return;   // Apprentice has no prestige
+    const fee = UHC_PROF[p].p1 + (upToP2 ? UHC_PROF[p].p2 : 0);
+    const c = uhcProfRemaining(u, owned, p) + fee;
+    if (!best || c < best.c) best = { p, c, fee };
+  });
+  if (already || !best) return { remaining: 0, done: already, rows: [], ownedRows: [], note: already ? (upToP2 ? "A profession has Prestige 1 and 2" : "A profession is prestiged") : "" };
+  const p = best.p, rem = uhcProfRemaining(u, owned, p), rows = [], ownedRows = [];
+  if (rem) rows.push({ name: "Max " + UHC_PROF_NAME[p], price: rem }); else ownedRows.push({ name: UHC_PROF_NAME[p], price: UHC_PROF[p].max });
+  rows.push({ name: UHC_PROF_NAME[p] + " Prestige 1", price: UHC_PROF[p].p1 });
+  if (upToP2) rows.push({ name: UHC_PROF_NAME[p] + " Prestige 2", price: UHC_PROF[p].p2 });
+  return { remaining: best.c, done: false, rows, ownedRows, note: `Cheapest: ${UHC_PROF_NAME[p]}` };
+}
+const UHC_KIT_TIERS = [2500, 7500, 15000];   // kit Tier I, II, III (25,000 to tier 3)
+function uhcClosestKit(u) {
+  let best = null;
+  Object.keys(u).forEach(k => { const m = /^kit_(.+)$/.exec(k); if (m && typeof u[k] === 'number' && (!best || u[k] > best.t)) best = { kit: m[1], t: u[k] }; });
+  return best;
+}
+const uhcKitName = k => k.toLowerCase().split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+function uhcKitMastery(data) {   // Kit Mastery: take a kit to Tier III
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {};
+  const best = uhcClosestKit(u), t = best ? Math.min(3, best.t) : 0, name = best ? uhcKitName(best.kit) : 'a kit';
+  const rows = [], ownedRows = []; let remaining = 0;
+  for (let i = 1; i <= t; i++) ownedRows.push({ name: `${name} Tier ${ROMAN[i]}`, price: UHC_KIT_TIERS[i - 1] });
+  for (let i = t + 1; i <= 3; i++) { remaining += UHC_KIT_TIERS[i - 1]; rows.push({ name: `${name} Tier ${ROMAN[i]}`, price: UHC_KIT_TIERS[i - 1] }); }
+  return { remaining, done: t >= 3, doneLabel: 'Maxed', rows, ownedRows, note: t >= 3 ? `${name} at Tier III` : `Closest: ${name} (Tier ${t} / 3)` };
+}
+function uhcAceKit(data) {   // Ace Kit: prestige a kit (Tier III + 250,000)
+  const km = uhcKitMastery(data);
+  return { remaining: km.remaining + 250000, done: false, rows: [...km.rows, { name: "Kit Prestige", price: 250000 }], ownedRows: km.ownedRows, note: `${km.note} + prestige` };
+}
+function uhcFirstCraft(data) {   // This is only the first one: unlock any Ultimate Crafting (cheapest recipe 50)
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+  const any = Object.values(UHC_PROF).some(c => c.crafts.some(x => owned.has(x)));
+  return any ? { remaining: 0, done: true, rows: [], ownedRows: [{ name: "Apprentice Helmet", price: 50 }], note: "A recipe is unlocked" }
+             : { remaining: 50, done: false, rows: [{ name: "Apprentice Helmet", price: 50 }], ownedRows: [], note: "Cheapest recipe" };
+}
+// Extra-ultimate crafts: each needs certain professions maxed; `total` is the full cost (professions + the craft fee),
+// so the craft fee = total - sum(required professions' max). The achievement is only confirmed by the completed flag.
+const UHC_ULTS = {
+  "Dice of God":        { total: 359687, profs: ["bloodcraft", "engineering"] },
+  "Chest of Fate":      { total: 386624, profs: ["bloodcraft", "engineering", "survivalism"] },
+  "Death's Scythe":     { total: 515375, profs: ["bloodcraft", "weaponsmith"] },
+  "Ghost Rider":        { total: 617437, profs: ["hunter", "bloodcraft", "survivalism"] },
+  "Axe of Perun":       { total: 279843, profs: ["weaponsmith", "enchanting"] },
+  "Deux Ex Machina":    { total: 493281, profs: ["bloodcraft", "alchemy", "cooking"] },
+  "Tablets of Destiny": { total: 379843, profs: ["engineering", "enchanting"] },
+  "Exodus":             { total: 824937, profs: ["cooking", "armorsmith", "bloodcraft", "engineering"] },
+  "Dragon Warrior":     { total: 215250, profs: ["weaponsmith", "armorsmith"] },
+};
+function uhcUltimate(name) {
+  return data => {
+    const cfg = UHC_ULTS[name], u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+    const craft = cfg.total - cfg.profs.reduce((s, p) => s + UHC_PROF[p].max, 0);
+    const rows = [], ownedRows = []; let remaining = 0;
+    cfg.profs.forEach(p => {
+      if (uhcProfMaxed(u, owned, p)) ownedRows.push({ name: UHC_PROF_NAME[p], price: UHC_PROF[p].max });
+      else { remaining += UHC_PROF[p].max; rows.push({ name: "Max " + UHC_PROF_NAME[p], price: UHC_PROF[p].max }); }
+    });
+    if (craft > 0) { remaining += craft; rows.push({ name: "Craft " + name, price: craft }); }
+    return { remaining, done: false, rows, ownedRows, note: `Needs ${cfg.profs.map(p => UHC_PROF_NAME[p]).join(' + ')} maxed` };
+  };
+}
+function uhcTreasureHunter(data) {   // Treasure Hunter: find El Dorado (Strategist maxed)
+  const u = getPathValue(data, ["rawStats", "UHC"]) || {}, owned = new Set(u.packages || []);
+  const maxed = uhcProfMaxed(u, owned, "strategist");
+  return { remaining: maxed ? 0 : 225250, done: false, rows: maxed ? [] : [{ name: "Max Strategist", price: 225250 }], ownedRows: maxed ? [{ name: "Strategist", price: 225250 }] : [], note: "Needs Strategist maxed" };
+}
+function uhcAccidentalSummoning(data) {   // Accidental Summoning: spawn a dragon from Pandora's Box (9,250 recipe)
+  const owned = new Set(getPathValue(data, ["rawStats", "UHC", "packages"]) || []);
+  const has = owned.has("pandoras_box");
+  return has ? { remaining: 0, done: true, rows: [], ownedRows: [{ name: "Pandora's Box", price: 9250 }], note: "Pandora's Box unlocked" }
+             : { remaining: 9250, done: false, rows: [{ name: "Pandora's Box", price: 9250 }], ownedRows: [], note: "Unlock Pandora's Box" };
 }
 
 const SW_KIT_EXCLUDE = new Set(["archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
