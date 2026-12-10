@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-09T13:54:56.197Z",
+  "last_update": "2026-12-10T04:49:01.296Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -365,15 +365,15 @@
     },
     {
       "country": "Taiwan",
-      "score": 20675.6,
+      "score": 20689.2,
       "top_players": [
         {
           "username": "Summer_Albert",
           "uuid": "7638efa55b784c41ac34a4c59b2b86df",
           "country": "Taiwan",
-          "current_quests": 55965,
+          "current_quests": 56033,
           "last_month_quests": 55180,
-          "monthly_gain": 785
+          "monthly_gain": 853
         },
         {
           "username": "Itz_Pipi",
@@ -557,9 +557,9 @@
           "username": "oJakey",
           "uuid": "41825ee5f46b406b9bb74aea7eb2742b",
           "country": "USA",
-          "current_quests": 32605,
+          "current_quests": 32612,
           "last_month_quests": 32538,
-          "monthly_gain": 67
+          "monthly_gain": 74
         },
         {
           "username": "vasiv",
@@ -865,7 +865,7 @@
     },
     {
       "country": "Australia",
-      "score": 20212.8,
+      "score": 20290,
       "top_players": [
         {
           "username": "Bikkie",
@@ -884,12 +884,12 @@
           "monthly_gain": 0
         },
         {
-          "username": "irdga",
+          "username": "DidIGetHim",
           "uuid": "f24adae07cae47bd8f99bff313d97460",
           "country": "Australia",
-          "current_quests": 23292,
+          "current_quests": 23678,
           "last_month_quests": 23292,
-          "monthly_gain": 0
+          "monthly_gain": 386
         },
         {
           "username": "radicul",
@@ -1008,12 +1008,12 @@
           "monthly_gain": 0
         },
         {
-          "username": "sEriUz",
+          "username": "seriuz",
           "uuid": "34f5e925a1454ed5b08a357fd96b7eec",
           "country": "Unknown",
-          "current_quests": 22225,
+          "current_quests": 22416,
           "last_month_quests": 22225,
-          "monthly_gain": 0
+          "monthly_gain": 191
         }
       ]
     },
