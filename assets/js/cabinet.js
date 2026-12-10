@@ -1013,7 +1013,7 @@ const CustomChallengeTrackers = {
 "pit:luckydiamond":      { path: ["rawStats", "Pit", "pit_stats_ptl", "lucky_diamond_pieces"], max: 50 },
 "pit:immininghere":        { path: ["rawStats", "Pit", "pit_stats_ptl", "obsidian_broken"], max: 100 },
 "pit:nosferatu":         { path: ["rawStats", "Pit", "pit_stats_ptl", "vampire_healed_hp"], max: 15000 },
-"pit:raginghunter":      { path: ["rawStats", "Pit", "pit_stats_ptl", "rage_potatoes_eaten"], max: 100 },
+"pit:raginghunger":      { path: ["rawStats", "Pit", "pit_stats_ptl", "rage_potatoes_eaten"], max: 100 },
 
 
 // Blitz: closest Ultimate kit to 10,000 kit XP
