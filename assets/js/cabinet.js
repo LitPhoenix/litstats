@@ -187,6 +187,9 @@ const DYNAMIC_COST = {
   // Quake Looking Fancy: unlock any hat (cheapest 350).
   "[Quake] Looking Fancy": d => quakeFirstHat(d),
   "[Quake] Billy Talent": d => quakeBillyTalent(d),   // swap one default part for any purchased part (cheapest 1,000)
+  // Seasonal achievements that gate on another game's purchase.
+  "[Halloween] Howl-o-ween": d => purchaseGate(d, BLITZ_PKG, [["Wolf Tamer Kit", "wolftamer", 40000]]),   // Blitz kit
+  "[Halloween] See Through": d => purchaseGate(d, PB_PKG, [["Ghost Hat", "vip_ghost_hat", 50000]]),         // Paintball hat
 };
 
 const BLITZ_PKG = ["rawStats", "HungerGames", "packages"];
