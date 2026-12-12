@@ -143,6 +143,7 @@ const TAG_DB = {
   "Ring Ring... Who's this?": { type: "Coins", cost: "100,000" },
   "Gotcha!": { tip: "Bought from Albert" },
   "Grand Master": { tip: "Requires 150 wins in each TNT Game first" },
+  "It Shines": { type: "Coins", cost: "500,000", tip: "Requires 250 wins with that specific class" },
   "Spooky...": { tip: "The Halloween hat is only purchasable during the Halloween event" },
   "See Through": { tip: "20% chance to activate ability on death" },
   "Contracts": { tip: "Purchasing the Contractor renown upgrade allows players to complete up to 8 contracts a day" },
