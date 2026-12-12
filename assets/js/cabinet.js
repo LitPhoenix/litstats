@@ -231,6 +231,9 @@ const DYNAMIC_COST = {
   "[Warlords] Anger Management":          d => warlordClassLevelCost(d, "warrior", 80),
   "[Warlords] Knight of Justice":         d => warlordClassLevelCost(d, "paladin", 80),
   "[Warlords] Master of the Elements":    d => warlordClassLevelCost(d, "shaman", 80),
+  "[Warlords] Mad Skills, Yo!":         d => warlordUpgradeGroupCost(d, "skill", "Skill Upgrades"),
+  "[Warlords] Extensive Training":    d => warlordUpgradeGroupCost(d, "combat", "Combat Upgrades"),
+  "[Warlords] Giddy Up!":             d => warlordMountCost(d),
   // UHC: profession / kit / prestige / extra-ultimate achievements (subtract what the player has already maxed).
   "[UHC] Wealthy Champion":          d => uhcWealthyChampion(d),
   "[UHC] Prestigious!":              d => uhcCheapestPrestige(d, false),
@@ -1043,6 +1046,7 @@ const CustomChallengeTrackers = {
 "smashheroes:reachingthestars": { compute: smashPrestigeProgress, max: 5 },                        // prestige a hero 5 times (pg_<HERO>)
 "smashheroes:youngapprenticeyouarenot": { compute: smashYoungApprenticeProgress, max: 6, unit: "steps" },  // 5 prestiges + the Master Skin
 "warlords:warlord":          { compute: warlordsClosestProgress, max: 90, unit: "level" },         // closest class to Lv90
+"warlords:itshines":         { compute: warlordsItShinesProgress, max: 250, unit: "wins" },
 "megawalls:completionist":   { compute: mwCompletionistProgress, max: 5000, unit: "CP", gated: true },  // closest class to Prestige V (prestiging it is the unlock)
 "megawalls:magnate":         { compute: mwMagnateProgress, max: 2000, unit: "CP", gated: true },        // closest class to Prestige IV
 "megawalls:wunderbar":       { compute: mwWunderbarProgress, max: 1000, unit: "CP", gated: true },      // closest class to Prestige III
@@ -1142,6 +1146,83 @@ function warlordsClosestProgress(data) {               // Warlord: Lv90 with any
   return { current: best.lv, note: `Closest: ${best.name} (Lv ${best.lv})` };
 }
 
+function warlordsItShinesProgress(data) {
+  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {};
+  let best = { name: null, wins: 0 };
+  WARLORDS_CLASSES.forEach(cls => {
+    const w = typeof bg["wins_" + cls] === "number" ? bg["wins_" + cls] : 0;
+    if (w > best.wins) best = { name: cls.charAt(0).toUpperCase() + cls.slice(1), wins: w };
+  });
+  return {
+    current: Math.min(best.wins, 250),
+    note: best.name ? `Best class: ${best.name} (${best.wins.toLocaleString()} wins)` : "No Warlords class wins yet"
+  };
+}
+
+function warlordUpgradeGroupCost(data, group, groupLabel) {
+  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {};
+  const isSkill = group === "skill";
+  const ladder = isSkill ? WL_SKILL_LADDER : WL_COMBAT_LADDER;
+  const lines = isSkill
+    ? WL_SKILL_LINES.map((l, idx) => [l, "Skill " + (idx + 1)])
+    : WL_COMBAT_LINES;
+
+  let best = null;
+  for (const cls of WARLORDS_CLASSES) {
+    const disp = cls.charAt(0).toUpperCase() + cls.slice(1);
+    let remaining = 0, maxedLines = 0;
+    const rows = [], ownedRows = [];
+
+    for (const [line, lname] of lines) {
+      const t = Math.min(9, Math.max(0, bg[cls + "_" + line] || 0));
+      if (t >= 9) maxedLines++;
+      for (let i = 1; i <= t; i++) ownedRows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
+      for (let i = t + 1; i <= 9; i++) {
+        remaining += ladder[i - 1];
+        rows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
+      }
+    }
+
+    const done = maxedLines === lines.length;
+    if (done) {
+      return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], ownedRows, note: `${disp} ${groupLabel} maxed` };
+    }
+    if (!best || remaining < best.remaining) {
+      best = { disp, remaining, rows, ownedRows, maxedLines };
+    }
+  }
+
+  return {
+    remaining: best.remaining,
+    done: false,
+    doneLabel: "Maxed",
+    rows: best.rows,
+    ownedRows: best.ownedRows,
+    note: `Cheapest: ${best.disp} (${best.maxedLines} / ${lines.length} ${groupLabel.toLowerCase()} maxed)`
+  };
+}
+
+const WL_MOUNTS = [
+  ["undying_mare", "Undying Mare", 5000],
+  ["corpse_mare", "Corpse Mare", 5000]
+];
+function warlordMountCost(data) {
+  const owned = new Set(getPathValue(data, ["rawStats", "Battleground", "packages"]) || []);
+  const ownedRows = WL_MOUNTS
+    .filter(([id]) => owned.has(id) || owned.has("mount_" + id))
+    .map(([, name, price]) => ({ name, price }));
+  if (ownedRows.length) {
+    return { remaining: 0, done: true, rows: [], ownedRows, note: "Mount variation owned" };
+  }
+  return {
+    remaining: 5000,
+    done: false,
+    rows: [{ name: "Undying Mare or Corpse Mare", price: 5000 }],
+    ownedRows: [],
+    note: "5,000 coins for Undying Mare or Corpse Mare"
+  };
+}
+
 const MW_CP_CLASSES = ["angel", "arcanist", "assassin", "automaton", "blaze", "cow", "creeper", "dragon", "dreadlord", "enderman", "golem", "herobrine", "hunter", "moleman", "phoenix", "pigman", "pirate", "renegade", "shaman", "shark", "sheep", "skeleton", "snowman", "spider", "squid", "werewolf", "zombie"];
 function mwClosestToCp(data, target, pres) {           // closest class to a prestige's class-point cost (rawStats.Walls3.<class>_class_points)
   const w = getPathValue(data, ["rawStats", "Walls3"]) || {};
@@ -1219,7 +1300,7 @@ function bbFancyHat(data) {                                  // Fancy: buy and e
   const owned = getPathValue(data, ["rawStats", "BuildBattle", "packages"]) || [];
   const has = owned.some(p => typeof p === 'string' && (p.startsWith("hats_") || BB_LEGACY_HATS.includes(p)));
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [], note: 'A hat is owned' }
-             : { remaining: 900, done: false, rows: [{ name: 'Cheapest hat', price: 900 }], ownedRows: [], note: 'Buy and equip any hat, cheapest shown' };
+             : { remaining: 900, done: false, rows: [{ name: 'Summer hat', price: 900 }], ownedRows: [], note: 'Buy and equip any hat, cheapest shown' };
 }
 function duelsFirstGlyph(data) {                             // Express Yourself: own a Bridge glyph (cheapest 5,000)
   const owned = getPathValue(data, ["rawStats", "Duels", "packages"]) || [];
@@ -1297,7 +1378,9 @@ function warlordMaxCost(data) {   // Warlord: reach Lv90 with any class = fully 
 }
 function warlordClassLevelCost(data, cls, target) {   // per-class tiered achievement: cheapest upgrades to reach Lv`target`
   const bg = getPathValue(data, ["rawStats", "Battleground"]) || {}, disp = cls.charAt(0).toUpperCase() + cls.slice(1);
-  const lv = getPathValue(data, ["rawAchievements", "warlords_" + cls + "_level"]) || wlClassLevel(bg, cls);
+  const bgLv = wlClassLevel(bg, cls);
+  const rawAch = getPathValue(data, ["rawAchievements", "warlords_" + cls + "_level"]) || 0;
+  const lv = bgLv > 0 ? bgLv : (rawAch >= target ? rawAch : 0);
   const steps = [];
   WL_SKILL_LINES.forEach((l, i) => { const t = Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); for (let x = t + 1; x <= 9; x++) steps.push({ name: `${disp} Skill ${i + 1} ${ROMAN[x]}`, price: WL_SKILL_LADDER[x - 1] }); });
   WL_COMBAT_LINES.forEach(([l, nm]) => { const t = Math.min(9, Math.max(0, bg[cls + "_" + l] || 0)); for (let x = t + 1; x <= 9; x++) steps.push({ name: `${disp} ${nm} ${ROMAN[x]}`, price: WL_COMBAT_LADDER[x - 1] }); });
@@ -2328,9 +2411,10 @@ function computeAchievementTags(ach) {
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${isDone ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
   }
 
+  const isWlLv80 = cleanGame === 'Warlords' && ["Icy Hot", "Anger Management", "Knight of Justice", "Master of the Elements"].includes(ach.title);
   const dynKey = `[${cleanGame}] ${ach.title}`, r = runDynamicCost(dynKey, globalPlayerData);
   if (r) {
-    const obtained = isTagObtained(dynKey), isDone = r.done || obtained;   // obtained = earned per the API, never "X left"
+    const obtained = isTagObtained(dynKey), isDone = r.done || (obtained && !isWlLv80);
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
     const have = gameCurrency(cleanGame);
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
