@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-12T04:44:35.309Z",
+ "last_update": "2026-12-12T21:14:27.772Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-12T04:44:35.082Z",
+ "source_update": "2026-12-12T21:14:27.494Z",
  "catalog": [
   {
    "id": "uhc",
@@ -1294,6 +1294,10 @@
     {
      "uuid": "92d13bad96ba4a959d1d3cd40a70cec7",
      "firstSeen": "2026-12-11T11:16:20.924Z"
+    },
+    {
+     "uuid": "96f645ba026b4e45bc34dd8f0531334c",
+     "firstSeen": "2026-12-12T21:14:27.772Z"
     }
    ]
   },
@@ -2880,11 +2884,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
+     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -2980,11 +2984,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "e37ccf10fe9643789745e0432ca096b2",
+     "uuid": "281aef4684e94e759c7860a055549fe7",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "281aef4684e94e759c7860a055549fe7",
+     "uuid": "e37ccf10fe9643789745e0432ca096b2",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3470,11 +3474,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "f326f15b6fab42ad83fe3f0f0ba9994b",
+     "uuid": "00eb09d164b54ab08114d119eebbb903",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "00eb09d164b54ab08114d119eebbb903",
+     "uuid": "f326f15b6fab42ad83fe3f0f0ba9994b",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3776,15 +3780,15 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
+     "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
+     "firstSeen": "2026-10-06T02:17:57.433Z"
+    },
+    {
      "uuid": "1cf6bb869dc74417bfcf7536bb30578c",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
      "uuid": "b9aa26ec20b447a59a4ad10cc08a46fe",
-     "firstSeen": "2026-10-06T02:17:57.433Z"
-    },
-    {
-     "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -4314,11 +4318,11 @@
      "firstSeen": "2026-10-06T03:14:45.403Z"
     },
     {
-     "uuid": "0e42568a6d934984bc699c60ab1895d8",
+     "uuid": "f94ade5012374648b0423fc0b66cac0a",
      "firstSeen": "2026-10-06T03:14:45.403Z"
     },
     {
-     "uuid": "f94ade5012374648b0423fc0b66cac0a",
+     "uuid": "0e42568a6d934984bc699c60ab1895d8",
      "firstSeen": "2026-10-06T03:14:45.403Z"
     },
     {
@@ -4462,11 +4466,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
+     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -4562,11 +4566,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "e37ccf10fe9643789745e0432ca096b2",
+     "uuid": "281aef4684e94e759c7860a055549fe7",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "281aef4684e94e759c7860a055549fe7",
+     "uuid": "e37ccf10fe9643789745e0432ca096b2",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5452,7 +5456,7 @@
    "uuid": "f7a452bae2874e8fb98b5b2a20cedbf9",
    "username": "mustangk",
    "country": "Hungary",
-   "ap": 31330,
+   "ap": 31340,
    "rank": "MVP++",
    "rankPlusColor": "DARK_BLUE",
    "monthlyRankColor": "GOLD"
@@ -5488,7 +5492,7 @@
    "uuid": "0a3e7efc5bb3461eb18f47a64e4d9721",
    "username": "ToastyOosty",
    "country": "Unknown",
-   "ap": 25775,
+   "ap": 25785,
    "rank": "MVP+",
    "rankPlusColor": "DARK_PURPLE",
    "monthlyRankColor": "GOLD"
@@ -5605,7 +5609,7 @@
    "uuid": "3d07a6ad5e5b43a59fe2e99b70c95d88",
    "username": "DetectiveAndrew",
    "country": "Canada",
-   "ap": 26675,
+   "ap": 26680,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -5623,7 +5627,7 @@
    "uuid": "81760cdc19964181a5c51ce17dd86597",
    "username": "johnush",
    "country": "Israel",
-   "ap": 24555,
+   "ap": 24600,
    "rank": "MVP++",
    "rankPlusColor": "RED",
    "monthlyRankColor": "AQUA"
@@ -5668,7 +5672,7 @@
    "uuid": "e698edd3e0124b2f8fa2ccb109b0d0b0",
    "username": "Dragons",
    "country": "USA",
-   "ap": 30910,
+   "ap": 30915,
    "rank": "MVP++",
    "rankPlusColor": "DARK_BLUE",
    "monthlyRankColor": "GOLD"
@@ -5839,7 +5843,7 @@
    "uuid": "e8a9fe3e37f546f8876feae46fd902bb",
    "username": "XandaPandaMC",
    "country": "UK",
-   "ap": 31200,
+   "ap": 31205,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -5857,7 +5861,7 @@
    "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
    "username": "xPeyo",
    "country": "France",
-   "ap": 28200,
+   "ap": 28215,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -5920,7 +5924,7 @@
    "uuid": "6d84e8ed95b3452095221594b9e448fe",
    "username": "lyraava",
    "country": "USA",
-   "ap": 25740,
+   "ap": 25745,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6010,7 +6014,7 @@
    "uuid": "7d92df9db6f04ef4b24ded24ae739198",
    "username": "Champiez",
    "country": "Finland",
-   "ap": 29130,
+   "ap": 29135,
    "rank": "MVP+",
    "rankPlusColor": "YELLOW",
    "monthlyRankColor": "AQUA"
@@ -6037,7 +6041,7 @@
    "uuid": "f61b81b44faf4fc58b00405721f19f84",
    "username": "Cabbiss",
    "country": "USA",
-   "ap": 29605,
+   "ap": 29635,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -6145,7 +6149,7 @@
    "uuid": "281aef4684e94e759c7860a055549fe7",
    "username": "Pocketing",
    "country": "USA",
-   "ap": 26525,
+   "ap": 26555,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6289,7 +6293,7 @@
    "uuid": "4885c9a84e714b21be94fd7d5e3c0171",
    "username": "Lumenoz",
    "country": "Norway",
-   "ap": 28980,
+   "ap": 29000,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -6326,9 +6330,18 @@
    "username": "Stuffy",
    "country": "USA",
    "ap": 26840,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
+  },
+  "96f645ba026b4e45bc34dd8f0531334c": {
+   "uuid": "96f645ba026b4e45bc34dd8f0531334c",
+   "username": "Amony",
+   "country": "Iraq",
+   "ap": 26160,
+   "rank": "MVP+",
+   "rankPlusColor": "BLACK",
+   "monthlyRankColor": "AQUA"
   },
   "f8338f46fc6b4dcdb77842667a6903f8": {
    "uuid": "f8338f46fc6b4dcdb77842667a6903f8",
@@ -6601,7 +6614,7 @@
    "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
    "username": "hjx",
    "country": "USA",
-   "ap": 28065,
+   "ap": 28080,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6619,7 +6632,7 @@
    "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
    "username": "EuanKC",
    "country": "Australia",
-   "ap": 25715,
+   "ap": 25735,
    "rank": "MVP+",
    "rankPlusColor": "WHITE",
    "monthlyRankColor": "GOLD"
@@ -6646,7 +6659,7 @@
    "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
    "username": "kittyboysilver",
    "country": "Estonia",
-   "ap": 25220,
+   "ap": 25230,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6925,7 +6938,7 @@
    "uuid": "99fcc41648bc45718c6cebfaf501da97",
    "username": "needycatboy",
    "country": "USA",
-   "ap": 25535,
+   "ap": 25540,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6961,7 +6974,7 @@
    "uuid": "6be718564437499fbb6242e17fbaa0c3",
    "username": "Paczuszka",
    "country": "Poland",
-   "ap": 23415,
+   "ap": 23430,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -7002,20 +7015,11 @@
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
   },
-  "96f645ba026b4e45bc34dd8f0531334c": {
-   "uuid": "96f645ba026b4e45bc34dd8f0531334c",
-   "username": "Amony",
-   "country": "Iraq",
-   "ap": 26150,
-   "rank": "MVP+",
-   "rankPlusColor": "BLACK",
-   "monthlyRankColor": "AQUA"
-  },
   "00eb09d164b54ab08114d119eebbb903": {
    "uuid": "00eb09d164b54ab08114d119eebbb903",
    "username": "ToggleFly",
    "country": "Belgium",
-   "ap": 25970,
+   "ap": 26010,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -7051,7 +7055,7 @@
    "uuid": "cef8bc211b264d54b07da2995d587098",
    "username": "Oleslaw2009",
    "country": "Unknown",
-   "ap": 23750,
+   "ap": 23760,
    "rank": "MVP+",
    "rankPlusColor": "DARK_PURPLE",
    "monthlyRankColor": "GOLD"
@@ -7132,7 +7136,7 @@
    "uuid": "f94ade5012374648b0423fc0b66cac0a",
    "username": "Xylim",
    "country": "USA",
-   "ap": 24240,
+   "ap": 24310,
    "rank": "MVP+",
    "rankPlusColor": "YELLOW",
    "monthlyRankColor": "AQUA"
@@ -7150,7 +7154,7 @@
    "uuid": "e4447d2895924f76986ac1ba4dcf183c",
    "username": "Maribor",
    "country": "Unknown",
-   "ap": 23655,
+   "ap": 23700,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
