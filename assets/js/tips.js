@@ -15,8 +15,8 @@ const TAG_DB = {
   "Dropper: Well, Well, Well": { type: "Map", map: "Floating Island", desc: "Only on the Floating Island map, you must drop down small jumps at a time to not die, and click on the frog in the well, near the bottom of the map" },
   "Ender Spleef: No Powerhouse": { type: "Secret", desc: "Win without using any powerups" },
   "Hypixel Says: Rebel Movement": { type: "Secret", desc: "Jump off when you are told to stand still" },
-  "Zombies: Technical Difficulties!": { type: "Secret", desc: "Interact with all of the computers on the prison map" },
-  "Zombies: What Lies Beyond?": { type: "Secret", desc: "Find the Black Hole gun, found behind the cracked wall in the storage room", tip: "Place turrets on all teleport pads (look for the message in chat), then place one by the cracked storage room wall to access the Black Hole gun" },
+  "Zombies: Technical Difficulties!": { type: ["Secret", "Map"], map: "Prison", desc: "Interact with all of the computers on the prison map" },
+  "Zombies: What Lies Beyond?": { type: ["Secret", "Map"], map: "Prison", desc: "Find the Black Hole gun, found behind the cracked wall in the storage room", tip: "Place turrets on all teleport pads (look for the message in chat), then place one by the cracked storage room wall to access the Black Hole gun" },
   "Disasters: Titanfall": { type: "Secret", desc: "Kill a Giant during the Zombie Apocalypse", tip: "Easy to kill it with lava, by using a Stone Sword or a Fang as Werewolf" },
   "Disasters: Dragon Tamer": { type: "Secret", desc: "Hit a dragon with a snowball powerup to force it to change directions" },
   "Perfectceptionception": { type: "Secret", desc: "Complete every round first and with 100% accuracy in a single Speed Builders game" },
@@ -177,7 +177,6 @@ const TAG_DB = {
   "Zombies: Time Trial Bad Blood": { type: "Map", map: "Bad Blood" },
   "Zombies: Automated Shooter": { type: "Map", map: "Prison" },
   "Zombies: Time Trial Prison": { type: "Map", map: "Prison" },
-  "Zombies: Technical Difficulties!": { type: "Map", map: "Prison" },
   "That wasn't eaZy": { type: "Map", map: "Alien Arcadium" },
   "Zombies: Time Trial Dead End": { type: "Map", map: "Dead End" },
   "JAWS!": { type: "Map", map: "Aquarium" }

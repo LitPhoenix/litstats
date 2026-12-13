@@ -1159,70 +1159,6 @@ function warlordsItShinesProgress(data) {
   };
 }
 
-function warlordUpgradeGroupCost(data, group, groupLabel) {
-  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {};
-  const isSkill = group === "skill";
-  const ladder = isSkill ? WL_SKILL_LADDER : WL_COMBAT_LADDER;
-  const lines = isSkill
-    ? WL_SKILL_LINES.map((l, idx) => [l, "Skill " + (idx + 1)])
-    : WL_COMBAT_LINES;
-
-  let best = null;
-  for (const cls of WARLORDS_CLASSES) {
-    const disp = cls.charAt(0).toUpperCase() + cls.slice(1);
-    let remaining = 0, maxedLines = 0;
-    const rows = [], ownedRows = [];
-
-    for (const [line, lname] of lines) {
-      const t = Math.min(9, Math.max(0, bg[cls + "_" + line] || 0));
-      if (t >= 9) maxedLines++;
-      for (let i = 1; i <= t; i++) ownedRows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
-      for (let i = t + 1; i <= 9; i++) {
-        remaining += ladder[i - 1];
-        rows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
-      }
-    }
-
-    const done = maxedLines === lines.length;
-    if (done) {
-      return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], ownedRows, note: `${disp} ${groupLabel} maxed` };
-    }
-    if (!best || remaining < best.remaining) {
-      best = { disp, remaining, rows, ownedRows, maxedLines };
-    }
-  }
-
-  return {
-    remaining: best.remaining,
-    done: false,
-    doneLabel: "Maxed",
-    rows: best.rows,
-    ownedRows: best.ownedRows,
-    note: `Cheapest: ${best.disp} (${best.maxedLines} / ${lines.length} ${groupLabel.toLowerCase()} maxed)`
-  };
-}
-
-const WL_MOUNTS = [
-  ["undying_mare", "Undying Mare", 5000],
-  ["corpse_mare", "Corpse Mare", 5000]
-];
-function warlordMountCost(data) {
-  const owned = new Set(getPathValue(data, ["rawStats", "Battleground", "packages"]) || []);
-  const ownedRows = WL_MOUNTS
-    .filter(([id]) => owned.has(id) || owned.has("mount_" + id))
-    .map(([, name, price]) => ({ name, price }));
-  if (ownedRows.length) {
-    return { remaining: 0, done: true, rows: [], ownedRows, note: "Mount variation owned" };
-  }
-  return {
-    remaining: 5000,
-    done: false,
-    rows: [{ name: "Undying Mare or Corpse Mare", price: 5000 }],
-    ownedRows: [],
-    note: "5,000 coins for Undying Mare or Corpse Mare"
-  };
-}
-
 const MW_CP_CLASSES = ["angel", "arcanist", "assassin", "automaton", "blaze", "cow", "creeper", "dragon", "dreadlord", "enderman", "golem", "herobrine", "hunter", "moleman", "phoenix", "pigman", "pirate", "renegade", "shaman", "shark", "sheep", "skeleton", "snowman", "spider", "squid", "werewolf", "zombie"];
 function mwClosestToCp(data, target, pres) {           // closest class to a prestige's class-point cost (rawStats.Walls3.<class>_class_points)
   const w = getPathValue(data, ["rawStats", "Walls3"]) || {};
@@ -2411,10 +2347,9 @@ function computeAchievementTags(ach) {
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-arsenal="1" style="--tag-color: ${tagColour};">${isDone ? 'Owned' : fmt(r.cost) + ' left'}</span>`;
   }
 
-  const isWlLv80 = cleanGame === 'Warlords' && ["Icy Hot", "Anger Management", "Knight of Justice", "Master of the Elements"].includes(ach.title);
   const dynKey = `[${cleanGame}] ${ach.title}`, r = runDynamicCost(dynKey, globalPlayerData);
   if (r) {
-    const obtained = isTagObtained(dynKey), isDone = r.done || (obtained && !isWlLv80);
+    const obtained = isTagObtained(dynKey), isDone = r.done || obtained;
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
     const have = gameCurrency(cleanGame);
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
@@ -2443,7 +2378,13 @@ let _obtainedRef = null; const _obtainedSet = new Set();
 function isTagObtained(key) {
   if (globalPlayerData !== _obtainedRef) {
     _obtainedRef = globalPlayerData; _obtainedSet.clear();
-    if (globalPlayerData) [globalPlayerData.completedAchievements, globalPlayerData.legacyCompleted].forEach(l => (l || []).forEach(a => { if (a && a.game && a.title) _obtainedSet.add(`[${String(a.game).replace('Max ', '')}] ${a.title}`); }));
+    if (globalPlayerData) {
+      const keyOf = a => `[${String(a.game).replace('Max ', '')}] ${a.title}`;
+      [globalPlayerData.completedAchievements, globalPlayerData.legacyCompleted].forEach(l => (l || []).forEach(a => { if (a && a.game && a.title) _obtainedSet.add(keyOf(a)); }));
+      // A tiered achievement is in the completed list as soon as ANY tier is earned, but it stays in the missing list while
+      // higher tiers remain. Only count it as obtained once nothing is left to earn, so a tier-1-only achievement never reads "Owned".
+      [globalPlayerData.missingAchievements, globalPlayerData.legacyMissing].forEach(l => (l || []).forEach(a => { if (a && a.game && a.title) _obtainedSet.delete(keyOf(a)); }));
+    }
   }
   return _obtainedSet.has(key);
 }
@@ -4277,8 +4218,8 @@ function ppItemRowsHtml(unowned, owned, cap) {
 function dynamicCostTooltipHtml(key) {
   const r = runDynamicCost(key, globalPlayerData); if (!r) return '';
   const obtained = isTagObtained(key);
-  // A tiered achievement can be obtained at a lower tier while classes/items remain for higher tiers,
-  // so keep showing the still-to-buy rows; only the aggregate "Remaining" total is suppressed when obtained.
+  // Still-to-buy rows are always shown; the aggregate "Remaining" total is suppressed once fully obtained
+  // (a tiered achievement with tiers left is not obtained, see isTagObtained).
   const unowned = r.rows || [], owned = r.ownedRows || [];
   if (!unowned.length && !owned.length) return `<div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || (r.done ? 'Done' : '')))}</div>`;
   const rows = ppItemRowsHtml(unowned, owned, 30);
