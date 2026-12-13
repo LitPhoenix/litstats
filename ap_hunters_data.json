@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-12T21:14:27.494Z",
+  "last_update": "2026-12-13T09:21:57.367Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -394,7 +394,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12467,
+      "score": 12468,
       "top_players": [
         {
           "username": "oJakey",
@@ -534,9 +534,9 @@
           "username": "righter",
           "uuid": "396c6009191449f691fc86e6d60f7243",
           "country": "USA",
-          "current_ap": 30605,
+          "current_ap": 30635,
           "last_month_ap": 30605,
-          "monthly_gain": 0,
+          "monthly_gain": 30,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "AQUA",
@@ -628,22 +628,6 @@
           ]
         },
         {
-          "username": "Boogatomyooga",
-          "uuid": "343139d84b91435c90a6d0054a709ca5",
-          "country": "USA",
-          "current_ap": 28080,
-          "last_month_ap": 28080,
-          "monthly_gain": 0,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Duels",
-            "Max Summer",
-            "Max Halloween"
-          ]
-        },
-        {
           "username": "hjx",
           "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
           "country": "USA",
@@ -661,6 +645,22 @@
             "Max Duels",
             "Max Build Battle",
             "Max Summer"
+          ]
+        },
+        {
+          "username": "Boogatomyooga",
+          "uuid": "343139d84b91435c90a6d0054a709ca5",
+          "country": "USA",
+          "current_ap": 28080,
+          "last_month_ap": 28080,
+          "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Duels",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -722,9 +722,9 @@
           "username": "deardiary1",
           "uuid": "6119d70a8a724f2aa2ded280a8cf58bb",
           "country": "USA",
-          "current_ap": 27625,
+          "current_ap": 27635,
           "last_month_ap": 27625,
-          "monthly_gain": 0,
+          "monthly_gain": 10,
           "rank": "MVP+",
           "rankPlusColor": "RED",
           "monthlyRankColor": "AQUA",
@@ -840,9 +840,9 @@
           "username": "kipanator",
           "uuid": "8eb18a9227fb4b36947177babab261cd",
           "country": "USA",
-          "current_ap": 26715,
+          "current_ap": 26735,
           "last_month_ap": 26745,
-          "monthly_gain": -30,
+          "monthly_gain": -10,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -920,9 +920,9 @@
           "username": "Coduhy",
           "uuid": "f326f15b6fab42ad83fe3f0f0ba9994b",
           "country": "USA",
-          "current_ap": 26000,
+          "current_ap": 26025,
           "last_month_ap": 25965,
-          "monthly_gain": 35,
+          "monthly_gain": 60,
           "rank": "MVP+",
           "rankPlusColor": "DARK_GRAY",
           "monthlyRankColor": "GOLD",
@@ -954,6 +954,26 @@
           ]
         },
         {
+          "username": "lyraava",
+          "uuid": "6d84e8ed95b3452095221594b9e448fe",
+          "country": "USA",
+          "current_ap": 25775,
+          "last_month_ap": 25745,
+          "monthly_gain": 30,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Arena Brawl",
+            "Max Smash Heroes",
+            "Max Paintball",
+            "Max Speed UHC",
+            "Max Warlords",
+            "Max VampireZ",
+            "Max TKR"
+          ]
+        },
+        {
           "username": "JurassicBox",
           "uuid": "c08043d19f334a3e8189695cf356cd16",
           "country": "USA",
@@ -964,26 +984,6 @@
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
-            "Max VampireZ",
-            "Max TKR"
-          ]
-        },
-        {
-          "username": "lyraava",
-          "uuid": "6d84e8ed95b3452095221594b9e448fe",
-          "country": "USA",
-          "current_ap": 25745,
-          "last_month_ap": 25745,
-          "monthly_gain": 0,
-          "rank": "MVP++",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Arena Brawl",
-            "Max Smash Heroes",
-            "Max Paintball",
-            "Max Speed UHC",
-            "Max Warlords",
             "Max VampireZ",
             "Max TKR"
           ]
@@ -1037,6 +1037,22 @@
           ]
         },
         {
+          "username": "nrteu",
+          "uuid": "6d3ec92d80ed4cf3aded1c5d7db7dfe3",
+          "country": "USA",
+          "current_ap": 25065,
+          "last_month_ap": 25020,
+          "monthly_gain": 45,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max VampireZ",
+            "Max TKR",
+            "Max Summer"
+          ]
+        },
+        {
           "username": "pumpkan",
           "uuid": "11949c8a9c084ada8afc66fcbcb005fc",
           "country": "USA",
@@ -1049,22 +1065,6 @@
           "maxGames": [
             "Max Wool Games",
             "Max Easter"
-          ]
-        },
-        {
-          "username": "nrteu",
-          "uuid": "6d3ec92d80ed4cf3aded1c5d7db7dfe3",
-          "country": "USA",
-          "current_ap": 25020,
-          "last_month_ap": 25020,
-          "monthly_gain": 0,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "AQUA",
-          "maxGames": [
-            "Max VampireZ",
-            "Max TKR",
-            "Max Summer"
           ]
         },
         {
@@ -1235,9 +1235,9 @@
           "username": "violettflowers",
           "uuid": "d8c93138750f4388a3a99bd98b03192b",
           "country": "USA",
-          "current_ap": 23905,
+          "current_ap": 23915,
           "last_month_ap": 23805,
-          "monthly_gain": 100,
+          "monthly_gain": 110,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -1759,9 +1759,9 @@
           "username": "JinxRaider23",
           "uuid": "d297331b7ff9452babd6828871bc2636",
           "country": "UK",
-          "current_ap": 25925,
+          "current_ap": 25940,
           "last_month_ap": 25945,
-          "monthly_gain": -20,
+          "monthly_gain": -5,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -1810,9 +1810,9 @@
           "username": "kittyboymartin",
           "uuid": "fdfcc24e742746e592d666150e771a93",
           "country": "UK",
-          "current_ap": 24920,
+          "current_ap": 24960,
           "last_month_ap": 24910,
-          "monthly_gain": 10,
+          "monthly_gain": 50,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2381,9 +2381,9 @@
           "username": "iiris",
           "uuid": "bf6b32ef38934d9e90b8a1037e16b972",
           "country": "The Netherlands",
-          "current_ap": 24815,
+          "current_ap": 24840,
           "last_month_ap": 24820,
-          "monthly_gain": -5,
+          "monthly_gain": 20,
           "rank": "MVP++",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "GOLD",
@@ -2432,9 +2432,9 @@
           "username": "DirtyAvocado",
           "uuid": "8d167f27157d488394f6b6142ccc16be",
           "country": "The Netherlands",
-          "current_ap": 23735,
+          "current_ap": 23630,
           "last_month_ap": 23735,
-          "monthly_gain": 0,
+          "monthly_gain": -105,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -2639,7 +2639,7 @@
     },
     {
       "country": "Germany",
-      "score": 6449,
+      "score": 6453,
       "top_players": [
         {
           "username": "NightMan976",
@@ -2695,9 +2695,9 @@
           "username": "Smappy",
           "uuid": "9d3220330bfa402987411bf9baf75309",
           "country": "Germany",
-          "current_ap": 25790,
+          "current_ap": 25805,
           "last_month_ap": 25885,
-          "monthly_gain": -95,
+          "monthly_gain": -80,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2865,15 +2865,15 @@
     },
     {
       "country": "Finland",
-      "score": 4780,
+      "score": 4800,
       "top_players": [
         {
           "username": "Champiez",
           "uuid": "7d92df9db6f04ef4b24ded24ae739198",
           "country": "Finland",
-          "current_ap": 29135,
+          "current_ap": 29155,
           "last_month_ap": 29060,
-          "monthly_gain": 75,
+          "monthly_gain": 95,
           "rank": "MVP+",
           "rankPlusColor": "YELLOW",
           "monthlyRankColor": "AQUA",
@@ -2935,9 +2935,9 @@
           "username": "shirool",
           "uuid": "cca4b5f5f0e54d9193fc5f8c66724766",
           "country": "Finland",
-          "current_ap": 24320,
+          "current_ap": 24330,
           "last_month_ap": 24245,
-          "monthly_gain": 75,
+          "monthly_gain": 85,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -3224,7 +3224,7 @@
     },
     {
       "country": "Czech Republic",
-      "score": 2496,
+      "score": 2519,
       "top_players": [
         {
           "username": "ZenBenn",
@@ -3249,9 +3249,9 @@
           "username": "ZERATHIX",
           "uuid": "e37ccf10fe9643789745e0432ca096b2",
           "country": "Czech Republic",
-          "current_ap": 26545,
+          "current_ap": 26590,
           "last_month_ap": 26625,
-          "monthly_gain": -80,
+          "monthly_gain": -35,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -3330,7 +3330,7 @@
     },
     {
       "country": "Argentina",
-      "score": 1850,
+      "score": 1865,
       "top_players": [
         {
           "username": "Iaan",
@@ -3356,9 +3356,9 @@
           "username": "Sayapi",
           "uuid": "6bb0a8005e3346f8a18ce706dc5f5ccf",
           "country": "Argentina",
-          "current_ap": 26785,
+          "current_ap": 26815,
           "last_month_ap": 26850,
-          "monthly_gain": -65,
+          "monthly_gain": -35,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -4327,9 +4327,9 @@
           "username": "kittyboysilver",
           "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
           "country": "Estonia",
-          "current_ap": 25230,
+          "current_ap": 25245,
           "last_month_ap": 25230,
-          "monthly_gain": 0,
+          "monthly_gain": 15,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
