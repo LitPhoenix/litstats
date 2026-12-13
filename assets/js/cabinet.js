@@ -1043,6 +1043,7 @@ const CustomChallengeTrackers = {
 "blitz:evenshinier":         { compute: blitzEvenShinierProgress, max: 100, gated: true },          // closest kit toward a Prestige II (buying it is the unlock)
 "tntgames:jackofallwizards": { compute: tntWizardsProgress, max: 9, unit: "classes" },             // 250 kills with each of 9 Wizard classes
 "tntgames:grandmaster":      { compute: tntGrandMasterProgress, max: 5, unit: "modes" },            // Grand Master hat: 150 wins in each of the 5 modes
+"tntgames:2fancy4me":        { compute: tntFancyProgress, max: 5000, unit: "kills", gated: true },  // highest-kill Wizards class toward 5,000 kills (buying the alternate effect is the unlock)
 "smashheroes:reachingthestars": { compute: smashPrestigeProgress, max: 5 },                        // prestige a hero 5 times (pg_<HERO>)
 "smashheroes:youngapprenticeyouarenot": { compute: smashYoungApprenticeProgress, max: 6, unit: "steps" },  // 5 prestiges + the Master Skin
 "warlords:warlord":          { compute: warlordsClosestProgress, max: 90, unit: "level" },         // closest class to Lv90
@@ -1099,6 +1100,13 @@ function tntWizardsProgress(data) {                    // Jack-of-all-Wizards: 2
     if (k >= 250) done++; else missing.push(`${name} (${k}/250)`);
   });
   return { current: done, note: missing.length ? `Need: ${missing.join(", ")}` : `All ${TNT_WIZARD_CLASSES.length} classes done` };
+}
+
+function tntFancyProgress(data) {                       // 2fancy4me: closest Wizards class to 5,000 kills (that unlocks its alternate effect)
+  let best = { name: null, k: -1 };
+  TNT_WIZARD_CLASSES.forEach(([stat, name]) => { const k = getPathValue(data, ["rawStats", "TNTGames", stat]); if (typeof k === 'number' && k > best.k) best = { name, k }; });
+  if (!best.name) return { current: 0 };
+  return { current: Math.min(best.k, 5000), note: `Closest: ${best.name} (${best.k.toLocaleString()} kills)` };
 }
 
 const TNT_GM_MODES = [
@@ -1198,9 +1206,10 @@ function speedUhcPrestigeMastery(data) {                     // Master of Master
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [], note: 'A Mastery has been prestiged' }
              : { remaining: 250000, done: false, rows: [{ name: 'Prestige a Mastery', price: 250000 }], ownedRows: [], note: 'Needs 2,000 kills with that Mastery first' };
 }
+const TNT_FANCY_KEY = "[TNT Games] 2fancy4me";
 function tntAltEffect(data) {                                // 2fancy4me: own an alternative effect for TNT Wizards (100,000)
-  const tnt = getPathValue(data, ["rawStats", "TNTGames"]) || {};
-  const has = Object.keys(tnt).some(k => /alternate_effects_status$/.test(k) && tnt[k] === true);
+  // Ownership comes from the achievement itself: the *_alternate_effects_status stats read true without an effect owned.
+  const has = isTagObtained(TNT_FANCY_KEY);
   return has ? { remaining: 0, done: true, rows: [], ownedRows: [{ name: 'Alternative effect', price: 100000 }], note: 'An alternate effect is owned' }
              : { remaining: 100000, done: false, rows: [{ name: 'Alternative effect', price: 100000 }], ownedRows: [], note: 'Needs 5,000 kills with that wizard class first' };
 }
@@ -2223,6 +2232,13 @@ function cleanApiDescription(desc) {
   return { desc: d, note };
 }
 
+// Every extra line goes INSIDE the one .ach-tip block. A second .ach-tip div lands in the same slot in list mode and
+// draws on top of the first, so never concatenate another div.
+function appendTipLine(tipHtml, line) {
+  return tipHtml
+    ? tipHtml.replace(/<\/i><\/div>$/, `<br>${line}</i></div>`)
+    : `<div class="ach-tip"><i>${line}</i></div>`;
+}
 function computeAchievementTags(ach) {
   let tagsHtml = '';
   let tipHtml = '';
@@ -2330,7 +2346,7 @@ function computeAchievementTags(ach) {
     // a price tag (hover shows the part breakdown); "left" marks it as the REMAINING cost, so it isn't read as a flat total
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-multicost="${mcKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${isDone ? 'Owned' : fmt(remaining) + ' left'}</span>`;
     const foot = obtained ? 'Owned' : (allOwned ? 'All parts owned' : `Missing ${missing} piece${missing === 1 ? '' : 's'}`);
-    tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${foot}</i></div>`;
+    tipHtml = appendTipLine(tipHtml, foot);
   }
 
   if (cleanGame === 'Quake' && ach.title === 'Weapon Arsenal') {
@@ -2359,7 +2375,7 @@ function computeAchievementTags(ach) {
     else if (r.remaining > 0) tagColour = dimGold;
     const dynText = isDone ? (r.doneLabel || 'Owned') : (r.label || (r.remaining > 0 ? fmt(r.remaining) + ' left' : (r.doneLabel || 'Owned')));
     tagsHtml += ` <span class="sleek-tag price-tag mc-tag${affordCls}" data-dyncost="${dynKey.replace(/"/g, '&quot;')}" style="--tag-color: ${tagColour};">${dynText}</span>`;
-    if (r.note && !obtained) tipHtml = (tipHtml || '') + `<div class="ach-tip"><i>${r.note}</i></div>`;
+    if (r.note && !obtained) tipHtml = appendTipLine(tipHtml, r.note);
   }
 
   ach.tagsHtml = tagsHtml;
