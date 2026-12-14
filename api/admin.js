@@ -61,6 +61,21 @@ module.exports = async (req, res) => {
       });
       return res.status(200).json({ ...info, ok: true, shop: out.data, id: out.id, message: out.message, where: out.where });
     }
+    if (action === 'ach' || action === 'achsave') {
+      // The Achievements tab: progress bars and text kept in assets/js/achievement-data.js (see _lib/achedit.js).
+      const G = require('./_lib/github'), AE = require('./_lib/achedit');
+      const info = { mode: G.mode(), repo: G.repo() };
+      if (action === 'ach') {
+        const raw = await G.read(AE.PATH);   // null when saving is off on Vercel: the page then uses the copy it loaded
+        return res.status(200).json({ ...info, data: raw ? AE.parse(raw) : null });
+      }
+      if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+      const out = await G.save(async (read) => {
+        const raw = await read(AE.PATH);
+        return AE.apply(raw ? AE.parse(raw) : { entries: [] }, b.change || {}, await read(AE.PAGE));
+      });
+      return res.status(200).json({ ...info, ok: true, data: out.data, message: out.message, where: out.where });
+    }
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());
     if (action === 'keys') return res.status(200).json(await require('./_lib/hypixelkey').setRotate(!!b.rotate));
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });

@@ -93,6 +93,24 @@
     .cp-sh-card { position: relative; isolation: isolate; overflow: hidden; height: 112px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 15px; }
     .cp-sh-card img { width: 48px; height: 48px; }
     .cp-sh-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+    .cp-ac-wrap { grid-template-columns: minmax(0, 1fr) 540px; }
+    .cp-ac-hits { display: flex; flex-direction: column; max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .cp-ac-hits:empty { display: none; }
+    .cp-ac-hit { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .cp-ac-hit:last-child { border-bottom: 0; }
+    .cp-ac-hit:hover { background: var(--surface-2); }
+    .cp-ac-hit .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cp-ac-hit code { font-size: 12px; word-break: break-all; }
+    .cp-ac-hit .v { margin-left: auto; white-space: nowrap; color: var(--text-2); }
+    .cp-ac-part { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+    .cp-ac-part .cp-in { padding: 6px 8px; font-size: 13px; min-width: 0; }
+    .cp-ac-part .full { grid-column: 1 / -1; }
+    .cp-ac-part .v { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+    .cp-ac-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+    .cp-ac-bar i { display: block; height: 100%; background: var(--accent); }
+    textarea.cp-in { resize: vertical; min-height: 64px; }
+    #cp-ac-barbox { display: flex; flex-direction: column; gap: 8px; }
+    #cp-ac-barbox[hidden] { display: none; }
     .cp-sh-steps code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
   </style>
 </head>
@@ -109,13 +127,21 @@
   </div>
 
   <div id="cp-app" hidden>
-    <div class="cp-tabs" role="tablist"><button class="cp-tab on" data-tab="players" role="tab">Players</button><button class="cp-tab" data-tab="shop" role="tab">Shop</button></div>
+    <div class="cp-tabs" role="tablist"><button class="cp-tab on" data-tab="players" role="tab">Players</button><button class="cp-tab" data-tab="shop" role="tab">Shop</button><button class="cp-tab" data-tab="ach" role="tab">Achievements</button></div>
     <div id="cp-shop" hidden style="margin-top:12px">
       <div class="cp-card" style="padding:12px 16px" id="cp-sh-save"></div>
       <div class="cp-card cp-quick" style="margin-top:12px" id="cp-sh-prices"></div>
       <div class="cp-wrap" style="margin-top:12px">
         <div class="cp-card" id="cp-sh-lists"><div class="empty">Loading the shop…</div></div>
         <div class="cp-card cp-panel" id="cp-sh-ed"></div>
+      </div>
+    </div>
+    <div id="cp-ach" hidden style="margin-top:12px">
+      <div class="cp-card" style="padding:12px 16px" id="cp-ac-save"></div>
+      <div class="cp-card cp-quick" style="margin-top:12px" id="cp-ac-player"></div>
+      <div class="cp-wrap cp-ac-wrap" style="margin-top:12px">
+        <div class="cp-card" id="cp-ac-list"><div class="empty">Loading…</div></div>
+        <div class="cp-card cp-panel" id="cp-ac-ed"></div>
       </div>
     </div>
     <div id="cp-players" style="margin-top:12px">
@@ -148,6 +174,8 @@
   </div>
 </main>
 <div id="cp-toast" role="status"></div>
+<script src="assets/js/tips.js?v=8d056305"></script>
+<script src="assets/js/achievement-data.js?v=8956a744"></script>
 <script>
 (() => {
   // Same-origin in production (the edge serves /api/* from Vercel), so admin calls carry no cross-origin preflight —
@@ -193,7 +221,7 @@
       if (c) $('cp-qa-badge').innerHTML = '<optgroup label="Award badges">' + Object.keys(c.badges).filter((id) => id.startsWith('aw-')).map((id) => `<option value="${id}">${esc(c.badges[id][0])}</option>`).join('') + '</optgroup><optgroup label="Shop items">' + c.items.filter((i) => i.slot !== 'time' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('') + '</optgroup>';
       players = all.players;
       $('cp-login').hidden = true; $('cp-app').hidden = false; $('cp-logout').hidden = false;
-      if (location.hash === '#shop' && $('cp-shop').hidden) showTab('shop');
+      const tab = location.hash.slice(1); if ((tab === 'shop' || tab === 'ach') && $('cp-' + tab).hidden) showTab(tab);
       stats(); rows(); unclaimed(); keysUI();
       if (sel) openPlayer(sel, true);
     } catch (e) {
@@ -349,17 +377,19 @@
   }
   function renderShopTab() { renderSaving(); renderPrices(); renderLists(); renderEditor(); }
 
-  function renderSaving() {
-    const m = shopInfo.mode;
-    $('cp-sh-save').innerHTML = m === 'github'
-      ? '<div class="cp-row"><b>Shop</b><span class="pill on">Saving to GitHub</span><span class="muted">Every save is a commit on the site\'s repo and is live in about a minute. Earlier versions stay in the repo history.</span></div>'
+  function renderSaving() { $('cp-sh-save').innerHTML = savingHtml(shopInfo, 'Shop'); }
+  /** Where saves go (GitHub, this computer, or off with the one-time setup steps), shared by the Shop and Achievements tabs. */
+  function savingHtml(info, label) {
+    const m = info.mode;
+    return m === 'github'
+      ? `<div class="cp-row"><b>${label}</b><span class="pill on">Saving to GitHub</span><span class="muted">Every save is a commit on the site's repo and is live in about a minute. Earlier versions stay in the repo history.</span></div>`
       : m === 'local'
-        ? '<div class="cp-row"><b>Shop</b><span class="pill">Saving to this computer</span><span class="muted">Local test server: changes are written to the files in the project folder, not to the live site.</span></div>'
-        : `<div class="cp-row"><b>Shop</b><span class="pill off">Saving is off</span><span class="muted">You can look around; to save changes the site needs a GitHub token once.</span></div>
+        ? `<div class="cp-row"><b>${label}</b><span class="pill">Saving to this computer</span><span class="muted">Local test server: changes are written to the files in the project folder, not to the live site.</span></div>`
+        : `<div class="cp-row"><b>${label}</b><span class="pill off">Saving is off</span><span class="muted">You can look around; to save changes the site needs a GitHub token once.</span></div>
           <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">How to turn on saving (about 5 minutes, once)</summary><ol class="cp-sh-steps">
             <li>On GitHub, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings, Developer settings, Fine-grained tokens, Generate new token</a>.</li>
             <li>Token name: <code>LitStats admin</code>. Expiration: the longest it allows (put a reminder in your calendar to renew it).</li>
-            <li>Repository access: <b>Only select repositories</b>, then pick <b>${esc((shopInfo.repo || 'litstats').split('/').pop())}</b>.</li>
+            <li>Repository access: <b>Only select repositories</b>, then pick <b>${esc((info.repo || 'litstats').split('/').pop())}</b>.</li>
             <li>Permissions, Repository permissions, <b>Contents</b>: <b>Read and write</b>. Nothing else. Then Generate token and copy it.</li>
             <li>On Vercel, open the project, Settings, Environment Variables. Add the key <code>GITHUB_TOKEN</code> with the token as the value, for Production. Save.</li>
             <li>Vercel, Deployments: open the newest one, press the three dots, Redeploy. When it is done, reload this page.</li>
@@ -522,12 +552,253 @@
     }
   }
 
+  // ---------- Achievements tab: progress bars and text kept in assets/js/achievement-data.js ----------
+  // Pick an achievement from a real player's data, write a description or tip, and/or build a progress bar out of
+  // values in the player's API data. The value finder searches that player's data, so a maxed player (oJakey) shows
+  // every stat name. The bar here follows the same rules as the achievements page (cabinet.js adminBarProgress).
+  let achData = null, achInfo = {}, achEd = null, testP = null, testName = '', leaves = [], achList = [];
+  const akey = (g, t) => `${g}|${t}`.toLowerCase();
+  const num = (n) => Number(n || 0).toLocaleString();
+  const tipsDb = () => (typeof TAG_DB === 'object' ? TAG_DB : {});
+  function rawAt(data, path) {
+    let v = data;
+    for (const k of String(path).split('.')) {
+      if (v == null || typeof v !== 'object') return undefined;
+      if (k in v) { v = v[k]; continue; }
+      const hit = Object.keys(v).find((x) => x.toLowerCase() === k.toLowerCase());
+      v = hit === undefined ? undefined : v[hit];
+    }
+    return v;
+  }
+  const countOf = (v) => typeof v === 'number' ? v : Array.isArray(v) ? v.length : v === true ? 1 : (v && typeof v === 'object') ? Object.keys(v).length : 0;
+  const shown = (v) => typeof v === 'number' ? num(v) : Array.isArray(v) ? `list of ${v.length}` : typeof v === 'boolean' ? String(v) : (v && typeof v === 'object') ? `${Object.keys(v).length} entries` : '';
+
+  async function loadAch() {
+    try { const d = await call('ach'); achInfo = d; achData = d.data || window.LS_ACH_DATA || { entries: [] }; }
+    catch (e) { achInfo = { mode: 'off' }; achData = window.LS_ACH_DATA || { entries: [] }; toast('Could not read the saved entries: ' + e.message); }
+    $('cp-ac-save').innerHTML = savingHtml(achInfo, 'Achievements');
+    renderAchPlayer(); renderAchList(); renderAchEd();
+    if (!testP) loadTestPlayer(testName || 'oJakey');
+  }
+
+  function renderAchPlayer(status) {
+    $('cp-ac-player').innerHTML = `<b>Test player</b>
+      <input class="cp-in" id="cp-ac-pname" value="${esc(testName || 'oJakey')}" style="width:180px" autocomplete="off">
+      <button class="cp-btn" data-ac-a="load">Load</button>
+      <span class="muted">${status || (testP ? `Using ${esc(testName)}'s data to find achievements and values, and for the preview. A player who has done everything (like oJakey) shows every stat.` : 'Load a player to search achievements and values.')}</span>`;
+  }
+  async function loadTestPlayer(name) {
+    name = String(name || '').trim(); if (!name) return;
+    renderAchPlayer(`Loading ${esc(name)}…`);
+    try {
+      const r = await fetch(API + '/api/player?name=' + encodeURIComponent(name));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+      testP = j; testName = j.username || name;
+      leaves = [];
+      (function walk(v, path, depth) {
+        if (leaves.length > 80000 || depth > 10) return;
+        if (typeof v === 'number' || typeof v === 'boolean' || Array.isArray(v)) { if (path) leaves.push({ path, v, low: path.toLowerCase() }); return; }   // lists count as a whole
+        if (v && typeof v === 'object') for (const k of Object.keys(v)) { if (!/^[A-Za-z0-9_ \-]+$/.test(k)) continue; walk(v[k], path ? path + '.' + k : k, depth + 1); }
+      })(j, '', 0);
+      const seen = new Set(); achList = [];
+      ['completedAchievements', 'missingAchievements', 'legacyCompleted', 'legacyMissing'].forEach((l) => (j[l] || []).forEach((a) => {
+        if (!a || !a.game || !a.title) return;
+        const game = String(a.game).replace('Max ', ''), k = akey(game, a.title);
+        if (!seen.has(k)) { seen.add(k); achList.push({ game, title: a.title, desc: a.desc || '' }); }
+      }));
+      renderAchPlayer(); renderAchList(); renderAchEd();
+    } catch (e) { testP = null; renderAchPlayer(`Could not load ${esc(name)}: ${esc(e.message)}`); }
+  }
+
+  const findEntry = (g, t) => (achData?.entries || []).find((e) => akey(e.game, e.title) === akey(g, t));
+  const what = (e) => [e.bar && 'Progress bar', e.desc && 'Description', e.tip && 'Tip', e.secret && 'Secret tag'].filter(Boolean).join(' · ');
+
+  function renderAchList() {
+    const list = (achData?.entries || []).slice().sort((a, b) => a.game.localeCompare(b.game) || a.title.localeCompare(b.title));
+    const q = $('cp-ac-find')?.value || '';
+    $('cp-ac-list').innerHTML = `
+      <div class="cp-sh-head"><b>Add or change an achievement</b></div>
+      <div style="padding:0 16px 12px;display:flex;flex-direction:column;gap:8px">
+        <input class="cp-in" id="cp-ac-find" placeholder="${testP ? 'Search achievements, like Big Time or diamond' : 'Load a test player first'}" value="${esc(q)}" autocomplete="off" ${testP ? '' : 'disabled'}>
+        <div class="cp-ac-hits" id="cp-ac-found"></div>
+      </div>
+      <div class="cp-sh-head"><b>Your entries (${list.length})</b></div>
+      ${list.length ? `<table><thead><tr><th>Game</th><th>Achievement</th><th>Has</th></tr></thead><tbody>${list.map((e) =>
+        `<tr data-ac-open="${esc(akey(e.game, e.title))}" style="cursor:pointer${achEd && akey(achEd.game, achEd.title) === akey(e.game, e.title) ? ';background:var(--surface-2)' : ''}"><td>${esc(e.game)}</td><td><b>${esc(e.title)}</b></td><td class="muted">${esc(what(e))}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">None yet. Search for an achievement above to add a progress bar or text.</div>'}`;
+    if (q) findAch();
+  }
+  function findAch() {
+    const box = $('cp-ac-found'); if (!box) return;
+    const words = ($('cp-ac-find').value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) { box.innerHTML = ''; return; }
+    const hits = achList.filter((a) => { const s = `${a.game} ${a.title} ${a.desc}`.toLowerCase(); return words.every((w) => s.includes(w)); }).slice(0, 40);
+    box.innerHTML = hits.length ? hits.map((a) => `<button class="cp-ac-hit" data-ac-pick="${esc(akey(a.game, a.title))}"><b>${esc(a.title)}</b><span class="muted">${esc(a.game)} · ${esc(a.desc)}</span>${findEntry(a.game, a.title) ? '<span class="pill on" style="margin-left:auto">has entry</span>' : ''}</button>`).join('')
+      : '<div class="empty" style="padding:10px">No achievement matches.</div>';
+  }
+
+  function openAch(game, title) {
+    const e = findEntry(game, title);
+    achEd = e ? JSON.parse(JSON.stringify(e)) : { game, title };
+    achEd.was = e ? { game: e.game, title: e.title } : null;
+    renderAchList(); renderAchEd();
+  }
+
+  function renderAchEd() {
+    const box = $('cp-ac-ed');
+    if (!achEd) { box.innerHTML = '<div class="empty">Search for an achievement on the left, or click one of your entries, to change its description, tip or progress bar.</div>'; return; }
+    const e = achEd, cur = tipsDb()[`[${e.game}] ${e.title}`] || tipsDb()[e.title] || {};
+    const api = achList.find((a) => akey(a.game, a.title) === akey(e.game, e.title));
+    const field = (label, html, hint) => `<label class="cp-sh-f"><span>${label}</span>${html}${hint ? `<em class="muted">${hint}</em>` : ''}</label>`;
+    const bar = e.bar || null, parts = bar ? bar.parts : [];
+    const off = achInfo.mode === 'off';
+    box.innerHTML = `
+      <h2>${esc(e.title)}</h2>
+      <span class="muted">${esc(e.game)}${api && api.desc ? ' · Hypixel says: ' + esc(api.desc) : ''}</span>
+      ${field('Description', `<input class="cp-in" id="cp-ac-desc" maxlength="300" value="${esc(e.desc || '')}" placeholder="${esc(cur.desc || (api && api.desc) || '')}" autocomplete="off">`, cur.desc ? 'Empty keeps the current one (shown faded).' : 'Replaces Hypixel\'s description. Useful for secret achievements ("???"). Empty keeps it.')}
+      ${field('Tip', `<textarea class="cp-in" id="cp-ac-tip" maxlength="600" placeholder="${esc(cur.tip || '')}">${esc(e.tip || '')}</textarea>`, cur.tip ? 'Empty keeps the current tip (shown faded).' : 'Shown under the description. Plain words, no < or >.')}
+      <label class="chip" style="align-self:flex-start;cursor:pointer"><input type="checkbox" id="cp-ac-secret" ${e.secret || [].concat(cur.type || []).includes('Secret') ? 'checked' : ''} ${[].concat(cur.type || []).includes('Secret') ? 'disabled title="Already tagged secret"' : ''}> Secret tag</label>
+      <div class="cp-sec"><b>Progress bar</b>
+        <label class="chip" style="align-self:flex-start;cursor:pointer"><input type="checkbox" id="cp-ac-hasbar" ${bar ? 'checked' : ''}> Show a progress bar from the player's API data</label>
+        <div id="cp-ac-barbox" ${bar ? '' : 'hidden'}>
+          <span class="muted">The bar adds up these values. A number counts as itself, a list counts its items, true counts as 1. "Counts up to" caps one value (like 1 for "has done it"); with a label, unfinished values are listed under the bar. If LitStats already shows a bar for this achievement, yours replaces it.</span>
+          <div id="cp-ac-parts" style="display:flex;flex-direction:column;gap:10px">${(parts.length ? parts : [{ path: '' }]).map(partHtml).join('')}</div>
+          <button class="cp-btn" data-ac-a="addpart" style="align-self:flex-start">+ Add a value</button>
+          <div class="cp-row">
+            ${field('Target', `<input class="cp-in" id="cp-ac-target" inputmode="numeric" value="${esc(bar ? bar.target : '')}" style="width:130px" autocomplete="off">`)}
+            ${field('Unit (optional)', `<input class="cp-in" id="cp-ac-unit" maxlength="20" value="${esc(bar && bar.unit || '')}" placeholder="wins, kills, renown" style="width:170px" autocomplete="off">`)}
+          </div>
+          <div class="cp-sh-f"><span>Find a value in ${esc(testName || 'the test player')}'s data</span>
+            <input class="cp-in" id="cp-ac-vq" placeholder="${testP ? 'Words from the stat name, like pit renown or lucky diamond' : 'Load a test player first'}" autocomplete="off" ${testP ? '' : 'disabled'}>
+            <div class="cp-ac-hits" id="cp-ac-vr"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cp-sec"><b>Preview${testP ? ' with ' + esc(testName) : ''}</b><div id="cp-ac-pv"></div></div>
+      <div class="cp-sh-note" id="cp-ac-msg"></div>
+      <div class="cp-row"><button class="cp-btn pri" data-ac-a="save" ${off ? 'disabled title="Saving is off: see the steps at the top"' : ''}>${e.was ? 'Save changes' : 'Add'}</button><button class="cp-btn" data-ac-a="cancel">Cancel</button>
+        ${e.was ? `<button class="cp-btn bad" data-ac-a="delete" ${off ? 'disabled' : ''}>Delete entry</button>` : ''}</div>
+      ${e.was ? '<span class="muted">Delete removes only what you added here; the built-in tips and bars come back.</span>' : ''}`;
+    achPreview();
+  }
+  function partHtml(p) {
+    return `<div class="cp-ac-part">
+      <input class="cp-in full" data-p="path" value="${esc(p.path || '')}" placeholder="API value, like rawStats.Pit.profile.renown" autocomplete="off" spellcheck="false">
+      <input class="cp-in" data-p="upTo" inputmode="numeric" value="${esc(p.upTo ?? '')}" placeholder="Counts up to" autocomplete="off">
+      <input class="cp-in" data-p="label" maxlength="40" value="${esc(p.label || '')}" placeholder="Label (optional)" autocomplete="off">
+      <span class="v" data-p="v"></span>
+      <button class="cp-btn" data-ac-a="rmpart" title="Remove this value" style="padding:3px 9px">×</button>
+    </div>`;
+  }
+
+  /** The entry as the form shows it right now. */
+  function achForm() {
+    const e = { game: achEd.game, title: achEd.title, desc: $('cp-ac-desc').value.trim(), tip: $('cp-ac-tip').value.trim() };
+    const sec = $('cp-ac-secret'); if (sec.checked && !sec.disabled) e.secret = true;
+    if ($('cp-ac-hasbar').checked) {
+      const parts = [...document.querySelectorAll('#cp-ac-parts .cp-ac-part')].map((row) => {
+        const g = (k) => row.querySelector(`[data-p="${k}"]`).value.trim();
+        return { path: g('path'), upTo: g('upTo') === '' ? null : Number(g('upTo').replace(/[,\s]/g, '')), label: g('label') };
+      }).filter((p) => p.path);
+      e.bar = { parts, target: Number(($('cp-ac-target').value || '').replace(/[,\s]/g, '')), unit: $('cp-ac-unit').value.trim() };
+    }
+    return e;
+  }
+
+  function achPreview() {
+    const pv = $('cp-ac-pv'); if (!pv || !achEd) return;
+    const e = achForm(), notes = [];
+    document.querySelectorAll('#cp-ac-parts .cp-ac-part').forEach((row) => {
+      const path = row.querySelector('[data-p="path"]').value.trim(), out = row.querySelector('[data-p="v"]');
+      if (!path || !testP) { out.textContent = ''; return; }
+      const raw = rawAt(testP, path);
+      out.textContent = raw === undefined ? 'not found' : 'now: ' + shown(raw);
+      if (raw === undefined) notes.push(`"${path}" is not in ${testName}'s data. Check the spelling, or this player has never done it (then it counts as 0).`);
+    });
+    let html = `<div class="muted" style="font-size:13px">${esc(e.desc || (tipsDb()[`[${e.game}] ${e.title}`] || tipsDb()[e.title] || {}).desc || '')}</div>`;
+    if (e.bar) {
+      let current = 0; const missing = [];
+      e.bar.parts.forEach((p) => {
+        const v = testP ? countOf(rawAt(testP, p.path)) : 0, c = p.upTo ? Math.min(v, p.upTo) : v;
+        current += c;
+        if (p.label && p.upTo && v < p.upTo) missing.push(p.upTo > 1 ? `${p.label} (${num(v)}/${num(p.upTo)})` : p.label);
+      });
+      const t = e.bar.target;
+      if (!(t > 0)) notes.push('Set a target: the number the bar fills up to.');
+      else {
+        const pct = Math.min(100, current / t * 100);
+        html += `<div class="cp-ac-bar"><i style="width:${pct.toFixed(2)}%"></i></div>
+          <div style="font-size:13px">${num(current)} / ${num(t)}${e.bar.unit ? ' ' + esc(e.bar.unit) : ''} <span class="muted">(${pct.toFixed(2)}%)</span></div>
+          ${missing.length ? `<div class="muted" style="font-size:12px">Missing: ${esc(missing.join(', '))}</div>` : ''}`;
+        if (testP && current >= t) notes.push(`${testName} fills the bar. The achievement still only shows as done once Hypixel says it is.`);
+      }
+    }
+    if (e.tip) html += `<div class="muted" style="font-size:12px;font-style:italic">Tip: ${esc(e.tip)}</div>`;
+    pv.innerHTML = html;
+    $('cp-ac-msg').className = 'cp-sh-note'; $('cp-ac-msg').innerHTML = notes.map(esc).join('<br>');
+  }
+  function findValue() {
+    const box = $('cp-ac-vr'); if (!box) return;
+    const words = ($('cp-ac-vq').value || '').toLowerCase().split(/[\s.]+/).filter(Boolean);
+    if (!words.length || !testP) { box.innerHTML = ''; return; }
+    const hits = leaves.filter((l) => words.every((w) => l.low.includes(w))).sort((a, b) => a.path.length - b.path.length).slice(0, 50);
+    box.innerHTML = hits.length ? hits.map((l) => `<button class="cp-ac-hit" data-ac-use="${esc(l.path)}"><code>${esc(l.path)}</code><span class="v">${esc(shown(l.v))}</span></button>`).join('')
+      : '<div class="empty" style="padding:10px">Nothing in this player\'s data matches. Try fewer or shorter words.</div>';
+  }
+
+  async function achSave(change, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const d = await call('achsave', { change });
+      achData = d.data; achInfo = { ...achInfo, mode: d.mode, repo: d.repo };
+      toast(d.where === 'local' ? 'Saved to the files on this computer.' : 'Saved. Live on the achievements page in about a minute.');
+      return true;
+    } catch (err) { $('cp-ac-msg').className = 'cp-sh-note bad'; $('cp-ac-msg').textContent = err.message; return false; }
+    finally { if (btn) btn.disabled = false; }
+  }
+  async function achAction(a, btn) {
+    if (a === 'load') return loadTestPlayer($('cp-ac-pname').value);
+    if (a === 'cancel') { achEd = null; renderAchList(); return renderAchEd(); }
+    if (a === 'addpart') { $('cp-ac-parts').insertAdjacentHTML('beforeend', partHtml({})); return achPreview(); }
+    if (a === 'rmpart') { btn.closest('.cp-ac-part').remove(); if (!document.querySelector('#cp-ac-parts .cp-ac-part')) $('cp-ac-parts').innerHTML = partHtml({}); return achPreview(); }
+    if (a === 'delete') {
+      if (!confirm(`Delete your entry for ${achEd.title}? The built-in tips and bars come back.`)) return;
+      if (await achSave({ op: 'delete', game: achEd.was.game, title: achEd.was.title }, btn)) { achEd = null; renderAchList(); renderAchEd(); }
+      return;
+    }
+    if (a === 'save') {
+      const entry = achForm();
+      if (await achSave({ op: 'save', entry, was: achEd.was }, btn)) { openAch(entry.game, entry.title); }
+    }
+  }
+  $('cp-ach').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ac-a]'); if (b) return achAction(b.dataset.acA, b);
+    const pick = e.target.closest('[data-ac-pick]'); if (pick) { const a = achList.find((x) => akey(x.game, x.title) === pick.dataset.acPick); if (a) openAch(a.game, a.title); return; }
+    const open = e.target.closest('[data-ac-open]'); if (open) { const x = (achData.entries || []).find((y) => akey(y.game, y.title) === open.dataset.acOpen); if (x) openAch(x.game, x.title); return; }
+    const use = e.target.closest('[data-ac-use]');
+    if (use) {
+      const empty = [...document.querySelectorAll('#cp-ac-parts [data-p="path"]')].find((i) => !i.value.trim());
+      if (empty) empty.value = use.dataset.acUse; else { $('cp-ac-parts').insertAdjacentHTML('beforeend', partHtml({ path: use.dataset.acUse })); }
+      achPreview();
+    }
+  });
+  $('cp-ach').addEventListener('input', (e) => {
+    if (e.target.id === 'cp-ac-find') return findAch();
+    if (e.target.id === 'cp-ac-vq') return findValue();
+    if (e.target.id === 'cp-ac-hasbar') { $('cp-ac-barbox').hidden = !e.target.checked; }
+    if (e.target.closest('#cp-ac-ed')) achPreview();
+  });
+  $('cp-ach').addEventListener('change', (e) => { if (e.target.id === 'cp-ac-hasbar') { $('cp-ac-barbox').hidden = !e.target.checked; achPreview(); } });
+  $('cp-ach').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cp-ac-pname') loadTestPlayer(e.target.value); });
+
   // tabs (the choice is kept in the address, so a reload stays on the Shop tab)
   function showTab(t) {
     document.querySelectorAll('.cp-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-    $('cp-players').hidden = t !== 'players'; $('cp-shop').hidden = t !== 'shop';
+    $('cp-players').hidden = t !== 'players'; $('cp-shop').hidden = t !== 'shop'; $('cp-ach').hidden = t !== 'ach';
     if (t === 'shop' && !shop) loadShop();
-    history.replaceState(null, '', t === 'shop' ? '#shop' : location.pathname + location.search);
+    if (t === 'ach' && !achData) loadAch();
+    history.replaceState(null, '', t === 'players' ? location.pathname + location.search : '#' + t);
   }
   document.querySelector('.cp-tabs').onclick = (e) => { const b = e.target.closest('.cp-tab'); if (b) showTab(b.dataset.tab); };
   $('cp-sh-lists').onclick = (e) => {
