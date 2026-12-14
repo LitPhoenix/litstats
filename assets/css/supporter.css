@@ -208,6 +208,10 @@ main.sp {
 .sp-tier-legend { border-color: color-mix(in srgb, var(--ls-legend) 55%, var(--hair)); box-shadow: var(--edge-hi), var(--lift), 0 0 0 1px color-mix(in srgb, var(--ls-legend) 30%, transparent); }
 .sp-tier-legend .sp-cta.sp-btn-primary { --accent: var(--ls-legend); background: var(--ls-legend); border-color: var(--ls-legend); color: #241a04; }
 .sp-tier-once { gap: 10px; }
+/* the one-month passes: stacked in the third column, each with its tier's colour along the top */
+.sp-tier-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sp-tier-stack .sp-tier-once { flex: 1; justify-content: space-between; }
+.sp-once-supporter { --tc: var(--ls-supporter); } .sp-once-legend { --tc: var(--ls-legend); }
 
 /* ---------------- my looks ---------------- */
 .sp-panel { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; border-radius: 14px; background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift); }

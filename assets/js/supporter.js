@@ -268,9 +268,15 @@
         <ul>${perks(k).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
         <button class="sp-btn sp-btn-primary sp-cta" type="button" data-join="${k}">${mine ? `Add a month of ${esc(v.name)}` : `Join ${esc(v.name)}`}</button>
       </article>`;
-    }).join('') + (items((i) => i.slot === 'time').map((it) => `
-      <article class="sp-tier sp-tier-once"><div class="sp-tier-head">${img(tierBadge(it.tier || 'supporter'), 32)}<div><h3>${esc(it.name)}</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
-        <p class="sp-muted">${esc(CAT.tiers[it.tier || 'supporter']?.name || 'Ember')} for one month, no subscription. Paid from your store credit.</p>${action(it)}</article>`).join(''));
+    }).join('') + onceCards();
+  }
+  // The one-month passes share the third column, stacked, so the row is always three cards: Ember, Phoenix, passes
+  function onceCards() {
+    const once = items((i) => i.slot === 'time');
+    if (!once.length) return '';
+    return `<div class="sp-tier-stack">${once.map((it) => `
+      <article class="sp-tier sp-tier-once sp-once-${esc(it.tier || 'supporter')}"><div class="sp-tier-head">${img(tierBadge(it.tier || 'supporter'), 32)}<div><h3>${esc(it.name)}</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
+        <p class="sp-muted">${esc(CAT.tiers[it.tier || 'supporter']?.name || 'Ember')} for one month, no subscription. Paid from your store credit.</p>${action(it)}</article>`).join('')}</div>`;
   }
 
   /* ---------------- dialogs: buy, keep, join, add credit ---------------- */
