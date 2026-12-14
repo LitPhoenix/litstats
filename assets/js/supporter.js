@@ -2,8 +2,8 @@
    One page: account strip (sign in / credit / monthly keeps), hero with live try-on, recently bought, sets, badges,
    nameplates, memberships, the loadout editor (with its own live preview), a thank-you line, and the FAQ.
    Every number shown is real (from the API). Talks to /api/cosmetics and /api/auth (see api/).
-   The membership (Ember) is wardrobe access: members wear every shop badge and nameplate while active and claim one
-   forever each month. Buying an item keeps it forever. */
+   Memberships (Ember, Phoenix) are wardrobe access: members wear every shop badge and nameplate while active and
+   claim some to keep each month (Ember one badge, Phoenix two badges or nameplates). Buying an item keeps it forever. */
 (() => {
   const KOFI_URL = 'https://ko-fi.com/litstats';          // <- your Ko-fi page (memberships + donations)
   const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
@@ -20,8 +20,11 @@
 
   // Shown when the API can't be reached, so the page still explains the offer.
   const FALLBACK = {
-    tiers: { supporter: { rank: 1, name: 'Ember', price: '$3.99 / month', np: 'np-ember', rx: 'rx-phoenix', badge: 'b-legend' } },
-    items: [], awards: [], prices: { badge: 299, plate: 449, set: 599 }, keep: { 1: { slots: ['b', 'rx'], n: 1 } }, stats: null,
+    tiers: {
+      supporter: { rank: 1, name: 'Ember', price: '$3.99 / month', np: 'np-ember', rx: 'rx-embers', badge: 'b-supporter' },
+      legend: { rank: 2, name: 'Phoenix', price: '$12 / month', np: 'np-gilded', fr: 'fr-crown', rx: 'rx-phoenix', badge: 'b-legend' },
+    },
+    items: [], awards: [], prices: { badge: 299, plate: 499, set: 699 }, keep: { 1: { slots: ['b'], n: 1 }, 2: { slots: ['b', 'rx'], n: 2 } }, stats: null,
   };
   let CAT = FALLBACK, DEFS = {}, USER = null, ACCOUNTS = [], CUR = null, NAME = '', TRY = null, DRAFT = null;
 
@@ -32,7 +35,7 @@
   const items = (pred) => (CAT.items || []).filter((i) => !i.gone && pred(i));
   const byId = (id) => (CAT.items || []).find((i) => i.id === id) || (CAT.awards || []).find((a) => a.id === id);
   const keepOf = (rank) => (CAT.keep || FALLBACK.keep)[rank] || { slots: [], n: 0 };
-  const tierBadge = (k) => CAT.tiers?.[k]?.badge || FALLBACK.tiers[k]?.badge || 'b-legend';
+  const tierBadge = (k) => CAT.tiers?.[k]?.badge || FALLBACK.tiers[k]?.badge || 'b-supporter';
   const owns = (id) => { const a = account(), it = byId(id); if (!a || !it) return false; return it.bundle ? it.bundle.every((p) => a.owned.includes(p)) : a.owned.includes(id); };
   // wearable through the membership (not owned): a set counts when every piece is either owned or included
   const inc = (id) => !!account()?.included?.includes(id);
@@ -124,7 +127,7 @@
       const it = byId(x.id), tk = /^tier:/.test(x.id) ? x.id.slice(5) : null, tier = tk && CAT.tiers[tk];
       if (!it && !tier) return '';                                 // an item that no longer exists: leave it out
       const verb = !tier && it.id === 'aw-contributor' ? 'earned' : 'bought';    // everything reads "bought", except the Contributor award
-      const icon = tier ? img(tierBadge(tk)) : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : img(tierBadge('supporter'));
+      const icon = tier ? img(tierBadge(tk)) : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : img(tierBadge(it.tier || 'supporter'));
       return `<span class="sp-tick">${icon}<b>${esc(x.name)}</b> ${verb} <b>${esc(tier ? tier.name : it.name)}</b> <em>${ago(x.t)}</em></span>`;
     }).filter(Boolean).slice(0, 6);
     el.hidden = !r.length;
@@ -137,7 +140,7 @@
     const resets = `${plural(days(f.resets), 'day', 'days')}`;
     el.hidden = false;
     el.innerHTML = f.left
-      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">Claim</button>`
+      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${f.left > 1 ? `${f.left} items (${what})` : what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">Claim</button>`
       : `${img('b-gifter', 24)}<span>You've claimed your item for ${month}. Your next claim unlocks in <b>${resets}</b>.</span>`;
   }
 
@@ -243,9 +246,10 @@
   }
 
   /* ---------------- memberships ---------------- */
-  function perks() {
+  function perks(k) {
     const nb = items((i) => i.slot === 'b' && i.need === 'shop' && !i.soon).length, np = items((i) => i.slot === 'rx' && i.need === 'shop' && !i.soon).length;
-    return ['The gold Phoenix nameplate and badge', `Wear all ${nb} shop badges and ${np} shop nameplates`, 'Every name style and head frame', 'Faithful font, titles and your own accent colour'];
+    if (k === 'legend') return ['Everything in Ember', 'The gold Phoenix nameplate, badge and Crown frame', 'Gilded name style, Phoenix and Ascended titles', 'New drops before anyone else'];
+    return [`Wear all ${nb} shop badges and ${np} shop nameplates`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
   }
   function renderTiers() {
     const a = account();
@@ -260,14 +264,14 @@
         <button class="sp-btn sp-btn-primary sp-cta" type="button" data-join="${k}">${mine ? `Add a month of ${esc(v.name)}` : `Join ${esc(v.name)}`}</button>
       </article>`;
     }).join('') + (items((i) => i.slot === 'time').map((it) => `
-      <article class="sp-tier sp-tier-once"><div class="sp-tier-head">${img(tierBadge('supporter'), 32)}<div><h3>${esc(it.name)}</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
-        <p class="sp-muted">Ember for one month, no subscription. Paid from your store credit.</p>${action(it)}</article>`).join(''));
+      <article class="sp-tier sp-tier-once"><div class="sp-tier-head">${img(tierBadge(it.tier || 'supporter'), 32)}<div><h3>${esc(it.name)}</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
+        <p class="sp-muted">${esc(CAT.tiers[it.tier || 'supporter']?.name || 'Ember')} for one month, no subscription. Paid from your store credit.</p>${action(it)}</article>`).join(''));
   }
 
   /* ---------------- dialogs: buy, keep, join, add credit ---------------- */
   const dlg = () => $('#sp-dialog');
   function openDialog(html) { $('#sp-dialog-body').innerHTML = html; if (!dlg().open) { if (dlg().showModal) dlg().showModal(); else dlg().setAttribute('open', ''); } }
-  const artOf = (it) => it.slot === 'rx' ? row({ rx: it.id }) : it.slot === 'set' ? row({ rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge('supporter') : it.id, 64)}</div>`;
+  const artOf = (it) => it.slot === 'rx' ? row({ rx: it.id }) : it.slot === 'set' ? row({ rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge(it.tier || 'supporter') : it.id, 64)}</div>`;
   const linkForm = (note) => `<form class="sp-linkform" data-linkform><label for="sp-lf">Your Minecraft name</label><div class="sp-lf-row"><input id="sp-lf" maxlength="16" autocomplete="off" required value="${esc(NAME)}"><button class="sp-btn sp-btn-primary" type="submit">Link</button></div>
     <p class="sp-muted">${note || 'First, on Hypixel: <code>/profile</code> &gt; Social Media &gt; Discord, and enter your Discord username. That proves the account is yours.'}</p><p class="sp-msg" role="status"></p></form>`;
   async function startBuy(id) {

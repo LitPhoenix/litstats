@@ -16,10 +16,14 @@ const normDiscord = (s) => String(s || '').trim().toLowerCase().replace(/#0$/, '
 /** The best active membership across the user's linked accounts: { tier, until } or null (Faithful site font etc.). */
 async function memberOf(user) {
   if (!user.uuids.length) return null;
-  const rows = await kv.pipeline(user.uuids.map((u) => ['HMGET', 'ls:sup:' + u, 'tier', 'until']));
+  const rows = await kv.pipeline(user.uuids.map((u) => ['HGETALL', 'ls:sup:' + u]));   // small hash: tier times, credit
+  const now = Date.now();
   let best = null;
-  for (const [tier, until] of rows || []) {
-    if (C.TIERS[tier] && Number(until) > Date.now() && (!best || C.TIERS[tier].rank > C.TIERS[best.tier].rank || (C.TIERS[tier].rank === C.TIERS[best.tier].rank && Number(until) > best.until))) best = { tier, until: Number(until) };
+  for (const flat of rows || []) {
+    const sup = {}; for (let i = 0; i < (flat || []).length; i += 2) sup[flat[i]] = flat[i + 1];
+    const tier = C.tierOf(sup, now); if (!tier) continue;
+    const until = C.untils(sup)[tier];
+    if (!best || C.TIERS[tier].rank > C.TIERS[best.tier].rank || (C.TIERS[tier].rank === C.TIERS[best.tier].rank && until > best.until)) best = { tier, until };
   }
   return best;
 }

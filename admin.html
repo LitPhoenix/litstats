@@ -128,6 +128,7 @@
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
   };
   const item = (id) => cat?.byId[id] || { id, name: id, art: '' };
+  const tierName = (k) => cat?.tiers?.[k]?.name || ({ supporter: 'Ember', legend: 'Phoenix', champion: 'Ember' }[k]) || 'Member';
 
   async function boot() {
     if (!token) { $('ad-login').hidden = false; $('ad-app').hidden = true; return; }
@@ -168,7 +169,7 @@
     list.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sort.d);
     $('ad-rows').innerHTML = list.length ? list.map((p) => `<tr class="row ${sel === p.uuid ? 'sel' : ''}" data-u="${p.uuid}">
       <td><span class="who"><img src="${head(p)}" alt="" loading="lazy">${esc(p.name || p.uuid.slice(0, 8) + '…')}${p.patron ? ' <span class="pill">Patron</span>' : ''}</span></td>
-      <td>${p.active ? `<span class="pill on">Ember</span> <span class="muted">to ${day(p.until)}</span>` : p.until ? `<span class="pill off">Ended ${day(p.until)}</span>` : '<span class="muted">—</span>'}</td>
+      <td>${p.active ? `<span class="pill on">${esc(tierName(p.tier))}</span> <span class="muted">to ${day(p.until)}</span>` : p.until ? `<span class="pill off">Ended ${day(p.until)}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num">${p.credit ? usd(p.credit) : '<span class="muted">—</span>'}</td>
       <td class="num">${p.lifetime ? usd(p.lifetime) : '<span class="muted">—</span>'}</td>
       <td><div class="own-list">${[...(p.aw || []), ...p.own].map((id) => { const i = item(id); return `<span class="chip" title="${esc(id)}">${i.art ? `<img src="${esc(i.art)}" alt="">` : ''}${esc(i.name)}</span>`; }).join('') || '<span class="muted">none</span>'}</div></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nobody matches.</td></tr>';
@@ -178,7 +179,10 @@
     try {
       const d = await getPlayer(q); sel = d.uuid;
       const base = players.find((p) => p.uuid === d.uuid);
-      const s = d.sup || {}, until = Number(s.until || 0), active = until > Date.now();
+      const s = d.sup || {}, active = !!d.tier, until = active ? Number(d.untils[d.tier]) : Number(s.until || 0);
+      const tiers = Object.keys(cat?.tiers || { supporter: 1, legend: 1 });
+      const pickTier = d.tier || (tiers.includes(s.tier) ? s.tier : 'supporter');
+      const otherTime = tiers.filter((k) => k !== d.tier && Number(d.untils?.[k] || 0) > Date.now()).map((k) => `${esc(tierName(k))} until ${day(Number(d.untils[k]))}`).join(' · ');
       const name = s.name || base?.name || q;
       const worn = new Set([d.eq?.np, d.eq?.fr, d.eq?.rx, d.eq?.font, ...String(d.eq?.b || '').split(',')].filter(Boolean));
       const look = d.look || {};
@@ -188,8 +192,10 @@
         <h2><img src="${head({ uuid: d.uuid })}" alt="">${esc(name)}</h2>
         <span class="muted">${d.uuid}</span>
         <div class="ad-sec"><b>Membership</b>
-          <div>${active ? `<span class="pill on">Ember</span> until ${day(until)}` : until ? `<span class="pill off">Ended ${day(until)}</span>` : '<span class="muted">Never a member</span>'}${s.since ? ` <span class="muted">· since ${day(Number(s.since))}</span>` : ''}</div>
-          <div class="ad-row"><button class="ad-btn" data-a="time" data-v="31">+1 month</button><button class="ad-btn" data-a="time" data-v="365">+1 year</button><button class="ad-btn" data-a="time" data-v="-31">−1 month</button>${active ? '<button class="ad-btn bad" data-a="end">End now</button>' : ''}</div>
+          <div>${active ? `<span class="pill on">${esc(tierName(d.tier))}</span> until ${day(until)}` : until ? `<span class="pill off">Ended ${day(until)}</span>` : '<span class="muted">Never a member</span>'}${s.since ? ` <span class="muted">· since ${day(Number(s.since))}</span>` : ''}${otherTime ? `<br><span class="muted">Also: ${otherTime}</span>` : ''}</div>
+          <div class="ad-row"><select class="ad-sel" id="ad-tier" title="Which membership the buttons apply to">${tiers.map((k) => `<option value="${k}" ${k === pickTier ? 'selected' : ''}>${esc(tierName(k))}</option>`).join('')}</select>
+            <button class="ad-btn" data-a="time" data-v="31">+1 month</button><button class="ad-btn" data-a="time" data-v="365">+1 year</button><button class="ad-btn" data-a="time" data-v="-31">−1 month</button>${active ? '<button class="ad-btn bad" data-a="end">End now</button>' : ''}</div>
+          ${active ? `<div class="ad-row"><button class="ad-btn" data-a="settier">Switch to the tier picked above (same end date)</button><span class="muted">For a Ko-fi payment matched to the wrong tier.</span></div>` : ''}
         </div>
         <div class="ad-sec"><b>Store credit</b>
           <div class="ad-row"><input class="ad-in" id="ad-credit" type="number" min="0" step="0.01" value="${(Number(s.credit || 0) / 100).toFixed(2)}" style="width:110px"><button class="ad-btn" data-a="credit">Set $</button><span class="muted">Paid all-time ${usd(Number(s.lifetime || 0))}</span></div>
@@ -221,7 +227,8 @@
     const p = { player: sel };
     const sure = (m) => confirm(m);
     let body;
-    if (a === 'time') body = ['time', { ...p, days: Number(v) }];
+    if (a === 'time') body = ['time', { ...p, days: Number(v), tier: $('ad-tier').value }];
+    if (a === 'settier') { const k = $('ad-tier').value; if (!sure(`Make this membership ${tierName(k)}? The end date stays the same.`)) return; body = ['tier', { ...p, tier: k }]; }
     if (a === 'end') { if (!sure('End this membership now? Their owned items stay.')) return; body = ['revoke', { ...p, items: false }]; }
     if (a === 'credit') body = ['credit', { ...p, cents: Math.round(Number($('ad-credit').value || 0) * 100) }];
     if (a === 'patron') body = ['patron', { ...p, on: !/Remove/.test(btn.textContent) }];

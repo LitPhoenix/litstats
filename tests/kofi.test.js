@@ -49,11 +49,19 @@ test('Ko-fi retrying the same transaction does not grant twice', async () => {
   assert.equal((await C.getRecord(id)).sup.until, until1);
 });
 
-test('Ko-fi tiers still named with the old words (Champion, Arcane, Phoenix) count as the one membership', async () => {
-  for (const name of ['Champion', 'Arcane', 'Phoenix']) {
+test('Ko-fi tier names: Phoenix / Legend give Phoenix; Ember and the old Supporter / Arcane / Champion give Ember', async () => {
+  for (const [name, amount, want] of [['Phoenix', '12.00', 'legend'], ['Legend', '12.00', 'legend'], ['Ember', '3.99', 'supporter'], ['Champion', '6.00', 'supporter'], ['Arcane', '6.00', 'supporter']]) {
     const id = uuid(), code = await claim(id);
-    await post(event({ type: 'Subscription', tier_name: name, amount: '6.00', message: code }));
-    assert.equal((await C.getRecord(id)).sup.tier, 'supporter', name);
+    await post(event({ type: 'Subscription', tier_name: name, amount, message: code }));
+    assert.equal(C.resolveLook(await C.getRecord(id)).tier, want, name);
+  }
+});
+
+test('a tier name the site does not know gets the best tier the amount covers, never more', async () => {
+  for (const [amount, want] of [['12.00', 'legend'], ['3.99', 'supporter'], ['2.00', 'supporter']]) {
+    const id = uuid(), code = await claim(id);
+    await post(event({ type: 'Subscription', tier_name: 'Renamed On Ko-fi', amount, message: code }));
+    assert.equal(C.resolveLook(await C.getRecord(id)).tier, want, amount);
   }
 });
 
@@ -74,7 +82,7 @@ test('a claim code made from a shop item buys it when the donation arrives; the 
   assert.equal(r.body.bought.ok, true);
   const rec = await C.getRecord(id);
   assert.ok(rec.own.has('rx-sakura'));
-  assert.equal(rec.sup.credit, '251');
+  assert.equal(rec.sup.credit, '201');
 });
 
 test('too small a donation for the item keeps it all as credit and buys nothing', async () => {

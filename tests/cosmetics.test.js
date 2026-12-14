@@ -4,25 +4,50 @@ const { uuid } = require('./helpers');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../api/_lib/cosmetics');
+const kv = require('../api/_kv');
 
-test('members use every name style and frame; gift styles and unknown items are refused', async () => {
+test('members use name styles and frames; gold Phoenix items, gift styles and unknown items are refused', async () => {
   const id = uuid();
   await C.grant(id, { tier: 'supporter', months: 1 });
-  const { look, refused } = await C.equip(id, { np: 'np-inferno', fr: 'fr-crown', rx: 'rx-made-up' });
+  const { look, refused } = await C.equip(id, { np: 'np-inferno', fr: 'fr-crystal', rx: 'rx-made-up' });
   assert.deepEqual(refused, ['rx-made-up']);
   assert.equal(look.np, 'np-inferno');
-  assert.equal(look.fr, 'fr-crown');
+  assert.equal(look.fr, 'fr-crystal');
   assert.deepEqual((await C.equip(id, { np: 'np-blossom' })).refused, []);
   assert.deepEqual((await C.equip(id, { np: 'np-prism' })).refused, ['np-prism'], 'gift styles stay gifts');
+  assert.deepEqual((await C.equip(id, { np: 'np-gilded', fr: 'fr-crown', rx: 'rx-phoenix' })).refused, ['np-gilded', 'fr-crown', 'rx-phoenix'], 'the gold set is Phoenix only');
+  const phx = uuid();
+  await C.grant(phx, { tier: 'legend' });
+  assert.deepEqual((await C.equip(phx, { np: 'np-gilded', fr: 'fr-crown', rx: 'rx-phoenix' })).refused, []);
 });
 
-test('the membership look: gold Phoenix nameplate and badge, Ember name style', async () => {
+test('the membership looks: Ember flame, Phoenix gold', async () => {
   const id = uuid();
   await C.grant(id, { tier: 'supporter' });
   const look = C.resolveLook(await C.getRecord(id));
-  assert.equal(look.rx, 'rx-phoenix');
+  assert.equal(look.rx, 'rx-embers');
   assert.equal(look.np, 'np-ember');
-  assert.deepEqual(look.b, ['b-legend']);
+  assert.deepEqual(look.b, ['b-supporter']);
+  const phx = uuid();
+  await C.grant(phx, { tier: 'legend' });
+  const gold = C.resolveLook(await C.getRecord(phx));
+  assert.equal(gold.tier, 'legend');
+  assert.equal(gold.rx, 'rx-phoenix');
+  assert.equal(gold.np, 'np-gilded');
+  assert.equal(gold.fr, 'fr-crown');
+  assert.deepEqual(gold.b, ['b-legend']);
+});
+
+test('a month of membership is never a cheaper way to own items than buying them', () => {
+  const most = (slot) => Math.max(...C.ITEMS.filter((i) => i.slot === slot && i.need === 'shop' && !i.bundle).map((i) => i.price));
+  for (const [t, v] of Object.entries(C.TIERS)) {
+    const keep = C.KEEP[v.rank];
+    const worth = keep.n * Math.max(...keep.slots.map(most));
+    assert.ok(worth < v.cents, `${v.name}: a month's keeps are worth ${worth}c but the month costs ${v.cents}c`);
+    const month = C.ITEMS.find((i) => i.slot === 'time' && i.tier === t);
+    assert.equal(month && month.price, v.cents, `the "1 month of ${v.name}" item costs the same as the membership`);
+  }
+  assert.ok(C.KEEP[1].slots.every((s) => s === 'b'), 'Ember keeps badges only (a nameplate is worth more than the month)');
 });
 
 test('turning every badge off shows no badges (not the defaults)', async () => {
@@ -54,17 +79,49 @@ test('accent colours need the membership, and only from the list', async () => {
   assert.equal((await C.equip(sup, { ac: '#ff621a' })).look.ac, '#ff621a');
 });
 
-test('old tier ids (Arcane / Phoenix) count as the one membership, and months add up', async () => {
+test('time is kept per tier: paying for Ember never extends Phoenix', async () => {
   const id = uuid();
   await C.grant(id, { tier: 'legend', months: 1 });
+  await C.grant(id, { tier: 'supporter', months: 1 });       // switched to Ember on Ko-fi while Phoenix was still running
+  const rec = await C.getRecord(id), day = 86400000, now = Date.now();
+  assert.equal(C.resolveLook(rec).tier, 'legend', 'the Phoenix month they paid for still shows');
+  assert.equal(C.resolveLook(rec, now + 40 * day)?.tier ?? null, null, 'both months ran side by side; neither was stretched');
+  assert.ok((C.untils(rec.sup).legend - now) / day < 32, 'Phoenix time did not grow from the Ember payment');
   await C.grant(id, { tier: 'supporter', months: 1 });
-  const rec = await C.getRecord(id);
-  assert.equal(C.resolveLook(rec).tier, 'supporter');
-  assert.ok((Number(rec.sup.until) - Date.now()) / 86400000 > 60, 'months still add up');
+  const later = await C.getRecord(id);
+  assert.equal(C.resolveLook(later, now + 40 * day).tier, 'supporter', 'after Phoenix ends, the extra Ember month carries on');
+  assert.ok((Number(later.sup.until) - now) / day > 60, 'until is the end of all membership time');
+});
+
+test('records from before per-tier time still count, and old Arcane records are Ember', async () => {
   const old = uuid();
   await C.grant(old, { tier: 'supporter' });
-  const r2 = await C.getRecord(old); r2.sup.tier = 'champion';          // a record written before the change
-  assert.equal(C.resolveLook(r2).tier, 'supporter');
+  const r = await C.getRecord(old);
+  const legacy = { tier: 'champion', until: r.sup.until };              // only tier + until, written before the change
+  assert.equal(C.resolveLook({ ...r, sup: legacy }).tier, 'supporter');
+  assert.equal(C.resolveLook({ ...r, sup: { tier: 'legend', until: r.sup.until } }).tier, 'legend');
+  const mixed = uuid();
+  await C.grant(mixed, { tier: 'supporter' });
+  await kv.redis(['HDEL', 'ls:sup:' + C.cleanUuid(mixed), 'until:supporter', 'until:legend']);   // back to the old shape
+  await C.grant(mixed, { tier: 'legend' });
+  const m = await C.getRecord(mixed);
+  assert.equal(C.resolveLook(m).tier, 'legend');
+  assert.ok(C.untils(m.sup).supporter > Date.now(), 'the old Ember time was kept when Phoenix was added');
+});
+
+test('admin can move a membership to the tier that was paid for, keeping the end date', async () => {
+  const id = uuid();
+  await C.grant(id, { tier: 'supporter' });                  // a Phoenix payment that was matched as Ember
+  const before = C.untils((await C.getRecord(id)).sup).supporter;
+  const r = await C.setTier(id, 'legend');
+  assert.equal(r.tier, 'legend');
+  assert.equal(r.look.tier, 'legend');
+  const after = C.untils((await C.getRecord(id)).sup);
+  assert.equal(after.legend, before, 'same end date');
+  assert.equal(after.supporter, 0);
+  await assert.rejects(C.setTier(uuid(), 'legend'), /No active membership/);
+  const t = await C.addTime(id, 31, 'legend');
+  assert.ok(t.until > before + 30 * 86400000);
 });
 
 test('expired support shows no tier, and revoke ends it immediately', async () => {
@@ -108,11 +165,15 @@ test('buying with store credit: works once, refuses when short, never goes below
   assert.equal((await C.buy(id, 'np-gilded')).ok, false, 'tier items are not for sale');
 });
 
-test('the 1-month item gives Ember time instead of an owned item', async () => {
+test('the 1-month items give membership time instead of an owned item', async () => {
   const id = uuid();
   await C.grant(id, { credit: 399 });
   assert.equal((await C.buy(id, 'month-ember')).ok, true);
   assert.equal(C.resolveLook(await C.getRecord(id)).tier, 'supporter');
+  const whale = uuid();
+  await C.grant(whale, { credit: 1200 });
+  assert.equal((await C.buy(whale, 'month-phoenix')).ok, true);
+  assert.equal(C.resolveLook(await C.getRecord(whale)).tier, 'legend');
 });
 
 test('a shop purchase alone shows the badge next to the name', async () => {
@@ -126,13 +187,24 @@ test('a shop purchase alone shows the badge next to the name', async () => {
 test('badges: up to 3 shown, chosen order kept, and you can only show ones you have', async () => {
   const id = uuid();
   await C.grant(id, { tier: 'supporter', items: ['ic-star', 'ic-gem', 'ic-skull'] });
-  const { look, refused } = await C.equip(id, { b: 'ic-skull,b-legend,aw-axolotl,ic-star' });
+  const { look, refused } = await C.equip(id, { b: 'ic-skull,b-supporter,aw-axolotl,ic-star' });
   assert.deepEqual(refused, ['aw-axolotl']);
-  assert.deepEqual(look.b, ['ic-skull', 'b-legend', 'ic-star']);
+  assert.deepEqual(look.b, ['ic-skull', 'b-supporter', 'ic-star']);
   assert.equal('all' in look, false, 'profiles show the same three as everywhere else');
   const many = uuid();
   await C.grant(many, { tier: 'supporter', items: C.ITEMS.filter((i) => i.slot === 'b' && i.need === 'shop').map((i) => i.id) });
-  assert.deepEqual(C.resolveLook(await C.getRecord(many)).b, ['b-legend', 'ic-spade', 'ic-king'], 'nothing picked: the tier badge first, three at most');
+  assert.deepEqual(C.resolveLook(await C.getRecord(many)).b, ['b-supporter', 'ic-spade', 'ic-king'], 'nothing picked: the tier badge first, three at most');
+});
+
+test('a picked membership badge follows the tier they have now', async () => {
+  const id = uuid();
+  await C.grant(id, { tier: 'supporter', items: ['ic-moon'] });
+  const rec = await C.getRecord(id);
+  rec.eq.b = 'b-legend,ic-moon';                       // saved back when Ember wore the gold feather
+  assert.deepEqual(C.resolveLook(rec).b, ['b-supporter', 'ic-moon']);
+  await C.equip(id, { b: 'b-supporter,ic-moon' });
+  await C.setTier(id, 'legend');                       // upgraded: the flame becomes the feather on its own
+  assert.deepEqual(C.resolveLook(await C.getRecord(id)).b, ['b-legend', 'ic-moon']);
 });
 
 test('award badges come from img/badges/badges.json and show without any purchase', async () => {
@@ -155,7 +227,7 @@ test('dated awards show in the shop\'s "Recently" strip next to purchases, newes
 
 test('renamed nameplates from before the shop still work (rx-shimmer -> rx-phoenix)', async () => {
   const id = uuid();
-  await C.grant(id, { tier: 'supporter' });
+  await C.grant(id, { tier: 'legend' });
   const { look } = await C.equip(id, { rx: 'rx-shimmer' });
   assert.equal(look.rx, 'rx-phoenix');
 });
@@ -168,13 +240,13 @@ test('every badge and nameplate has its art file', () => {
 
 test('a bundle costs the bundle price; owning a piece means paying the difference', async () => {
   assert.equal(C.itemOf('ic-sakura').price, 299);
-  assert.equal(C.itemOf('rx-sakura').price, 449);
-  assert.equal(C.itemOf('set-sakura').price, 599);
+  assert.equal(C.itemOf('rx-sakura').price, 499);
+  assert.equal(C.itemOf('set-sakura').price, 699);
   const id = uuid();
   await C.grant(id, { credit: 1000 });
   const r = await C.buy(id, 'set-sakura');
   assert.equal(r.ok, true);
-  assert.equal(r.credit, 1000 - 599);
+  assert.equal(r.credit, 1000 - 699);
   assert.equal(r.look.rx, 'rx-sakura', 'the bundle is worn straight away');
   assert.equal(r.look.b[0], 'ic-sakura');
   const own = (await C.getRecord(id)).own;
@@ -183,23 +255,27 @@ test('a bundle costs the bundle price; owning a piece means paying the differenc
   const other = uuid();
   await C.grant(other, { credit: 1000, items: ['ic-knight'] });
   const rec = await C.getRecord(other);
-  assert.equal(C.priceFor(rec, C.itemOf('set-checkmate')), 699 - 299, 'Checkmate minus the knight they own');
+  assert.equal(C.priceFor(rec, C.itemOf('set-checkmate')), 999 - 299, 'Checkmate minus the knight they own');
   const half = uuid();
   await C.grant(half, { items: ['rx-storm'] });
-  assert.equal(C.priceFor(await C.getRecord(half), C.itemOf('set-storm')), 599 - 449, 'own the nameplate: the badge costs the difference');
+  assert.equal(C.priceFor(await C.getRecord(half), C.itemOf('set-storm')), 699 - 499, 'own the nameplate: the badge costs the difference');
 });
 
-test('members claim one item a month (a badge or a nameplate); not twice; not for non-members', async () => {
-  const ember = uuid(), other = uuid(), nobody = uuid();
+test('Ember claims one badge a month; Phoenix two badges or nameplates; never sets, never non-members', async () => {
+  const ember = uuid(), phx = uuid(), nobody = uuid();
   await C.grant(ember, { tier: 'supporter' });
-  await C.grant(other, { tier: 'supporter' });
+  await C.grant(phx, { tier: 'legend' });
   assert.equal((await C.options(ember)).free.left, 1);
+  assert.equal((await C.claimFree(ember, 'rx-storm')).ok, false, 'Ember cannot keep a nameplate (worth more than the month)');
   assert.equal((await C.claimFree(ember, 'ic-skull')).ok, true);
   assert.ok((await C.getRecord(ember)).own.has('ic-skull'));
   const again = await C.claimFree(ember, 'ic-star');
   assert.equal(again.ok, false); assert.equal(again.used, true);
-  assert.equal((await C.claimFree(other, 'rx-storm')).ok, true, 'a nameplate can be the monthly claim');
-  assert.equal((await C.claimFree(uuid(), 'set-storm')).ok, false, 'sets are never free picks');
+  assert.equal((await C.options(phx)).free.left, 2);
+  assert.equal((await C.claimFree(phx, 'rx-storm')).ok, true, 'Phoenix can keep a nameplate');
+  assert.equal((await C.claimFree(phx, 'ic-star')).ok, true);
+  assert.equal((await C.claimFree(phx, 'rx-sakura')).used, true, 'two a month');
+  assert.equal((await C.claimFree(phx, 'set-storm')).ok, false, 'sets are never free picks');
   assert.equal((await C.claimFree(nobody, 'ic-star')).ok, false);
   const opts = await C.options(ember);
   assert.equal(opts.free.used, 1); assert.equal(opts.free.left, 0);
@@ -222,8 +298,7 @@ test('members wear every shop badge and nameplate while active; it ends with the
   assert.ok(opts.badges.includes('ic-gem') && opts.included.includes('rx-moonlight') && !opts.included.includes('set-storm'));
   // membership over: the borrowed items drop back to what they own
   const rec = await C.getRecord(ember);
-  rec.sup.until = String(Date.now() - 1000);
-  const after = C.resolveLook(rec);
+  const after = C.resolveLook(rec, Date.now() + 40 * 86400000);
   assert.ok(!after || (after.rx !== 'rx-storm' && !(after.b || []).includes('ic-crown')));
 });
 

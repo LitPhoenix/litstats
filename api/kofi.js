@@ -42,10 +42,12 @@ async function whoPaid(d) {
 function grantFor(d) {
   const amount = Number(d.amount) || 0, pence = Math.round(amount * 100), type = String(d.type || '');
   if (type === 'Subscription') {
-    // Ko-fi sends the membership tier's name: Ember / Arcane / Phoenix (the old names Supporter / Champion / Legend still work).
+    // Ko-fi sends the membership tier's name: Ember / Phoenix (old names Supporter / Arcane / Champion count as Ember,
+    // Legend as Phoenix). A name we don't know (a tier renamed on Ko-fi) gets the best tier the amount paid covers.
     const want = String(d.tier_name || '').trim().toLowerCase();
-    const tier = Object.keys(C.TIERS).find((t) => [C.TIERS[t].kofiTier, C.TIERS[t].name, t, ...(C.TIERS[t].legacy || [])].some((n) => String(n).toLowerCase() === want)) || 'supporter';
-    return { tier, months: 1, pence };
+    const named = Object.keys(C.TIERS).find((t) => [C.TIERS[t].kofiTier, C.TIERS[t].name, t, ...(C.TIERS[t].legacy || [])].some((n) => String(n).toLowerCase() === want));
+    const byAmount = Object.keys(C.TIERS).filter((t) => pence >= C.TIERS[t].cents).sort((a, b) => C.TIERS[b].rank - C.TIERS[a].rank)[0];
+    return { tier: named || byAmount || 'supporter', months: 1, pence };
   }
   if (type === 'Shop Order') {
     const byName = (n) => C.ITEMS.find((i) => i.price && i.name.toLowerCase() === String(n || '').trim().toLowerCase());

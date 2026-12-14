@@ -4,7 +4,8 @@
      node scripts/grant.js <name> --item=rx-sakura[,ic-moon] [--bought] [--rx=rx-sakura]   (give items, no membership)
      node scripts/grant.js <name> --show          (just print their current look)
      node scripts/grant.js <name> --revoke
-   tier: supporter | champion | legend. months default 1. With no tier: legend, unless --item is given (items only).
+   tier: supporter (Ember) | legend (Phoenix). months default 1. With no tier: Ember, unless --item is given (items only).
+   A payment matched to the wrong tier: use the admin page's "Switch to the tier picked above" (keeps the end date).
    --all-items  owns every shop item permanently (owner / staff accounts).
    --item=ids   owns these items forever: shop items, sets, or 'gift' items (made for one player, never sold).
    --bought     also lists the --item items in the shop's "Recently" strip as "<name> bought <item>".

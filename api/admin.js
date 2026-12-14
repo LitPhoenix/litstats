@@ -34,8 +34,9 @@ module.exports = async (req, res) => {
       for (const uuid of [...ids].map(C.cleanUuid).filter(Boolean)) {
         const rec = await C.getRecord(uuid);
         if (!Object.keys(rec.sup).length && !rec.own.size && !rec.aw.length && !Object.keys(rec.eq).length) continue;
+        const tierNow = C.tierOf(rec.sup, now);
         players.push({ uuid: rec.uuid || uuid, name: rec.sup.name || AW.nameOf(uuid) || (map[uuid] && map[uuid].s && map[uuid].s.name) || null, aw: rec.aw,
-          tier: rec.sup.tier || null, until: Number(rec.sup.until || 0) || null, active: Number(rec.sup.until || 0) > now,
+          tier: tierNow || rec.sup.tier || null, until: (tierNow ? C.untils(rec.sup)[tierNow] : Number(rec.sup.until || 0)) || null, active: !!tierNow,
           credit: Number(rec.sup.credit || 0), lifetime: Number(rec.sup.lifetime || 0), patron: rec.sup.patron === '1', since: Number(rec.sup.since || 0) || null,
           own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec, now) });
       }
@@ -44,7 +45,7 @@ module.exports = async (req, res) => {
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());
     if (action === 'keys') return res.status(200).json(await require('./_lib/hypixelkey').setRotate(!!b.rotate));
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });
-    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, sup: rec.sup, own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
+    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, sup: rec.sup, tier: C.tierOf(rec.sup), untils: C.untils(rec.sup), own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
     if (req.method !== 'POST') return fail(res, 405, 'Use POST');
     if (action === 'grant') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.grant(r.uuid, { tier: b.tier, months: b.months, items: b.items, patron: !!b.patron, credit: Number(b.credit) || 0, name: r.name, bought: !!b.bought }) }); }
     if (action === 'equip') { const r = await who(); const out = await C.equip(r.uuid, b.loadout || {}); return res.status(200).json({ uuid: r.uuid, ...out }); }
@@ -67,16 +68,14 @@ module.exports = async (req, res) => {
       await kv.pipeline([['HSET', 'ls:sup:' + uuid, 'credit', String(cents)], ['SADD', 'ls:supporters', uuid]]);
       return res.status(200).json({ uuid, look: await C.rebuild(uuid) });
     }
-    if (action === 'time') {
-      const r = await who(), uuid = C.cleanUuid(r.uuid), days = Number(b.days) || 0, now = Date.now();
+    if (action === 'time') {   // POST { action:'time', player, days: 31 | -31, tier?: 'supporter' | 'legend' }
+      const r = await who(), days = Number(b.days) || 0;
       if (!days) return fail(res, 400, 'days required');
-      const rec = await C.getRecord(uuid), until = Number(rec.sup.until || 0);
-      const next = days > 0 ? Math.max(now, until) + days * 86400000 : Math.max(0, until + days * 86400000);
-      const f = ['until', String(next)];
-      if (!rec.sup.tier) f.push('tier', 'supporter');
-      if (days > 0 && (!rec.sup.since || until < now - 45 * 86400000)) f.push('since', String(now));
-      await kv.pipeline([['HSET', 'ls:sup:' + uuid, ...f], ['SADD', 'ls:supporters', uuid]]);
-      return res.status(200).json({ uuid, until: next, look: await C.rebuild(uuid) });
+      return res.status(200).json({ uuid: C.cleanUuid(r.uuid), ...(await C.addTime(r.uuid, days, b.tier)) });
+    }
+    if (action === 'tier') {   // POST { action:'tier', player, tier }: move their membership time to this tier, same end date
+      const r = await who();
+      return res.status(200).json({ uuid: C.cleanUuid(r.uuid), ...(await C.setTier(r.uuid, String(b.tier || ''))) });
     }
     if (action === 'patron') {
       const r = await who(), uuid = C.cleanUuid(r.uuid);

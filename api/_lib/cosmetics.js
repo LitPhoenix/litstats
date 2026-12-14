@@ -4,17 +4,21 @@ const kv = require('../_kv');
 const AW = require('./awards');
 
 const TIERS = {
-  // One membership. The id is internal (stored in Redis); name is what people see and what the Ko-fi membership tier
-  // must be called. Members get the gold Phoenix nameplate and badge, every name style, frame and the Faithful font,
-  // wear every shop badge and nameplate while subscribed, and keep one shop item forever each month.
-  // The old Arcane / Phoenix tiers are gone: their Ko-fi names (and any old record) count as this one.
-  supporter: { rank: 1, name: 'Ember', price: '$3.99 / month', kofiTier: 'Ember', np: 'np-ember', fr: null, rx: 'rx-phoenix', badge: 'b-legend', legacy: ['Supporter', 'Arcane', 'Champion', 'Phoenix', 'Legend'] },
+  // Two memberships. The id is internal (stored in Redis); name is what people see and what the Ko-fi membership tier
+  // must be called; cents is the monthly price (used when Ko-fi sends a tier name we don't know). Both wear every shop
+  // badge and nameplate while subscribed. What each keeps forever every month is in KEEP below.
+  // Rule that keeps buying worth it: one month's keeps are always worth LESS than the month costs, so a one-month
+  // membership is never a cheaper way to own an item than buying it (Ember keeps a $2.99 badge for $3.99; Phoenix keeps
+  // two items, at most $9.98, for $12). Check this rule whenever a price or KEEP changes.
+  supporter: { rank: 1, name: 'Ember', price: '$3.99 / month', cents: 399, kofiTier: 'Ember', np: 'np-ember', fr: null, rx: 'rx-embers', badge: 'b-supporter', legacy: ['Supporter', 'Arcane', 'Champion'] },
+  legend: { rank: 2, name: 'Phoenix', price: '$12 / month', cents: 1200, kofiTier: 'Phoenix', np: 'np-gilded', fr: 'fr-crown', rx: 'rx-phoenix', badge: 'b-legend', legacy: ['Legend'] },
 };
-const TIER_ALIAS = { champion: 'supporter', legend: 'supporter' };     // old tier ids still stored on some records
+const TIER_ALIAS = { champion: 'supporter' };           // old Arcane records count as Ember
 const MONTH = 31 * 86400 * 1000;
-const BADGE_PRICE = 299, PLATE_PRICE = 449;            // US cents
-const SET_PRICE = 599;                                 // a standard bundle: one badge + its matching nameplate
+const BADGE_PRICE = 299, PLATE_PRICE = 499;            // US cents
+const SET_PRICE = 699;                                 // a standard bundle: one badge + its matching nameplate
 const MONTH_PRICE = 399;                               // the "1 month of Ember" shop item (same as the membership)
+const PHOENIX_MONTH_PRICE = 1200;                      // the "1 month of Phoenix" shop item (same as the membership)
 
 const badge = (id, name, need, extra = {}) => ({ id, slot: 'b', name, need, art: `img/cosmetics/badges/${id}.png`, ...extra });
 const plate = (id, name, need, extra = {}) => ({ id, slot: 'rx', name, need, art: `img/cosmetics/plates/${id.slice(3)}.png`, ...extra });
@@ -31,11 +35,12 @@ const ITEMS = [
   { id: 'np-blossom', slot: 'np', name: 'Blossom', need: 1, desc: 'Soft pastel pink shimmer.' },
   { id: 'np-aurora', slot: 'np', name: 'Aurora', need: 1, desc: 'Slow green-to-violet aurora.' },
   { id: 'np-void', slot: 'np', name: 'Void', need: 1, desc: 'Deep violet with an End glow.' },
-  { id: 'np-gilded', slot: 'np', name: 'Gilded', need: 1, desc: 'Polished gold with a light sweep.' },
+  { id: 'np-gilded', slot: 'np', name: 'Gilded', need: 2, desc: 'Polished gold with a light sweep. Phoenix only.' },
   { id: 'np-inferno', slot: 'np', name: 'Inferno', need: 1, desc: 'Animated fire.' },
   { id: 'np-prism', slot: 'np', name: 'Prism', need: 'gift', desc: 'Full spectrum. Given out by LitStats, never sold.' },
 
-  badge('b-legend', 'Ember', 'auto', { kind: 'Supporter', desc: 'Shown while you are an Ember member.' }),
+  badge('b-supporter', 'Ember', 'auto', { kind: 'Supporter', desc: 'Shown while you are an Ember member.' }),
+  badge('b-legend', 'Phoenix', 'auto', { kind: 'Supporter', desc: 'Shown while you are a Phoenix member.' }),
   badge('b-patron', 'Patron', 'auto', { kind: 'Patron', desc: 'Donated to LitStats. Permanent.' }),
   badge('b-tenure3', '3 months', 'auto', { kind: 'Loyalty', desc: 'Supported for 3 months. Permanent.' }),
   badge('b-tenure6', '6 months', 'auto', { kind: 'Loyalty', desc: 'Supported for 6 months. Permanent.' }),
@@ -58,7 +63,7 @@ const ITEMS = [
   shopBadge('ic-clover', 'Lucky Clover', null),
   badge('ic-axolotl', 'Axolotl', 'shop', { price: BADGE_PRICE, kind: 'Badge', art: 'img/badges/axolotl.png' }),
 
-  plate('rx-phoenix', 'Phoenix', 1, { desc: 'Golden feathers and sparks.' }),
+  plate('rx-phoenix', 'Phoenix', 2, { desc: 'Golden feathers and sparks. Phoenix only.' }),
   shopPlate('rx-embers', 'Embers', 'Rising embers.'),
   shopPlate('rx-arcane', 'Arcane', 'Runes and a floating crystal.'),
   shopPlate('rx-end', 'The End', 'A violet world in a starfield.'),
@@ -72,10 +77,11 @@ const ITEMS = [
 
   { id: 'fr-ember', slot: 'fr', name: 'Ember frame', need: 1, desc: 'Pixel outline around your head.' },
   { id: 'fr-crystal', slot: 'fr', name: 'Crystal frame', need: 1, desc: 'Double crystal outline.' },
-  { id: 'fr-crown', slot: 'fr', name: 'Crown frame', need: 1, desc: 'Gold outline.' },
+  { id: 'fr-crown', slot: 'fr', name: 'Crown frame', need: 2, desc: 'Gold outline. Phoenix only.' },
   { id: 'font-faithful', slot: 'font', name: 'Faithful font', need: 1, desc: 'Your name in the Faithful pixel font.' },
 
-  { id: 'month-ember', slot: 'time', name: '1 month of Ember', need: 'shop', price: MONTH_PRICE, kind: 'Membership', desc: 'Ember perks for a month, no subscription.', grant: { tier: 'supporter', months: 1 } },
+  { id: 'month-ember', slot: 'time', name: '1 month of Ember', need: 'shop', price: MONTH_PRICE, kind: 'Membership', tier: 'supporter', desc: 'Ember perks for a month, no subscription.', grant: { tier: 'supporter', months: 1 } },
+  { id: 'month-phoenix', slot: 'time', name: '1 month of Phoenix', need: 'shop', price: PHOENIX_MONTH_PRICE, kind: 'Membership', tier: 'legend', desc: 'Phoenix perks for a month, no subscription.', grant: { tier: 'legend', months: 1 } },
 ];
 // Bundles (sets): a badge and its matching nameplate for one price (SET_PRICE, or the set's own). Owning a piece
 // already means paying the difference: what the bundle costs minus what the owned pieces cost on their own (never more
@@ -86,25 +92,28 @@ const SETS = [
   ['set-storm', 'Storm set', ['ic-bolt', 'rx-storm']],
   ['set-highroller', 'High Roller set', ['ic-spade', 'rx-highroller']],
   ['set-seraph', 'Seraph set', ['ic-angel', 'rx-seraph']],
-  ['set-checkmate', 'Checkmate set', ['ic-knight', 'ic-king', 'ic-rook', 'rx-checkmate'], 699],   // three badges + the nameplate
+  ['set-checkmate', 'Checkmate set', ['ic-knight', 'ic-king', 'ic-rook', 'rx-checkmate'], 999],   // three badges + the nameplate
 ];
 const partsPrice = (ids) => ids.reduce((s, id) => s + (ITEMS.find((i) => i.id === id)?.price || 0), 0);
 SETS.forEach(([id, name, parts, price = SET_PRICE]) => ITEMS.push({ id, slot: 'set', name, need: 'shop', kind: 'Bundle', bundle: parts, price }));
-// The membership is wardrobe access: while active, a member can WEAR every shop badge and nameplate and KEEP one of
-// them forever each calendar month (UTC). (EARLY_RANK: no tier gets new drops early any more.)
-const KEEP = { 1: { slots: ['b', 'rx'], n: 1 } };
-const EARLY_RANK = 99;
+// A membership is wardrobe access: while active, every member can WEAR every shop badge and nameplate (WEAR), and
+// KEEP some forever each calendar month (UTC): Ember one badge, Phoenix two badges or nameplates.
+// EARLY_RANK: Phoenix sees new drops (items with a `from:` date) before everyone else.
+const KEEP = { 1: { slots: ['b'], n: 1 }, 2: { slots: ['b', 'rx'], n: 2 } };
+const WEAR = ['b', 'rx'];
+const EARLY_RANK = 2;
 const monthKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
 const nextMonth = (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
 // New drops: give an item  from: '2027-01-01'  and it appears in the shop that day (Phoenix members get it early).
 // Limited items: give an item  until: '2027-01-31'  and it leaves the shop after that day (owners keep it forever).
 const released = (it, now = Date.now()) => !it.from || now >= Date.parse(it.from);
 const forSale = (it, now = Date.now(), early = false) => !!(it && it.need === 'shop' && it.price && (early || released(it, now)) && (!it.until || now < Date.parse(it.until) + 86400000));
-const TITLES = { 1: ['Supporter', 'Grinder', 'Night Owl', 'Completionist', 'Achievement Hunter', 'Quester', 'Phoenix', 'Ascended', 'Maxed Out'] };
+const TITLES = { 1: ['Supporter', 'Grinder', 'Night Owl', 'Completionist', 'Achievement Hunter', 'Quester', 'Maxed Out'], 2: ['Phoenix', 'Ascended'] };
 const TITLE_ALIAS = { Legend: 'Phoenix' };          // renamed titles: a saved old title shows as the new one
 const ALIAS = { 'rx-tint': 'rx-embers', 'rx-glow': 'rx-arcane', 'rx-shimmer': 'rx-phoenix' };   // renamed items
 const ACCENTS = ['#ff621a', '#f0b247', '#3ee6e6', '#a78bfa', '#f472b6', '#3fb950', '#5aa7ff'];
 const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+const TIER_BADGES = new Set([...Object.values(TIERS).map((t) => t.badge), 'b-champion']);
 const itemOf = (id) => ITEM[ALIAS[id] || id] || AW.BADGES[id] || null;
 // Ko-fi shop products (optional; store credit via donations is the main way to buy): "direct_link_code" -> item id.
 // A Ko-fi product with variations can also be used: each variation named exactly like an item ("Sakura", "Ace of Spades").
@@ -112,7 +121,30 @@ const KOFI_SHOP = {};
 
 const P = 'ls:';
 const cleanUuid = (u) => String(u || '').replace(/-/g, '').toLowerCase();
-const tierOf = (sup, now = Date.now()) => (sup && sup.tier && Number(sup.until || 0) > now ? (TIER_ALIAS[sup.tier] || sup.tier) : null);
+// Membership time is kept per tier (ls:sup fields "until:supporter", "until:legend"), so paying for Ember never
+// extends Phoenix time. `until` stays the end of ALL membership time (tenure, admin lists) and `tier` the best tier
+// active when it was last written. A record from before per-tier time has only tier + until: that pair counts.
+function untils(sup) {
+  const out = {};
+  Object.keys(TIERS).forEach((t) => { out[t] = Number((sup && sup['until:' + t]) || 0); });
+  const perTier = sup && Object.keys(TIERS).some((t) => sup['until:' + t] !== undefined);
+  const old = sup && sup.tier && (TIER_ALIAS[sup.tier] || sup.tier);
+  if (!perTier && old && TIERS[old]) out[old] = Number(sup.until || 0);
+  return out;
+}
+const tierOf = (sup, now = Date.now()) => {
+  const u = untils(sup);
+  return Object.keys(TIERS).filter((t) => u[t] > now).sort((a, b) => TIERS[b].rank - TIERS[a].rank)[0] || null;
+};
+/** ls:sup fields for a set of per-tier end times (until:<tier>, until, and tier when one is active). */
+function untilFields(u, now = Date.now()) {
+  const f = {};
+  Object.keys(TIERS).forEach((t) => { f['until:' + t] = String(Math.max(0, u[t] || 0)); });
+  f.until = String(Math.max(0, ...Object.keys(TIERS).map((t) => u[t] || 0)));
+  const active = Object.keys(TIERS).filter((t) => u[t] > now).sort((a, b) => TIERS[b].rank - TIERS[a].rank)[0];
+  if (active) f.tier = active;
+  return f;
+}
 const rankOf = (tier) => (TIERS[TIER_ALIAS[tier] || tier] ? TIERS[TIER_ALIAS[tier] || tier].rank : 0);
 const usd = (cents) => '$' + (cents / 100).toFixed(2);
 
@@ -140,7 +172,7 @@ function badgePool(rec, now = Date.now()) {
 /** Can this member wear this shop item without owning it? (wardrobe access) */
 function included(rec, it, now = Date.now()) {
   const rank = rankOf(tierOf(rec.sup, now));
-  return !!(rank && it && it.need === 'shop' && !it.bundle && !it.grant && KEEP[rank].slots.includes(it.slot) && forSale(it, now, rank >= EARLY_RANK));
+  return !!(rank && it && it.need === 'shop' && !it.bundle && !it.grant && WEAR.includes(it.slot) && forSale(it, now, rank >= EARLY_RANK));
 }
 /** Every badge the player may choose to wear: their own (badgePool) plus, for members, every shop badge. */
 function wardrobe(rec, now = Date.now()) {
@@ -164,7 +196,9 @@ function canUse(rec, id, now = Date.now()) {
 function resolveLook(rec, now = Date.now()) {
   const tier = tierOf(rec.sup, now), eq = rec.eq;
   const pool = badgePool(rec, now), wearable = wardrobe(rec, now);
-  const chosen = String(eq.b || '').split(',').filter((b) => wearable.includes(b));
+  // a picked membership badge always shows the tier they have now (Ember flame / Phoenix feather)
+  const mine = tier ? TIERS[tier].badge : null;
+  const chosen = [...new Set(String(eq.b || '').split(',').filter(Boolean).map((b) => (mine && TIER_BADGES.has(b) ? mine : b)))].filter((b) => wearable.includes(b));
   const pick = (slot, fallback) => {
     const v = ALIAS[eq[slot]] || eq[slot];
     if (v === 'none') return null;
@@ -234,10 +268,9 @@ async function grant(uuid, o = {}) {
   if (o.tier) o.tier = TIER_ALIAS[o.tier] || o.tier;
   if (o.tier && TIERS[o.tier]) {
     const months = Math.max(1, Number(o.months) || 1);
-    const base = Math.max(now, Number(sup.until || 0));
-    const current = tierOf(sup, now);
-    fields.tier = rankOf(o.tier) >= rankOf(current) ? o.tier : current;     // never downgrade an active higher tier
-    fields.until = String(base + months * MONTH);
+    const u = untils(sup);
+    u[o.tier] = Math.max(now, u[o.tier]) + months * MONTH;     // only this tier's time grows: Ember never extends Phoenix
+    Object.assign(fields, untilFields(u, now));
     if (!sup.since || Number(sup.until || 0) < now - 45 * 86400000) fields.since = String(now);   // tenure restarts after a 45+ day gap
   }
   if (o.pence) fields.lifetime = String(Number(sup.lifetime || 0) + Math.round(o.pence));
@@ -308,7 +341,7 @@ async function claimFree(uuid, id, name) {
   uuid = cleanUuid(uuid);
   const rec = await getRecord(uuid), pick = freePick(rec), it = itemOf(id), early = rankOf(tierOf(rec.sup)) >= EARLY_RANK;
   if (!pick) return { ok: false, error: 'Keeping an item each month is a membership perk.' };
-  if (!forSale(it, Date.now(), early) || it.bundle || it.grant || !pick.slots.includes(it.slot)) return { ok: false, error: pick.slots.includes('rx') ? 'Claim any badge or nameplate.' : 'Claim a badge.' };
+  if (!forSale(it, Date.now(), early) || it.bundle || it.grant || !pick.slots.includes(it.slot)) return { ok: false, error: pick.slots.includes('rx') ? 'Claim any badge or nameplate.' : 'Ember keeps a badge each month. Phoenix can keep nameplates too.' };
   if (rec.own.has(it.id)) return { ok: false, owned: true, error: 'You already own that.' };
   const full = { ok: false, used: true, error: "You've kept this month's item" + (pick.n > 1 ? 's' : '') + '.' };
   if (!pick.left) return full;
@@ -322,10 +355,38 @@ async function claimFree(uuid, id, name) {
   return { ok: true, id: it.id, left: pick.n - n, look: await wearNow(uuid, [it.id]) };
 }
 
+/** Add (or with negative days, remove) membership time. tier: which tier gets it; default the one they have now,
+ *  else the last one they had, else Ember. */
+async function addTime(uuid, days, tier) {
+  uuid = cleanUuid(uuid);
+  days = Number(days) || 0;
+  const rec = await getRecord(uuid), sup = rec.sup, now = Date.now(), u = untils(sup);
+  const last = TIER_ALIAS[sup.tier] || sup.tier;
+  const t = TIERS[tier] ? tier : tierOf(sup, now) || (TIERS[last] ? last : 'supporter');
+  u[t] = days > 0 ? Math.max(now, u[t]) + days * 86400000 : Math.max(0, u[t] + days * 86400000);
+  const fields = untilFields(u, now);
+  if (days > 0 && (!sup.since || Number(sup.until || 0) < now - 45 * 86400000)) fields.since = String(now);
+  await kv.pipeline([['HSET', P + 'sup:' + uuid, ...Object.entries(fields).flat()], ['SADD', P + 'supporters', uuid]]);
+  return { tier: t, until: u[t], look: await rebuild(uuid) };
+}
+
+/** Move a player's membership time to another tier, keeping the end date (e.g. they paid for Phoenix on Ko-fi but
+ *  were matched as Ember). Needs an active membership. */
+async function setTier(uuid, tier) {
+  uuid = cleanUuid(uuid);
+  if (!TIERS[tier]) throw Object.assign(new Error('unknown tier'), { status: 400 });
+  const rec = await getRecord(uuid), now = Date.now(), u = untils(rec.sup);
+  const end = Math.max(0, ...Object.values(u));
+  if (end <= now) throw Object.assign(new Error('No active membership to change. Add time first.'), { status: 400 });
+  Object.keys(u).forEach((t) => { u[t] = t === tier ? end : 0; });
+  await kv.redis(['HSET', P + 'sup:' + uuid, ...Object.entries(untilFields(u, now)).flat()]);
+  return { tier, until: end, look: await rebuild(uuid) };
+}
+
 /** Remove support (refunds / chargebacks). Keeps owned items unless asked. */
 async function revoke(uuid, { items = false } = {}) {
   uuid = cleanUuid(uuid);
-  const cmds = [['HSET', P + 'sup:' + uuid, 'until', '0']];
+  const cmds = [['HSET', P + 'sup:' + uuid, 'until', '0', ...Object.keys(TIERS).flatMap((t) => ['until:' + t, '0'])]];
   if (items) cmds.push(['DEL', P + 'own:' + uuid]);
   await kv.pipeline(cmds);
   return rebuild(uuid);
@@ -357,7 +418,7 @@ async function equip(uuid, loadout = {}) {
 async function options(uuid) {
   const rec = await getRecord(uuid), tier = tierOf(rec.sup);
   return {
-    tier, until: Number(rec.sup.until || 0) || null, credit: Number(rec.sup.credit || 0),
+    tier, until: (tier && untils(rec.sup)[tier]) || null, credit: Number(rec.sup.credit || 0),
     owned: [...rec.own], free: freePick(rec), early: rankOf(tier) >= EARLY_RANK,
     badges: wardrobe(rec), included: ITEMS.filter((i) => included(rec, i) && !rec.own.has(i.id)).map((i) => i.id),
     items: ITEMS.filter((i) => i.slot !== 'b' && i.slot !== 'time').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
@@ -392,7 +453,7 @@ async function stats() {
 const catalog = () => ({
   tiers: TIERS, awards: Object.values(AW.BADGES), titles: TITLES, accents: ACCENTS,
   items: ITEMS.map(({ grant: _g, ...i }) => ({ ...i, ...(i.need === 'shop' && !released(i) ? { soon: i.from } : {}), ...(i.need === 'shop' && !forSale(i, Date.now(), true) ? { gone: true } : {}) })),
-  prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE }, keep: KEEP, earlyRank: EARLY_RANK, currency: 'USD',
+  prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE }, keep: KEEP, wear: WEAR, earlyRank: EARLY_RANK, currency: 'USD',
 });
 
-module.exports = { KEEP, EARLY_RANK, priceFor, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };
+module.exports = { KEEP, WEAR, EARLY_RANK, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };

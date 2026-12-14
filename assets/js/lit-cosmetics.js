@@ -20,7 +20,7 @@
   const CACHE_KEY = 'litstats_cosmap_v2', CACHE_MS = 5 * 60 * 1000;
   const clean = (u) => String(u || '').replace(/-/g, '').toLowerCase();
   const TIER_C = { supporter: 'var(--ls-supporter)', champion: 'var(--ls-champion)', legend: 'var(--ls-legend)' };
-  const TIER_NAME = { supporter: 'Ember', champion: 'Ember', legend: 'Ember' };
+  const TIER_NAME = { supporter: 'Ember', champion: 'Ember', legend: 'Phoenix' };
   const NP_NAME = { 'np-ember': 'Ember', 'np-frost': 'Frost', 'np-blossom': 'Blossom', 'np-aurora': 'Aurora', 'np-void': 'Void', 'np-gilded': 'Gilded', 'np-inferno': 'Inferno', 'np-prism': 'Prism' };
 
   // Badge names and art come with the map (defs): { id: [name, art path, kind] }. Award badges (aw-*) are given out
@@ -48,7 +48,8 @@
   const accentOf = (look) => look.ac || TIER_C[look.tier] || 'var(--accent)';
   function badgeTip(id, look) {
     const [name, , kind] = DEFS[id] || [id];
-    if (id === 'b-supporter' || id === 'b-champion' || id === 'b-legend') return 'Ember member';
+    if (id === 'b-legend') return 'Phoenix member';
+    if (id === 'b-supporter' || id === 'b-champion') return 'Ember member';
     return kind && kind !== name ? `${name} · ${kind}` : name;
   }
   // The same (up to) 3 badges everywhere: rows, search, profiles.

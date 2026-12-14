@@ -204,6 +204,9 @@ main.sp {
 /* Arcane's button: a slightly deeper purple than the tier colour so white text reads (4.5:1), and its glow is purple too */
 .sp-tier-champion { --arcane-ink: #8d55ee; }
 .sp-tier-champion .sp-cta.sp-btn-primary { --accent: var(--arcane-ink); background: var(--arcane-ink); }
+/* Phoenix: gold edge, and dark text on its gold button so it reads */
+.sp-tier-legend { border-color: color-mix(in srgb, var(--ls-legend) 55%, var(--hair)); box-shadow: var(--edge-hi), var(--lift), 0 0 0 1px color-mix(in srgb, var(--ls-legend) 30%, transparent); }
+.sp-tier-legend .sp-cta.sp-btn-primary { --accent: var(--ls-legend); background: var(--ls-legend); border-color: var(--ls-legend); color: #241a04; }
 .sp-tier-once { gap: 10px; }
 
 /* ---------------- my looks ---------------- */
