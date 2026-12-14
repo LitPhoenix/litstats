@@ -2,8 +2,8 @@
   "about": "Everything sold in the LitStats shop, in the order the shop shows it. The easiest way to change it is the Shop tab on the admin page, which also uploads the pictures. Prices are in US dollars; an item without a price uses the default price below. \"from\": \"2027-01-01\" makes an item appear that day (Phoenix members see it early). \"until\": \"2027-01-31\" takes it out of the shop after that day; people who own it keep it.",
   "prices": { "badge": 2.99, "nameplate": 4.99, "bundle": 6.99 },
   "badges": [
-    { "id": "ic-spade", "name": "Ace of Spades" },
     { "id": "ic-king", "name": "King" },
+    { "id": "ic-spade", "name": "Ace of Spades" },
     { "id": "ic-knight", "name": "Knight" },
     { "id": "ic-rook", "name": "Rook" },
     { "id": "ic-crown", "name": "Crown" },
