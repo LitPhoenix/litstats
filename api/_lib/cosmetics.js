@@ -15,18 +15,18 @@ const TIERS = {
 };
 const TIER_ALIAS = { champion: 'supporter' };           // old Arcane records count as Ember
 const MONTH = 31 * 86400 * 1000;
-const BADGE_PRICE = 299, PLATE_PRICE = 499;            // US cents
-const SET_PRICE = 699;                                 // a standard bundle: one badge + its matching nameplate
+// The shop's badges, nameplates and bundles (and their default prices) come from img/cosmetics/shop.json.
+const SHOP = require('./shop').build(require('./shop').load());
+const BADGE_PRICE = SHOP.prices.badge, PLATE_PRICE = SHOP.prices.plate;   // US cents
+const SET_PRICE = SHOP.prices.set;                     // a standard bundle: one badge + its matching nameplate
 const MONTH_PRICE = 399;                               // the "1 month of Ember" shop item (same as the membership)
 const PHOENIX_MONTH_PRICE = 1200;                      // the "1 month of Phoenix" shop item (same as the membership)
 
 const badge = (id, name, need, extra = {}) => ({ id, slot: 'b', name, need, art: `img/cosmetics/badges/${id}.png`, ...extra });
-const plate = (id, name, need, extra = {}) => ({ id, slot: 'rx', name, need, art: `img/cosmetics/plates/${id.slice(3)}.png`, ...extra });
-const shopBadge = (id, name, set) => badge(id, name, 'shop', { price: BADGE_PRICE, kind: 'Badge', set });
-const shopPlate = (id, name, desc) => plate(id, name, 'shop', { price: PLATE_PRICE, kind: 'Nameplate', desc });
 
 // slot: np name style | b badge (up to 3 next to your name) | rx nameplate (art behind your name on leaderboards and
-//       your profile card) | fr head frame | font | time (support time bought with credit)
+//       your profile card; color tints the row) | fr head frame | font | time (support time bought with credit)
+//       | set (a bundle)
 // need: tier rank (1-3) | 'patron' | 'auto' (earned, shown automatically) | 'shop' (bought with credit)
 //       | 'gift' (never sold or included in a membership: only given out by hand, see scripts/grant.js --item)
 const ITEMS = [
@@ -47,33 +47,10 @@ const ITEMS = [
   badge('b-tenure12', '1 year', 'auto', { kind: 'Loyalty', desc: 'Supported for a year. Permanent.' }),
   badge('b-gifter', 'Gifter', 'auto', { kind: 'Gifter', desc: 'Gifted support to another player.' }),
 
-  shopBadge('ic-spade', 'Ace of Spades', 'High Roller'),
-  shopBadge('ic-king', 'King', 'Checkmate'),
-  shopBadge('ic-knight', 'Knight', 'Checkmate'),
-  shopBadge('ic-rook', 'Rook', 'Checkmate'),
-  shopBadge('ic-crown', 'Crown', null),
-  shopBadge('ic-sakura', 'Sakura', 'Sakura'),
-  shopBadge('ic-angel', 'Angel', 'Seraph'),
-  shopBadge('ic-sword', 'Blade', null),
-  shopBadge('ic-moon', 'Crescent', 'Moonlight'),
-  shopBadge('ic-bolt', 'Thunder', 'Storm'),
-  shopBadge('ic-skull', 'Skull', null),
-  shopBadge('ic-star', 'Star', null),
-  shopBadge('ic-gem', 'Diamond', null),
-  shopBadge('ic-clover', 'Lucky Clover', null),
-  badge('ic-axolotl', 'Axolotl', 'shop', { price: BADGE_PRICE, kind: 'Badge', art: 'img/badges/axolotl.png' }),
+  ...SHOP.badges,
 
-  plate('rx-phoenix', 'Phoenix', 2, { desc: 'Golden feathers and sparks. Phoenix only.' }),
-  shopPlate('rx-embers', 'Embers', 'Rising embers.'),
-  shopPlate('rx-arcane', 'Arcane', 'Runes and a floating crystal.'),
-  shopPlate('rx-end', 'The End', 'A violet world in a starfield.'),
-  shopPlate('rx-nether', 'Nether', 'Crimson rock and drifting ash.'),
-  shopPlate('rx-sakura', 'Sakura', 'A blossoming branch and falling petals.'),
-  shopPlate('rx-moonlight', 'Moonlight', 'A crescent moon over a starry night.'),
-  shopPlate('rx-storm', 'Storm', 'Rain, clouds and a forked bolt.'),
-  shopPlate('rx-highroller', 'High Roller', 'Card suits and chips on green felt.'),
-  shopPlate('rx-checkmate', 'Checkmate', 'A chessboard with a knight.'),
-  shopPlate('rx-seraph', 'Seraph', 'Drifting feathers and a halo.'),
+  { id: 'rx-phoenix', slot: 'rx', name: 'Phoenix', need: 2, desc: 'Golden feathers and sparks. Phoenix only.', art: 'img/cosmetics/plates/phoenix.png', card: 'img/cosmetics/plates/phoenix-card.png', color: '#f5c443' },
+  ...SHOP.plates,
 
   { id: 'fr-ember', slot: 'fr', name: 'Ember frame', need: 1, desc: 'Pixel outline around your head.' },
   { id: 'fr-crystal', slot: 'fr', name: 'Crystal frame', need: 1, desc: 'Double crystal outline.' },
@@ -82,26 +59,24 @@ const ITEMS = [
 
   { id: 'month-ember', slot: 'time', name: '1 month of Ember', need: 'shop', price: MONTH_PRICE, kind: 'Membership', tier: 'supporter', desc: 'Ember perks for a month, no subscription.', grant: { tier: 'supporter', months: 1 } },
   { id: 'month-phoenix', slot: 'time', name: '1 month of Phoenix', need: 'shop', price: PHOENIX_MONTH_PRICE, kind: 'Membership', tier: 'legend', desc: 'Phoenix perks for a month, no subscription.', grant: { tier: 'legend', months: 1 } },
-];
-// Bundles (sets): a badge and its matching nameplate for one price (SET_PRICE, or the set's own). Owning a piece
-// already means paying the difference: what the bundle costs minus what the owned pieces cost on their own (never more
-// than the missing pieces bought separately). Either way a whole bundle ends up costing the bundle price.
-const SETS = [
-  ['set-sakura', 'Sakura set', ['ic-sakura', 'rx-sakura']],
-  ['set-moonlight', 'Moonlight set', ['ic-moon', 'rx-moonlight']],
-  ['set-storm', 'Storm set', ['ic-bolt', 'rx-storm']],
-  ['set-highroller', 'High Roller set', ['ic-spade', 'rx-highroller']],
-  ['set-seraph', 'Seraph set', ['ic-angel', 'rx-seraph']],
-  ['set-checkmate', 'Checkmate set', ['ic-knight', 'ic-king', 'ic-rook', 'rx-checkmate'], 999],   // three badges + the nameplate
+  // Bundles (sets): a badge and its matching nameplate for one price (SET_PRICE, or the bundle's own). Owning a piece
+  // already means paying the difference: what the bundle costs minus what the owned pieces cost on their own (never
+  // more than the missing pieces bought separately). Either way a whole bundle ends up costing the bundle price.
+  ...SHOP.bundles,
 ];
 const partsPrice = (ids) => ids.reduce((s, id) => s + (ITEMS.find((i) => i.id === id)?.price || 0), 0);
-SETS.forEach(([id, name, parts, price = SET_PRICE]) => ITEMS.push({ id, slot: 'set', name, need: 'shop', kind: 'Bundle', bundle: parts, price }));
 // A membership is wardrobe access: while active, every member can WEAR every shop badge and nameplate (WEAR), and
 // KEEP some forever each calendar month (UTC): Ember one badge, Phoenix two badges or nameplates.
 // EARLY_RANK: Phoenix sees new drops (items with a `from:` date) before everyone else.
 const KEEP = { 1: { slots: ['b'], n: 1 }, 2: { slots: ['b', 'rx'], n: 2 } };
 const WEAR = ['b', 'rx'];
 const EARLY_RANK = 2;
+// The most an item can cost and still be claimed with a tier's monthly keeps: a month's keeps must stay worth less than
+// the month, or one month of membership would be a cheap way to own things. Pricier items can still be bought.
+const keepCap = (rank) => {
+  const t = Object.values(TIERS).find((x) => x.rank === Number(rank)), k = KEEP[rank];
+  return t && k ? Math.floor((t.cents - 1) / k.n) : 0;
+};
 const monthKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
 const nextMonth = (t = Date.now()) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
 // New drops: give an item  from: '2027-01-01'  and it appears in the shop that day (Phoenix members get it early).
@@ -113,6 +88,10 @@ const TITLE_ALIAS = { Legend: 'Phoenix' };          // renamed titles: a saved o
 const ALIAS = { 'rx-tint': 'rx-embers', 'rx-glow': 'rx-arcane', 'rx-shimmer': 'rx-phoenix' };   // renamed items
 const ACCENTS = ['#ff621a', '#f0b247', '#3ee6e6', '#a78bfa', '#f472b6', '#3fb950', '#5aa7ff'];
 const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+// Ids the shop file may not use: everything defined here (name styles, membership badges and nameplate...), renamed
+// items and award badges. The shop's own items are left out, so editing them is fine.
+const SHOP_IDS = new Set([...SHOP.badges, ...SHOP.plates, ...SHOP.bundles].map((i) => i.id));
+const reservedIds = () => new Set([...ITEMS.filter((i) => !SHOP_IDS.has(i.id)).map((i) => i.id), ...Object.keys(ALIAS), ...Object.keys(AW.BADGES)]);
 const TIER_BADGES = new Set([...Object.values(TIERS).map((t) => t.badge), 'b-champion']);
 const itemOf = (id) => ITEM[ALIAS[id] || id] || AW.BADGES[id] || null;
 // Ko-fi shop products (optional; store credit via donations is the main way to buy): "direct_link_code" -> item id.
@@ -241,10 +220,12 @@ async function publicMap() {
   for (const uuid of AW.holders()) if (!out[uuid]) add(uuid, {});
   return out;
 }
-/** Names and art for every badge id a look can contain: { id: [name, art, kind] } (sent once with the map). */
+/** Names and art for every badge and nameplate a look can contain, sent once with the map:
+ *  badges { id: [name, art, kind] }, nameplates { id: [name, art, kind, colour, card art] }. */
 function badgeDefs() {
   const out = {};
   ITEMS.filter((i) => i.slot === 'b').forEach((i) => { out[i.id] = [i.name, i.art, i.kind || '']; });
+  ITEMS.filter((i) => i.slot === 'rx').forEach((i) => { out[i.id] = [i.name, i.art, i.kind || 'Nameplate', i.color, i.card]; });
   Object.values(AW.BADGES).forEach((b) => { out[b.id] = [b.name, b.art, b.kind]; });
   return out;
 }
@@ -334,7 +315,7 @@ function freePick(rec, now = Date.now()) {
   if (!tier) return null;
   const k = KEEP[rankOf(tier)], month = monthKey(now);
   const used = Number(rec.sup['free:' + month] || 0) + (rec.sup.free === month ? 1 : 0);
-  return { slots: k.slots, n: k.n, used, left: Math.max(0, k.n - used), resets: nextMonth(now) };
+  return { slots: k.slots, n: k.n, used, left: Math.max(0, k.n - used), resets: nextMonth(now), cap: keepCap(rankOf(tier)) };
 }
 /** Keep one shop item forever, free, as one of this month's membership keeps. */
 async function claimFree(uuid, id, name) {
@@ -343,6 +324,7 @@ async function claimFree(uuid, id, name) {
   if (!pick) return { ok: false, error: 'Keeping an item each month is a membership perk.' };
   if (!forSale(it, Date.now(), early) || it.bundle || it.grant || !pick.slots.includes(it.slot)) return { ok: false, error: pick.slots.includes('rx') ? 'Claim any badge or nameplate.' : 'Ember keeps a badge each month. Phoenix can keep nameplates too.' };
   if (rec.own.has(it.id)) return { ok: false, owned: true, error: 'You already own that.' };
+  if (it.price > pick.cap) return { ok: false, error: `Monthly claims cover items up to ${usd(pick.cap)}. This one can be bought.` };
   const full = { ok: false, used: true, error: "You've kept this month's item" + (pick.n > 1 ? 's' : '') + '.' };
   if (!pick.left) return full;
   const now = Date.now(), month = monthKey(now), field = 'free:' + month;
@@ -454,6 +436,7 @@ const catalog = () => ({
   tiers: TIERS, awards: Object.values(AW.BADGES), titles: TITLES, accents: ACCENTS,
   items: ITEMS.map(({ grant: _g, ...i }) => ({ ...i, ...(i.need === 'shop' && !released(i) ? { soon: i.from } : {}), ...(i.need === 'shop' && !forSale(i, Date.now(), true) ? { gone: true } : {}) })),
   prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE }, keep: KEEP, wear: WEAR, earlyRank: EARLY_RANK, currency: 'USD',
+  keepCap: Object.fromEntries(Object.keys(KEEP).map((r) => [r, keepCap(r)])),
 });
 
-module.exports = { KEEP, WEAR, EARLY_RANK, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };
+module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };

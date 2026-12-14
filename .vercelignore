@@ -3,9 +3,10 @@
 my.env
 *.env
 *-progress.json
-# scripts/ stays out of the deploy, except the cache-stamp step Vercel runs while building (package.json "vercel-build")
+# scripts/ stays out of the deploy, except the steps Vercel runs while building (package.json "vercel-build")
 scripts/*
 !scripts/stamp.js
+!scripts/checkshop.js
 tests/
 data/
 ranking/

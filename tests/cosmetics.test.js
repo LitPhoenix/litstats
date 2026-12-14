@@ -41,13 +41,31 @@ test('the membership looks: Ember flame, Phoenix gold', async () => {
 test('a month of membership is never a cheaper way to own items than buying them', () => {
   const most = (slot) => Math.max(...C.ITEMS.filter((i) => i.slot === slot && i.need === 'shop' && !i.bundle).map((i) => i.price));
   for (const [t, v] of Object.entries(C.TIERS)) {
-    const keep = C.KEEP[v.rank];
-    const worth = keep.n * Math.max(...keep.slots.map(most));
+    const keep = C.KEEP[v.rank], cap = C.keepCap(v.rank);
+    // whatever the shop charges, a month's claims can only take items up to the cap
+    assert.ok(keep.n * cap < v.cents, `${v.name}: ${keep.n} claims of up to ${cap}c are worth more than the ${v.cents}c month`);
+    const worth = keep.n * Math.min(cap, Math.max(...keep.slots.map(most)));
     assert.ok(worth < v.cents, `${v.name}: a month's keeps are worth ${worth}c but the month costs ${v.cents}c`);
     const month = C.ITEMS.find((i) => i.slot === 'time' && i.tier === t);
     assert.equal(month && month.price, v.cents, `the "1 month of ${v.name}" item costs the same as the membership`);
   }
   assert.ok(C.KEEP[1].slots.every((s) => s === 'b'), 'Ember keeps badges only (a nameplate is worth more than the month)');
+  // today's prices are all claimable: badges by Ember, badges and nameplates by Phoenix
+  assert.ok(most('b') <= C.keepCap(1) && most('rx') <= C.keepCap(2), 'every current shop item fits its claim cap');
+});
+
+test('an item priced above the claim cap can be bought but not claimed', async () => {
+  const pricey = { id: 'rx-test-pricey', slot: 'rx', name: 'Pricey', need: 'shop', kind: 'Nameplate', price: C.keepCap(2) + 100, art: '', card: '', color: '#fff' };
+  C.ITEMS.push(pricey); C.ITEM[pricey.id] = pricey;
+  try {
+    const phx = uuid();
+    await C.grant(phx, { tier: 'legend' });
+    const r = await C.claimFree(phx, pricey.id);
+    assert.equal(r.ok, false);
+    assert.match(r.error, /Monthly claims cover items up to \$5\.99/);
+    assert.equal((await C.claimFree(phx, 'rx-storm')).ok, true, 'a normally priced nameplate is still claimable');
+    assert.equal((await C.getRecord(phx)).sup['free:' + new Date().toISOString().slice(0, 7)], '1', 'the refused claim used nothing');
+  } finally { C.ITEMS.pop(); delete C.ITEM[pricey.id]; }
 });
 
 test('turning every badge off shows no badges (not the defaults)', async () => {

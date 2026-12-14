@@ -17,7 +17,7 @@
   if (window.LitCosmetics) return;
   const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
   const AUTH = API || 'https://api.litstats.com';  // Discord sign-in is a top-level redirect (no CORS), so keep it on the API host
-  const CACHE_KEY = 'litstats_cosmap_v2', CACHE_MS = 5 * 60 * 1000;
+  const CACHE_KEY = 'litstats_cosmap_v3', CACHE_MS = 5 * 60 * 1000;
   const clean = (u) => String(u || '').replace(/-/g, '').toLowerCase();
   const TIER_C = { supporter: 'var(--ls-supporter)', champion: 'var(--ls-champion)', legend: 'var(--ls-legend)' };
   const TIER_NAME = { supporter: 'Ember', champion: 'Ember', legend: 'Phoenix' };
@@ -25,8 +25,19 @@
 
   // Badge names and art come with the map (defs): { id: [name, art path, kind] }. Award badges (aw-*) are given out
   // by LitStats for contributing, so they don't link to the shop.
+  // Nameplates come the same way, { id: [name, art, kind, colour, card art] }, and are drawn by setting the
+  // --plate-c / --plate / --plate-card variables that cosmetics.css uses, so a new nameplate needs no CSS.
   let DEFS = {};
   const escA = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const abs = (p) => '/' + String(p).replace(/^\/+/, '');      // from the site root, wherever the variable is used
+  const PLATE_VARS = ['--plate-c', '--plate', '--plate-card'];
+  function setPlate(node, id) {
+    const d = DEFS[id]; if (!node || !d || !d[3]) return;
+    node.style.setProperty('--plate-c', d[3]);
+    node.style.setProperty('--plate', `url("${abs(d[1])}")`);
+    node.style.setProperty('--plate-card', `url("${abs(d[4] || d[1])}")`);
+  }
+  const clearPlate = (node) => { if (node) PLATE_VARS.forEach((v) => node.style.removeProperty(v)); };
 
   let MAP = {}, ready = false, cssLoaded = false;
 
@@ -42,7 +53,7 @@
   }
   function loadCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=22957ae8'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=8b040aca'; document.head.appendChild(l);
   }
 
   const accentOf = (look) => look.ac || TIER_C[look.tier] || 'var(--accent)';
@@ -78,10 +89,10 @@
     host?.querySelectorAll(':scope > .ls-title').forEach((t) => t.remove());
     if (el.hasAttribute('data-cos-profile')) {
       const card = el.closest('.profile-card');
-      if (card) { card.style.removeProperty('--ls-c'); dropClasses(card, /^ls-(bn|plate|rx)(-|$)/); card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove()); card.querySelectorAll('img.ls-fr').forEach((i) => dropClasses(i, /^ls-fr(-|$)/)); }
+      if (card) { card.style.removeProperty('--ls-c'); clearPlate(card); dropClasses(card, /^ls-(bn|plate|rx)(-|$)/); card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove()); card.querySelectorAll('img.ls-fr').forEach((i) => dropClasses(i, /^ls-fr(-|$)/)); }
     } else {
       const row = el.closest('tr, [data-cos-row]');
-      if (row) { dropClasses(row, /^ls-(row|rx-)/); row.style.removeProperty('--ls-c'); }
+      if (row) { dropClasses(row, /^ls-(row|rx-)/); row.style.removeProperty('--ls-c'); clearPlate(row); }
       (row || el.parentElement)?.querySelectorAll('img.ls-fr').forEach((i) => dropClasses(i, /^ls-fr(-|$)/));
     }
     delete el.dataset.cosDone; delete el.dataset.cosTier;
@@ -112,14 +123,15 @@
         // The nameplate scene gets its own layer on every profile card (cabinet, questing, Mega Walls...), so it fades
         // the same way whatever the page's card already has (a flag, a gradient, hidden layers).
         card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove());
-        if (look.rx) { card.classList.add('ls-plate', 'ls-' + look.rx); card.insertAdjacentHTML('afterbegin', '<span class="ls-card-plate" aria-hidden="true"></span>'); }
+        clearPlate(card);
+        if (look.rx) { card.classList.add('ls-plate', 'ls-' + look.rx); setPlate(card, look.rx); card.insertAdjacentHTML('afterbegin', '<span class="ls-card-plate" aria-hidden="true"></span>'); }
         const av = card.querySelector('img.player-avatar');
         if (av && look.fr) { av.classList.add('ls-fr', 'ls-fr-big', 'ls-' + look.fr); }
       }
     } else {
       const row = el.closest('tr, [data-cos-row]');
       // the row tint follows the nameplate's own colour unless the player picked an accent
-      if (row && look.rx) { row.classList.add('ls-row', 'ls-' + look.rx); row.style.setProperty('--ls-c', look.ac || `var(--plate-c, ${c})`); }
+      if (row && look.rx) { row.classList.add('ls-row', 'ls-' + look.rx); setPlate(row, look.rx); row.style.setProperty('--ls-c', look.ac || `var(--plate-c, ${c})`); }
       const scope = row || el.parentElement;
       const head = scope && scope.querySelector(HEAD_IMG);
       // big busts get the outline that follows the image's shape; decided by class too, because an image that hasn't loaded yet measures 0 wide

@@ -52,12 +52,17 @@
     const miss = it.bundle.filter((p) => !a.owned.includes(p)), own = it.bundle.filter((p) => a.owned.includes(p));
     return Math.max(0, Math.min(val(miss), it.price - val(own)));
   };
-  const freeFor = (it) => { const f = account()?.free; return !!(f && f.left > 0 && !it.bundle && f.slots.includes(it.slot) && !owns(it.id)); };
+  // claimable with a monthly claim: a badge or nameplate the tier keeps, priced within its claim cap (pricier ones are buy-only)
+  const overCap = (it) => { const f = account()?.free; return !!(f && f.cap && it.price > f.cap); };
+  const freeFor = (it) => { const f = account()?.free; return !!(f && f.left > 0 && !it.bundle && f.slots.includes(it.slot) && !owns(it.id) && !overCap(it)); };
   const img = (id, px = 16, cls = 'sp-px') => { const d = DEFS[id]; return d ? `<img class="${cls}" src="${esc(d[1])}" alt="${esc(d[0])}" width="${px}" height="${px}" loading="lazy">` : ''; };
   const badges = (ids, px = 16) => (ids && ids.length ? `<span class="ls-badges${px > 16 ? ' ls-big' : ''}">${ids.map((id) => `<span class="ls-badge">${img(id, px)}</span>`).join('')}</span>` : '');
+  // A nameplate's colour and art, as the CSS variables cosmetics.css draws it with (DEFS: [name, art, kind, colour, card]).
+  const abs = (p) => '/' + String(p).replace(/^\/+/, '');
+  const plateVars = (id) => { const d = DEFS[id]; return d && d[3] ? `--plate-c: ${d[3]}; --plate: url('${abs(d[1])}'); --plate-card: url('${abs(d[4] || d[1])}'); ` : ''; };
   /** A leaderboard row exactly as other players will see it (fr: head frame, ac: accent colour for the row tint). */
   const row = ({ pos, rx, np, font, fr, ac, b = [], value = '', name = who(), uuid = '' }) => `
-    <div class="sp-row${rx ? ` ls-row ls-${rx}` : ''}"${rx ? ` style="--ls-c: ${ac ? esc(ac) : 'var(--plate-c)'}"` : ''}>
+    <div class="sp-row${rx ? ` ls-row ls-${rx}` : ''}"${rx ? ` style="${esc(plateVars(rx) + '--ls-c: ' + (ac || 'var(--plate-c)'))}"` : ''}>
       ${pos ? `<span class="sp-pos">#${pos}</span>` : ''}<img class="sp-head${fr ? ` ls-fr ls-${fr}` : ''}" src="${head(uuid || name)}" alt="" width="28" height="28">
       <span class="sp-pname${np ? ` ls-np ls-${np}` : ''}${font ? ` ls-${font}` : ''}">${esc(name)}</span>${badges(b)}
       ${value ? `<span class="sp-val">${esc(value)}</span>` : ''}</div>`;
@@ -70,7 +75,7 @@
     } catch (netErr) {
       // fetch threw before any response: the request never reached us (a strict privacy setting or content blocker
       // blocked it, or the connection dropped). Nothing was processed, so nothing was changed or charged.
-      const e = new Error("Your browser blocked the request before it reached us, so nothing was changed or charged. This is usually a strict privacy setting or an ad/content blocker — try allowing litstats.com, or message us and we'll sort it out.");
+      const e = new Error("Your browser blocked the request before it reached us, so nothing was changed or charged. This is usually a strict privacy setting or an ad/content blocker. Try allowing litstats.com, or message us and we'll sort it out.");
       e.code = 'NETWORK'; throw e;
     }
     const d = await r.json().catch(() => ({}));
@@ -89,7 +94,7 @@
   }
   /** A change this browser made: show it on every name now (not after the 5-minute cache), then refresh the page. */
   async function changed(uuid, look) {
-    try { sessionStorage.removeItem('litstats_cosmap_v2'); } catch (_) {}
+    try { sessionStorage.removeItem('litstats_cosmap_v3'); } catch (_) {}
     window.LitCosmetics?.put?.(uuid, look || null);
     await loadAccounts();
   }
@@ -281,7 +286,8 @@
     if (!ACCOUNTS.length) { store.set(PENDING, id); return openDialog(`${head}<h2 id="sp-dialog-title">One last step: link your account</h2>${linkForm()}`); }
     const a = account(), price = priceOf(it);
     if (freeFor(it)) return openDialog(`${head}<h2 id="sp-dialog-title">Claim ${esc(it.name)}</h2><p>Use ${a.free.n > 1 ? `one of this month's ${a.free.n} claims` : "this month's claim"} on it? It stays yours forever, even without a membership.</p><div class="sp-actions"><button class="sp-btn sp-btn-gold sp-btn-lg" type="button" data-free-confirm="${it.id}">Claim</button><span class="sp-msg" role="status"></span></div>`);
-    const keepNote = included(it) ? ' You can already wear it with your membership; buying it means it stays yours after that.' : '';
+    const keepNote = (included(it) ? ' You can already wear it with your membership; buying it means it stays yours after that.' : '')
+      + (a.free?.left && a.free.slots.includes(it.slot) && overCap(it) ? ` Monthly claims cover items up to ${usd(a.free.cap)}, so this one is bought.` : '');
     if ((a.credit || 0) >= price) return openDialog(`${head}<h2 id="sp-dialog-title">${esc(it.name)}</h2><p>Pay <b>${usd(price)}</b> from your credit (${usd(a.credit)}). It shows on <b>${esc(a.name || 'your account')}</b> right away.${keepNote}</p>
       <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-confirm="${it.id}">Buy for ${usd(price)}</button><span class="sp-msg" role="status"></span></div>`);
     openDialog(`${head}<h2 id="sp-dialog-title">${esc(it.name)} · ${usd(price)}</h2><p class="sp-muted">Getting your code…</p>`);
@@ -343,7 +349,7 @@
     const name = a.name || 'YourName', c = l.ac || TIER_C[a.tier] || 'var(--accent)';
     return `<div class="sp-look-item"><span class="sp-look-cap">On leaderboards</span>${row({ pos: 1, rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', name, uuid: a.uuid })}</div>
       <div class="sp-look-item"><span class="sp-look-cap">On your profile</span>
-        <div class="sp-prof${l.rx ? ` ls-plate ls-${l.rx}` : ''}" style="--ls-c: ${esc(c)}">
+        <div class="sp-prof${l.rx ? ` ls-plate ls-${l.rx}` : ''}" style="${esc((l.rx ? plateVars(l.rx) : '') + '--ls-c: ' + c)}">
           <img class="sp-prof-head${l.fr ? ` ls-fr ls-fr-big ls-${l.fr}` : ''}" src="${head(a.uuid, 64)}" alt="" width="56" height="56">
           <div class="sp-prof-text"><div class="sp-prof-line"><span class="sp-prof-name${l.np ? ` ls-np ls-${l.np}` : ''}${l.font ? ` ls-${l.font}` : ''}">${esc(name)}</span>${badges(l.b || [], 24)}</div>
             ${l.ti ? `<span class="ls-title">${esc(l.ti)}</span>` : ''}</div>
@@ -494,7 +500,8 @@
   // Prefill the try-on with the player this visitor already uses on LitStats (pinned or last searched).
   try { NAME = (localStorage.getItem('litstats_pinnedPlayer') || (JSON.parse(localStorage.getItem('litstats_recent') || '[]')[0] || {}).name || '').replace(/^"|"$/g, '').slice(0, 16); } catch (e) {}
   if (NAME) $('#sp-name').value = NAME;
-  const defsFrom = (cat) => { const d = {}; (cat.items || []).filter((i) => i.slot === 'b').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || '']; }); (cat.awards || []).forEach((a) => { d[a.id] = [a.name, a.art, a.kind]; }); return d; };
+  const defsFrom = (cat) => { const d = {}; (cat.items || []).filter((i) => i.slot === 'b').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || '']; });
+    (cat.items || []).filter((i) => i.slot === 'rx').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || 'Nameplate', i.color, i.card]; }); (cat.awards || []).forEach((a) => { d[a.id] = [a.name, a.art, a.kind]; }); return d; };
   // badge art paths follow one pattern, so the page can draw before the catalogue arrives
   ['b-gifter', 'b-patron', 'b-supporter', 'b-champion', 'b-legend', 'ic-crown'].forEach((id) => { DEFS[id] = [id, `img/cosmetics/badges/${id}.png`, '']; });
   renderAll();

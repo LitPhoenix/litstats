@@ -89,17 +89,8 @@ tr.ls-row > td:first-child, .ls-row:not(tr) { box-shadow: inset 2px 0 0 color-mi
 .ls-row:hover { --ls-tint: color-mix(in srgb, var(--ls-c, var(--accent)) 10%, transparent); }
 .ls-row:hover::after { opacity: .85; }
 
-.ls-rx-embers { --plate-c: #ff7a2f; --plate: url('../../img/cosmetics/plates/embers.png'); --plate-card: url('../../img/cosmetics/plates/embers-card.png'); }
-.ls-rx-arcane { --plate-c: #a970ff; --plate: url('../../img/cosmetics/plates/arcane.png'); --plate-card: url('../../img/cosmetics/plates/arcane-card.png'); }
-.ls-rx-end { --plate-c: #8a6ad6; --plate: url('../../img/cosmetics/plates/end.png'); --plate-card: url('../../img/cosmetics/plates/end-card.png'); }
-.ls-rx-phoenix { --plate-c: #f5c443; --plate: url('../../img/cosmetics/plates/phoenix.png'); --plate-card: url('../../img/cosmetics/plates/phoenix-card.png'); }
-.ls-rx-nether { --plate-c: #e0453a; --plate: url('../../img/cosmetics/plates/nether.png'); --plate-card: url('../../img/cosmetics/plates/nether-card.png'); }
-.ls-rx-sakura { --plate-c: #ff8fb6; --plate: url('../../img/cosmetics/plates/sakura.png'); --plate-card: url('../../img/cosmetics/plates/sakura-card.png'); }
-.ls-rx-moonlight { --plate-c: #8fa8ff; --plate: url('../../img/cosmetics/plates/moonlight.png'); --plate-card: url('../../img/cosmetics/plates/moonlight-card.png'); }
-.ls-rx-storm { --plate-c: #6f9fe8; --plate: url('../../img/cosmetics/plates/storm.png'); --plate-card: url('../../img/cosmetics/plates/storm-card.png'); }
-.ls-rx-highroller { --plate-c: #3fbf6a; --plate: url('../../img/cosmetics/plates/highroller.png'); --plate-card: url('../../img/cosmetics/plates/highroller-card.png'); }
-.ls-rx-checkmate { --plate-c: #b9b2a4; --plate: url('../../img/cosmetics/plates/checkmate.png'); --plate-card: url('../../img/cosmetics/plates/checkmate-card.png'); }
-.ls-rx-seraph { --plate-c: #ffd25a; --plate: url('../../img/cosmetics/plates/seraph.png'); --plate-card: url('../../img/cosmetics/plates/seraph-card.png'); }
+/* Each nameplate's colour (--plate-c) and art (--plate, --plate-card) are set on the row or card by lit-cosmetics.js
+   (and supporter.js) from the shop data in img/cosmetics/shop.json, so adding a nameplate needs no CSS here. */
 
 /* ---------------- profile cards: the nameplate scene takes the flag's place (the flag moves next to the name) ----------------
    lit-cosmetics.js puts a .ls-card-plate layer first in the card. It is as tall as the card and exactly as wide as the

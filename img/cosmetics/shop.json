@@ -1,0 +1,41 @@
+{
+  "about": "Everything sold in the LitStats shop, in the order the shop shows it. The easiest way to change it is the Shop tab on the admin page, which also uploads the pictures. Prices are in US dollars; an item without a price uses the default price below. \"from\": \"2027-01-01\" makes an item appear that day (Phoenix members see it early). \"until\": \"2027-01-31\" takes it out of the shop after that day; people who own it keep it.",
+  "prices": { "badge": 2.99, "nameplate": 4.99, "bundle": 6.99 },
+  "badges": [
+    { "id": "ic-spade", "name": "Ace of Spades" },
+    { "id": "ic-king", "name": "King" },
+    { "id": "ic-knight", "name": "Knight" },
+    { "id": "ic-rook", "name": "Rook" },
+    { "id": "ic-crown", "name": "Crown" },
+    { "id": "ic-sakura", "name": "Sakura" },
+    { "id": "ic-angel", "name": "Angel" },
+    { "id": "ic-sword", "name": "Blade" },
+    { "id": "ic-moon", "name": "Crescent" },
+    { "id": "ic-bolt", "name": "Thunder" },
+    { "id": "ic-skull", "name": "Skull" },
+    { "id": "ic-star", "name": "Star" },
+    { "id": "ic-gem", "name": "Diamond" },
+    { "id": "ic-clover", "name": "Lucky Clover" },
+    { "id": "ic-axolotl", "name": "Axolotl", "art": "img/badges/axolotl.png" }
+  ],
+  "nameplates": [
+    { "id": "rx-embers", "name": "Embers", "desc": "Rising embers.", "color": "#ff7a2f" },
+    { "id": "rx-arcane", "name": "Arcane", "desc": "Runes and a floating crystal.", "color": "#a970ff" },
+    { "id": "rx-end", "name": "The End", "desc": "A violet world in a starfield.", "color": "#8a6ad6" },
+    { "id": "rx-nether", "name": "Nether", "desc": "Crimson rock and drifting ash.", "color": "#e0453a" },
+    { "id": "rx-sakura", "name": "Sakura", "desc": "A blossoming branch and falling petals.", "color": "#ff8fb6" },
+    { "id": "rx-moonlight", "name": "Moonlight", "desc": "A crescent moon over a starry night.", "color": "#8fa8ff" },
+    { "id": "rx-storm", "name": "Storm", "desc": "Rain, clouds and a forked bolt.", "color": "#6f9fe8" },
+    { "id": "rx-highroller", "name": "High Roller", "desc": "Card suits and chips on green felt.", "color": "#3fbf6a" },
+    { "id": "rx-checkmate", "name": "Checkmate", "desc": "A chessboard with a knight.", "color": "#b9b2a4" },
+    { "id": "rx-seraph", "name": "Seraph", "desc": "Drifting feathers and a halo.", "color": "#ffd25a" }
+  ],
+  "bundles": [
+    { "id": "set-sakura", "name": "Sakura set", "items": ["ic-sakura", "rx-sakura"] },
+    { "id": "set-moonlight", "name": "Moonlight set", "items": ["ic-moon", "rx-moonlight"] },
+    { "id": "set-storm", "name": "Storm set", "items": ["ic-bolt", "rx-storm"] },
+    { "id": "set-highroller", "name": "High Roller set", "items": ["ic-spade", "rx-highroller"] },
+    { "id": "set-seraph", "name": "Seraph set", "items": ["ic-angel", "rx-seraph"] },
+    { "id": "set-checkmate", "name": "Checkmate set", "price": 9.99, "items": ["ic-knight", "ic-king", "ic-rook", "rx-checkmate"] }
+  ]
+}
