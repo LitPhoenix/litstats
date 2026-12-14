@@ -207,7 +207,7 @@
   const CREDITS = [
     ['Brooke', 'Life advice'], ['Stuffy', 'Maxed games logic'], ['Mo', 'Life advice & icon design'], ['tobias49', 'Feature ideas'],
     ['Melongan', "Angel's Descent & MM trees"], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
-    ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'], ['Magnific', 'Icons'],
+    ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'],
   ];
   function creditHTML() {
     return `

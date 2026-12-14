@@ -234,6 +234,7 @@ const DYNAMIC_COST = {
   "[Warlords] Mad Skills, Yo!":         d => warlordUpgradeGroupCost(d, "skill", "Skill Upgrades"),
   "[Warlords] Extensive Training":    d => warlordUpgradeGroupCost(d, "combat", "Combat Upgrades"),
   "[Warlords] Giddy Up!":             d => warlordMountCost(d),
+  "[Pit] Big Time":                   d => pitRenownShopCost(d),   // renown left to max the renown shop
   // UHC: profession / kit / prestige / extra-ultimate achievements (subtract what the player has already maxed).
   "[UHC] Wealthy Champion":          d => uhcWealthyChampion(d),
   "[UHC] Prestigious!":              d => uhcCheapestPrestige(d, false),
@@ -1060,6 +1061,43 @@ const CustomChallengeTrackers = {
 "murdermystery:alphaspinnacle":    { compute: mmAlphaProgress, max: 17, unit: "challenges" },            // all Infection Descent challenges
 "murdermystery:assassinspinnacle": { compute: mmAssassinProgress, max: 15, unit: "challenges" },         // all Assassins Descent challenges
 }
+mergeAdminAchData();
+
+// Progress bars and text added on the admin page (assets/js/achievement-data.js, loaded before this file). They win over
+// the built-in tips (TAG_DB) and trackers. A bar adds up its parts: a number counts as itself, a list as its length,
+// true as 1; upTo caps a part, and an unfinished labelled part is listed under the bar.
+function adminValue(data, dotPath) {
+  const v = getPathValue(data, String(dotPath).split('.'));
+  return typeof v === 'number' ? v : Array.isArray(v) ? v.length : v === true ? 1 : (v && typeof v === 'object') ? Object.keys(v).length : 0;
+}
+function adminBarProgress(data, bar) {
+  let current = 0; const missing = [];
+  bar.parts.forEach(p => {
+    const v = adminValue(data, p.path), counted = p.upTo ? Math.min(v, p.upTo) : v;
+    current += counted;
+    if (p.label && p.upTo && v < p.upTo) missing.push(p.upTo > 1 ? `${p.label} (${v.toLocaleString()}/${p.upTo.toLocaleString()})` : p.label);
+  });
+  return { current, note: missing.length ? 'Missing: ' + missing.join(', ') : undefined };
+}
+function mergeAdminAchData() {
+  const D = window.LS_ACH_DATA;
+  if (!D || !Array.isArray(D.entries)) return;
+  D.entries.forEach(e => {
+    if (!e || !e.game || !e.title) return;
+    const k = `[${e.game}] ${e.title}`;
+    if (e.desc || e.tip || e.secret) {
+      const t = Object.assign({}, TAG_DB[k] || TAG_DB[e.title] || {});
+      if (e.desc) t.desc = e.desc;
+      if (e.tip) t.tip = e.tip;
+      if (e.secret && ![].concat(t.type || []).includes('Secret')) t.type = [].concat(t.type || [], 'Secret');
+      TAG_DB[k] = t;
+    }
+    if (e.bar && Array.isArray(e.bar.parts) && e.bar.parts.length && e.bar.target > 0) {
+      const bar = e.bar;
+      CustomChallengeTrackers[`${e.game}:${e.title}`] = { compute: d => adminBarProgress(d, bar), max: bar.target, unit: bar.unit || '' };
+    }
+  });
+}
 
 // Case-insensitive object walk, so "uhc" / "UHC" style key mistakes cannot silently give 0.
 function getPathValue(obj, path) {
@@ -1320,6 +1358,83 @@ function warlordMaxCost(data) {   // Warlord: reach Lv90 with any class = fully 
   WL_SKILL_LINES.forEach((l, idx) => addLine(l, WL_SKILL_LADDER, "Skill " + (idx + 1)));
   WL_COMBAT_LINES.forEach(([l, nm]) => addLine(l, WL_COMBAT_LADDER, nm));
   return { remaining, done: best.lv >= 90, doneLabel: 'Maxed', rows, ownedRows, note: best.lv >= 90 ? `${disp} at Lv90` : `Closest: ${disp} (Lv ${best.lv} / 90)` };
+}
+// Mad Skills, Yo! / Extensive Training: every skill (or combat) upgrade of one class at IX. Shows the cheapest class to finish.
+function warlordUpgradeGroupCost(data, group, groupLabel) {
+  const bg = getPathValue(data, ["rawStats", "Battleground"]) || {};
+  const isSkill = group === "skill";
+  const ladder = isSkill ? WL_SKILL_LADDER : WL_COMBAT_LADDER;
+  const lines = isSkill ? WL_SKILL_LINES.map((l, idx) => [l, "Skill " + (idx + 1)]) : WL_COMBAT_LINES;
+  let best = null;
+  for (const cls of WARLORDS_CLASSES) {
+    const disp = cls.charAt(0).toUpperCase() + cls.slice(1);
+    let remaining = 0, maxedLines = 0;
+    const rows = [], ownedRows = [];
+    for (const [line, lname] of lines) {
+      const t = Math.min(9, Math.max(0, bg[cls + "_" + line] || 0));
+      if (t >= 9) maxedLines++;
+      for (let i = 1; i <= t; i++) ownedRows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] });
+      for (let i = t + 1; i <= 9; i++) { remaining += ladder[i - 1]; rows.push({ name: `${disp} ${lname} ${ROMAN[i]}`, price: ladder[i - 1] }); }
+    }
+    if (maxedLines === lines.length) return { remaining: 0, done: true, doneLabel: "Maxed", rows: [], ownedRows, note: `${disp} ${groupLabel} maxed` };
+    if (!best || remaining < best.remaining) best = { disp, remaining, rows, ownedRows, maxedLines };
+  }
+  return { remaining: best.remaining, done: false, doneLabel: "Maxed", rows: best.rows, ownedRows: best.ownedRows,
+    note: `Cheapest: ${best.disp} (${best.maxedLines} / ${lines.length} ${groupLabel.toLowerCase()} maxed)` };
+}
+// Giddy Up!: buy a mount variation (Undying Mare or Corpse Mare, 5,000 coins each).
+const WL_MOUNTS = [["undying_mare", "Undying Mare", 5000], ["corpse_mare", "Corpse Mare", 5000]];
+function warlordMountCost(data) {
+  const owned = new Set(getPathValue(data, ["rawStats", "Battleground", "packages"]) || []);
+  const ownedRows = WL_MOUNTS.filter(([id]) => owned.has(id) || owned.has("mount_" + id)).map(([, name, price]) => ({ name, price }));
+  if (ownedRows.length) return { remaining: 0, done: true, rows: [], ownedRows, note: "Mount variation owned" };
+  return { remaining: 5000, done: false, rows: [{ name: "Undying Mare or Corpse Mare", price: 5000 }], ownedRows: [], note: "5,000 coins for Undying Mare or Corpse Mare" };
+}
+// Big Time (Pit): max out the renown shop. Every upgrade with its renown cost per tier (pit.wiki/Renown). The keys and
+// tier counts are exactly what a maxed player (oJakey) has in Pit.profile.renown_unlocks: one entry per bought tier,
+// tiers counted from 0. Total 3,420 renown.
+const PIT_RENOWN_SHOP = [
+  ["tenacity", "Tenacity", [10, 50]], ["scam_artist", "Scam Artist", [10, 20, 30, 40, 50]],
+  ["renown_gold_boost", "Renown Gold Boost", [5, 10, 10, 10, 10, 10, 10, 10, 10, 10]],
+  ["xp_bump", "Renown XP Bump", [5, 10, 10, 10, 10, 10, 20, 40, 80, 160]],
+  ["mysticism", "Mysticism", [10, 5, 5, 10, 5, 10, 10, 15, 20, 25]], ["contractor", "Contractor", [5, 5, 10, 15, 15]],
+  ["fish_maxxing", "Fish Maxxing", [5, 5, 5, 5]], ["fishing_club", "Fishing Club", [5, 5, 5, 5, 10]],
+  ["extra_hearts", "Extra Hearts", [20, 100]], ["armory", "Armory", [5, 5, 5, 5]], ["heresy", "Heresy", [10, 20, 50]],
+  ["divine_intervention", "Divine Intervention", [50, 50, 50]], ["echest_space", "Inventory Management", [50, 100, 150]],
+  ...[
+    [5, "autobuy|Autobuy", "unlock_iron_pack|Iron Pack", "unlock_obsidian_stack|Obsidian Stack", "own_carpentry|Do Your Own Carpentry"],
+    [10, "unlock_perk_overheal|Overheal", "unlock_perk_barbarian|Barbarian", "impatient|Impatient", "unlock_combat_spade|Combat Spade",
+      "beastmode_bundle|Beastmode", "unlock_bounty_solvent|Bounty Solvent", "fancy_hat|Fancy Hat", "unlock_perk_coop_cat|Co-op Cat",
+      "cool_conclave|Cool Conclave", "launch_trail_superb|Superb Launch Trail"],
+    [15, "unlock_perk_dirty|Dirty", "unlock_perk_rambo|Rambo", "unlock_perk_assistant_streaker|Assistant Streaker", "unlock_first_aid_egg|First-Aid Egg", "yummy|Yummy"],
+    [20, "unlock_diamond_leggings|Diamond Leggings", "unlock_perk_olympus|Olympus", "hermit_bundle|Hermit", "unlock_perk_marathon|Marathon",
+      "unlock_perk_recon|Recon", "unlock_jump_boost_potion|Jump Boost IV", "very_yummy|Very Yummy", "unlock_tactical_insertion|Tactical Insertion",
+      "unlock_Pants Bundle|Pants Bundle"],
+    [25, "unlock_perk_first_strike|First Strike", "apollo|Apollo"],
+    [30, "launch_trail_blazing|Blazing Launch Trail", "unlock_perk_soup|Soup", "promotion|Promotion"],
+    [35, "pure_rage|Pure Rage"],
+    [40, "extra_perk_slot|Extra Perk Slot", "highlander_bundle|Highlander", "unlock_perk_conglomerate|Conglomerate",
+      "unlock_perk_kung_fu_knowledge|Kung Fu Knowledge", "raw_numbers|Raw Numbers", "one_upper|One Upper"],
+    [45, "unlock_perk_thick|Thick"],
+    [50, "extra_killstreak_slot|Extra Killstreak Slot", "the_way|The Way", "self_confidence|Self-Confidence", "launch_trail_bang|Bang Launch Trail", "uberstreak_bundle|Uberstreak"],
+    [60, "grand_finale_bundle|Magnum Opus"], [80, "xp_industrial|Experience-Industrial Complex"],
+    [100, "fast_pass|Fast Pass", "bounty_cloak|Bounty Cloak"], [150, "to_the_moon_bundle|To the Moon"], [300, "celebrity|Celebrity"]
+  ].flatMap(([cost, ...items]) => items.map(s => [...s.split("|"), [cost]]))
+];
+function pitRenownShopCost(data) {
+  const prof = getPathValue(data, ["rawStats", "Pit", "profile"]) || {};
+  const bought = {};   // key -> set of tiers bought
+  (prof.renown_unlocks || []).forEach(u => { if (u && u.key != null) (bought[u.key] = bought[u.key] || new Set()).add(u.tier || 0); });
+  const rows = [], ownedRows = []; let remaining = 0;
+  PIT_RENOWN_SHOP.forEach(([key, name, costs]) => costs.forEach((price, t) => {
+    const label = costs.length > 1 ? `${name} ${ROMAN[t + 1]}` : name;
+    if (bought[key] && bought[key].has(t)) ownedRows.push({ name: label, price });
+    else { remaining += price; rows.push({ name: label, price }); }
+  }));
+  const have = typeof prof.renown === 'number' ? prof.renown : undefined;
+  return { remaining, done: remaining === 0, doneLabel: 'Maxed', unit: 'Renown', have, rows, ownedRows,
+    label: `${remaining.toLocaleString()} Renown left`,
+    note: remaining === 0 ? 'Renown shop maxed' : `${ownedRows.length} / ${rows.length + ownedRows.length} upgrades bought${have !== undefined ? ` · ${have.toLocaleString()} renown to spend` : ''}` };
 }
 function warlordClassLevelCost(data, cls, target) {   // per-class tiered achievement: cheapest upgrades to reach Lv`target`
   const bg = getPathValue(data, ["rawStats", "Battleground"]) || {}, disp = cls.charAt(0).toUpperCase() + cls.slice(1);
@@ -2307,7 +2422,7 @@ function computeAchievementTags(ach) {
       }
     }
 
-    if (tagData.renown) tagsHtml += ` <span class="sleek-tag" data-tag="renown" style="margin-left: 4px;">${tagData.renown} Renown</span>`;
+    if (tagData.renown && !hasLiveCost) tagsHtml += ` <span class="sleek-tag" data-tag="renown" style="margin-left: 4px;">${tagData.renown} Renown</span>`;
     if (tagData.souls) tagsHtml += ` <span class="sleek-tag" style="--tag-color: #41dada; margin-left: 4px;">${tagData.souls} Souls</span>`;
 
     if (tagData.tip) {
@@ -2367,7 +2482,7 @@ function computeAchievementTags(ach) {
   if (r) {
     const obtained = isTagObtained(dynKey), isDone = r.done || obtained;
     const fmt = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n;
-    const have = gameCurrency(cleanGame);
+    const have = r.have !== undefined ? r.have : gameCurrency(cleanGame);   // a tracker in another currency (renown) passes its own balance
     const dimGold = 'color-mix(in srgb, var(--gold) 38%, var(--text-3))';
     let tagColour = 'var(--gold)', affordCls = '';
     if (isDone) tagColour = 'color-mix(in srgb, var(--green) 45%, var(--text-3))';
@@ -2405,7 +2520,9 @@ function isTagObtained(key) {
   return _obtainedSet.has(key);
 }
 function applyAchievementTags(ach) {
-  const key = `${showSecretTags}${showBrokenTags}|${priceVersion}|${tagPlayerId()}|${ach.game}|${ach.title}`;
+  // The incoming description is part of the key: the Recent list reuses objects whose desc was already replaced,
+  // and caching "no change" from one of those would leave a fresh "???" copy (Show completed) un-replaced.
+  const key = `${showSecretTags}${showBrokenTags}|${priceVersion}|${tagPlayerId()}|${ach.game}|${ach.title}|${ach.desc}`;
   let c = _tagCache.get(key);
   if (!c) {
     const probe = { game: ach.game, title: ach.title, desc: ach.desc };
@@ -2461,12 +2578,6 @@ function updateViewBanner(missing, bookmarkedSet) {
   el.classList.toggle('hidden', !html);
 }
 
-// Skin art may be stored with or without spaces in the filename: try both before giving up.
-window.skinImgFail = function(img) {
-  const alt = img.dataset.alt;
-  if (alt && !img.dataset.tried && alt !== img.getAttribute('src')) { img.dataset.tried = '1'; img.src = alt; }
-  else img.style.display = 'none';
-};
 
 function renderDashboard() {
   if (!globalPlayerData) return;
@@ -2862,9 +2973,10 @@ function renderDashboard() {
       const skinData = normalizedSkinRewards[cleanTitle];
 
       if (skinData) {
+        // skin rewards show a diamond; the "Legendary <class>" skins show a diamond block
         const skinName = skinData.name;
-        const safePath = encodeURI(skinData.path);
-        customRewardImg = `<span class="custom-skin-badge" title="${skinName}"><img src="${safePath}" data-alt="${encodeURI(skinData.altPath || '')}" loading="lazy" decoding="async" onerror="skinImgFail(this)"> <span>${skinName}</span></span>`;
+        const icon = /^legendary\s/i.test(ach.title) ? 'img/diamond_block.png' : 'img/diamond.png';
+        customRewardImg = `<span class="custom-skin-badge" title="${skinName}"><img src="${icon}" alt="" loading="lazy" decoding="async"> <span>${skinName}</span></span>`;
       }
     }
 
@@ -2938,7 +3050,8 @@ function renderDashboard() {
   }).join('');
 
   document.getElementById('col-challenge').innerHTML = challenges.slice(0, viewLimitChal).map(ach => {
-    ach.desc = ach.desc.replace(/%%value%%|%tieramount%|\?/gi, ach.customTargetAmt ? ach.customTargetAmt.toLocaleString() : "1");
+    // "???" is a secret achievement with no description of ours yet: keep it, don't turn it into "111"
+    if (ach.desc !== '???') ach.desc = ach.desc.replace(/%%value%%|%tieramount%|\?/gi, ach.customTargetAmt ? ach.customTargetAmt.toLocaleString() : "1");
 
     let missingHtml = '';
     if (ach.missingLabels && ach.missingLabels.length > 0) {
@@ -4106,7 +4219,7 @@ async function loadPrices() {
 function rawUnitPrice(id) {
   if (!id) return null;
   const bz = priceState.bazaar && priceState.bazaar[id] && priceState.bazaar[id].quick_status && priceState.bazaar[id].quick_status.buyPrice;
-  if (bz) return { price: bz, src: 'Bazaar' };
+  if (bz >= 1) return { price: bz, src: 'Bazaar' };   // under 1 coin = nobody really selling (e.g. 0.2 for Infinite Quiver VI)
   const bin = priceState.bins && priceState.bins[id];
   if (bin) return { price: bin, src: 'AH' };
   return null;
@@ -4220,8 +4333,8 @@ function multiCostTooltipHtml(key) {
 
 // Tooltip rows for an item list: still-to-buy items first (cheapest first), then owned items (cheapest first) with an
 // "owned" badge. Mythic Favor prices sort after coin prices within their group.
-function ppItemRowsHtml(unowned, owned, cap) {
-  const priceOf = x => x.favor ? `${x.favor} Mythic Favor` : x.req ? x.req : (typeof x.price === 'number' ? x.price.toLocaleString() : '');
+function ppItemRowsHtml(unowned, owned, cap, unit) {   // unit: currency name for plain numbers (e.g. 'Renown'); coins when absent
+  const priceOf = x => x.favor ? `${x.favor} Mythic Favor` : x.req ? x.req : (typeof x.price === 'number' ? x.price.toLocaleString() + (unit ? ' ' + unit : '') : '');
   const sortKey = x => x.req ? 2e12 : x.favor ? 1e12 + x.favor : (x.price || 0);
   const byPrice = (a, b) => sortKey(a) - sortKey(b);
   const items = [...unowned.slice().sort(byPrice).map(x => ({ x, has: false })), ...owned.slice().sort(byPrice).map(x => ({ x, has: true }))];
@@ -4238,8 +4351,8 @@ function dynamicCostTooltipHtml(key) {
   // (a tiered achievement with tiers left is not obtained, see isTagObtained).
   const unowned = r.rows || [], owned = r.ownedRows || [];
   if (!unowned.length && !owned.length) return `<div class="pp-foot">${escHtml(obtained ? 'Obtained' : (r.note || (r.done ? 'Done' : '')))}</div>`;
-  const rows = ppItemRowsHtml(unowned, owned, 30);
-  const total = (!obtained && r.remaining > 0) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}</span></div>` : '';
+  const rows = ppItemRowsHtml(unowned, owned, 30, r.unit);
+  const total = (!obtained && r.remaining > 0) ? `<div class="pp-row pp-total"><span class="pp-name">Remaining</span><span class="pp-price">${r.remaining.toLocaleString()}${r.unit ? ' ' + r.unit : ''}</span></div>` : '';
   return `<div class="pp-block">${rows}${total}</div><div class="pp-foot">${escHtml(obtained ? (r.done ? 'Obtained' : (r.note || 'Obtained')) : (r.note || ''))}</div>`;
 }
 

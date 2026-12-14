@@ -12,7 +12,7 @@ const TAG_DB = {
   "Main Lobby: Hypixel Historian": { type: "Secret", tip: "Click on every bookshelf with green particles in the library to read them, each of them will be at eye level on the ground" },
   "Sneaky Snake": { type: "Secret", desc: "Score 50 points in the snake lobby minigame", tip: "The snake arcade machines are located behind the game NPCs, up the stairs" },
   "Dragon Wars: Voidseeker": { type: "Secret", desc: "Jump into the void", tip: "Climb up the mountain using your jump boost and wither blasts and jump off" },
-  "Dropper: Well, Well, Well": { type: "Map", map: "Floating Island", desc: "Only on the Floating Island map, you must drop down small jumps at a time to not die, and click on the frog in the well, near the bottom of the map" },
+  "Dropper: Well, Well, Well": { type: ["Map", "Secret"], map: "Floating Island", desc: "Only on the Floating Island map, you must drop down small jumps at a time to not die, and click on the frog in the well, near the bottom of the map" },
   "Ender Spleef: No Powerhouse": { type: "Secret", desc: "Win without using any powerups" },
   "Hypixel Says: Rebel Movement": { type: "Secret", desc: "Jump off when you are told to stand still" },
   "Zombies: Technical Difficulties!": { type: ["Secret", "Map"], map: "Prison", desc: "Interact with all of the computers on the prison map" },
@@ -21,7 +21,8 @@ const TAG_DB = {
   "Disasters: Dragon Tamer": { type: "Secret", desc: "Hit a dragon with a snowball powerup to force it to change directions" },
   "Perfectceptionception": { type: "Secret", desc: "Complete every round first and with 100% accuracy in a single Speed Builders game" },
   "Configuration": { type: "Secret", desc: "Final kill 3 players from one team, 2 from another, and 1 from the third in a single game", tip: "This unlocks a skin for Automaton, though can be done on any class" },
-  "We're Set": { type: "Map", map: "Gold Rush", desc: "Open the bank vault on the map Gold Rush", tip: "Don't mind the quality, but here's a video tutorial: https://www.youtube.com/watch?v=jSd1P0eiiy0" },
+  "We're Set": { type: ["Map", "Secret"], map: "Gold Rush", desc: "Open the bank vault on the map Gold Rush", tip: "Don't mind the quality, but here's a video tutorial: https://www.youtube.com/watch?v=jSd1P0eiiy0" },
+  "Collector's Edition": { type: "Secret" },
   "Dragon Slayer": { type: "Secret", desc: "Kill an Ender Dragon" },
   "That's... not the exit...": { type: "Secret", desc: "Help Ikrus in the Rift", tip: "It doesn't matter what dialogue options you pick" },
   "\"If you wish to defeat me...\"": { type: "Secret", desc: "Defeat Sun Gecko in the Rift" },
@@ -220,7 +221,11 @@ const PRICE_DB = {
   "Safety First": { items: [P("STONK", "Stonk")] },
   "Shrimp!?!": { items: [P("SHRIMP_THE_FISH", "Shrimp the Fish")] },
   "United in Blood": { items: [P("MIDAS_SWORD", "Midas' Sword"), P("MIDAS_JEWEL", "Midas' Jewel"), FIXED("Gilded reforge fee", 5000000)] },
-  "Higher Enchants": { items: [P("ENCHANTMENT_INFINITE_QUIVER_6", "Infinite Quiver VI")] },
+  // any level 6 book counts: the cheapest one actually for sale is shown
+  "Higher Enchants": { options: ["BLAST_PROTECTION", "BLESSING", "CRITICAL", "TITAN_KILLER", "FRAIL", "INFINITE_QUIVER"].map(e => {
+    const label = e.split("_").map(w => w[0] + w.slice(1).toLowerCase()).join(" ") + " VI";
+    return { label, items: [P(`ENCHANTMENT_${e}_6`, label)] };
+  }) },
   "Dullahan": { items: [P("HORSEMAN_CANDLE", "Horseman Candle")] },
   "Scam?": { items: [FIXED("Fairy Soul", 1000000)] },
   "Rough Deal": { items: [FIXED("Protection VI Book", 4000000)] },
