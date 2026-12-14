@@ -67,7 +67,15 @@ function run(label, cmd, args) {
   if (secret.length) say('Never published (private): ' + secret.join(', '));
   if (bot.length) say('Left out (the leaderboard bot updates these on GitHub): ' + bot.join(', '));
   if (big.length) say(`Left out (bigger than ${MAX_MB} MB): ` + big.join(', '));
-  if (!keep.length) { say('\nNothing of yours to save. Everything is already on GitHub.'); return; }
+  if (!keep.length) {
+    // nothing new, but an earlier run may have saved a change that didn't get pushed
+    git('fetch', '-q', 'origin');
+    const ahead = +(git('rev-list', '--count', 'origin/main..HEAD').stdout || '0').trim();
+    if (!ahead) { say('\nNothing of yours to save. Everything is already on GitHub.'); return; }
+    say(`\nNothing new to save, but ${ahead} saved change(s) on this computer haven't been pushed yet.`);
+    if (!yes && !/^y(es)?$/i.test(await ask('Push them now? (y/n) '))) stop('Cancelled. Nothing was pushed.');
+    return pullPush(`your ${ahead} saved change(s)`);
+  }
 
   say('\nChecking your changes:');
   run('Tests', process.execPath, ['--test', 'tests/*.test.js']);
@@ -84,7 +92,10 @@ function run(label, cmd, args) {
   gitOk('add', '-A', '--', ...keep);
   gitOk('commit', '-m', msg, '--', ...keep);
   say('\n✔ Saved on this computer.');
+  pullPush(`"${msg}"`);
+})().catch((e) => stop(e.message));
 
+function pullPush(what) {
   // Bring in the bot's leaderboard updates under yours. --autostash keeps any files you left out safe.
   process.stdout.write('Getting the latest from GitHub... ');
   const pull = git('pull', '--rebase', '--autostash', 'origin', 'main');
@@ -100,5 +111,5 @@ function run(label, cmd, args) {
   const push = git('push', 'origin', 'main');
   if (push.status !== 0) { say('failed'); stop('The push was refused: ' + (push.stderr || '').trim().split('\n').pop() + '\nYour work is saved on this computer. Run this command again in a minute.'); }
   say('ok');
-  say(`\n✔ Pushed "${msg}". GitHub Pages updates the site in a minute or two; API changes redeploy on Vercel.`);
-})().catch((e) => stop(e.message));
+  say(`\n✔ Pushed ${what}. GitHub Pages updates the site in a minute or two; API changes redeploy on Vercel.`);
+}
