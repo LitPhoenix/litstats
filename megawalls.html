@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="assets/css/global.css?v=eb5d7446">
   <link rel="stylesheet" href="assets/css/cabinet.css?v=4a0bf80b">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/megawalls.css?v=91edcc38">
+  <link rel="stylesheet" href="assets/css/megawalls.css?v=0bf458fd">
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js">
 </head>
 <body>
@@ -90,9 +90,14 @@
     <div class="mw-sk" id="mw-sk">
       <nav class="mw-sk-rail" id="sk-rail" aria-label="Classes: scroll to switch"></nav>
       <div class="mw-stage" id="mw-stage">
-        <button type="button" class="mw-side mw-side-prev" id="mw-prev" tabindex="-1" aria-label="Previous class"><img alt="" decoding="async"><span></span></button>
-        <button type="button" class="mw-side mw-side-next" id="mw-next" tabindex="-1" aria-label="Next class"><img alt="" decoding="async"><span></span></button>
-        <canvas id="mw-canvas" aria-label="3D skin preview"></canvas>
+        <div class="mw-floor" aria-hidden="true"><i class="mw-floor-grid"></i><i class="mw-floor-spot"></i><i class="mw-floor-ring"></i></div>
+        <button type="button" class="mw-side mw-side-prev" id="mw-prev" tabindex="-1"><img alt="" decoding="async"><span></span></button>
+        <button type="button" class="mw-side mw-side-next" id="mw-next" tabindex="-1"><img alt="" decoding="async"><span></span></button>
+        <canvas id="mw-canvas" aria-label="3D skin preview: drag to turn the model"></canvas>
+        <button type="button" class="mw-nav mw-nav-prev" id="mw-nav-prev" aria-label="Previous class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="mw-nav mw-nav-next" id="mw-nav-next" aria-label="Next class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <span class="mw-count" id="mw-count" aria-hidden="true"></span>
+        <button type="button" class="mw-port-btn" id="mw-port-btn" title="Every class and its equipped skin on one screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>All classes</button>
         <div class="mw-title" id="mw-title" aria-live="polite">
           <span class="mw-title-tags" id="mw-st-tags"></span>
           <h2 class="mw-title-cls" id="mw-st-class"></h2>
@@ -106,15 +111,14 @@
         </div>
         <div class="mw-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
         <p class="mw-stage-note" id="mw-note" hidden>No 3D texture found for this skin.</p>
-        <div class="mw-stage-tools">
-          <button type="button" id="mw-spin" class="settings-btn" aria-pressed="true">Rotate</button>
-          <button type="button" id="mw-pose" class="settings-btn">Pose: idle</button>
-          <button type="button" id="mw-cape" class="settings-btn" title="Show the player's Mojang cape, their OptiFine cape, or none">Cape: Mojang</button>
-          <button type="button" id="mw-port-btn" class="settings-btn" title="Every class and its equipped skin at once">Portfolio</button>
+        <div class="mw-stage-tools" role="toolbar" aria-label="Viewer options">
+          <button type="button" id="mw-spin" aria-pressed="true">Rotate</button>
+          <button type="button" id="mw-pose">Pose: idle</button>
+          <button type="button" id="mw-cape" title="Show the player's Mojang cape, their OptiFine cape, or none">Cape: Mojang</button>
         </div>
       </div>
-      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="Skin portfolio">
-        <div class="mw-port-head"><div><h2>Skin portfolio</h2><span class="mw-muted" id="mw-port-sum"></span></div><button type="button" class="settings-btn" id="mw-port-back">Back to 3D viewer</button></div>
+      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="All classes">
+        <div class="mw-port-head"><h2>All classes</h2><span class="mw-muted" id="mw-port-sum"></span><button type="button" class="mw-port-btn" id="mw-port-back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to 3D viewer</button></div>
         <div class="mw-port-grid" id="mw-port-grid"></div>
       </section>
       <div class="mw-sk-side">
@@ -138,6 +142,6 @@
   <script src="assets/js/mw-skins.js?v=edc4208d" onerror="void 0"></script>
   <script src="assets/js/global.js?v=57e6ce17"></script>
   <script defer src="assets/js/mc-engine.js?v=dd767777"></script>
-  <script defer src="assets/js/megawalls.js?v=adb3ba86"></script>
+  <script defer src="assets/js/megawalls.js?v=7d637f79"></script>
 </body>
 </html>
