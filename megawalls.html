@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="assets/css/global.css?v=eb5d7446">
   <link rel="stylesheet" href="assets/css/cabinet.css?v=4a0bf80b">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/megawalls.css?v=0fd601da">
+  <link rel="stylesheet" href="assets/css/megawalls.css?v=91edcc38">
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js">
 </head>
 <body>
@@ -87,13 +87,18 @@
   </section>
 
   <section class="mw-view" id="v-skins" hidden>
-    <div class="mw-sk">
+    <div class="mw-sk" id="mw-sk">
       <nav class="mw-sk-rail" id="sk-rail" aria-label="Classes: scroll to switch"></nav>
       <div class="mw-stage" id="mw-stage">
+        <button type="button" class="mw-side mw-side-prev" id="mw-prev" tabindex="-1" aria-label="Previous class"><img alt="" decoding="async"><span></span></button>
+        <button type="button" class="mw-side mw-side-next" id="mw-next" tabindex="-1" aria-label="Next class"><img alt="" decoding="async"><span></span></button>
         <canvas id="mw-canvas" aria-label="3D skin preview"></canvas>
-        <div class="mw-stage-top"><span id="mw-st-ic"></span><span id="mw-st-class"></span></div>
+        <div class="mw-title" id="mw-title" aria-live="polite">
+          <span class="mw-title-tags" id="mw-st-tags"></span>
+          <h2 class="mw-title-cls" id="mw-st-class"></h2>
+          <span class="mw-title-skin" id="mw-skin-name"></span>
+        </div>
         <div class="mw-stage-meta">
-          <span id="mw-skin-name"></span>
           <span id="mw-skin-sub"></span>
           <p class="mw-req" id="mw-req" hidden></p>
           <span class="mw-badge" id="mw-badge" hidden></span>
@@ -104,8 +109,14 @@
         <div class="mw-stage-tools">
           <button type="button" id="mw-spin" class="settings-btn" aria-pressed="true">Rotate</button>
           <button type="button" id="mw-pose" class="settings-btn">Pose: idle</button>
+          <button type="button" id="mw-cape" class="settings-btn" title="Show the player's Mojang cape, their OptiFine cape, or none">Cape: Mojang</button>
+          <button type="button" id="mw-port-btn" class="settings-btn" title="Every class and its equipped skin at once">Portfolio</button>
         </div>
       </div>
+      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="Skin portfolio">
+        <div class="mw-port-head"><div><h2>Skin portfolio</h2><span class="mw-muted" id="mw-port-sum"></span></div><button type="button" class="settings-btn" id="mw-port-back">Back to 3D viewer</button></div>
+        <div class="mw-port-grid" id="mw-port-grid"></div>
+      </section>
       <div class="mw-sk-side">
         <div class="mw-sk-head"><h2 id="sk-title"></h2><span class="mw-num" id="sk-count"></span></div>
         <div class="mw-grid" id="sk-grid" role="grid" aria-label="Skins"></div>
@@ -127,6 +138,6 @@
   <script src="assets/js/mw-skins.js?v=edc4208d" onerror="void 0"></script>
   <script src="assets/js/global.js?v=57e6ce17"></script>
   <script defer src="assets/js/mc-engine.js?v=dd767777"></script>
-  <script defer src="assets/js/megawalls.js?v=f2fc9eed"></script>
+  <script defer src="assets/js/megawalls.js?v=adb3ba86"></script>
 </body>
 </html>

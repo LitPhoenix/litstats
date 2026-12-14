@@ -210,8 +210,9 @@ test('badges: up to 3 shown, chosen order kept, and you can only show ones you h
   assert.deepEqual(look.b, ['ic-skull', 'b-supporter', 'ic-star']);
   assert.equal('all' in look, false, 'profiles show the same three as everywhere else');
   const many = uuid();
-  await C.grant(many, { tier: 'supporter', items: C.ITEMS.filter((i) => i.slot === 'b' && i.need === 'shop').map((i) => i.id) });
-  assert.deepEqual(C.resolveLook(await C.getRecord(many)).b, ['b-supporter', 'ic-spade', 'ic-king'], 'nothing picked: the tier badge first, three at most');
+  const shopBadges = C.ITEMS.filter((i) => i.slot === 'b' && i.need === 'shop').map((i) => i.id);   // in shop order (the admin can reorder it)
+  await C.grant(many, { tier: 'supporter', items: shopBadges });
+  assert.deepEqual(C.resolveLook(await C.getRecord(many)).b, ['b-supporter', ...shopBadges.slice(0, 2)], 'nothing picked: the tier badge first, three at most');
 });
 
 test('a picked membership badge follows the tier they have now', async () => {

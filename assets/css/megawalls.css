@@ -217,14 +217,15 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-debug pre { white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; margin: 8px 0 0; }
 
 /* ---------------- skins (fixed-height app, never a long page) ---------------- */
-.mw-sk { display: grid; grid-template-columns: 210px minmax(0, 1fr) 340px; gap: 14px; height: clamp(520px, calc(100dvh - var(--mw-top) - 72px), 820px); }
+.mw-sk { display: grid; grid-template-columns: 268px minmax(0, 1fr) 340px; gap: 14px; height: clamp(520px, calc(100dvh - var(--mw-top) - 72px), 820px); }
 .mw-sk-rail::-webkit-scrollbar { display: none; }
 .mw-sk-rail { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding-inline: 6px; display: flex; flex-direction: column; gap: 6px;
   -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
   padding-block: max(210px, calc(50vh - 180px)); }
-.mw-sr { flex: none; display: grid; grid-template-columns: 46px 1fr; gap: 4px 10px; align-items: center; padding: 8px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text-3); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
+.mw-sr { flex: none; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text-3); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
 .mw-sr .mw-fw { width: 46px; height: 46px; grid-row: 1 / span 2; }
-.mw-sr .nm { display: flex; align-items: center; gap: 6px; } .mw-sr .nm .mw-ic { width: 14px; height: 14px; }
+.mw-sr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-sr .mw-prs { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
 .mw-sr small { font-size: 11.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mw-sr:hover { color: var(--text-2); }
 .mw-sr[aria-current="true"] { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -237,10 +238,7 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 #mw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; transition: filter .25s; z-index: 1; }
 #mw-canvas:active { cursor: grabbing; } #mw-canvas[hidden] { display: none; }
 .mw-stage[data-st="locked"] #mw-canvas { filter: grayscale(.9) brightness(.5) contrast(.9); }
-.mw-stage-top { position: absolute; left: 16px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
-.mw-stage-top img { width: 20px; height: 20px; }
 .mw-stage-meta { position: absolute; left: 18px; bottom: 16px; right: 130px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
-#mw-skin-name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 #mw-skin-sub { font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
 #mw-skin-sub .mw-kind { position: static; width: 15px; height: 15px; image-rendering: pixelated; object-fit: contain; }
 .mw-stage-meta .mw-bar { width: 180px; }
@@ -314,7 +312,7 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
   .mw-sk { grid-template-columns: 1fr; height: auto; }
   .mw-stage { height: 360px; order: -1; }
   .mw-sk-rail { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 6px; -webkit-mask-image: none; mask-image: none; }
-  .mw-sr { grid-template-columns: 40px auto; min-width: 150px; } .mw-sr .mw-fw { width: 40px; height: 40px; }
+  .mw-sr { grid-template-columns: 40px auto auto; min-width: 170px; } .mw-sr .mw-fw { width: 40px; height: 40px; }
   .mw-sk-side { max-height: 440px; }
   .mw-req { max-width: 70%; }
 }
@@ -369,16 +367,63 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 /* coloured numbers inside the hero stats keep the big number size (the label rule for .mw-stat span shrank them) */
 .mw-stat b span { font: inherit !important; letter-spacing: inherit !important; text-transform: none !important; }
 .mw-stat b span i { font-size: 14px; font-weight: 400; }
-/* ready to prestige: a banner in the Prestige progress panel */
-/* the next prestige step glows green when it can be bought now */
-.mw-step.next.can { color: #062b06 !important; background: var(--mc-green, #55ff55) !important; border-color: var(--mc-green, #55ff55) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-green, #55ff55) 25%, transparent); }
-.mw-ready-banner { margin: 4px 0 10px; padding: 9px 12px; border-radius: var(--r-sm); font-weight: 600; font-size: 13.5px;
-  color: var(--mc-green, #55ff55); background: color-mix(in srgb, var(--mc-green, #55ff55) 12%, transparent); border: 1px solid color-mix(in srgb, var(--mc-green, #55ff55) 45%, transparent); }
+/* Ready to prestige: a calm green (the theme's green mixed toward the text colour), never the neon Minecraft green */
+.mw-prest { --ok: color-mix(in srgb, var(--green) 62%, var(--text)); }
+.mw-step.next.can { color: var(--ok); background: color-mix(in srgb, var(--green) 12%, var(--panel-glass)); border-color: color-mix(in srgb, var(--green) 55%, transparent); }
 
-/* class tag colours: unlocked swatches can be clicked to preview */
-.mw-sw i[role="button"] { cursor: pointer; transition: transform .12s; }
-.mw-sw i[role="button"]:hover { transform: scale(1.12); }
-.mw-sw i.pv { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The next prestige: one block with its requirements, then the perk list */
+.mw-next { padding: 12px 14px 4px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+.mw-next.ready { border-color: color-mix(in srgb, var(--green) 40%, var(--hair)); background: color-mix(in srgb, var(--green) 5%, transparent); }
+.mw-next-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 600; font-size: 14px; }
+.mw-next-h .mw-muted { font-weight: 400; font-size: 12.5px; }
+.mw-ready { font-size: 12px; font-weight: 600; color: var(--ok); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--green) 12%, transparent); }
+.mw-next .mw-need { margin: 12px 0; }
+.mw-need .row > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+.mw-need .mw-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--text-3); }
+.mw-need .mw-tick { margin: 0; color: var(--ok, var(--green)); font-weight: 600; font-size: 12px; }
+.mw-need small { display: block; margin-top: 5px; font-size: 12px; color: var(--text-3); }
+.mw-need.ok .mw-bar i { background: color-mix(in srgb, var(--green) 70%, var(--text)); }
+/* perks: numeral | perk | cost; done rows ticked, the next one highlighted */
+.mw-prest .mw-perks { margin-top: 14px; }
+.mw-prest .mw-perks li { grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; padding: 8px 6px; }
+.mw-prest .mw-perks li .pk small { display: block; font-size: 11px; color: var(--text-3); margin-bottom: 2px; }
+.mw-prest .mw-perks li .cost { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font: 600 12px/1 var(--font-num); white-space: nowrap; }
+.mw-prest .mw-perks li.done { color: var(--text-3); }
+.mw-prest .mw-perks li.done .n { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 11px; }
+.mw-prest .mw-perks li.next { color: var(--text); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: var(--r-sm); box-shadow: inset 2px 0 0 var(--accent); }
+.mw-prest .mw-perks li.next .n { border-color: var(--text-2); color: var(--text); }
+
+/* right column of the class view: prestige, then the class stats */
+.mw-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mw-col h3 { margin: 14px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.mw-col h3:first-of-type { margin-top: 4px; }
+.mw-cstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); border-radius: var(--r-sm); overflow: hidden; }
+.mw-cstats div { padding: 9px 11px; background: var(--panel-glass); min-width: 0; }
+html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); }
+.mw-cstats span { display: block; font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-cstats b { display: block; margin-top: 4px; font: 600 16px/1.1 var(--font-num); letter-spacing: -0.02em; color: var(--text); }
+.mw-cstats small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-3); }
+
+/* Mythic Favor is pink everywhere */
+.mw-mf, .mw-mf-tile b { color: var(--mc-pink); }
+.c-pink { color: #ff55ff; }
+
+/* Class tag colours: every swatch previews on click (locked ones too). The class's own colour has a ticked accent
+   ring so you can always see which one it is on; the colour being previewed has a dashed ring. */
+.mw-sw { gap: 8px; padding: 4px 2px; }
+.mw-sw i { position: relative; cursor: pointer; transition: transform .12s, opacity .12s; }
+.mw-sw i:hover { transform: scale(1.12); }
+.mw-sw i.lock { opacity: .4; }
+.mw-sw i.lock:hover, .mw-sw i.lock.pv { opacity: .85; }
+.mw-sw i.cur { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-sw i.cur::after { content: '✓'; position: absolute; right: -8px; top: -8px; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--bg); font: 700 9px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--bg); }
+.mw-sw i.pv { outline: 2px dashed var(--text-2); outline-offset: 2px; }
+.mw-sw i:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-tag-prev.locked { opacity: .75; }
+.mw-tag-info { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; flex: 1 1 260px; }
+.mw-tag-cap b { font-weight: 600; }
+.mw-lockd { color: var(--text-3); }
 
 @media (max-width: 640px) {
   /* kit hotbar: full-size slots in one row; whatever doesn't fit is cut off at the panel's right edge */
@@ -421,4 +466,97 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 .mw-cr.pr-1::before, .mw-cr.pr-2::before {
   inset: auto auto 0 0 !important; height: 2px !important; width: var(--p, 0%);
   background: color-mix(in srgb, var(--gold) 75%, transparent) !important; box-shadow: none !important; border-radius: 0 2px 2px 0;
+}
+
+/* ---------------- skin viewer: title, carousel neighbours, portfolio ---------------- */
+/* Title over the model: prestige pill and class tag, the class name in tracked capitals, the skin name between two
+   accent hairlines. A class change sweeps the name in (letter spacing closes up as it sharpens). */
+.mw-title { position: absolute; left: 0; right: 0; top: 16px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; pointer-events: none;
+  filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent)); }
+.mw-title-tags { display: inline-flex; align-items: center; gap: 8px; min-height: 17px; }
+.mw-title-tags .mw-tag { font-size: 13px; }
+.mw .mw-title-cls { margin: 0; padding-left: .16em; font-size: clamp(24px, 2.6vw, 38px); font-weight: 800; line-height: 1; letter-spacing: .16em; text-transform: uppercase;
+  background: linear-gradient(180deg, var(--text) 35%, color-mix(in srgb, var(--accent) 70%, var(--text))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mw-title-skin { display: inline-flex; align-items: center; gap: 10px; max-width: 90%; font-size: 13.5px; font-weight: 500; letter-spacing: .03em; color: var(--text-2); }
+.mw-title-skin::before, .mw-title-skin::after { content: ''; flex: none; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 80%, transparent)); }
+.mw-title-skin::after { transform: scaleX(-1); }
+.mw-title.swap .mw-title-cls { animation: mw-cls-in .55s cubic-bezier(.2, .7, .2, 1); }
+.mw-title.swap .mw-title-tags, .mw-title.swap .mw-title-skin, .mw-title-skin.swap { animation: mw-fade-up .4s .08s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes mw-cls-in { from { opacity: 0; letter-spacing: .48em; filter: blur(6px); } }
+@keyframes mw-fade-up { from { opacity: 0; transform: translateY(6px); } }
+.mw-stage-meta { bottom: 14px; }
+
+/* Neighbouring classes: faded stills either side, turned away like cards on a carousel. Click to go to that class. */
+.mw-side { position: absolute; top: 26%; height: 44%; width: 22%; z-index: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; opacity: .34; filter: saturate(.6) blur(.4px); perspective: 700px; transition: opacity .2s, filter .2s; }
+.mw-side[hidden] { display: none; }
+.mw-side img { flex: 1; min-height: 0; width: 100%; object-fit: contain; transform: rotateY(var(--ry)); image-rendering: auto; }
+.mw-side img:not([src]) { visibility: hidden; }
+.mw-side-prev { left: 2%; --ry: -24deg; }
+.mw-side-next { right: 2%; --ry: 24deg; }
+.mw-side span { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); line-height: 1.3; }
+.mw-side span small { display: block; font-size: 10.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-3); }
+.mw-side:hover, .mw-side:focus-visible { opacity: .72; filter: none; }
+.mw-stage[data-st="locked"] .mw-side { opacity: .22; }
+
+/* the rotation: the class you move to comes in from its side, the old one leaves to the other side, and a new
+   neighbour fades in at the far edge */
+.mw-stage[data-spin] #mw-canvas, .mw-stage[data-spin] .mw-side { animation-duration: .48s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
+.mw-stage[data-spin="next"] #mw-canvas { animation-name: mw-c-from-r; }
+.mw-stage[data-spin="prev"] #mw-canvas { animation-name: mw-c-from-l; }
+.mw-stage[data-spin="next"] .mw-side-prev { animation-name: mw-s-out-l; }
+.mw-stage[data-spin="prev"] .mw-side-next { animation-name: mw-s-out-r; }
+.mw-stage[data-spin="next"] .mw-side-next { animation-name: mw-s-in-r; }
+.mw-stage[data-spin="prev"] .mw-side-prev { animation-name: mw-s-in-l; }
+@keyframes mw-c-from-r { from { transform: translateX(37%) scale(.58); opacity: .3; } }
+@keyframes mw-c-from-l { from { transform: translateX(-37%) scale(.58); opacity: .3; } }
+@keyframes mw-s-out-l { from { transform: translateX(160%) scale(1.6); opacity: .9; filter: none; } }
+@keyframes mw-s-out-r { from { transform: translateX(-160%) scale(1.6); opacity: .9; filter: none; } }
+@keyframes mw-s-in-r { from { transform: translateX(45%) scale(.75); opacity: 0; } }
+@keyframes mw-s-in-l { from { transform: translateX(-45%) scale(.75); opacity: 0; } }
+
+/* stage buttons: the portfolio switch stands out a little */
+#mw-port-btn { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); color: var(--text); }
+
+/* Portfolio: every class at once. Takes the whole skins area (rail, stage and skin list step aside). */
+.mw-sk.port { grid-template-columns: 1fr; }
+.mw-sk.port > .mw-sk-rail, .mw-sk.port > .mw-stage, .mw-sk.port > .mw-sk-side { display: none; }
+.mw-port { display: flex; flex-direction: column; min-height: 0; padding: 14px; }
+.mw-port[hidden] { display: none; }
+.mw-port-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.mw-port-head h2 { margin: 0 0 3px; }
+.mw-port-head .mw-muted { font-size: 12.5px; }
+.mw-port-grid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; align-content: start; padding: 3px; }
+.mw-pc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 10px; min-width: 0;
+  background: radial-gradient(70% 45% at 50% 38%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 75%), color-mix(in srgb, var(--text) 3%, transparent);
+  border: 1px solid var(--hair); border-radius: var(--r-sm); color: var(--text-2); font: inherit; font-size: 12px; text-align: center; cursor: pointer;
+  transition: border-color .15s, transform .15s, background-color .15s; }
+.mw-pc:hover { border-color: var(--hair-strong); transform: translateY(-2px); }
+.mw-pc:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mw-pc.on { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+.mw-pc.pr-5 { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: radial-gradient(70% 45% at 50% 38%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 75%), color-mix(in srgb, var(--gold) 5%, transparent); }
+.mw-pc-art { display: block; width: 100%; aspect-ratio: 2 / 3; max-height: 170px; }
+.mw-pc-art img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
+.mw-pc-art img:not([src]) { visibility: hidden; }
+.mw-pc-tags { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 17px; flex-wrap: wrap; }
+.mw-pc-tags .mw-tag { font-size: 12px; }
+.mw-pc-np { font-size: 10.5px; color: var(--text-3); }
+.mw-pc-cls { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: .02em; }
+.mw-pc-skin { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: 11.5px; }
+.mw-pc-own { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: 4px; font: 600 10.5px/1 var(--font-num); color: var(--text-3); }
+.mw-pc-own .mw-bar { width: 70%; height: 3px; }
+
+@media (max-width: 1000px) {
+  .mw-side { top: 30%; height: 38%; width: 20%; }
+  .mw-sk.port .mw-port { max-height: none; }
+  .mw-port-grid { overflow: visible; }
+}
+@media (max-width: 640px) {
+  .mw-side { display: none; }
+  .mw-title-cls { font-size: 22px; }
+  .mw-port-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-title.swap .mw-title-cls, .mw-title.swap .mw-title-tags, .mw-title.swap .mw-title-skin, .mw-title-skin.swap, .mw-stage[data-spin] #mw-canvas, .mw-stage[data-spin] .mw-side { animation: none; }
+  .mw-pc { transition: none; } .mw-pc:hover { transform: none; }
 }
