@@ -9,6 +9,7 @@
   <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css?v=eb5d7446">
+  <link rel="stylesheet" href="assets/css/cosmetics.css?v=8b040aca">
   <style>
     body { background: var(--bg); color: var(--text); }
     main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 80px; display: flex; flex-direction: column; gap: 16px; }
@@ -56,6 +57,43 @@
     .own-list .chip img { width: 14px; height: 14px; }
     .cp-quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
     .cp-quick b { font-size: 13px; margin-right: 4px; }
+    /* tabs */
+    .cp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+    .cp-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-3); font: 600 14px inherit; font-family: inherit; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
+    .cp-tab:hover { color: var(--text); }
+    .cp-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+    /* shop tab */
+    .pill.soon { background: color-mix(in srgb, #f0b247 20%, transparent); color: #f0b247; }
+    .cp-sh-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 8px; }
+    .cp-sh-head .sp { flex: 1; }
+    .cp-sh-head:not(:first-child) { border-top: 1px solid var(--border); margin-top: 8px; }
+    .cp-sh-th { width: 92px; }
+    .cp-sh-ic { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; vertical-align: middle; }
+    .cp-sh-pl { display: inline-block; width: 84px; height: 15px; border-radius: 4px; background: right center / cover no-repeat; box-shadow: inset 2px 0 0 var(--c); vertical-align: middle; }
+    .cp-sh-set { display: inline-flex; gap: 2px; align-items: center; flex-wrap: wrap; max-width: 92px; }
+    .cp-sh-set .cp-sh-ic { width: 18px; height: 18px; }
+    .cp-sh-set .cp-sh-pl { width: 40px; height: 8px; }
+    .cp-sh-mv { white-space: nowrap; text-align: right; }
+    .cp-sh-mv .cp-btn { padding: 3px 8px; }
+    .cp-sh-f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .cp-sh-f > span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
+    .cp-sh-f em { font-style: normal; }
+    .cp-sh-f input[type=color] { width: 64px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; }
+    .cp-sh-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+    .cp-sh-pick .chip { cursor: pointer; }
+    .cp-sh-pick .chip:has(input:checked) { border-color: var(--accent); }
+    .cp-sh-note { font-size: 13px; color: #f0b247; }
+    .cp-sh-note.bad { color: #ff6b6b; }
+    .cp-sh-note:empty { display: none; }
+    .cp-sh-badges { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cp-sh-badges img { image-rendering: pixelated; }
+    .cp-sh-lb { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; overflow: hidden; font-size: 13px; }
+    .cp-sh-lb img, .cp-sh-card img { width: 24px; height: 24px; border-radius: 4px; }
+    .cp-sh-lb .sp { flex: 1; }
+    .cp-sh-card { position: relative; isolation: isolate; overflow: hidden; height: 112px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 15px; }
+    .cp-sh-card img { width: 48px; height: 48px; }
+    .cp-sh-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+    .cp-sh-steps code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -71,6 +109,16 @@
   </div>
 
   <div id="cp-app" hidden>
+    <div class="cp-tabs" role="tablist"><button class="cp-tab on" data-tab="players" role="tab">Players</button><button class="cp-tab" data-tab="shop" role="tab">Shop</button></div>
+    <div id="cp-shop" hidden style="margin-top:12px">
+      <div class="cp-card" style="padding:12px 16px" id="cp-sh-save"></div>
+      <div class="cp-card cp-quick" style="margin-top:12px" id="cp-sh-prices"></div>
+      <div class="cp-wrap" style="margin-top:12px">
+        <div class="cp-card" id="cp-sh-lists"><div class="empty">Loading the shop…</div></div>
+        <div class="cp-card cp-panel" id="cp-sh-ed"></div>
+      </div>
+    </div>
+    <div id="cp-players" style="margin-top:12px">
     <div class="cp-stats" id="cp-stats"></div>
     <div class="cp-card" style="padding:12px 16px;margin-top:12px" id="cp-keys"></div>
     <div class="cp-card cp-quick" style="margin-top:12px">
@@ -96,6 +144,7 @@
       <div class="cp-card cp-panel" id="cp-panel"><div class="empty">Click a player on the left to give or remove their cosmetics and badges.</div></div>
     </div>
     <div class="cp-card" style="margin-top:16px;padding:16px" id="cp-unclaimed"></div>
+    </div>
   </div>
 </main>
 <div id="cp-toast" role="status"></div>
@@ -144,6 +193,7 @@
       if (c) $('cp-qa-badge').innerHTML = '<optgroup label="Award badges">' + Object.keys(c.badges).filter((id) => id.startsWith('aw-')).map((id) => `<option value="${id}">${esc(c.badges[id][0])}</option>`).join('') + '</optgroup><optgroup label="Shop items">' + c.items.filter((i) => i.slot !== 'time' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('') + '</optgroup>';
       players = all.players;
       $('cp-login').hidden = true; $('cp-app').hidden = false; $('cp-logout').hidden = false;
+      if (location.hash === '#shop' && $('cp-shop').hidden) showTab('shop');
       stats(); rows(); unclaimed(); keysUI();
       if (sel) openPlayer(sel, true);
     } catch (e) {
@@ -259,6 +309,243 @@
         <td><span class="cp-row"><input class="cp-in" placeholder="Minecraft name" data-i="${x.index}" style="width:140px"><button class="cp-btn" data-assign="${x.index}">Assign</button></span></td></tr>`).join('')}</tbody></table>` : '<div class="muted" style="margin-top:6px">Every payment has been matched to a player.</div>');
     } catch (e) { $('cp-unclaimed').innerHTML = '<span class="muted">Unmatched payments could not load.</span>'; }
   }
+
+  /* ---------------- Shop tab: add and change what the shop sells (saved to img/cosmetics/shop.json) ---------------- */
+  const KIND = {
+    badge: { list: 'badges', word: 'badge', title: 'Badges', slot: 'b' },
+    nameplate: { list: 'nameplates', word: 'nameplate', title: 'Nameplates', slot: 'rx' },
+    bundle: { list: 'bundles', word: 'bundle', title: 'Bundles', slot: 'set' },
+  };
+  let shop = null, shopInfo = {}, edit = null, dirty = {};
+  const fresh = {};                          // pictures uploaded this visit, shown until the site has them (about a minute)
+  const today = () => new Date().toISOString().slice(0, 10);
+  const money = (d) => '$' + Number(d).toFixed(2);
+  const url = (p) => (/^data:/.test(p) ? p : '/' + String(p).replace(/^\/+/, ''));
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  const defPrice = (kind) => Number((shop?.prices || {})[kind] ?? { badge: 2.99, nameplate: 4.99, bundle: 6.99 }[kind]);
+  const priceOf = (kind, it) => (has(it.price) ? Number(it.price) : defPrice(kind));
+  const artOf = (kind, it) => fresh[it.id + ':art'] || it.art || (kind === 'badge' ? `img/cosmetics/badges/${it.id}.png` : `img/cosmetics/plates/${it.id.slice(3)}.png`);
+  const cardOf = (it) => fresh[it.id + ':card'] || it.card || `img/cosmetics/plates/${it.id.slice(3)}-card.png`;
+  const statusOf = (it) => (it.until && it.until < today() ? ['Out of the shop', 'off'] : it.from && it.from > today() ? ['Out ' + it.from, 'soon'] : it.until ? ['Leaves after ' + it.until, 'on'] : ['On sale', 'on']);
+  const findIt = (kind, id) => (shop?.[KIND[kind].list] || []).find((x) => x.id === id);
+  const shopItem = (id) => { for (const k of Object.keys(KIND)) { const it = findIt(k, id); if (it) return { kind: k, it }; } return null; };
+  const owners = (id) => shopInfo.owners?.[id] || 0;
+  const ownText = (n) => (n ? `${n} own${n === 1 ? 's' : ''} it` : '');
+
+  function thumb(kind, it) {
+    if (kind === 'badge') return `<img class="cp-sh-ic" src="${esc(url(artOf(kind, it)))}" alt="">`;
+    if (kind === 'nameplate') return `<span class="cp-sh-pl" style="background-image:url('${esc(url(artOf(kind, it)))}');--c:${esc(it.color || '#888')}"></span>`;
+    return `<span class="cp-sh-set">${(it.items || []).map((p) => { const s = shopItem(p); return s ? thumb(s.kind, s.it) : ''; }).join('')}</span>`;
+  }
+  /** Which members can't use a monthly claim on an item at this price (a month's claims stay worth less than the month). */
+  function overCap(kind, dollars) {
+    const slot = KIND[kind].slot;
+    return Object.values(shopInfo.tiers || {}).filter((t) => (shopInfo.keep?.[t.rank]?.slots || []).includes(slot) && Math.round(dollars * 100) > (shopInfo.keepCap?.[t.rank] || Infinity)).map((t) => t.name);
+  }
+
+  async function loadShop() {
+    try { const d = await call('shop'); shop = d.shop; shopInfo = d; dirty = {}; renderShopTab(); }
+    catch (e) { $('cp-sh-lists').innerHTML = `<div class="empty">The shop could not load: ${esc(e.message)}</div>`; }
+  }
+  function renderShopTab() { renderSaving(); renderPrices(); renderLists(); renderEditor(); }
+
+  function renderSaving() {
+    const m = shopInfo.mode;
+    $('cp-sh-save').innerHTML = m === 'github'
+      ? '<div class="cp-row"><b>Shop</b><span class="pill on">Saving to GitHub</span><span class="muted">Every save is a commit on the site\'s repo and is live in about a minute. Earlier versions stay in the repo history.</span></div>'
+      : m === 'local'
+        ? '<div class="cp-row"><b>Shop</b><span class="pill">Saving to this computer</span><span class="muted">Local test server: changes are written to the files in the project folder, not to the live site.</span></div>'
+        : `<div class="cp-row"><b>Shop</b><span class="pill off">Saving is off</span><span class="muted">You can look around; to save changes the site needs a GitHub token once.</span></div>
+          <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">How to turn on saving (about 5 minutes, once)</summary><ol class="cp-sh-steps">
+            <li>On GitHub, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings, Developer settings, Fine-grained tokens, Generate new token</a>.</li>
+            <li>Token name: <code>LitStats admin</code>. Expiration: the longest it allows (put a reminder in your calendar to renew it).</li>
+            <li>Repository access: <b>Only select repositories</b>, then pick <b>${esc((shopInfo.repo || 'litstats').split('/').pop())}</b>.</li>
+            <li>Permissions, Repository permissions, <b>Contents</b>: <b>Read and write</b>. Nothing else. Then Generate token and copy it.</li>
+            <li>On Vercel, open the project, Settings, Environment Variables. Add the key <code>GITHUB_TOKEN</code> with the token as the value, for Production. Save.</li>
+            <li>Vercel, Deployments: open the newest one, press the three dots, Redeploy. When it is done, reload this page.</li>
+          </ol></details>`;
+  }
+
+  function renderPrices() {
+    const p = shop.prices || {};
+    const caps = Object.values(shopInfo.tiers || {}).sort((a, b) => a.rank - b.rank).map((t) => {
+      const k = shopInfo.keep?.[t.rank]; if (!k) return '';
+      return `${esc(t.name)} ${k.slots.includes('rx') ? 'badges and nameplates' : 'badges'} up to ${money((shopInfo.keepCap?.[t.rank] || 0) / 100)}`;
+    }).filter(Boolean).join(', ');
+    const box = (id, label, v) => `<label class="muted">${label} $<input class="cp-in" id="${id}" value="${esc(v ?? '')}" inputmode="decimal" style="width:72px"></label>`;
+    $('cp-sh-prices').innerHTML = `<b>Default prices</b>${box('cp-sh-pb', 'Badge', p.badge)}${box('cp-sh-pn', 'Nameplate', p.nameplate)}${box('cp-sh-ps', 'Bundle', p.bundle)}
+      <button class="cp-btn pri" data-sh-a="prices">Save prices</button>
+      <span class="muted" style="flex-basis:100%">Items without their own price use these. ${caps ? `Monthly claims cover ${caps}; pricier items can still be bought.` : ''}</span>`;
+  }
+
+  function renderLists() {
+    $('cp-sh-lists').innerHTML = Object.entries(KIND).map(([k, K]) => {
+      const list = shop[K.list] || [];
+      return `<div class="cp-sh-head"><b>${K.title} (${list.length})</b><span class="sp"></span>${dirty[k] ? `<button class="cp-btn pri" data-order="${k}">Save order</button><button class="cp-btn" data-unorder>Undo</button>` : ''}<button class="cp-btn" data-new="${k}">+ New ${K.word}</button></div>
+        <table><tbody>${list.map((it, i) => {
+          const [st, cls] = statusOf(it);
+          const sub = k === 'bundle' ? (it.items || []).map((p) => shopItem(p)?.it.name || p).join(' + ') : it.desc || '';
+          return `<tr class="row ${edit && edit.kind === k && edit.id === it.id ? 'sel' : ''}" data-sh="${k}" data-id="${esc(it.id)}">
+            <td class="cp-sh-th">${thumb(k, it)}</td>
+            <td><b>${esc(it.name)}</b>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</td>
+            <td class="num">${money(priceOf(k, it))}${has(it.price) ? '' : '<div class="muted">default</div>'}</td>
+            <td><span class="pill ${cls}">${esc(st)}</span></td>
+            <td class="muted">${ownText(owners(it.id))}</td>
+            <td class="cp-sh-mv"><button class="cp-btn" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up" title="Move up in the shop">↑</button><button class="cp-btn" data-mv="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Move down" title="Move down in the shop">↓</button></td></tr>`;
+        }).join('') || `<tr><td class="empty" colspan="6">No ${K.word}s yet.</td></tr>`}</tbody></table>`;
+    }).join('');
+  }
+
+  function renderEditor() {
+    const box = $('cp-sh-ed');
+    if (!edit) { box.innerHTML = '<div class="empty">Click an item on the left to change it, or press <b>+ New</b> to add one.</div>'; return; }
+    const kind = edit.kind, K = KIND[kind], isNew = !edit.id, it = isNew ? {} : findIt(kind, edit.id) || {};
+    const n = owners(it.id), out = !isNew && it.until && it.until < today();
+    const inSet = !isNew && kind !== 'bundle' && (shop.bundles || []).find((s) => (s.items || []).includes(it.id));
+    const field = (label, html, hint) => `<label class="cp-sh-f"><span>${label}</span>${html}${hint ? `<em class="muted">${hint}</em>` : ''}</label>`;
+    const file = (id, label, hint) => field(label, `<input type="file" id="${id}" accept="image/png">`, hint + (isNew ? '' : ' Leave empty to keep the current one.'));
+    const chosen = new Set(it.items || []);
+    box.innerHTML = `
+      <h2>${isNew ? `New ${K.word}` : esc(it.name)}</h2>
+      ${isNew ? '' : `<span class="muted">${esc(statusOf(it)[0])}${n ? ' · ' + ownText(n) : ''} · id ${esc(it.id)}</span>`}
+      ${field('Name', `<input class="cp-in" id="cp-sh-name" maxlength="30" value="${esc(it.name || '')}" autocomplete="off">`, isNew ? 'Shown in the shop and when someone hovers the item.' : '')}
+      ${kind !== 'bundle' ? field('Description', `<input class="cp-in" id="cp-sh-desc" maxlength="80" value="${esc(it.desc || '')}" autocomplete="off">`, kind === 'badge' ? 'Optional.' : 'One short line, like "Rain, clouds and a forked bolt."') : ''}
+      ${kind === 'badge' ? file('cp-sh-art', 'Picture', 'A square PNG. Pixel art at 16x16 looks sharpest.') : ''}
+      ${kind === 'nameplate' ? file('cp-sh-art', 'Leaderboard picture', 'PNG, best at 640x112: shown behind the name in leaderboard rows.')
+        + file('cp-sh-card', 'Profile picture', 'PNG, best at 512x224: shown behind the profile card.')
+        + field('Colour', `<input type="color" id="cp-sh-color" value="${esc(it.color || '#8fa8ff')}">`, 'Tints the row. Pick the main colour of the picture.') : ''}
+      ${kind === 'bundle' ? `<div class="cp-sh-f"><span>Badges in the bundle</span><div class="cp-sh-pick">${(shop.badges || []).map((b) => `<label class="chip"><input type="checkbox" name="cp-sh-b" value="${esc(b.id)}" ${chosen.has(b.id) ? 'checked' : ''}>${thumb('badge', b)}${esc(b.name)}</label>`).join('')}</div></div>
+        <div class="cp-sh-f"><span>Nameplate in the bundle</span><div class="cp-sh-pick">${(shop.nameplates || []).map((p) => `<label class="chip"><input type="radio" name="cp-sh-p" value="${esc(p.id)}" ${chosen.has(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('')}</div></div>` : ''}
+      ${field('Price', `<input class="cp-in" id="cp-sh-price" inputmode="decimal" placeholder="${defPrice(kind).toFixed(2)}" value="${esc(it.price ?? '')}" style="width:110px" autocomplete="off">`, `Empty = the default price (${money(defPrice(kind))}), and it follows the default if you change it.`)}
+      <div class="cp-row" style="align-items:flex-start">
+        ${field('Comes out on', `<input class="cp-in" type="date" id="cp-sh-from" value="${esc(it.from || '')}">`)}
+        ${field('Leaves the shop after', `<input class="cp-in" type="date" id="cp-sh-until" value="${esc(it.until || '')}">`)}
+      </div>
+      <span class="muted">Both dates are optional. Before "comes out", only Phoenix members can get it. After "leaves", nobody new can, and owners keep it.</span>
+      <div class="cp-sec"><b>Preview</b><div id="cp-sh-pv"></div></div>
+      <div class="cp-sh-note" id="cp-sh-msg"></div>
+      <div class="cp-row"><button class="cp-btn pri" data-sh-a="save">${isNew ? `Add ${K.word}` : 'Save changes'}</button><button class="cp-btn" data-sh-a="cancel">Cancel</button></div>
+      ${isNew ? '' : `<div class="cp-row">${out ? '<button class="cp-btn" data-sh-a="show">Put back in the shop</button>' : '<button class="cp-btn" data-sh-a="hide">Take out of the shop</button>'}
+        <button class="cp-btn bad" data-sh-a="delete" ${n || inSet ? 'disabled' : ''} title="${esc(n ? 'Players own it: take it out of the shop instead' : inSet ? 'It is part of the ' + inSet.name : 'Delete it and its pictures')}">Delete</button></div>
+        <span class="muted">${n ? 'Players own this, so it can only be taken out of the shop (they keep it).' : inSet ? `It is part of the ${esc(inSet.name)}, so it can't be deleted.` : 'Taking it out of the shop keeps it for anyone who has it. Delete removes it and its pictures.'}</span>`}`;
+    preview();
+  }
+
+  /** The editor's live preview: the item as the site will show it, plus warnings before saving. */
+  function preview() {
+    const pv = $('cp-sh-pv'); if (!pv || !edit) return;
+    const kind = edit.kind, it = edit.id ? findIt(kind, edit.id) || {} : {};
+    const raw = ($('cp-sh-price')?.value || '').replace(/[$\s]/g, ''), cost = raw ? Number(raw) : defPrice(kind);
+    const steve = head({ name: 'MHF_Steve' }), notes = [];
+    if (kind === 'badge') {
+      const src = edit.art || (edit.id ? artOf(kind, it) : '');
+      pv.innerHTML = src ? `<div class="cp-sh-badges">${[16, 24, 64].map((s) => `<img src="${esc(url(src))}" width="${s}" height="${s}" alt="">`).join('')}
+        <span class="cp-sh-lb" style="background:var(--surface-2)"><img src="${steve}" alt=""><b>YourName</b><img src="${esc(url(src))}" width="16" height="16" alt="" style="border-radius:0"></span></div>` : '<span class="muted">Pick a picture to see it here.</span>';
+    } else if (kind === 'nameplate') {
+      const art = edit.art || (edit.id ? artOf(kind, it) : ''), card = edit.card || (edit.id ? cardOf(it) : '');
+      const c = $('cp-sh-color')?.value || '#888888';
+      const vars = `--plate-c:${c};--ls-c:${c};${art ? `--plate:url('${url(art)}');` : ''}${card ? `--plate-card:url('${url(card)}')` : ''}`;
+      pv.innerHTML = `<div class="ls-row cp-sh-lb" style="${esc(vars)}"><span class="muted">#1</span><img src="${steve}" alt=""><b>YourName</b><span class="sp"></span><span class="num">32,520</span></div>
+        <div class="cp-sh-card" style="margin-top:8px;${esc(vars)}">${card ? '<span class="ls-card-plate" aria-hidden="true"></span>' : ''}<img src="${steve}" alt=""><b>YourName</b></div>`;
+    } else {
+      const ids = [...document.querySelectorAll('[name=cp-sh-b]:checked, [name=cp-sh-p]:checked')].map((x) => x.value);
+      const sum = ids.reduce((s, id) => { const x = shopItem(id); return s + (x ? priceOf(x.kind, x.it) : 0); }, 0);
+      pv.innerHTML = ids.length ? `<span>Bought one by one: <b>${money(sum)}</b>. As this bundle: <b>${money(cost)}</b>${sum && cost < sum ? ` (${Math.round((1 - cost / sum) * 100)}% less)` : ''}.</span>` : '<span class="muted">Tick the badges and the nameplate it includes.</span>';
+      if (sum && cost > sum) notes.push(['A bundle can\'t cost more than its items bought one by one.', 1]);
+    }
+    for (const f of ['art', 'card']) if (edit[f + 'Note']) notes.push(edit[f + 'Note']);
+    if (kind !== 'bundle' && cost) { const who = overCap(kind, cost); if (who.length) notes.push([`At ${money(cost)}, ${who.join(' and ')} members can't use a monthly claim on it. They can still buy it, and wear it while they're members.`, 0]); }
+    const msg = $('cp-sh-msg');
+    msg.className = 'cp-sh-note' + (notes.some((x) => x[1]) ? ' bad' : '');
+    msg.innerHTML = notes.map((x) => esc(x[0])).join('<br>');
+  }
+
+  /** A picked file: PNG only; checks the size and shows it in the preview straight away. */
+  function pickFile(input, field) {
+    const f = input.files && input.files[0];
+    edit[field] = null; edit[field + 'Note'] = null;
+    if (!f) return preview();
+    if (f.type !== 'image/png') { edit[field + 'Note'] = ['That picture is not a PNG. Save it as .png first.', 1]; input.value = ''; return preview(); }
+    if (f.size > 1024 * 1024) { edit[field + 'Note'] = [`That picture is ${Math.round(f.size / 1024)} KB. Keep pictures under 1 MB.`, 1]; input.value = ''; return preview(); }
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const w = im.naturalWidth, h = im.naturalHeight, want = edit.kind === 'badge' ? null : field === 'art' ? [640, 112] : [512, 224];
+        edit[field] = r.result;
+        if (edit.kind === 'badge' && w !== h) { edit[field + 'Note'] = [`The picture is ${w}x${h}. Badges have to be square, like 16x16.`, 1]; edit[field] = null; input.value = ''; }
+        else if (want && (Math.abs(w / h - want[0] / want[1]) > 0.15)) edit[field + 'Note'] = [`This picture is ${w}x${h}; ${want[0]}x${want[1]} fits best. It will be cropped to fit, check the preview.`, 0];
+        preview();
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(f);
+  }
+
+  async function shopSave(change, btn, done) {
+    if (btn) btn.disabled = true;
+    try {
+      const d = await call('shopsave', { change });
+      shop = d.shop; shopInfo = { ...shopInfo, ...d };
+      if (done) done(d);
+      dirty = {};                              // the lists are the saved ones again
+      renderShopTab();
+      toast(!d.message ? 'Nothing to change.' : d.where === 'github' ? 'Saved. Live on the site in about a minute.' : 'Saved to the files on this computer.');
+    } catch (e) {
+      toast('Not saved: ' + e.message);
+      const msg = $('cp-sh-msg'); if (msg && change.op !== 'order' && change.op !== 'prices') { msg.className = 'cp-sh-note bad'; msg.textContent = e.message; }
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function shopAction(a, btn) {
+    if (a === 'prices') return shopSave({ op: 'prices', prices: { badge: $('cp-sh-pb').value, nameplate: $('cp-sh-pn').value, bundle: $('cp-sh-ps').value } }, btn);
+    if (!edit) return;
+    const kind = edit.kind, it = edit.id ? findIt(kind, edit.id) : null, name = it?.name || '';
+    if (a === 'cancel') { edit = null; renderLists(); return renderEditor(); }
+    if (a === 'hide') { if (!confirm(`Take ${name} out of the shop? Everyone who has it keeps it.`)) return; return shopSave({ op: 'hide', kind, id: edit.id }, btn); }
+    if (a === 'show') return shopSave({ op: 'show', kind, id: edit.id }, btn);
+    if (a === 'delete') { if (!confirm(`Delete ${name} and its pictures? This can't be undone from here.`)) return; return shopSave({ op: 'delete', kind, id: edit.id }, btn, () => { edit = null; }); }
+    if (a === 'save') {
+      const v = (id) => ($(id) ? $(id).value.trim() : '');
+      const item = { name: v('cp-sh-name'), price: v('cp-sh-price').replace(/[$\s]/g, ''), from: v('cp-sh-from'), until: v('cp-sh-until') };
+      if (edit.id) item.id = edit.id;
+      if (kind !== 'bundle') item.desc = v('cp-sh-desc');
+      if (kind === 'nameplate') item.color = v('cp-sh-color');
+      if (kind === 'bundle') item.items = [...document.querySelectorAll('[name=cp-sh-b]:checked, [name=cp-sh-p]:checked')].map((x) => x.value);
+      const pics = { art: edit.art || undefined, card: edit.card || undefined };
+      return shopSave({ kind, item, ...pics }, btn, (d) => {
+        if (pics.art) fresh[d.id + ':art'] = pics.art;
+        if (pics.card) fresh[d.id + ':card'] = pics.card;
+        edit = { kind, id: d.id };
+      });
+    }
+  }
+
+  // tabs (the choice is kept in the address, so a reload stays on the Shop tab)
+  function showTab(t) {
+    document.querySelectorAll('.cp-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    $('cp-players').hidden = t !== 'players'; $('cp-shop').hidden = t !== 'shop';
+    if (t === 'shop' && !shop) loadShop();
+    history.replaceState(null, '', t === 'shop' ? '#shop' : location.pathname + location.search);
+  }
+  document.querySelector('.cp-tabs').onclick = (e) => { const b = e.target.closest('.cp-tab'); if (b) showTab(b.dataset.tab); };
+  $('cp-sh-lists').onclick = (e) => {
+    const nw = e.target.closest('[data-new]'); if (nw) { edit = { kind: nw.dataset.new, id: null }; renderLists(); renderEditor(); $('cp-sh-name')?.focus(); return; }
+    const ord = e.target.closest('[data-order]'); if (ord) { const k = ord.dataset.order; return shopSave({ op: 'order', kind: k, ids: shop[KIND[k].list].map((x) => x.id) }, ord); }
+    if (e.target.closest('[data-unorder]')) return loadShop();
+    const tr = e.target.closest('tr[data-sh]'); if (!tr) return;
+    const kind = tr.dataset.sh, id = tr.dataset.id, mv = e.target.closest('[data-mv]');
+    if (mv) {
+      const list = shop[KIND[kind].list], i = list.findIndex((x) => x.id === id), j = i + Number(mv.dataset.mv);
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]]; dirty[kind] = true; return renderLists();
+    }
+    edit = { kind, id }; renderLists(); renderEditor();
+  };
+  $('cp-sh-ed').addEventListener('input', (e) => { if (e.target.type !== 'file') preview(); });
+  $('cp-sh-ed').addEventListener('change', (e) => { if (e.target.type === 'file') pickFile(e.target, e.target.id === 'cp-sh-card' ? 'card' : 'art'); else preview(); });
+  $('cp-shop').addEventListener('click', (e) => { const b = e.target.closest('[data-sh-a]'); if (b) shopAction(b.dataset.shA, b); });
 
   $('cp-go').onclick = () => { token = $('cp-token').value.trim(); try { sessionStorage.setItem('ls_admin', token); } catch (e) {} boot(); };
   $('cp-token').onkeydown = (e) => { if (e.key === 'Enter') $('cp-go').click(); };

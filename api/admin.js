@@ -42,6 +42,25 @@ module.exports = async (req, res) => {
       }
       return res.status(200).json({ players });
     }
+    if (action === 'shop' || action === 'shopsave') {
+      // The Shop tab: the shop file as it is now (on GitHub, so edits not yet live still show) and how many own each item.
+      const G = require('./_lib/github'), SE = require('./_lib/shopedit'), SHOP = require('./_lib/shop');
+      let map = {}; try { map = JSON.parse((await kv.redis(['GET', 'ls:cosmap'])) || '{}'); } catch (e) {}
+      const owners = {};
+      Object.values(map).forEach((raw) => (raw.o || []).forEach((id) => { owners[id] = (owners[id] || 0) + 1; }));
+      const info = { mode: G.mode(), repo: G.repo(), owners, keepCap: C.catalog().keepCap, keep: C.KEEP, tiers: C.TIERS };
+      if (action === 'shop') {
+        const raw = await G.read(SHOP.PATH);
+        return res.status(200).json({ ...info, shop: raw ? JSON.parse(raw) : SHOP.load() });
+      }
+      if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+      const out = await G.save(async (read) => {
+        const raw = await read(SHOP.PATH);
+        if (!raw) throw Object.assign(new Error('The shop file is missing.'), { status: 500 });
+        return SE.apply(JSON.parse(raw), b.change || {}, { taken: C.reservedIds(), owners, now: Date.now() });
+      });
+      return res.status(200).json({ ...info, ok: true, shop: out.data, id: out.id, message: out.message, where: out.where });
+    }
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());
     if (action === 'keys') return res.status(200).json(await require('./_lib/hypixelkey').setRotate(!!b.rotate));
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });
