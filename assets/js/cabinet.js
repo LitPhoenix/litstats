@@ -4221,7 +4221,7 @@ function multiCostTooltipHtml(key) {
 // Tooltip rows for an item list: still-to-buy items first (cheapest first), then owned items (cheapest first) with an
 // "owned" badge. Mythic Favor prices sort after coin prices within their group.
 function ppItemRowsHtml(unowned, owned, cap) {
-  const priceOf = x => x.favor ? `${x.favor} MF` : x.req ? x.req : (typeof x.price === 'number' ? x.price.toLocaleString() : '');
+  const priceOf = x => x.favor ? `${x.favor} Mythic Favor` : x.req ? x.req : (typeof x.price === 'number' ? x.price.toLocaleString() : '');
   const sortKey = x => x.req ? 2e12 : x.favor ? 1e12 + x.favor : (x.price || 0);
   const byPrice = (a, b) => sortKey(a) - sortKey(b);
   const items = [...unowned.slice().sort(byPrice).map(x => ({ x, has: false })), ...owned.slice().sort(byPrice).map(x => ({ x, has: true }))];
