@@ -234,20 +234,9 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
     radial-gradient(55% 30% at 50% 86%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
     radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--text) 5%, transparent), transparent 70%),
     var(--panel-glass); }
-.mw-stage::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 13%; height: 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.35), transparent); pointer-events: none; }
 #mw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; transition: filter .25s; z-index: 1; }
 #mw-canvas:active { cursor: grabbing; } #mw-canvas[hidden] { display: none; }
-.mw-stage[data-st="locked"] #mw-canvas { filter: grayscale(.9) brightness(.5) contrast(.9); }
-.mw-stage-meta { position: absolute; left: 18px; bottom: 16px; right: 130px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
-#mw-skin-sub { font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
-#mw-skin-sub .mw-kind { position: static; width: 15px; height: 15px; image-rendering: pixelated; object-fit: contain; }
-.mw-stage-meta .mw-bar { width: 180px; }
 .mw-stage-note { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; font-size: 12.5px; color: var(--text-3); z-index: 2; }
-.mw-stage-tools { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; }
-.mw-stage-tools .settings-btn { font-size: 12px; padding: 5px 10px; }
-.mw-stage-tools [aria-pressed="false"] { color: var(--text-3); }
-.mw-lock { position: absolute; right: 14px; top: 12px; z-index: 2; display: none; color: var(--text-3); }
-.mw-stage[data-st="locked"] .mw-lock { display: block; }
 .mw-sk-side { display: flex; flex-direction: column; padding: 14px; min-height: 0; }
 .mw-sk-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
 .mw-sk-side .mw-grid { overflow-y: auto; flex: 1; align-content: start; scrollbar-width: thin; padding: 3px; }
@@ -468,159 +457,235 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
   background: color-mix(in srgb, var(--gold) 75%, transparent) !important; box-shadow: none !important; border-radius: 0 2px 2px 0;
 }
 
-/* ---------------- skin viewer: the locker room ---------------- */
-/* The stage is a room: a dim back wall, a perspective floor grid, a lit spot where the current class stands and its
-   neighbours waiting in the shade either side. Sizes use the stage's own units (cqw/cqh) so the models, floor and
-   neighbours line up at any stage size. The 3D model's feet sit about 18% up from the bottom. */
-.mw-stage { container-type: size;
+/* ---------------- skin viewer: the stage ---------------- */
+/* One 3D scene: the current class on the lit pedestal in front, its neighbours on pedestals further back. The floor
+   and pedestals are drawn on a 2D canvas behind the 3D one (#mw-floor) and the sparks on one in front (#mw-fx), both
+   by projecting the scene's own 3D points, so feet land on the pedestal tops at any size. --rar is the current
+   class's prestige colour (grey, bronze, silver, gold, diamond, prismatic). */
+.mw-stage { container-type: size; --rar: #a7adb5;
   background:
-    radial-gradient(48cqh 34cqh at 50% 34%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 72%),
-    linear-gradient(180deg, transparent 55%, color-mix(in srgb, #000 22%, transparent)),
+    radial-gradient(70cqw 55cqh at 50% 36%, color-mix(in srgb, var(--rar) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, #000 4%, transparent), color-mix(in srgb, #000 30%, transparent)),
     var(--panel-glass); }
 .mw-stage::after { display: none; }
-.mw-floor { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.mw-floor-grid { position: absolute; left: -40%; right: -40%; bottom: -1cqh; height: 40cqh; transform-origin: 50% 100%; transform: perspective(70cqh) rotateX(64deg);
-  background-image: linear-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px);
-  background-size: 8cqh 8cqh; background-position: center bottom;
-  -webkit-mask-image: radial-gradient(50% 100% at 50% 100%, #000 15%, transparent 80%); mask-image: radial-gradient(50% 100% at 50% 100%, #000 15%, transparent 80%); }
-.mw-floor-spot { position: absolute; left: 50%; bottom: 12.5cqh; width: 50cqh; height: 11cqh; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 9%, transparent) 62%, transparent); }
-.mw-floor-spot::after { content: ''; position: absolute; inset: 28% 30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); }
-.mw-floor-ring { position: absolute; left: 50%; bottom: 14cqh; width: 38cqh; height: 8cqh; translate: -50% 0; border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 28%, transparent), inset 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); }
-#mw-canvas { z-index: 1; transform-origin: 50% 82%; }
+#mw-floor, #mw-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#mw-floor { z-index: 0; }
+#mw-canvas { z-index: 1; }
+#mw-fx { z-index: 2; }
 
-/* The neighbours: real 3D stills cropped head to feet, standing on the floor further back (smaller, feet a little
-   higher), turned toward the centre and in shadow. Hover lights them up; click brings them forward. */
-.mw-side { position: absolute; z-index: 2; bottom: 22cqh; height: 34cqh; translate: -50% 0; transform-origin: 50% 100%; padding: 0; border: 0; background: none;
-  color: inherit; font: inherit; cursor: pointer; filter: brightness(.4) saturate(.5); transition: filter .3s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+/* the neighbours: a clickable area over each, with a Minecraft nametag above the head */
+.mw-side { position: absolute; z-index: 3; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .mw-side[hidden] { display: none; }
-.mw-side-prev { left: calc(50% - min(33cqw, 52cqh)); }
-.mw-side-next { left: calc(50% + min(33cqw, 52cqh)); }
-.mw-side img { display: block; height: 100%; width: auto; max-width: 26cqw; object-fit: contain; object-position: 50% 100%; }
-.mw-side img:not([src]) { visibility: hidden; width: 16cqh; }
-.mw-side::before { content: ''; position: absolute; left: 50%; bottom: -2cqh; width: 26cqh; height: 4.5cqh; translate: -50% 0; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); }
-.mw-side span { position: absolute; left: 50%; bottom: calc(100% + 2cqh); translate: -50% 0; white-space: nowrap; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); line-height: 1.35; }
-.mw-side span small { display: block; font-size: 11px; font-weight: 400; letter-spacing: .02em; text-transform: none; color: var(--text-3); }
-.mw-side:hover, .mw-side:focus-visible { filter: brightness(.9) saturate(.95); transform: translateY(-1.2cqh); outline: none; }
-.mw-stage[data-st="locked"] .mw-side { filter: brightness(.3) saturate(.4); }
+.mw-side:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.mw-nt { position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; padding: 4px 6px 3px; white-space: nowrap;
+  font: 400 16px/1 var(--font-mc); color: #fff; background: rgba(0, 0, 0, .4); transition: background-color .15s, translate .2s cubic-bezier(.2, .8, .2, 1); }
+.mw-nt .mw-tag { font-size: 16px; margin-right: 6px; }
+.mw-side:hover .mw-nt, .mw-side:focus-visible .mw-nt { background: rgba(0, 0, 0, .65); translate: -50% -3px; }
 
-/* Arrows either side, the class counter and the All classes button */
-.mw-nav { position: absolute; z-index: 3; top: calc(50% - 21px); width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+/* arrows either side, and the All classes button top right */
+.mw-nav { position: absolute; z-index: 5; top: calc(50% - 21px); width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%;
   border: 1px solid var(--hair-strong); background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   color: var(--text-2); cursor: pointer; transition: color .15s, border-color .15s, transform .15s, background-color .15s; }
 .mw-nav[hidden] { display: none; }
 .mw-nav-prev { left: 14px; } .mw-nav-next { right: 14px; }
 .mw-nav:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transform: scale(1.06); }
 .mw-nav:active { transform: scale(.96); }
-.mw-nav:focus-visible, .mw-port-btn:focus-visible, .mw-stage-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mw-count { position: absolute; z-index: 2; left: 18px; top: 18px; font: 600 12px/1 var(--font-num); letter-spacing: .12em; color: var(--text-3); pointer-events: none; }
-.mw-port-btn { position: absolute; z-index: 3; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 12px; border: 0; border-radius: 999px;
+.mw-nav:focus-visible, .mw-port-btn:focus-visible, .mw-stage-tools button:focus-visible, .mw-port-act:focus-visible, .mw-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-port-btn { position: absolute; z-index: 5; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 12px; border: 0; border-radius: 999px;
   font: 700 13px/1 var(--font-ui); color: #fff; white-space: nowrap; cursor: pointer;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent);
   transition: filter .15s, transform .15s; }
 .mw-port-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-/* Viewer options as one small dock, bottom right */
-.mw-stage-tools { right: 14px; bottom: 14px; z-index: 3; flex-direction: row; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--hair);
+/* the crest, top left: the class icon on a shield in its prestige colour, the numeral on a plate below */
+.mw-crest { position: absolute; z-index: 4; left: 16px; top: 14px; display: grid; justify-items: center; gap: 6px; pointer-events: none; --rar: #a7adb5; }
+.mw-crest-shield { position: relative; display: grid; place-items: center; width: 50px; height: 58px; clip-path: polygon(50% 0, 100% 13%, 100% 58%, 50% 100%, 0 58%, 0 13%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rar) 65%, #fff), var(--rar) 45%, color-mix(in srgb, var(--rar) 55%, #000)); }
+.mw-crest-shield::before { content: ''; position: absolute; inset: 3px; clip-path: inherit; background: linear-gradient(170deg, #2c231f, #110c0b); }
+.mw-crest-shield .mw-ic { position: relative; width: 32px; height: 32px; margin-top: -6px; image-rendering: pixelated; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); }
+.mw-crest-num { position: relative; min-width: 30px; margin-top: -18px; padding: 4px 6px 3px; text-align: center; font: 400 16px/1 var(--font-mc); color: #1b1206; background: var(--rar); box-shadow: 0 0 0 2px #110c0b; }
+.mw-crest-num:empty { display: none; }
+.mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med { background: linear-gradient(110deg, #ff6b6b, #ffd36b, #6bff95, #6bd8ff, #b86bff, #ff6bd5, #ff6b6b) 0 0 / 200% 100%; animation: mw-prism 4s linear infinite; }
+.mw-crest-count { font: 600 11px/1 var(--font-num); letter-spacing: .12em; color: var(--text-3); }
+@keyframes mw-prism { to { background-position: 200% 0; } }
+
+/* the title: an item tooltip, as Minecraft draws one */
+.mw-tip { position: absolute; z-index: 4; left: 50%; top: 14px; translate: -50% 0; width: max-content; max-width: min(460px, calc(100cqw - 300px)); padding: 6px 10px 9px; overflow: hidden;
+  color: #fff; font: 400 16px/1.3 var(--font-mc); letter-spacing: .02em; text-align: left; pointer-events: none; --rar: #a7adb5;
+  background: rgba(16, 0, 16, .94); border: 2px solid #2d0064;
+  box-shadow: 2px 0 0 0 #100010, -2px 0 0 0 #100010, 0 2px 0 0 #100010, 0 -2px 0 0 #100010, 0 16px 34px -12px rgba(0, 0, 0, .7); }
+.mw-tip, .mw-tip * { font-weight: 400; }
+.mw-tip-name { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+/* rows never wrap, so the tooltip is always the same height (the stage frames the figure under it) */
+.mw-tip-skin, .mw-tip-stats { min-height: 1.3em; white-space: nowrap; overflow: hidden; }
+.mw-tip-name .mw-tag { font-size: 24px; line-height: 1.15; }
+.mw .mw-tip-cls { margin: 0; font: 400 24px/1.15 var(--font-mc); letter-spacing: .02em; color: var(--rar); white-space: nowrap; }
+.mw-tip[data-pr="0"] .mw-tip-cls { color: #fff; }
+.mw-tip[data-pr="5"] .mw-tip-cls { background: linear-gradient(90deg, #ff5555, #ffaa00, #ffff55, #55ff55, #55ffff, #5555ff, #ff55ff, #ff5555) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: mw-prism 3s linear infinite; }
+.mw-pips { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding-left: 12px; }
+.mw-pips:empty { display: none; }
+.mw-pips i { width: 8px; height: 8px; background: rgba(255, 255, 255, .14); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .35); }
+.mw-pips i.on { background: var(--rar); }
+.mw-tip[data-pr="5"] .mw-pips i.on { background: linear-gradient(135deg, #ffd36b, #6bd8ff, #ff6bd5); }
+.mw-pips span { margin-left: 6px; color: var(--rar); }
+.mw-tip-skin { display: flex; align-items: center; gap: 9px; }
+#mw-skin-name { flex: none; color: #fff; }
+#mw-skin-sub { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 0 1 auto; color: #aaa; }
+#mw-skin-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#mw-skin-sub .mw-kind, .mw-tip-state { flex: none; }
+#mw-skin-sub .mw-kind { position: static; width: 16px; height: 16px; image-rendering: pixelated; object-fit: contain; }
+#mw-skin-sub .mw-pr { position: static; font-size: 11px; }
+.mw-tip-state { color: #55ff55; }
+.mw-tip-state[hidden] { display: none; }
+.mw-tip-state[data-st="owned"] { color: #00aa00; }
+.mw-tip-state[data-st="locked"] { color: #ff5555; }
+.mw-tip-stats { color: #aaa; }
+.mw-tip.lore .mw-tip-stats { display: none; }
+.mw-tip-stats b { color: #55ff55; }
+.mw-tip-stats em { font-style: normal; color: #555; }
+.mw-tip-lore { max-width: 420px; color: #aaa; white-space: normal; }
+.mw-tip-lore[hidden] { display: none; }
+.mw-tip-bar { display: block; height: 4px; margin: 5px 0 1px; background: rgba(255, 255, 255, .12); }
+.mw-tip-bar i { display: block; height: 100%; background: #ff5555; }
+.mw-tip-meter { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--rar); transition: width .4s; }
+.mw-tip.pop { animation: mw-tip-pop .22s cubic-bezier(.2, 1.5, .4, 1); }
+.mw-tip-skin.swap { animation: mw-fade-up .3s cubic-bezier(.16, 1, .3, 1); }
+@keyframes mw-tip-pop { from { opacity: .35; transform: scale(.94); } }
+@keyframes mw-fade-up { from { opacity: 0; transform: translateY(4px); } }
+
+/* a locked skin is a hologram: a cyan beam with scanlines over the figure, a LOCKED plate on the pedestal */
+.mw-holo { position: absolute; z-index: 2; display: none; pointer-events: none; }
+.mw-stage[data-st="locked"] .mw-holo { display: block; }
+.mw-holo::before { content: ''; position: absolute; left: -22%; right: -22%; top: -6%; bottom: 0; clip-path: polygon(36% 100%, 64% 100%, 100% 0, 0 0);
+  background: repeating-linear-gradient(180deg, rgba(85, 255, 255, .1) 0 1px, transparent 1px 4px), linear-gradient(0deg, rgba(85, 255, 255, .2), rgba(85, 255, 255, 0) 80%);
+  animation: mw-scan 1.4s linear infinite; }
+@keyframes mw-scan { to { background-position: 0 8px, 0 0; } }
+.mw-holo b { position: absolute; left: 50%; top: calc(100% + var(--stamp, 12px)); translate: -50% -50%; padding: 4px 8px 3px; white-space: nowrap;
+  font: 400 16px/1 var(--font-mc); letter-spacing: .12em; text-transform: uppercase; color: #55ffff; background: rgba(0, 24, 28, .8); border: 1px solid rgba(85, 255, 255, .55); }
+
+/* bottom left: the keys; bottom right: the viewer options as one small dock */
+.mw-keys { position: absolute; z-index: 4; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 46cqw; font-size: 11.5px; color: var(--text-3); pointer-events: none; }
+.mw-keys span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mw-keys kbd { min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 5px; border: 1px solid var(--hair-strong); border-bottom-width: 2px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent); font: 600 10.5px/1 var(--font-ui); color: var(--text-2); }
+.mw-stage-tools { position: absolute; right: 14px; bottom: 14px; z-index: 5; display: flex; flex-direction: row; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--hair);
   background: color-mix(in srgb, var(--bg) 60%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .mw-stage-tools button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 12px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
 .mw-stage-tools button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
-.mw-stage-tools #mw-spin[aria-pressed="true"] { color: var(--text); }
+.mw-stage-tools #mw-emote { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.mw-stage-tools #mw-emote:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.mw-stage-tools #mw-spin[aria-pressed="false"] { color: var(--text-3); }
 .mw-stage-tools #mw-spin[aria-pressed="true"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
-.mw-stage-meta { left: 18px; right: auto; bottom: 16px; max-width: min(380px, 42cqw); }
+.mw-stage-note { z-index: 4; }
+.mw-grid.stale { opacity: .45; transition: opacity .12s; }
 
-/* Title over the model: prestige pill and class tag, the class name in tracked capitals, the skin name between two
-   accent hairlines. A class change sweeps the name in (letter spacing closes up as it sharpens). */
-.mw-title { position: absolute; left: 0; right: 0; top: 16px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; pointer-events: none;
-  filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent)); }
-.mw-title-tags { display: inline-flex; align-items: center; gap: 8px; min-height: 17px; }
-.mw-title-tags .mw-tag { font-size: 13px; }
-.mw .mw-title-cls { margin: 0; padding-left: .16em; font-size: clamp(24px, 6cqh, 44px); font-weight: 800; line-height: 1; letter-spacing: .16em; text-transform: uppercase;
-  background: linear-gradient(180deg, var(--text) 35%, color-mix(in srgb, var(--accent) 70%, var(--text))); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.mw-title-skin { display: inline-flex; align-items: center; gap: 10px; max-width: 90%; font-size: 14px; font-weight: 500; letter-spacing: .03em; color: var(--text-2); }
-.mw-title-skin::before, .mw-title-skin::after { content: ''; flex: none; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 80%, transparent)); }
-.mw-title-skin::after { transform: scaleX(-1); }
-.mw-title.swap .mw-title-cls { animation: mw-cls-in .6s cubic-bezier(.16, 1, .3, 1); }
-.mw-title.swap .mw-title-tags, .mw-title.swap .mw-title-skin, .mw-title-skin.swap { animation: mw-fade-up .45s .1s cubic-bezier(.16, 1, .3, 1) both; }
-@keyframes mw-cls-in { from { opacity: 0; letter-spacing: .5em; filter: blur(6px); } }
-@keyframes mw-fade-up { from { opacity: 0; transform: translateY(6px); } }
-
-/* The carousel move. Going to the next class: it walks in from the right spot (small and in shadow) onto the lit
-   spot, the old class steps back to the left spot, and the next one along fades in on the right. Mirrored for the
-   previous class. The spot's ring ripples as the new class lands. */
-.mw-stage[data-spin] #mw-canvas, .mw-stage[data-spin] .mw-side { animation-duration: .65s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-fill-mode: both; }
-.mw-stage[data-spin="next"] #mw-canvas { animation-name: mw-c-from-r; }
-.mw-stage[data-spin="prev"] #mw-canvas { animation-name: mw-c-from-l; }
-.mw-stage[data-spin="next"] .mw-side-prev { animation-name: mw-s-back-l; }
-.mw-stage[data-spin="prev"] .mw-side-next { animation-name: mw-s-back-r; }
-.mw-stage[data-spin="next"] .mw-side-next { animation-name: mw-s-in-r; animation-delay: .08s; }
-.mw-stage[data-spin="prev"] .mw-side-prev { animation-name: mw-s-in-l; animation-delay: .08s; }
-.mw-stage[data-spin] .mw-floor-ring { animation: mw-ring .7s cubic-bezier(.16, 1, .3, 1); }
-.mw-stage[data-spin] .mw-floor-spot { animation: mw-spot .7s ease-out; }
-@keyframes mw-c-from-r { from { transform: translateX(min(33cqw, 52cqh)) translateY(-4cqh) scale(.58); filter: brightness(.4) saturate(.5); } }
-@keyframes mw-c-from-l { from { transform: translateX(calc(-1 * min(33cqw, 52cqh))) translateY(-4cqh) scale(.58); filter: brightness(.4) saturate(.5); } }
-@keyframes mw-s-back-l { from { transform: translateX(min(33cqw, 52cqh)) translateY(4cqh) scale(1.73); filter: none; } }
-@keyframes mw-s-back-r { from { transform: translateX(calc(-1 * min(33cqw, 52cqh))) translateY(4cqh) scale(1.73); filter: none; } }
-@keyframes mw-s-in-r { from { transform: translateX(14cqw) scale(.8); opacity: 0; } }
-@keyframes mw-s-in-l { from { transform: translateX(-14cqw) scale(.8); opacity: 0; } }
-@keyframes mw-ring { from { scale: .55; opacity: 0; } 45% { opacity: 1; } }
-@keyframes mw-spot { from { opacity: .3; } 40% { opacity: 1.2; } }
+@container (max-width: 760px) {
+  .mw-keys { display: none; }
+}
+@container (max-width: 620px) {
+  .mw-crest { display: none; }
+  .mw-tip { top: 58px; max-width: calc(100cqw - 24px); padding: 5px 8px 8px; }
+  .mw .mw-tip-cls, .mw-tip-name .mw-tag { font-size: 16px; }
+  .mw-tip-stats { display: none; }
+  .mw-stage-tools button { padding: 0 9px; }
+}
 
 /* the class list: name over skin name, prestige pill on the right */
 .mw-sr .mw-fw { grid-column: 1; grid-row: 1 / span 2; }
 .mw-sr .nm { grid-column: 2; grid-row: 1; }
 .mw-sr small { grid-column: 2; grid-row: 2; }
 
-/* ---------------- All classes: 27 cards, 9 by 3, on one screen ---------------- */
+/* ---------------- All classes: the collection, 9 by 3 on one screen ---------------- */
+/* Made to be screenshotted: the player on top with their totals, then every class as a collectible card framed in
+   its prestige colour (Prestige V: a turning rainbow edge), with the prestige on a shield in the corner. */
 .mw-sk.port { grid-template-columns: 1fr; }
 .mw-sk.port > .mw-sk-rail, .mw-sk.port > .mw-stage, .mw-sk.port > .mw-sk-side { display: none; }
-.mw-port { display: flex; flex-direction: column; min-height: 0; padding: 12px 14px 14px; }
+.mw-port { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px 18px; overflow: hidden;
+  background: radial-gradient(80% 55% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #000 6%, transparent), color-mix(in srgb, #000 28%, transparent)), var(--panel-glass); }
 .mw-port[hidden] { display: none; }
-.mw-port-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
-.mw-port-head h2 { margin: 0; }
-.mw-port-head .mw-muted { flex: 1; font-size: 12.5px; }
+.mw-port-head { display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap; }
+.mw-port-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mw-port-av { width: 48px; height: 48px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.mw-port-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mw-port-kick { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.mw-port-name { display: flex; align-items: center; gap: 7px; font-size: 21px; line-height: 1.1; white-space: nowrap; }
+.mw-port-name b { font-weight: 800; color: var(--text); }
+.mw-port-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.mw-port-chip { display: flex; flex-direction: column; gap: 3px; padding: 6px 12px 6px; border-radius: 10px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 4%, transparent); }
+.mw-port-chip b { font: 700 17px/1 var(--font-num); color: var(--text); }
+.mw-port-chip b i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--text-3); }
+.mw-port-chip small { font-size: 10.5px; letter-spacing: .03em; color: var(--text-3); white-space: nowrap; }
+.mw-port-chip.gold { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.mw-port-chip.gold b { color: var(--gold-text); }
+.mw-port-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.mw-seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--bg) 50%, transparent); }
+.mw-seg[hidden] { display: none; }
+.mw-seg button { height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--text-3); font: 600 12px/1 var(--font-ui); cursor: pointer; }
+.mw-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 11%, transparent); color: var(--text); }
+.mw-port-act { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--hair-strong); background: none; color: var(--text-2); font: 600 12.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.mw-port-act:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
 .mw-port-head .mw-port-btn { position: static; height: 32px; box-shadow: none; }
-.mw-port-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mw-pc { position: relative; overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 9px;
-  background: radial-gradient(80% 50% at 50% 92%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), color-mix(in srgb, var(--text) 3%, transparent);
-  border: 1px solid var(--hair); border-radius: var(--r-sm); color: var(--text-2); font: inherit; text-align: center; cursor: pointer;
-  transition: border-color .15s, transform .2s cubic-bezier(.2, .8, .2, 1), background-color .15s; animation: mw-pc-in .5s calc(var(--i, 0) * 16ms) cubic-bezier(.16, 1, .3, 1) both; }
-.mw-pc::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--own, 0%); background: color-mix(in srgb, var(--accent) 75%, transparent); }
-.mw-pc.pr-5 { border-color: color-mix(in srgb, var(--gold) 50%, transparent); background: radial-gradient(80% 50% at 50% 92%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%), color-mix(in srgb, var(--gold) 5%, transparent); }
-.mw-pc.pr-5::after { background: var(--gold); }
-.mw-pc:hover { border-color: var(--hair-strong); transform: translateY(-3px); }
-.mw-pc:hover .mw-pc-art img { transform: scale(1.04); }
-.mw-pc:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.mw-pc.on { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
-.mw-pc-art { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-top: 6px; }
-.mw-pc-art img { display: block; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .35)); transition: transform .25s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 100%; }
+.mw-port-mark { position: absolute; right: 18px; bottom: 4px; font: 700 10px/1 var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 32%, transparent); pointer-events: none; }
+.mw-port-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+.mw-pc { --rar: #a7adb5; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; isolation: isolate;
+  border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent); border-radius: 12px; color: #fff; font: inherit; text-align: center; cursor: pointer;
+  background: radial-gradient(95% 55% at 50% 66%, color-mix(in srgb, var(--rar) 26%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--rar) 12%, #16110f), #0c0908);
+  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .16s ease-out, box-shadow .2s, border-color .2s;
+  animation: mw-deal .6s calc(var(--i, 0) * 26ms) cubic-bezier(.2, .9, .3, 1.12) backwards; }
+.mw-pc.r-0 { border-color: rgba(255, 255, 255, .1); background: linear-gradient(180deg, #17120f, #0c0908); }
+/* foil: a shine that follows the pointer; Prestige IV and V always carry a little of it */
+.mw-pc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .17) 46%, transparent 60%) var(--mx, 50%) 0 / 260% 100% no-repeat; }
+.mw-pc:hover::before { opacity: 1; }
+.mw-pc.r-4::before, .mw-pc.r-5::before { opacity: .6; background-image: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .14) 40%, rgba(110, 255, 255, .13) 47%, rgba(255, 110, 255, .13) 54%, transparent 68%); }
+.mw-pc.r-5 { border-color: transparent;
+  background: radial-gradient(95% 55% at 50% 66%, rgba(255, 122, 224, .22), transparent 72%) padding-box, linear-gradient(180deg, #1d1220, #0c0908) padding-box,
+    conic-gradient(from var(--mw-ang, 0deg), #ff6b6b, #ffd36b, #6bff95, #6bd8ff, #b86bff, #ff6bd5, #ff6b6b) border-box;
+  animation: mw-deal .6s calc(var(--i, 0) * 26ms) cubic-bezier(.2, .9, .3, 1.12) backwards, mw-ang 4s linear infinite; }
+@property --mw-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes mw-ang { to { --mw-ang: 360deg; } }
+.mw-pc:hover { border-color: var(--rar); box-shadow: 0 20px 32px -16px rgba(0, 0, 0, .85), 0 0 24px -6px var(--rar); }
+.mw-pc.r-0:hover { border-color: rgba(255, 255, 255, .3); box-shadow: 0 20px 32px -16px rgba(0, 0, 0, .85); }
+.mw-pc.r-5:hover { border-color: transparent; }
+.mw-pc.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-pc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-pc-art { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding: 14px 8px 8px; }
+.mw-pc-art img { position: relative; z-index: 1; display: block; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .5));
+  transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
 .mw-pc-art img:not([src]) { visibility: hidden; }
-.mw-pc .mw-pc-tag { position: absolute; top: 0; right: 0; font-size: 11px; }
-.mw-pc-name { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: 13px; }
-.mw-pc-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text); }
-.mw-pc-name .mw-prs { flex: none; padding: 2px 5px; font-size: 10px; }
-.mw-pc-sub { display: flex; justify-content: center; gap: 6px; min-width: 0; font-size: 11px; color: var(--text-3); }
-.mw-pc-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mw-pc-sub em { flex: none; font-style: normal; font-family: var(--font-num); color: var(--text-2); }
-@keyframes mw-pc-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.mw-pc:hover .mw-pc-art img { transform: translateY(-3%) scale(1.05); }
+.mw-pc-ped { position: absolute; left: 50%; bottom: 8px; width: 62%; aspect-ratio: 4 / 1; translate: -50% 50%; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rar) 55%, transparent), color-mix(in srgb, var(--rar) 14%, transparent) 72%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 50%, transparent); }
+.mw-pc.r-0 .mw-pc-ped { background: radial-gradient(closest-side, rgba(255, 255, 255, .14), transparent); box-shadow: none; }
+.mw-pc-med { position: absolute; z-index: 3; left: 7px; top: 7px; display: grid; place-items: center; width: clamp(30px, 22%, 40px); aspect-ratio: 5 / 6;
+  clip-path: polygon(50% 0, 100% 14%, 100% 60%, 50% 100%, 0 60%, 0 14%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rar) 60%, #fff), var(--rar) 50%, color-mix(in srgb, var(--rar) 55%, #000)); }
+.mw-pc-med b { margin-top: -10%; font: 400 16px/1 var(--font-mc); color: #1b1206; }
+.mw-pc .mw-pc-tag { position: absolute; z-index: 3; right: 8px; top: 9px; font-size: 14px; }
+.mw-pc-foot { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 2px 9px 9px; }
+.mw-pc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 800; letter-spacing: .01em; color: #fff; }
+.mw-pc-skin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgba(255, 255, 255, .58); }
+.mw-pc-own { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.mw-pc-bar { flex: 1; height: 4px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+.mw-pc-bar span { display: block; height: 100%; width: var(--own, 0%); border-radius: inherit; background: var(--rar); }
+.mw-pc.r-0 .mw-pc-bar span { background: rgba(255, 255, 255, .5); }
+.mw-pc.r-5 .mw-pc-bar span { background: linear-gradient(90deg, #ffd36b, #6bd8ff, #ff6bd5); }
+.mw-pc-own em { font: 600 10.5px/1 var(--font-num); font-style: normal; color: rgba(255, 255, 255, .72); }
+@keyframes mw-deal { from { opacity: 0; transform: perspective(700px) rotateY(-75deg) translateY(16px) scale(.9); } }
 
 @media (max-width: 1000px) {
-  .mw-port-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); grid-template-rows: none; }
-  .mw-pc-art { flex: none; height: 130px; }
+  .mw-port-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); grid-template-rows: none; }
+  .mw-pc-art { flex: none; height: 150px; }
+  .mw-port-acts { margin-left: 0; flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
-  .mw-side, .mw-count { display: none; }
-  .mw .mw-title-cls { font-size: 22px; }
   .mw-port-btn { height: 32px; padding: 0 12px 0 10px; font-size: 12px; }
-  .mw-stage-tools button { padding: 0 9px; }
-  .mw-stage-meta { max-width: 60%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mw-title.swap .mw-title-cls, .mw-title.swap .mw-title-tags, .mw-title.swap .mw-title-skin, .mw-title-skin.swap,
-  .mw-stage[data-spin] #mw-canvas, .mw-stage[data-spin] .mw-side, .mw-stage[data-spin] .mw-floor-ring, .mw-stage[data-spin] .mw-floor-spot, .mw-pc { animation: none; }
-  .mw-pc, .mw-side, .mw-nav, .mw-pc-art img { transition: none; } .mw-pc:hover, .mw-side:hover, .mw-pc:hover .mw-pc-art img { transform: none; }
+  .mw-tip.pop, .mw-tip-skin.swap, .mw-pc, .mw-pc.r-5, .mw-holo::before, .mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med, .mw-tip[data-pr="5"] .mw-tip-cls { animation: none; }
+  .mw-pc, .mw-nav, .mw-pc-art img, .mw-nt { transition: none; }
+  .mw-pc { transform: none; } .mw-pc:hover .mw-pc-art img { transform: none; }
 }
-
-/* the lock sits by the counter (top right holds the All classes button) */
-.mw-lock { left: 66px; right: auto; top: 13px; }

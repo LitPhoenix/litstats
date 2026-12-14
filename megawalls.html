@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="assets/css/global.css?v=eb5d7446">
   <link rel="stylesheet" href="assets/css/cabinet.css?v=4a0bf80b">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/megawalls.css?v=0bf458fd">
+  <link rel="stylesheet" href="assets/css/megawalls.css?v=53aa055d">
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js">
 </head>
 <body>
@@ -90,42 +90,50 @@
     <div class="mw-sk" id="mw-sk">
       <nav class="mw-sk-rail" id="sk-rail" aria-label="Classes: scroll to switch"></nav>
       <div class="mw-stage" id="mw-stage">
-        <div class="mw-floor" aria-hidden="true"><i class="mw-floor-grid"></i><i class="mw-floor-spot"></i><i class="mw-floor-ring"></i></div>
-        <button type="button" class="mw-side mw-side-prev" id="mw-prev" tabindex="-1"><img alt="" decoding="async"><span></span></button>
-        <button type="button" class="mw-side mw-side-next" id="mw-next" tabindex="-1"><img alt="" decoding="async"><span></span></button>
-        <canvas id="mw-canvas" aria-label="3D skin preview: drag to turn the model"></canvas>
+        <canvas id="mw-floor" aria-hidden="true"></canvas>
+        <canvas id="mw-canvas" aria-label="3D skin preview: drag to turn the model, click it to play an emote"></canvas>
+        <canvas id="mw-fx" aria-hidden="true"></canvas>
+        <div class="mw-holo" id="mw-holo" aria-hidden="true"><b>Locked</b></div>
+        <button type="button" class="mw-side" id="mw-prev" tabindex="-1" hidden><span class="mw-nt"></span></button>
+        <button type="button" class="mw-side" id="mw-next" tabindex="-1" hidden><span class="mw-nt"></span></button>
         <button type="button" class="mw-nav mw-nav-prev" id="mw-nav-prev" aria-label="Previous class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" class="mw-nav mw-nav-next" id="mw-nav-next" aria-label="Next class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-        <span class="mw-count" id="mw-count" aria-hidden="true"></span>
+        <div class="mw-crest" id="mw-crest" aria-hidden="true"><span class="mw-crest-shield" id="mw-crest-ic"></span><b class="mw-crest-num" id="mw-crest-num"></b><span class="mw-crest-count" id="mw-count"></span></div>
         <button type="button" class="mw-port-btn" id="mw-port-btn" title="Every class and its equipped skin on one screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>All classes</button>
-        <div class="mw-title" id="mw-title" aria-live="polite">
-          <span class="mw-title-tags" id="mw-st-tags"></span>
-          <h2 class="mw-title-cls" id="mw-st-class"></h2>
-          <span class="mw-title-skin" id="mw-skin-name"></span>
+        <div class="mw-tip" id="mw-title" aria-live="polite">
+          <div class="mw-tip-name"><span id="mw-st-tags"></span><h2 class="mw-tip-cls" id="mw-st-class"></h2><span class="mw-pips" id="mw-pips"></span></div>
+          <div class="mw-tip-skin" id="mw-tip-skin"><span id="mw-skin-name"></span><span id="mw-skin-sub"></span><span class="mw-tip-state" id="mw-badge" hidden></span></div>
+          <div class="mw-tip-stats" id="mw-tip-stats"></div>
+          <div class="mw-tip-lore" id="mw-req" hidden></div>
+          <i class="mw-tip-meter" id="mw-tip-meter"></i>
         </div>
-        <div class="mw-stage-meta">
-          <span id="mw-skin-sub"></span>
-          <p class="mw-req" id="mw-req" hidden></p>
-          <span class="mw-badge" id="mw-badge" hidden></span>
-          <div class="mw-bar" id="mw-st-bar" hidden><i></i></div>
-        </div>
-        <div class="mw-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div class="mw-keys" aria-hidden="true"><span><kbd>A</kbd><kbd>D</kbd>switch class</span><span><kbd>Space</kbd>emote</span><span><kbd>R</kbd>rotate</span><span>drag to turn</span></div>
         <p class="mw-stage-note" id="mw-note" hidden>No 3D texture found for this skin.</p>
         <div class="mw-stage-tools" role="toolbar" aria-label="Viewer options">
-          <button type="button" id="mw-spin" aria-pressed="true">Rotate</button>
+          <button type="button" id="mw-emote" title="Play an emote (Space, or click the model)">Emote</button>
+          <button type="button" id="mw-spin" aria-pressed="true" title="Turn the model (R)">Rotate</button>
           <button type="button" id="mw-pose">Pose: idle</button>
           <button type="button" id="mw-cape" title="Show the player's Mojang cape, their OptiFine cape, or none">Cape: Mojang</button>
         </div>
       </div>
-      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="All classes">
-        <div class="mw-port-head"><h2>All classes</h2><span class="mw-muted" id="mw-port-sum"></span><button type="button" class="mw-port-btn" id="mw-port-back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to 3D viewer</button></div>
+      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="Mega Walls collection">
+        <header class="mw-port-head">
+          <div class="mw-port-who" id="mw-port-who"></div>
+          <div class="mw-port-chips" id="mw-port-sum"></div>
+          <div class="mw-port-acts">
+            <div class="mw-seg" id="mw-port-sort" role="group" aria-label="Card order"><button type="button" data-sort="best" aria-pressed="true">Best first</button><button type="button" data-sort="az" aria-pressed="false">A to Z</button></div>
+            <button type="button" class="mw-port-act" id="mw-port-copy">Copy link</button>
+            <button type="button" class="mw-port-btn" id="mw-port-back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to 3D viewer</button>
+          </div>
+        </header>
         <div class="mw-port-grid" id="mw-port-grid"></div>
+        <span class="mw-port-mark" aria-hidden="true">litstats.com</span>
       </section>
       <div class="mw-sk-side">
         <div class="mw-sk-head"><h2 id="sk-title"></h2><span class="mw-num" id="sk-count"></span></div>
         <div class="mw-grid" id="sk-grid" role="grid" aria-label="Skins"></div>
         <div class="mw-legend" id="mw-legend" aria-label="Skin icon legend"></div>
-        <p class="mw-hint">Arrow keys move through the skins (↑ ↓ at the edges switch class). Scroll the class list to switch class.</p>
+        <p class="mw-hint">Arrow keys move through the skins. A and D, or scrolling over the stage or the class list, switch class.</p>
       </div>
     </div>
   </section>
@@ -142,6 +150,6 @@
   <script src="assets/js/mw-skins.js?v=edc4208d" onerror="void 0"></script>
   <script src="assets/js/global.js?v=57e6ce17"></script>
   <script defer src="assets/js/mc-engine.js?v=dd767777"></script>
-  <script defer src="assets/js/megawalls.js?v=7d637f79"></script>
+  <script defer src="assets/js/megawalls.js?v=a85a97e8"></script>
 </body>
 </html>

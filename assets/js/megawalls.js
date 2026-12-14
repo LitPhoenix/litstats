@@ -159,7 +159,7 @@
     if (cls && CLASSES.includes(cls)) selCls = cls;
     tab = ['overview', 'classes', 'skins', 'planner'].includes(v) ? v : 'overview';
     $$('#mw-tabs [data-v]').forEach(b => { b.setAttribute('aria-selected', b.dataset.v === tab); b.tabIndex = b.dataset.v === tab ? 0 : -1; });
-    $('#mw-keyhint').textContent = tab === 'classes' ? '↑ ↓ switch class' : tab === 'skins' ? '← → ↑ ↓ browse skins' : '';
+    $('#mw-keyhint').textContent = tab === 'classes' ? '↑ ↓ switch class' : tab === 'skins' ? '← → ↑ ↓ skins · A D class' : '';
     $$('.mw-view').forEach(s => s.hidden = s.id !== 'v-' + tab);
     history.replaceState(null, '', location.search + '#' + tab + (tab === 'classes' || tab === 'skins' ? '/' + selCls : ''));
     if (typeof viewer !== 'undefined' && viewer) viewer.renderPaused = tab !== 'skins' || port;
@@ -423,7 +423,11 @@
   /* ================= skins (3D) ================= */
   let hover = null, pinned = null, viewer, spin = !calm, pose = 0, token = 0, lastImg = null, leaveT = 0, skCls = selCls, skBuilt = false, port = false;
   const current = () => hover || pinned || equipped(skCls);
-  const rail = $('#sk-rail');
+  const rail = $('#sk-rail'), grid = $('#sk-grid'), stageEl = $('#mw-stage');
+  /* Rarity by prestige: grey, bronze, silver, gold, diamond, and prismatic at Prestige V. It colours the crest, the
+     centre pedestal and its sparks, the tooltip's class name and the collection cards. */
+  const RAR = ['#a7adb5', '#e0915a', '#c9cfd8', '#f0b247', '#55e6ef', '#ff7ae0'];
+  const prOf = c => CD[c]?.prestige || 0;
   function renderSkins() {
     skCls = selCls;
     if (!skBuilt || MW !== renderSkins.mw) {
@@ -434,31 +438,24 @@
       $('#mw-legend').innerHTML = ['legendary', 'comp', 'p3', 'p5', 'buy', 'ach'].map(k => { const s = { cls: '', name: '', ach: k === 'ach' ? 'x' : k === 'legendary' ? 'Legendary x' : '' };
         const ic = k === 'ach' || k === 'legendary' ? kindIcon(s) : (!KICON[KIND[k][1]] ? `<span class="mw-kind mw-pr">${KIND[k][1]}</span>` : `<img class="mw-kind" src="${KICON[KIND[k][1]]}" alt="">`);
         return `<span>${ic}${k === 'p3' ? 'Prestige III' : k === 'p5' ? 'Master (P5)' : KIND[k][0].replace(' skin', '')}</span>`; }).join('');
+      $('#mw-title').dataset.c = '';                          // a new player: redraw the tooltip's stats
     }
     ensureCape();
     if (port) { renderPort(); history.replaceState(null, '', location.search + '#skins/portfolio'); return; }
     paintSkins(); centerRail(true);
   }
-  /* One wheel notch = exactly one class. The rail no longer scrolls natively, so it can't overshoot. */
-  function stepClass(dir) {
+  /* One wheel notch = exactly one class. The rail no longer scrolls natively, so it can't overshoot. Steps that come
+     quicker than 320ms apart (fast scrolling, a held key) are "fast": the skin grid waits until you stop. */
+  let lastStep = 0;
+  function stepClass(dir, sync) {
     const i = CLASSES.indexOf(skCls), n = Math.max(0, Math.min(CLASSES.length - 1, i + dir)); if (n === i) return false;
-    skCls = selCls = CLASSES[n]; pinned = hover = null; spinStage(dir); paintSkins(); centerRail(); store.set('litstats_mw_class', selCls);
-    history.replaceState(null, '', location.search + '#skins/' + selCls); window.LitSFX?.tick?.(700 + n * 25, 18); return true;
+    const now = performance.now(), fast = !sync && now - lastStep < 320; lastStep = now;
+    goClass(CLASSES[n], fast); window.LitSFX?.tick?.(700 + n * 25, 18); return true;
   }
-  /* Carousel: on a class change the new class walks in from the side it was waiting on (small and dim, growing and
-     brightening onto the centre spot) and turns to face you, the old one steps back to the other side, and a new
-     neighbour fades in at the far side. CSS keyframes keyed on data-spin, plus the turn on the 3D model. None with
-     reduced motion. */
-  let turnF = 0;
-  function spinStage(dir) {
-    if (calm || !dir) return; const st = $('#mw-stage');
-    st.removeAttribute('data-spin'); void st.offsetWidth; st.dataset.spin = dir > 0 ? 'next' : 'prev';
-    clearTimeout(spinStage.t); spinStage.t = setTimeout(() => st.removeAttribute('data-spin'), 700);
-    if (!viewer) return;
-    // start turned the way the neighbour faced (toward the centre), then ease round to face the camera
-    const from = -dir * 1.1, t0 = performance.now(); let last = 0; cancelAnimationFrame(turnF);
-    const step = now => { const t = Math.min(1, (now - t0) / 750), off = from * Math.pow(1 - t, 3); viewer.playerWrapper.rotation.y += off - last; last = off; if (t < 1) turnF = requestAnimationFrame(step); };
-    step(t0);
+  function goClass(c, fast) {
+    skCls = selCls = c; pinned = hover = null; cancelEmote();
+    paintSkins(fast); centerRail(fast); store.set('litstats_mw_class', selCls);
+    history.replaceState(null, '', location.search + '#skins/' + selCls);
   }
   function centerRail(instant) {
     const b = $(`.mw-sr[data-c="${skCls}"]`); if (!b) return;
@@ -470,7 +467,7 @@
   let wAcc = 0;
   function wheelStep(e) {
     const px = v => e.deltaMode === 1 ? v * 40 : e.deltaMode === 2 ? v * 400 : v;
-    const dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) && e.currentTarget === $('#mw-stage') ? px(e.deltaX) : px(e.deltaY), dir = Math.sign(dy);
+    const dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) && e.currentTarget === stageEl ? px(e.deltaX) : px(e.deltaY), dir = Math.sign(dy);
     if (!dir) return;
     const i = CLASSES.indexOf(skCls); if ((dir < 0 && i === 0) || (dir > 0 && i === CLASSES.length - 1)) return;
     e.preventDefault();
@@ -478,43 +475,377 @@
     wAcc += dy; while (Math.abs(wAcc) >= 45) { if (!stepClass(Math.sign(wAcc))) { wAcc = 0; break; } wAcc -= 45 * Math.sign(wAcc); }
   }
   rail.addEventListener('wheel', e => { if (getComputedStyle(rail).flexDirection === 'column') wheelStep(e); }, { passive: false });   // phone layout scrolls sideways natively
-  $('#mw-stage').addEventListener('wheel', wheelStep, { passive: false });
+  stageEl.addEventListener('wheel', wheelStep, { passive: false });
   rail.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepClass(e.key === 'ArrowDown' ? 1 : -1); $(`.mw-sr[data-c="${skCls}"]`)?.focus({ preventScroll: true }); } });
 
-  function paintSkins() {
+  function paintSkins(fast) {
     $$('.mw-sr').forEach(b => b.dataset.c === skCls ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
     const list = BY[skCls], got = MW ? list.filter(have).length : 0;
     $('#sk-title').textContent = skCls + ' skins'; $('#sk-count').textContent = (MW ? got + ' / ' : '') + list.length;
-    $('#sk-grid').innerHTML = list.map(s => { const st = stateOf(s), r = reqOf(s), locked = st === 'locked';
+    clearTimeout(paintSkins.t);
+    if (fast) { grid.classList.add('stale'); paintSkins.t = setTimeout(buildGrid, 150); } else buildGrid();
+    paintStage(); stageGo();
+    // next in line first (the carousel needs them), then the rest of this class
+    const i = CLASSES.indexOf(skCls), near = [i + 1, i - 1, i + 2, i - 2].map(k => CLASSES[k]).filter(Boolean).map(equipped);
+    warm([...near, ...list]);
+  }
+  function buildGrid() {
+    clearTimeout(paintSkins.t); grid.classList.remove('stale');
+    grid.innerHTML = BY[skCls].map(s => { const st = stateOf(s), r = reqOf(s), locked = st === 'locked';
       const sb = st === 'equipped' ? 'Equipped' : locked ? (r.prog || 'Locked') : st === 'owned' ? 'Unlocked' : s.def ? 'Default' : st === 'unknown' ? 'Special' : '';
       return `<button type="button" class="mw-ski" role="gridcell" tabindex="-1" data-k="${esc(s.key)}" data-st="${st}" title="${esc(s.name + (s.def ? '' : ' · ' + r.text))}">${kindIcon(s)}${face(s)}<span class="nm">${esc(s.name)}</span><span class="sb">${esc(sb)}</span>${locked && r.pct != null ? `<span class="mw-bar"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i></span>` : ''}</button>`; }).join('');
-    paintStage(); paintSides();
-    const i = CLASSES.indexOf(skCls), near = [CLASSES[i - 1], CLASSES[i + 1]].filter(Boolean).map(equipped);
-    warm([...list, ...near]);                                                      // after the visible skin: the rest of this class + neighbours
+    markGrid();
   }
+  function markGrid() { const k = current().key; $$('.mw-ski').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-selected', on); }); }
   const replay = (el, cls) => { if (calm || !el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+  /* The title is an item tooltip, as Minecraft draws one: the class name in its prestige colour with its class tag
+     and prestige pips, then the skin (and whether it's yours), the class's stats, and for a locked skin what unlocks
+     it. A thin bar along the bottom fills with the class's unlocked skins. The crest top left is the class's emblem. */
   function paintStage() {
-    const s = current(), st = stateOf(s), my = ++token, r = reqOf(s), kd = KIND[kindOf(s)], p = CD[s.cls]?.prestige || 0;
-    // title: prestige pill and class tag, the class name, the skin name. The class name sweeps in on a class change;
-    // hovering another skin only fades the skin name.
-    const tl = $('#mw-title'), sn = $('#mw-skin-name');
-    $('#mw-stage').dataset.st = st; $('#mw-st-class').textContent = s.cls; $('#mw-st-tags').innerHTML = (p ? prPill(p) : '') + tagHtml(s.cls);
-    if (tl.dataset.c !== s.cls) { tl.dataset.c = s.cls; replay(tl, 'swap'); } else if (sn.textContent !== s.name) replay(sn, 'swap');
-    sn.textContent = s.name; $('#mw-skin-sub').innerHTML = (kindIcon(s) ? kindIcon(s) : '') + esc(kd ? kd[0] : 'Special skin');
-    const rq = $('#mw-req'); rq.hidden = !!s.def; rq.dataset.st = st; rq.innerHTML = s.def ? '' : `<b>${st === 'locked' || st === 'unknown' ? 'How to unlock' : 'Requirement'}</b>${esc(r.text)}`;
-    const bd = $('#mw-badge'); bd.hidden = !st; bd.dataset.st = st; bd.textContent = st === 'locked' && r.prog ? `Locked · ${r.prog}` : st;
-    const bar = $('#mw-st-bar'), showBar = st === 'locked' && r.pct != null; bar.hidden = !showBar; if (showBar) bar.firstElementChild.style.width = Math.min(100, r.pct) + '%';
-    $$('.mw-ski').forEach(b => { const on = b.dataset.k === s.key; b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-selected', on); });
+    const s = current(), c = s.cls, st = stateOf(s), my = ++token, r = reqOf(s), kd = KIND[kindOf(s)], p = prOf(c);
+    stageEl.dataset.st = st;
+    const tip = $('#mw-title'), sn = $('#mw-skin-name');
+    if (tip.dataset.c !== c) {
+      tip.dataset.c = c; tip.dataset.pr = p; tip.style.setProperty('--rar', RAR[p]);
+      $('#mw-st-tags').innerHTML = tagHtml(c); $('#mw-st-class').textContent = c;
+      const pips = $('#mw-pips'); pips.innerHTML = p ? `${'<i class="on"></i>'.repeat(p)}${'<i></i>'.repeat(5 - p)}<span>${ROM[p]}</span>` : ''; pips.title = p ? 'Prestige ' + ROM[p] : '';
+      const list = BY[c], got = MW ? list.filter(have).length : 0, pc = CD[c]?.pc || {};
+      $('#mw-tip-stats').innerHTML = MW ? [['Wins', n0(pc.wins)], ['Finals', n0(pc.final_kills)], ['FKDR', pc.final_kills != null ? ratio(pc.final_kills || 0, pc.final_deaths || 0) : '—']].map(([l, v]) => `<span>${l} <b>${v}</b></span>`).join('<em> · </em>') : `${list.length} skins`;
+      $('#mw-tip-meter').title = MW ? `${got} of ${list.length} skins unlocked` : '';
+      $('#mw-tip-meter').style.width = MW ? (got / list.length * 100).toFixed(1) + '%' : '0';
+      const cr = $('#mw-crest'); cr.dataset.pr = p; cr.style.setProperty('--rar', RAR[p]);
+      $('#mw-crest-ic').innerHTML = icon(c); $('#mw-crest-num').textContent = p ? ROM[p] : '';
+      $('#mw-count').textContent = `${CLASSES.indexOf(c) + 1} / ${CLASSES.length}`;
+      replay(tip, 'pop');
+    } else if (sn.textContent !== s.name) replay($('#mw-tip-skin'), 'swap');
+    sn.textContent = s.name; $('#mw-skin-sub').innerHTML = kindIcon(s) + `<span>${esc((kd ? kd[0] : 'Special skin').replace(/ skin\b/, ''))}</span>`;
+    const bd = $('#mw-badge'); bd.dataset.st = st;
+    bd.textContent = st === 'equipped' ? '(equipped)' : st === 'owned' ? '(unlocked)' : st === 'locked' ? 'Locked' + (r.prog ? ` (${r.prog})` : '') : ''; bd.hidden = !bd.textContent;
+    const rq = $('#mw-req'), lore = !s.def && (st === 'locked' || st === 'unknown' || !MW);
+    rq.hidden = !lore; tip.classList.toggle('lore', lore && !!MW);             // with the unlock text showing, the class stats step aside rq.innerHTML = lore ? esc(r.text) + (st === 'locked' && r.pct != null ? `<span class="mw-tip-bar"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i></span>` : '') : '';
+    markGrid();
     if (!viewer) return;
     const apply = t => { if (my !== token) return; $('#mw-canvas').hidden = false; $('#mw-note').hidden = true;
-      if (t.img !== lastImg) { lastImg = t.img; viewer.loadSkin(t.img, { model: t.model || 'auto-detect' }); } const st = $('#mw-stage'); st.dataset.model = t.model || ''; st.dataset.ready = s.key; };                  // cached, already-decoded image: no network
+      if (t.img !== lastImg) { lastImg = t.img; viewer.loadSkin(t.img, { model: t.model || 'auto-detect' }); }
+      if (!ST.ctor && viewer.skinTexture) { ST.ctor = viewer.skinTexture.constructor; ST.figs.forEach(f => f.c >= 0 && dress(f)); }
+      const fresh = ST.mCls !== c; ST.mCls = c; ST.holo = st === 'locked';
+      if (fresh && M && Math.abs(M.p) < .05) { M.spawn = 0; burst(); }                     // appearing in place (first load): pop in
+      stageEl.dataset.model = t.model || ''; stageEl.dataset.ready = s.key; };              // cached, already-decoded image: no network
     const hit = TEXI.get(s.key); if (hit) return apply(hit);
     loadTex(s).then(apply).catch(() => { if (my === token) { $('#mw-canvas').hidden = true; $('#mw-note').hidden = false; } });
   }
 
-  /* Still renders of a skin (the faded neighbours beside the stage, the portfolio cards). One hidden viewer draws them
-     one at a time and each picture is kept as a blob URL, so the page only ever holds two WebGL viewers. */
-  const SNAP = new Map(), SNAPJ = new Map(), SIDE_ANG = 0.5, PORT_ANG = 0.42;
+  /* ---------------- the stage: one 3D scene ----------------
+     The current class stands on the lit pedestal in front; its neighbours wait on pedestals further back, in the
+     shade, turned toward the centre. They are all in skinview3d's one scene (one WebGL canvas, one camera, one light),
+     and the floor and pedestals (a 2D canvas behind it) are drawn by projecting the same 3D points, so feet always
+     land on the pedestal tops, at any stage size.
+     Positions are slots: 0 centre, -1 and +1 the neighbours, further out is off stage. On a class change each class
+     keeps where it is on screen and gets a new slot; every frame each figure moves toward its slot, hopping from
+     pedestal to pedestal. Scrolling fast only retargets them: nothing restarts and no one blinks out. */
+  const FLOOR = -16, PED_H = 3.2, PED_R = 12, CAM = { fov: 38, zoom: .56, deg: 15, ty: 2.5 };
+  const ST = { on: false, cur: -1, figs: [], W: 0, H: 0, X: 30, Z: 40, Xo: 90, Zo: 62, d: 90, solo: false, hot: -1, pr: 0, rar: RAR[0], mCls: '', holo: false, ctor: null, mb: null };
+  let M = null;                                                        // the centre figure: skinview3d's own player (cape, poses, emotes)
+  const yawAt = p => -Math.max(-1, Math.min(1, p)) * .55;             // side figures face the centre
+  const wrapYaw = y => Math.atan2(Math.sin(y), Math.cos(y));
+  function slotXZ(p) {
+    const a = Math.abs(p), s = Math.sign(p);
+    if (a <= 1) return [s * a * ST.X, -a * ST.Z];
+    const f = Math.min(1, (a - 1) / 1.25); return [s * (ST.X + f * (ST.Xo - ST.X)), -(ST.Z + f * (ST.Zo - ST.Z))];
+  }
+  let V3 = null;
+  const P = (x, y, z) => { V3 ||= viewer.camera.position.clone(); V3.set(x, y, z).project(viewer.camera); return [(V3.x + 1) * ST.W / 2, (1 - V3.y) * ST.H / 2]; };
+  const ell = (x, y, z, r) => { const [l] = P(x - r, y, z), [rr] = P(x + r, y, z), [, f] = P(x, y, z + r), [, b] = P(x, y, z - r); return { cx: (l + rr) / 2, cy: (f + b) / 2, rx: Math.abs(rr - l) / 2, ry: Math.abs(f - b) / 2 }; };
+  function boxAt(p) {                                                  // a figure standing in slot p, as a box on screen
+    const [x, z] = slotXZ(p); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const dx of [-9, 9]) for (const dy of [FLOOR, 17]) for (const dz of [-6, 6]) { const [sx, sy] = P(x + dx, dy, z + dz); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  /* A fixed camera, a little above and looking slightly down. Framed for the stage it's in: the centre figure as big
+     as fits between the tooltip and the bottom fifth (left for the pedestal and some floor), with the neighbours just
+     clear of it, inside the arrows, and their nametags clear of the tooltip. A smaller stage zooms out until all of
+     that fits. */
+  function aim() {
+    const cam = viewer.camera, a = CAM.deg * Math.PI / 180, W = ST.W, H = ST.H;
+    const place = () => { const d = ST.d = 4.5 + 16.5 / Math.tan(CAM.fov * Math.PI / 360) / CAM.zoom;
+      viewer.controls.target.set(0, CAM.ty, 0); cam.position.set(0, CAM.ty + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, CAM.ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    const tip = $('#mw-title'), lore = $('#mw-req'), tipB = tip.offsetTop + tip.offsetHeight - (lore.hidden ? 0 : lore.offsetHeight + 8), tipR = W / 2 + Math.min(230, (W - 300) / 2);
+    const b0 = Math.max(tipB + 16, Math.min(H * .3, 100)), b1 = H * .8;
+    for (let z = .76; z > .43; z -= .02) {
+      CAM.zoom = z; CAM.ty = 0; place();
+      let h = P(0, 17, 0)[1], f = P(0, -16.5, 0)[1];
+      CAM.ty = ((h + f) / 2 - (b0 + b1) / 2) / ((f - h) / 33.5) * -1; place();     // look lower to raise the figure into the band (or higher to drop it)
+      h = P(0, 17, 0)[1]; f = P(0, -16.5, 0)[1];
+      if (f - h > b1 - b0) continue;
+      if (ST.solo) break;
+      const mainR = P(11, 0, 0)[0]; let fit = false;
+      for (let X = 22; X <= 60 && !fit; X++) {
+        const [hx, hy] = P(X, 17, -ST.Z), inner = P(X - 10, 0, -ST.Z)[0], outer = P(X + 10, 0, -ST.Z)[0];
+        if (inner < mainR + 12) continue;                                              // still overlapping the centre figure
+        if (outer > W - 62) break;                                                     // into the arrow
+        if (hx - 75 < tipR + 6 && hy - 30 < tipB + 4) continue;                        // its nametag would run into the tooltip
+        ST.X = X; fit = true;
+      }
+      if (fit) break;
+    }
+    viewer.controls.update();
+  }
+
+  /* The side figures' skins. skinview3d prepares a skin before drawing it (a 64x32 skin gets its left arm and leg
+     mirrored in; a skin with no transparency has its outer layer cleared); this does the same, so a class looks the
+     same beside the stage as in the middle of it. */
+  function skinCanvas(img) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, legacy = w === 2 * h;
+    if (!w || (w !== h && !legacy)) return null;
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: w }), g = c.getContext('2d', { willReadFrequently: true }), u = w / 64;
+    if (legacy) {
+      g.drawImage(img, 0, 0, w, w / 2); g.save(); g.scale(-1, 1);
+      const m = (sx, sy, sw, sh, dx, dy) => g.drawImage(c, sx * u, sy * u, sw * u, sh * u, -dx * u, dy * u, -sw * u, sh * u);
+      m(4, 16, 4, 4, 20, 48); m(8, 16, 4, 4, 24, 48); m(0, 20, 4, 12, 24, 52); m(4, 20, 4, 12, 20, 52); m(8, 20, 4, 12, 16, 52); m(12, 20, 4, 12, 28, 52);
+      m(44, 16, 4, 4, 36, 48); m(48, 16, 4, 4, 40, 48); m(40, 20, 4, 12, 40, 52); m(44, 20, 4, 12, 36, 52); m(48, 20, 4, 12, 32, 52); m(52, 20, 4, 12, 44, 52);
+      g.restore();
+    } else g.drawImage(img, 0, 0, w, w);
+    const d = g.getImageData(0, 0, w, legacy ? w / 2 : w).data; let see = false; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) { see = true; break; }
+    if (!see) {
+      const clr = (x, y, cw, ch) => g.clearRect(x * u, y * u, cw * u, ch * u);
+      [[40, 0, 8, 8], [48, 0, 8, 8], [32, 8, 8, 8], [40, 8, 8, 8], [48, 8, 8, 8], [56, 8, 8, 8]].forEach(a => clr(...a));
+      if (!legacy) [[4, 32, 4, 4], [8, 32, 4, 4], [0, 36, 4, 12], [4, 36, 4, 12], [8, 36, 4, 12], [12, 36, 4, 12], [20, 32, 8, 4], [28, 32, 8, 4], [16, 36, 4, 12], [20, 36, 8, 12], [28, 36, 4, 12], [32, 36, 8, 12],
+        [44, 32, 4, 4], [48, 32, 4, 4], [40, 36, 4, 12], [44, 36, 4, 12], [48, 36, 4, 12], [52, 36, 12, 12], [4, 48, 4, 4], [8, 48, 4, 4], [0, 52, 4, 12], [4, 52, 4, 12], [8, 52, 4, 12], [12, 52, 4, 12],
+        [52, 48, 4, 4], [56, 48, 4, 4], [48, 52, 4, 12], [52, 52, 4, 12], [56, 52, 4, 12], [60, 52, 4, 12]].forEach(a => clr(...a));
+    }
+    return c;
+  }
+  const STEX = new Map();                                              // skin key -> { tex, model } for the side figures
+  function texFor(s) {
+    if (STEX.has(s.key)) return STEX.get(s.key);
+    const t = TEXI.get(s.key); if (!t || !ST.ctor) return null;
+    const cv = skinCanvas(t.img); if (!cv) return null;
+    const tex = new ST.ctor(cv); tex.magFilter = tex.minFilter = 1003; tex.needsUpdate = true;    // 1003: nearest, crisp pixels
+    const r = { tex, model: t.model || 'default' }; STEX.set(s.key, r); return r;
+  }
+  const mats = o => { const k = o.skin; return [k.layer1Material, k.layer1MaterialBiased, k.layer2Material, k.layer2MaterialBiased].filter(Boolean); };
+  function newFig() {
+    const o = new skinview3d.PlayerObject(), w = new viewer.playerWrapper.constructor();
+    o.cape.visible = o.elytra.visible = o.ears.visible = false; w.add(o); w.visible = false; viewer.scene.add(w);
+    const f = { o, w, c: -1, key: '', want: '', p: 0, t: 0, v: 0, yaw: 0, ph: Math.random() * 6, k: .5, m: mats(o) }; ST.figs.push(f); return f;
+  }
+  function dress(f) {                                                  // the class's equipped skin; hidden until its texture is ready
+    const s = equipped(CLASSES[f.c]); f.want = s.key; if (f.key === s.key) return;
+    const r = texFor(s);
+    if (!r) { loadTex(s).then(() => { if (f.want === s.key) dress(f); }).catch(() => {}); return; }
+    f.key = s.key; f.o.skin.map = r.tex; f.o.skin.modelType = r.model; f.o.skin.visible = true;
+  }
+  function stageGo() {
+    if (!ST.on) return;
+    const b = CLASSES.indexOf(skCls), a = ST.cur, d = b - a;
+    ST.pr = prOf(skCls); ST.rar = RAR[ST.pr]; stageEl.style.setProperty('--rar', ST.rar);
+    if (a !== b) {
+      ST.cur = b;
+      const now = performance.now(), fast = now - (ST.at || 0) < 320; ST.at = now;   // steps in quick succession (a scroll wheel)
+      const first = a < 0, jump = !first && Math.abs(d) > 2, dir = Math.sign(d) || 1, seen = new Map();
+      for (const f of [M, ...ST.figs]) if (f.c >= 0) seen.set(f.c, { p: f.p, yaw: wrapYaw(f.yaw), ph: f.ph });
+      const want = [b - 1, b + 1].filter(c => c >= 0 && c < CLASSES.length);
+      // a class that wasn't on screen comes in from off stage on its own side (the new centre one from where we're heading)
+      const ent = t => first ? { p: t, yaw: yawAt(t) } : { p: (t || dir) * 2.25, yaw: yawAt(t || dir) };
+      const take = (f, c, t, s) => { Object.assign(f, s || ent(t)); f.c = c; f.t = t; f.leave = false; f.rush = 1; };
+      take(M, b, 0, !jump && seen.get(b));
+      for (const f of ST.figs) f.c = -1;
+      const pool = [...ST.figs], fig = () => pool.shift() || (ST.figs.length < 9 ? newFig() : null);
+      for (const c of want) { const f = fig(); if (f) { take(f, c, c - b, !jump && seen.get(c)); dress(f); } }
+      // the rest walk off the side they're on; scrolling fast, they hurry, and only the three nearest the middle stay
+      // in the crowd (the ones further out are nearly off stage already)
+      const go = [...seen].filter(([c, s]) => c !== b && !want.includes(c) && (jump || Math.abs(s.p) < 2.2)).sort((x, y) => Math.abs(x[1].p) - Math.abs(y[1].p));
+      for (const [c, s] of fast ? go.slice(0, 3) : go) {
+        const f = fig(); if (!f) continue;
+        Object.assign(f, s); f.c = c; f.t = Math.sign(c - b) * 2.25; f.leave = true; f.rush = fast ? 3 : 1; dress(f);
+      }
+      if (emote) cancelEmote();
+    } else ST.figs.forEach(f => f.c >= 0 && dress(f));               // same class: a new player may have other skins on
+    sideButtons(); drawFloor();
+  }
+  /* Clickable areas over the two neighbours (real buttons, so they take focus and hover), each with a nametag above
+     the head as Minecraft draws one. */
+  function sideButtons() {
+    const i = ST.cur;
+    [['#mw-prev', i - 1, -1], ['#mw-next', i + 1, 1]].forEach(([sel, c, p]) => {
+      const el = $(sel), ok = c >= 0 && c < CLASSES.length && !ST.solo && ST.W > 0; el.hidden = !ok; if (!ok) return;
+      const n = CLASSES[c], r = boxAt(p);
+      Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      el.dataset.c = n; el.setAttribute('aria-label', 'Go to ' + n); el.firstElementChild.innerHTML = tagHtml(n) + esc(n);
+      if (el.matches(':hover')) ST.hot = c;
+    });
+    $('#mw-nav-prev').hidden = i <= 0; $('#mw-nav-next').hidden = i >= CLASSES.length - 1;
+  }
+  function layout() {
+    if (!viewer) return;
+    const W = stageEl.clientWidth, H = stageEl.clientHeight; if (!W || !H) return;
+    ST.W = W; ST.H = H; ST.solo = W < 560 || W / H < .9; viewer.setSize(W, H); aim();
+    ST.Xo = (ST.d + ST.Zo) * Math.tan(CAM.fov * Math.PI / 360) * W / H + 30;      // off stage: just past the edge
+    for (const c of [$('#mw-floor'), $('#mw-fx')]) { c.width = Math.round(W * dpr()); c.height = Math.round(H * dpr()); }
+    const mb = ST.mb = boxAt(0), ho = $('#mw-holo'), [, fy] = P(0, FLOOR - PED_H / 2, PED_R);
+    Object.assign(ho.style, { left: mb.x + 'px', top: mb.y + 'px', width: mb.w + 'px', height: mb.h + 'px' }); ho.style.setProperty('--stamp', (fy - mb.y - mb.h) + 'px');
+    sideButtons(); drawFloor();
+  }
+
+  /* Floor and pedestals, behind the 3D canvas: a block grid (one line per block) fading out with distance, a pool
+     of light in the class's colour, and three stone pedestals, the centre one rimmed in that colour. Redrawn only on
+     a resize, a class change or a neighbour hover. */
+  function drawFloor() {
+    if (!ST.W) return;
+    const cv = $('#mw-floor'), g = cv.getContext('2d'), r = dpr(), W = ST.W, H = ST.H, GY = FLOOR - PED_H, ink = getComputedStyle(stageEl).color;
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    g.lineWidth = 1; g.strokeStyle = ink;
+    const fade = (x, z) => { const u = x / 100, v = (z + 16) / 66; return Math.max(0, 1 - Math.sqrt(u * u + v * v)); };
+    const line = (x0, z0, x1, z1) => { const n = 26; for (let i = 0; i < n; i++) {
+      const xa = x0 + (x1 - x0) * i / n, za = z0 + (z1 - z0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, zb = z0 + (z1 - z0) * (i + 1) / n, a = fade((xa + xb) / 2, (za + zb) / 2);
+      if (a <= 0) continue; const [sx, sy] = P(xa, GY, za), [ex, ey] = P(xb, GY, zb); g.globalAlpha = a * a * .2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); } };
+    for (let k = -7; k <= 6; k++) line(8 + k * 16, 48, 8 + k * 16, -104);
+    for (let j = 2; j >= -7; j--) line(-124, 8 + j * 16, 124, 8 + j * 16);
+    g.globalAlpha = 1;
+    const pool = ell(0, GY, -4, PED_R * 3);
+    g.save(); g.translate(pool.cx, pool.cy); g.scale(1, pool.ry / pool.rx);
+    const pg = g.createRadialGradient(0, 0, 0, 0, 0, pool.rx); pg.addColorStop(0, rgba(ST.rar, .26)); pg.addColorStop(1, rgba(ST.rar, 0));
+    g.fillStyle = pg; g.beginPath(); g.arc(0, 0, pool.rx, 0, 7); g.fill(); g.restore();
+    const i = ST.cur;
+    if (!ST.solo) [[-1, i - 1], [1, i + 1]].forEach(([p, c]) => { if (c >= 0 && c < CLASSES.length) pedestal(g, ...slotXZ(p), null, ST.hot === c); });
+    pedestal(g, 0, 0, ST.rar, false);
+  }
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+  function pedestal(g, x, z, glow, lit) {
+    const top = ell(x, FLOOR, z, PED_R), bot = ell(x, FLOOR - PED_H, z, PED_R), sh = ell(x, FLOOR - PED_H, z, PED_R * 1.5);
+    g.save(); g.translate(sh.cx, sh.cy); g.scale(1, sh.ry / sh.rx);                 // contact shadow on the floor
+    const s = g.createRadialGradient(0, 0, 0, 0, 0, sh.rx); s.addColorStop(0, 'rgba(0,0,0,.5)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = s; g.beginPath(); g.arc(0, 0, sh.rx, 0, 7); g.fill(); g.restore();
+    // the side: the front halves of the top and bottom rims, joined up
+    g.beginPath(); g.ellipse(top.cx, top.cy, top.rx, top.ry, 0, 0, Math.PI); g.lineTo(bot.cx - bot.rx, bot.cy); g.ellipse(bot.cx, bot.cy, bot.rx, bot.ry, 0, Math.PI, 0, true); g.closePath();
+    const sg = g.createLinearGradient(top.cx - top.rx, 0, top.cx + top.rx, 0);
+    sg.addColorStop(0, '#120d0c'); sg.addColorStop(.42, lit ? '#3a302b' : '#2b231f'); sg.addColorStop(1, '#100c0b');
+    g.fillStyle = sg; g.fill();
+    if (glow) { g.globalAlpha = .55; g.strokeStyle = glow; g.lineWidth = 1; g.beginPath(); g.ellipse(bot.cx, (top.cy + bot.cy) / 2, (top.rx + bot.rx) / 2, (top.ry + bot.ry) / 2, 0, .1, Math.PI - .1); g.stroke(); g.globalAlpha = 1; }
+    // the top, lit from above
+    g.save(); g.translate(top.cx, top.cy); g.scale(1, top.ry / top.rx);
+    const tg = g.createRadialGradient(0, -top.rx * .2, 0, 0, 0, top.rx); tg.addColorStop(0, lit ? '#5a4b43' : glow ? '#4a3e38' : '#3a302b'); tg.addColorStop(1, lit ? '#3a302b' : '#241d1a');
+    g.fillStyle = tg; g.beginPath(); g.arc(0, 0, top.rx, 0, 7); g.fill(); g.restore();
+    g.beginPath(); g.ellipse(top.cx, top.cy, top.rx, top.ry, 0, 0, 7);
+    g.lineWidth = glow ? 2 : 1.2; g.strokeStyle = glow || (lit ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.14)');
+    if (glow) { g.shadowColor = glow; g.shadowBlur = 16; } g.stroke(); g.shadowBlur = 0;
+    if (glow) { const inr = ell(x, FLOOR, z, PED_R * .72); g.globalAlpha = .35; g.lineWidth = 1; g.beginPath(); g.ellipse(inr.cx, inr.cy, inr.rx, inr.ry, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
+
+  /* Every frame (run inside skinview3d's own draw, just before it renders) */
+  function stageTick(dt, now) {
+    for (const f of [M, ...ST.figs]) {
+      if (f.c < 0) { if (f.w.visible) f.w.visible = false; continue; }
+      const d = f.t - f.p, ad = Math.abs(d), main = f === M;
+      if (calm || ad < 1e-3) { f.p = f.t; f.v = 0; }
+      else { const st = Math.min(ad, Math.max(2.4, ad * 4.2) * (f.rush || 1) * dt); f.p += Math.sign(d) * st; f.v = Math.sign(d) * st / dt; }
+      if (f.leave && f.p === f.t) { f.c = -1; f.w.visible = false; continue; }
+      const a = Math.abs(f.p), [x, z] = slotXZ(f.p), moving = Math.abs(f.t - f.p) > .02;
+      f.w.position.set(x, calm ? 0 : Math.sin(Math.PI * (a % 1)) * 4.2 / (1 + Math.max(0, Math.abs(f.v) - 4) * .5), z);   // a hop between pedestals (a glide when scrolling fast)
+      if (main && !moving) {                                           // the centre one turns on its own, or with your drag
+        if (spin && !drag.on && !emote) f.yaw += dt * .9;
+        if (!drag.on) { f.yaw += f.flick * dt; f.flick *= Math.exp(-dt * 3); }
+      } else f.yaw += (yawAt(f.p) - f.yaw) * (1 - Math.exp(-dt * (main ? 7 : 12)));
+      f.w.rotation.y = f.yaw;
+      if (main && f.spawn < 1) { f.spawn = Math.min(1, f.spawn + dt / .5); const t = f.spawn - 1; f.w.scale.setScalar(Math.max(.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); }
+      // light: the further back, the deeper in the shade; a hovered neighbour steps into the light
+      const kT = main ? 1 : Math.max(1 - .52 * Math.min(1, a), ST.hot === f.c ? .92 : 0);
+      f.k += (kT - f.k) * (1 - Math.exp(-dt * 9));
+      look(f, main && ST.holo, now);
+      // limbs: everyone walks while moving; the neighbours breathe and glance back at you
+      const walk = calm ? 0 : Math.min(1, Math.abs(f.v) / 2.2), sw = Math.sin(now / 1000 * 12 + f.ph) * .8 * walk, sk = f.o.skin;
+      if (!main || (pose === 0 && !emote)) { sk.leftLeg.rotation.x = sw; sk.rightLeg.rotation.x = -sw; sk.leftArm.rotation.x = -sw * .9; sk.rightArm.rotation.x = sw * .9; }
+      if (!main) { const br = .03 * Math.cos(now / 1000 * 2 + f.ph); sk.leftArm.rotation.z = .06 + br; sk.rightArm.rotation.z = -.06 - br; sk.head.rotation.y = Math.max(-.5, Math.min(.5, -f.yaw * .6)); }
+      if (main) { if (moving) f.was = true; else if (f.was) { f.was = false; burst(); } }
+      f.w.visible = main ? ST.mCls === skCls : f.key === f.want && !(ST.solo && Math.abs(f.t) > .5);
+    }
+  }
+  /* Colour and see-through: shade for the neighbours, and a flickering cyan hologram for a locked skin */
+  function look(f, holo, now) {
+    if (f.holo !== holo) { f.holo = holo; const l2 = [f.o.skin.layer2Material, f.o.skin.layer2MaterialBiased];
+      for (const m of f.m) { m.transparent = holo || l2.includes(m); if (!holo) m.opacity = 1; m.needsUpdate = true; } }
+    const k = f.k, op = holo ? .74 + .07 * Math.sin(now / 55) - (Math.random() < .03 ? .3 : 0) : 1;
+    for (const m of f.m) { m.color.setRGB((holo ? .42 : 1) * k, (holo ? .96 : 1) * k, (holo ? 1.12 : 1) * k); if (holo) m.opacity = op; }
+  }
+
+  /* Sparks, in front of the 3D canvas: square motes (Minecraft particles) rising off the centre pedestal in the
+     class's colour, more of them the higher the prestige; a ring and a burst when a class lands; at Prestige V a glint
+     on the figure now and then. Off with reduced motion. */
+  const FX = { m: [], rings: [], sp: [], acc: 0 };
+  function fxDraw(dt, now) {
+    const cv = $('#mw-fx'), g = cv.getContext('2d'), r = dpr(); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, ST.W, ST.H);
+    if (calm || !ST.W) return;
+    const pr = ST.pr, col = pr === 5 ? `hsl(${(now / 12) % 360} 95% 70%)` : ST.rar;
+    g.globalCompositeOperation = 'lighter';
+    const e = ell(0, FLOOR, 0, PED_R); g.globalAlpha = .3 + .18 * Math.sin(now / 420); g.strokeStyle = col; g.lineWidth = 2;   // the rim breathes
+    g.beginPath(); g.ellipse(e.cx, e.cy, e.rx, e.ry, 0, 0, 7); g.stroke();
+    FX.acc += dt * (3 + pr * 2.2);
+    while (FX.acc > 1) { FX.acc--; const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * PED_R * .95;
+      FX.m.push({ x: Math.cos(a) * d, y: FLOOR + .3, z: Math.sin(a) * d, vy: 4 + Math.random() * 7, t: 0, life: 1.3 + Math.random() * 1.5, s: 1.5 + Math.random() * 2, w: Math.random() * 6 }); }
+    FX.m = FX.m.filter(m => (m.t += dt) < m.life);
+    g.fillStyle = col;
+    for (const m of FX.m) { m.y += m.vy * dt; m.x += Math.sin(m.t * 2 + m.w) * dt * 1.5; const [sx, sy] = P(m.x, m.y, m.z); g.globalAlpha = Math.sin(Math.PI * m.t / m.life) * .85; g.fillRect(sx - m.s / 2, sy - m.s / 2, m.s, m.s); }
+    FX.rings = FX.rings.filter(q => (q.t += dt) < q.d);
+    for (const q of FX.rings) { if (q.t < 0) continue; const f = q.t / q.d, e2 = ell(0, FLOOR, 0, q.r0 + (q.r1 - q.r0) * (1 - (1 - f) ** 3));
+      g.globalAlpha = (1 - f) * .9; g.lineWidth = 2.5 * (1 - f) + .5; g.beginPath(); g.ellipse(e2.cx, e2.cy, e2.rx, e2.ry, 0, 0, 7); g.stroke(); }
+    FX.sp = FX.sp.filter(s => (s.t += dt) < s.life);
+    for (const s of FX.sp) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vy -= 34 * dt; const [sx, sy] = P(s.x, s.y, s.z), a = 1 - s.t / s.life, z = s.s * (.5 + a * .5);
+      g.globalAlpha = a; g.fillStyle = s.c || col; g.fillRect(sx - z / 2, sy - z / 2, z, z); }
+    if (pr === 5 && Math.random() < dt * 3) FX.sp.push({ x: (Math.random() - .5) * 14, y: FLOOR + 4 + Math.random() * 28, z: 4, vx: 0, vy: 3, vz: 0, t: 0, life: .5, s: 3.5, c: '#fff6c8' });
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  function burst(n = 24) {
+    if (calm) return;
+    FX.rings.push({ t: 0, d: .7, r0: 4, r1: PED_R * 2.6 }, { t: -.12, d: .8, r0: 2, r1: PED_R * 1.5 });
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 8 + Math.random() * 14;
+      FX.sp.push({ x: Math.cos(a) * 4, y: FLOOR + 1, z: Math.sin(a) * 4, vx: Math.cos(a) * v, vy: 14 + Math.random() * 16, vz: Math.sin(a) * v, t: 0, life: .55 + Math.random() * .45, s: 2 + Math.random() * 2.5 }); }
+  }
+
+  /* Emotes: click the model (or press Space) for a jump, a wave, a spin or a swing, then back to the chosen pose */
+  let emote = null, emoteLast = -1;
+  const poseAnim = () => new [skinview3d.IdleAnimation, skinview3d.WalkingAnimation, skinview3d.RunningAnimation][pose]();
+  const EMOTES = [
+    { d: .8, sfx: 'pop', fn: (o, t) => { const up = Math.sin(Math.PI * Math.min(1, t / .8)), s = o.skin; o.position.y = up * 7; s.leftArm.rotation.z = .1 + up * 2.5; s.rightArm.rotation.z = -.1 - up * 2.5; s.leftLeg.rotation.z = up * .2; s.rightLeg.rotation.z = -up * .2; } },
+    { d: 1.7, sfx: 'pop', fn: (o, t) => { const s = o.skin, env = Math.max(0, Math.min(1, t / .25, (1.7 - t) / .3)); s.rightArm.rotation.z = -env * (2.5 + .35 * Math.sin(t * 15)); s.leftArm.rotation.z = .06; s.head.rotation.z = env * .12; } },
+    { d: 1, sfx: 'xp', fn: (o, t) => { const f = Math.min(1, t), e = f < .5 ? 4 * f ** 3 : 1 - (2 - 2 * f) ** 3 / 2, env = Math.sin(Math.PI * f); o.rotation.y = e * Math.PI * 2; o.position.y = env * 1.5; o.skin.leftArm.rotation.z = env * 1.4; o.skin.rightArm.rotation.z = -env * 1.4; } },
+    { d: .7, sfx: 'hit', fn: (o, t) => { const f = Math.min(1, t / .7), s = o.skin, x = f < .3 ? -2.6 * Math.sin(f / .3 * Math.PI / 2) : f < .45 ? -2.6 + 2.3 * (f - .3) / .15 : -.3 * (1 - (f - .45) / .55);
+      s.rightArm.rotation.x = x; o.rotation.y = f < .3 ? -.3 * f / .3 : f < .45 ? -.3 + .7 * (f - .3) / .15 : .4 * (1 - (f - .45) / .55); } },
+  ];
+  function playEmote() {
+    if (!viewer || !M || Math.abs(M.p) > .05 || !window.skinview3d?.FunctionAnimation) return;
+    let i; do i = Math.floor(Math.random() * EMOTES.length); while (i === emoteLast); emoteLast = i;
+    const E = EMOTES[i], an = new skinview3d.FunctionAnimation((o, t) => E.fn(o, t));
+    emote = an; viewer.animation = an; window.LitSFX?.play?.(E.sfx);
+    clearTimeout(playEmote.t); playEmote.t = setTimeout(() => { if (emote === an) { emote = null; viewer.animation = poseAnim(); } }, E.d * 1000 + 40);
+    if (i === 0) setTimeout(() => emote === an && burst(14), 760);
+  }
+  function cancelEmote() { if (!emote) return; emote = null; clearTimeout(playEmote.t); if (viewer) viewer.animation = poseAnim(); }
+
+  /* Drag the centre figure to turn it (it keeps spinning a little when flicked); a click on it plays an emote */
+  const drag = { on: false, id: 0, x: 0, x0: 0, y0: 0, t0: 0, tl: 0, moved: false };
+  function initDrag(cv) {
+    cv.addEventListener('pointerdown', e => { if (e.button) return; const t = performance.now(); Object.assign(drag, { on: true, id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, t0: t, tl: t, moved: false }); if (M) M.flick = 0; try { cv.setPointerCapture(e.pointerId); } catch {} });
+    cv.addEventListener('pointermove', e => {
+      if (!drag.on || e.pointerId !== drag.id) return;
+      const now = performance.now(), dx = e.clientX - drag.x; drag.x = e.clientX;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;
+      if (drag.moved && M && Math.abs(M.p) < .05) { M.yaw += dx * .012; M.flick = Math.max(-14, Math.min(14, dx * .012 / Math.max(.008, (now - drag.tl) / 1000))); }
+      drag.tl = now;
+    });
+    const end = e => {
+      if (!drag.on || e.pointerId !== drag.id) return; drag.on = false;
+      if (M && performance.now() - drag.tl > 90) M.flick = 0;                         // held still before letting go: no spin
+      if (drag.moved || e.type !== 'pointerup' || performance.now() - drag.t0 > 450 || !ST.mb) return;
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = ST.mb;
+      if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) playEmote();
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  }
+
+  /* Still renders of a skin for the collection cards. One hidden viewer draws them one at a time and each picture is
+     kept as a blob URL. */
+  const SNAP = new Map(), SNAPJ = new Map(), PORT_ANG = 0.42;
   let snapV = null, snapJobs = [], snapBusy = false;
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   // look down at the model from a little above (about 14 degrees), keeping the camera's distance
@@ -540,80 +871,109 @@
     const blob = await new Promise(res => out.toBlob(res, 'image/png'));
     return blob ? URL.createObjectURL(blob) : null;
   }
-  /* A still of skin s turned by ang. One at a time; urgent ones (on screen now) jump the queue so fast scrolling
-     never leaves the visible neighbours waiting behind stale requests. A failed still isn't kept, so it can retry. */
-  function snap(s, ang, urgent) {
+  /* A still of skin s turned by ang. One at a time, in order; a failed still isn't kept, so it can retry. */
+  function snap(s, ang) {
     const k = s.key + '|' + ang; if (SNAP.has(k)) return Promise.resolve(SNAP.get(k));
     if (!window.skinview3d) return Promise.resolve(null);
-    let job = SNAPJ.get(k);
-    if (job) { if (urgent) { snapJobs = snapJobs.filter(j => j !== job); snapJobs.unshift(job); } return job.p; }
+    let job = SNAPJ.get(k); if (job) return job.p;
     job = { k, s, ang }; job.p = new Promise(r => { job.done = r; }); SNAPJ.set(k, job);
-    urgent ? snapJobs.unshift(job) : snapJobs.push(job); pumpSnaps(); return job.p;
+    snapJobs.push(job); pumpSnaps(); return job.p;
   }
   async function pumpSnaps() {
     if (snapBusy) return; snapBusy = true;
     while (snapJobs.length) { const j = snapJobs.shift(); let u = null; try { u = await drawSnap(j.s, j.ang); } catch (e) {} SNAPJ.delete(j.k); if (u) SNAP.set(j.k, u); j.done(u); }
     snapBusy = false;
   }
-  /* The classes either side of the current one wait in the dim at the back of the stage, turned toward the centre.
-     Click one (or the arrows, or scroll over the stage) to bring it forward. */
-  function paintSides() {
-    const i = CLASSES.indexOf(skCls);
-    [['#mw-prev', CLASSES[i - 1], SIDE_ANG], ['#mw-next', CLASSES[i + 1], -SIDE_ANG]].forEach(([sel, c, ang]) => {
-      const el = $(sel); el.hidden = !c; if (!c) return;
-      const s = equipped(c), img = el.querySelector('img'), k = s.key + '|' + ang, hit = SNAP.get(k);
-      el.dataset.c = c; el.setAttribute('aria-label', 'Go to ' + c); el.querySelector('span').innerHTML = `${c}<small>${esc(s.name)}</small>`; img.dataset.k = k;
-      if (hit) img.src = hit; else { img.removeAttribute('src'); snap(s, ang, true).then(u => { if (u && img.dataset.k === k) img.src = u; }); }
-    });
-    $('#mw-nav-prev').hidden = i <= 0; $('#mw-nav-next').hidden = i >= CLASSES.length - 1;
-    $('#mw-count').textContent = `${i + 1} / ${CLASSES.length}`;
-    // ready for the next step either way: this class from both sides, and the classes two away
-    if (!calm) [[CLASSES[i], SIDE_ANG], [CLASSES[i], -SIDE_ANG], [CLASSES[i - 2], SIDE_ANG], [CLASSES[i + 2], -SIDE_ANG]].forEach(([c, a]) => c && snap(equipped(c), a));
-  }
-  $('#mw-prev').addEventListener('click', () => stepClass(-1));
-  $('#mw-next').addEventListener('click', () => stepClass(1));
-  $('#mw-nav-prev').addEventListener('click', () => stepClass(-1));
-  $('#mw-nav-next').addEventListener('click', () => stepClass(1));
 
-  /* All classes: 27 cards on one screen (9 by 3), each the class's equipped skin, prestige pill, class name, skin
-     name and how many skins are unlocked (the line along the bottom fills up). */
+  /* ---------------- All classes: the collection ----------------
+     Every class as a collectible card, framed in its prestige colour (Prestige V: a turning rainbow edge), best first,
+     with the player's head, name and totals on top and litstats.com in the corner: made to be screenshotted. */
+  let portSort = store.get('litstats_mw_port_sort', 'best') === 'az' ? 'az' : 'best';
   function renderPort() {
-    const rows = CLASSES.map(c => { const list = BY[c]; return { c, e: equipped(c), p: CD[c]?.prestige || 0, n: list.length, got: MW ? list.filter(have).length : null }; });
+    const rows = CLASSES.map((c, k) => { const list = BY[c]; return { c, k, e: equipped(c), p: prOf(c), cp: CD[c]?.cp || 0, n: list.length, got: MW ? list.filter(have).length : null }; });
+    if (portSort === 'best' && MW) rows.sort((a, b) => b.p - a.p || b.cp - a.cp || b.got - a.got || a.k - b.k);
     const tot = rows.reduce((a, r) => a + r.n, 0), got = rows.reduce((a, r) => a + (r.got || 0), 0), pr = rows.filter(r => r.p).length;
-    $('#mw-port-sum').textContent = MW ? `${pr} of ${CLASSES.length} prestiged · ${n0(got)} / ${n0(tot)} skins unlocked` : `${n0(tot)} skins. Look up a player to see theirs.`;
-    $('#mw-port-grid').innerHTML = rows.map((r, i) => `<button type="button" class="mw-pc${r.p ? ` pr-${r.p}` : ''}${r.c === skCls ? ' on' : ''}" data-c="${r.c}" style="--i:${i}${r.got != null ? `;--own:${(r.got / r.n * 100).toFixed(1)}%` : ''}" title="${r.c}: ${esc(r.e.name)}${r.got != null ? ` · ${r.got} of ${r.n} skins` : ''}. Open in the 3D viewer">
-      <span class="mw-pc-art"><img alt="" data-k="${esc(r.e.key)}" decoding="async">${tagHtml(r.c, ' mw-pc-tag')}</span>
-      <span class="mw-pc-name">${r.p ? prPill(r.p) : ''}<b>${r.c}</b></span>
-      <span class="mw-pc-sub"><span>${esc(r.e.name)}</span>${r.got != null ? `<em>${r.got}/${r.n}</em>` : ''}</span></button>`).join('');
+    const lv = rows.reduce((a, r) => a + r.p, 0), cp = rows.reduce((a, r) => a + r.cp, 0), five = rows.filter(r => r.p >= 5).length, d = player;
+    const kick = '<span class="mw-port-kick">Mega Walls collection</span>';
+    if (MW && d) {
+      const tag = typeof formatRankText === 'function' ? formatRankText(d.rank, d.rankPlusColor, d.monthlyRankColor) : '', col = typeof rankNameColour === 'function' ? rankNameColour(d.rank, d.monthlyRankColor) : '', u = esc(d.uuid || '');
+      $('#mw-port-who').innerHTML = `<img class="mw-port-av" src="https://visage.surgeplay.com/bust/128/${u}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/128/${u}.png'"><span class="mw-port-id">${kick}<span class="mw-port-name">${tag ? `<span class="mw-port-rank">${tag}</span>` : ''}<b${col ? ` style="color:${col}"` : ''}>${esc(d.username)}</b></span></span>`;
+    } else $('#mw-port-who').innerHTML = `<span class="mw-port-id">${kick}<span class="mw-port-name"><b>Every class</b></span></span>`;
+    const chip = (v, of, l, cls = '') => `<span class="mw-port-chip${cls}"><b>${v}${of != null ? `<i>/${of}</i>` : ''}</b><small>${l}</small></span>`;
+    $('#mw-port-sum').innerHTML = MW ? chip(pr, CLASSES.length, 'Prestiged') + chip(lv, CLASSES.length * 5, 'Prestige levels') + chip(n0(got), n0(tot), 'Skins unlocked') + chip(n0(cp), null, 'Class points') + (five ? chip(five, null, 'At Prestige V', ' gold') : '')
+      : '<span class="mw-muted">Look up a player to see their collection.</span>';
+    $$('#mw-port-sort [data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === portSort));
+    $('#mw-port-sort').hidden = !MW;
+    $('#mw-port-grid').innerHTML = rows.map((r, i) => `<button type="button" class="mw-pc r-${r.p}${r.c === skCls ? ' on' : ''}" data-c="${r.c}" style="--i:${i};--rar:${RAR[r.p]}${r.got != null ? `;--own:${(r.got / r.n * 100).toFixed(1)}%` : ''}" title="${r.c}: ${esc(r.e.name)}${r.p ? ` · Prestige ${ROM[r.p]}` : ''}${r.got != null ? ` · ${r.got} of ${r.n} skins` : ''}. Open in the 3D viewer">
+      <span class="mw-pc-art"><i class="mw-pc-ped"></i><img alt="" data-k="${esc(r.e.key)}" decoding="async"></span>${r.p ? `<span class="mw-pc-med" aria-hidden="true"><b>${ROM[r.p]}</b></span>` : ''}${tagHtml(r.c, ' mw-pc-tag')}
+      <span class="mw-pc-foot"><b class="mw-pc-name">${r.c}</b><span class="mw-pc-skin">${esc(r.e.name)}</span>${r.got != null ? `<span class="mw-pc-own"><span class="mw-pc-bar"><span></span></span><em>${r.got}/${r.n}</em></span>` : ''}</span></button>`).join('');
     $$('#mw-port-grid img[data-k]').forEach(img => { const s = ALL.get(img.dataset.k); if (s) snap(s, PORT_ANG).then(u => { if (u) img.src = u; }); });
   }
-  function setPort(on) {
+  function setPort(on, quiet) {
     port = on; $('#mw-sk').classList.toggle('port', on); $('#mw-port').hidden = !on; $('#mw-port-btn').setAttribute('aria-pressed', on);
     if (viewer) viewer.renderPaused = on || tab !== 'skins';
     history.replaceState(null, '', location.search + '#skins/' + (on ? 'portfolio' : selCls));
-    if (on) { renderPort(); $('#mw-port-back').focus({ preventScroll: true }); } else { paintSkins(); centerRail(true); }
+    if (!quiet) window.LitSFX?.play?.(on ? 'open' : 'close');
+    if (on) { cancelEmote(); renderPort(); $('#mw-port-back').focus({ preventScroll: true }); } else { paintSkins(); centerRail(true); }
   }
   $('#mw-port-btn').addEventListener('click', () => setPort(true));
   $('#mw-port-back').addEventListener('click', () => setPort(false));
-  $('#mw-port-grid').addEventListener('click', e => { const b = e.target.closest('.mw-pc'); if (!b) return; skCls = selCls = b.dataset.c; pinned = hover = null; store.set('litstats_mw_class', selCls); setPort(false); window.LitSFX?.play?.('click'); });
+  $('#mw-port-grid').addEventListener('click', e => { const b = e.target.closest('.mw-pc'); if (!b) return; skCls = selCls = b.dataset.c; pinned = hover = null; store.set('litstats_mw_class', selCls); setPort(false); });
+  $('#mw-port-sort').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (!b || b.dataset.sort === portSort) return; portSort = b.dataset.sort; store.set('litstats_mw_port_sort', portSort); renderPort(); });
+  $('#mw-port-copy').addEventListener('click', async e => {
+    const btn = e.currentTarget, u = location.origin + location.pathname + (player?.username ? '?player=' + encodeURIComponent(player.username) : '') + '#skins/portfolio';
+    let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch {}
+    btn.textContent = ok ? 'Link copied' : 'Copy failed'; clearTimeout(btn.t); btn.t = setTimeout(() => { btn.textContent = 'Copy link'; }, 1600);
+  });
+  // cards lean toward the pointer, and the foil shine follows it
+  const pgrid = $('#mw-port-grid');
+  pgrid.addEventListener('pointermove', e => {
+    if (calm || e.pointerType !== 'mouse') return; const b = e.target.closest('.mw-pc'); if (!b) return;
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    b.style.setProperty('--rx', (-y * 12).toFixed(2) + 'deg'); b.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg'); b.style.setProperty('--mx', ((x + .5) * 100).toFixed(1) + '%');
+  });
+  pgrid.addEventListener('pointerout', e => { const b = e.target.closest('.mw-pc'); if (b && !b.contains(e.relatedTarget)) ['--rx', '--ry', '--mx'].forEach(p => b.style.removeProperty(p)); });
 
   const skinOf = e => { const b = e.target.closest('.mw-ski'); return b && ALL.get(b.dataset.k); };
-  const grid = $('#sk-grid');
   grid.addEventListener('mouseover', e => { const s = skinOf(e); if (!s) return; clearTimeout(leaveT); if (hover !== s) { hover = s; paintStage(); window.LitSFX?.tick?.(900 + BY[s.cls].indexOf(s) * 40, 20); } });
   grid.addEventListener('mouseout', e => { const b = e.target.closest('.mw-ski'); if (!b || e.relatedTarget?.closest?.('.mw-ski') === b) return; clearTimeout(leaveT); leaveT = setTimeout(() => { hover = null; paintStage(); }, 90); });
   grid.addEventListener('click', e => { const s = skinOf(e); if (s) { pinned = s; hover = null; paintStage(); } });
-  rail.addEventListener('click', e => { const b = e.target.closest('.mw-sr'); if (!b || b.dataset.c === skCls) return; const d = CLASSES.indexOf(b.dataset.c) - CLASSES.indexOf(skCls);
-    skCls = selCls = b.dataset.c; pinned = hover = null; spinStage(Math.sign(d)); paintSkins(); centerRail(); window.LitSFX?.play?.('click'); });
-  $('#mw-spin').addEventListener('click', e => { spin = !spin; if (viewer) viewer.autoRotate = spin; e.currentTarget.setAttribute('aria-pressed', spin); });
-  $('#mw-pose').addEventListener('click', e => { pose = (pose + 1) % 3; if (!viewer) return; viewer.animation = [new skinview3d.IdleAnimation(), new skinview3d.WalkingAnimation(), new skinview3d.RunningAnimation()][pose]; e.currentTarget.textContent = 'Pose: ' + ['idle', 'walk', 'run'][pose]; });
+  rail.addEventListener('click', e => { const b = e.target.closest('.mw-sr'); if (!b || b.dataset.c === skCls) return; goClass(b.dataset.c); window.LitSFX?.play?.('click'); });
+  for (const [sel, dir] of [['#mw-prev', -1], ['#mw-next', 1]]) {
+    const el = $(sel);
+    el.addEventListener('click', () => stepClass(dir));
+    el.addEventListener('pointerenter', () => { ST.hot = CLASSES.indexOf(el.dataset.c); drawFloor(); });
+    el.addEventListener('pointerleave', () => { ST.hot = -1; drawFloor(); });
+  }
+  $('#mw-nav-prev').addEventListener('click', () => stepClass(-1));
+  $('#mw-nav-next').addEventListener('click', () => stepClass(1));
+  $('#mw-spin').addEventListener('click', e => { spin = !spin; e.currentTarget.setAttribute('aria-pressed', spin); });
+  $('#mw-spin').setAttribute('aria-pressed', spin);
+  $('#mw-pose').addEventListener('click', e => { pose = (pose + 1) % 3; e.currentTarget.textContent = 'Pose: ' + ['idle', 'walk', 'run'][pose]; if (!viewer) return; emote = null; clearTimeout(playEmote.t); viewer.animation = poseAnim(); });
+  $('#mw-emote').addEventListener('click', playEmote);
+  // A / D (or Q / E) switch class, Space plays an emote, R turns rotation on or off
+  window.addEventListener('keydown', e => {
+    if (tab !== 'skins' || port || e.altKey || e.ctrlKey || e.metaKey) return;
+    const a = document.activeElement; if (a?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 'a' || k === 'q') stepClass(-1);
+    else if (k === 'd' || k === 'e') stepClass(1);
+    else if (k === 'r' && !e.repeat) $('#mw-spin').click();
+    else if (k === ' ' && !a?.closest?.('#mw-tabs, .mw-stage-tools, .mw-port-head')) { e.preventDefault(); if (!e.repeat) playEmote(); }
+  });
   function init3d() {
-    const canvas = $('#mw-canvas'), box = canvas.parentElement;
-    viewer = new skinview3d.SkinViewer({ canvas, width: box.clientWidth || 600, height: box.clientHeight || 600, zoom: 0.66, pixelRatio: dpr() });
-    viewer.fov = 38; viewer.controls.enableZoom = false; viewer.controls.enablePan = false; viewer.autoRotate = spin; viewer.autoRotateSpeed = 1.2; viewer.animation = new skinview3d.IdleAnimation();
-    camUp(viewer);
+    const canvas = $('#mw-canvas');
+    viewer = new skinview3d.SkinViewer({ canvas, width: stageEl.clientWidth || 600, height: stageEl.clientHeight || 600, zoom: CAM.zoom, pixelRatio: dpr() });
+    viewer.fov = CAM.fov; viewer.controls.enabled = false; viewer.autoRotate = false; viewer.animation = poseAnim();
+    M = { o: viewer.playerObject, w: viewer.playerWrapper, c: -1, p: 0, t: 0, v: 0, yaw: 0, ph: 0, k: 1, flick: 0, spawn: 1, m: mats(viewer.playerObject) };
+    const draw0 = viewer.render.bind(viewer); let last = performance.now();
+    viewer.render = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; stageTick(dt, now); draw0(); fxDraw(dt, now); };
+    initDrag(canvas);
     viewer.renderPaused = tab !== 'skins' || port;
-    new ResizeObserver(() => { if (box.clientWidth) viewer.setSize(box.clientWidth, box.clientHeight); }).observe(box);
-    if (tab === 'skins' && !port) { paintStage(); paintSides(); }
+    new ResizeObserver(layout).observe(stageEl);
+    layout(); ST.on = true;
+    if (DEBUG) window.__mwStage = { ST, P, boxAt, get M() { return M; }, viewer };       // ?debug: the stage's state, for checking the layout
+    if (tab === 'skins' && !port) { paintStage(); stageGo(); }
     if (tab === 'skins') ensureCape();
   }
 
@@ -780,15 +1140,15 @@
     const cur = current(), cols = gridCols(btns);
     let i = btns.findIndex(b => b.dataset.k === cur.key); if (i < 0) i = 0;
     const col = i % cols, lastRow = Math.floor((btns.length - 1) / cols);
-    if (key === 'ArrowRight') { if (i + 1 < btns.length) return selectSkinAt(i + 1); if (stepClass(1)) selectSkinAt(0); return; }
-    if (key === 'ArrowLeft') { if (i > 0) return selectSkinAt(i - 1); if (stepClass(-1)) selectSkinAt(1e9); return; }
+    if (key === 'ArrowRight') { if (i + 1 < btns.length) return selectSkinAt(i + 1); if (stepClass(1, true)) selectSkinAt(0); return; }
+    if (key === 'ArrowLeft') { if (i > 0) return selectSkinAt(i - 1); if (stepClass(-1, true)) selectSkinAt(1e9); return; }
     if (key === 'ArrowDown') {
       if (Math.floor(i / cols) < lastRow) return selectSkinAt(Math.min(i + cols, btns.length - 1));
-      if (stepClass(1)) selectSkinAt(col); return;
+      if (stepClass(1, true)) selectSkinAt(col); return;
     }
     if (key === 'ArrowUp') {
       if (i - cols >= 0) return selectSkinAt(i - cols);
-      if (stepClass(-1)) { const nb = $$('#sk-grid .mw-ski'), c2 = gridCols(nb), lr = Math.floor((nb.length - 1) / c2); selectSkinAt(Math.min(lr * c2 + col, nb.length - 1)); }
+      if (stepClass(-1, true)) { const nb = $$('#sk-grid .mw-ski'), c2 = gridCols(nb), lr = Math.floor((nb.length - 1) / c2); selectSkinAt(Math.min(lr * c2 + col, nb.length - 1)); }
     }
   }
   window.addEventListener('keydown', e => {
@@ -809,6 +1169,6 @@
 
   /* ================= start ================= */
   const [h0, h1] = location.hash.slice(1).split('/'); if (h1 && CLASSES.includes(h1)) selCls = h1;
-  show(h0 || 'overview'); if (tab === 'skins' && h1 === 'portfolio') setPort(true);
+  show(h0 || 'overview'); if (tab === 'skins' && h1 === 'portfolio') setPort(true, true);
   const q = new URLSearchParams(location.search).get('player'); if (q) { $('#mw-user').value = q; lookup(q); }
 })();
