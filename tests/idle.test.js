@@ -67,9 +67,9 @@ test('milestones double output and synergies light up', () => {
 
 test('prestige needs a run worth resetting and keeps what it should', () => {
   const s = player(); assert.strictEqual(C.prestige(s), false);
-  s.life = 4e6; s.gens[0] = 9; s.charms.push('clover'); s.dust = 7; s.inv.log = 3;
+  const L = C.prestigeMin(s) * 4; s.life = L; s.gens[0] = 9; s.charms.push('clover'); s.dust = 7; s.inv.log = 3;
   assert.ok(C.prestige(s));
-  assert.strictEqual(s.pres, 1); assert.strictEqual(s.tok, Math.floor(Math.pow(4e6 / D.PRESTIGE.div, D.PRESTIGE.exp)));
+  assert.strictEqual(s.pres, 1); assert.strictEqual(s.tok, Math.floor(Math.pow(L / D.PRESTIGE.div, D.PRESTIGE.exp)));
   assert.strictEqual(s.gens[0], 0); assert.strictEqual(s.life, 0);
   assert.deepStrictEqual(s.charms, ['clover']); assert.strictEqual(s.dust, 7); assert.strictEqual(s.inv.log, 3);
 });
@@ -462,7 +462,7 @@ test('streams for new systems come from their id, not their position', () => {
 });
 
 test('cheapest: on x10 the hint compares ten-packs, not single buys', () => {
-  const s = player(); s.ore = 1e9; s.gens[0] = 60;
+  const s = player(); s.ore = 1e9; s.gens[0] = 60; s.ups = ['g0a'];
   const argmin = (k) => { let b = 0; for (let i = 1; i < D.GENS.length; i++) if (C.genRun(i, s.gens[i], k) < C.genRun(b, s.gens[b], k)) b = i; return b; };
   // with every upgrade bought, the hint is a generator pack of the chosen size, priced as that pack
   const all = C.clone(s); all.ups = D.UPS.map((u) => u.id);
@@ -500,4 +500,124 @@ test('an Ore Burst caught during a frenzy counts, and the server only keeps real
   const forged = C.clone(prev); forged.bif = 5; C.tick(forged, 30);
   const f = C.bound(prev, forged, { now: T0 + 30000 });
   assert.strictEqual(f.strikes, 0); assert.ok(!f.state.bif); assert.ok(!f.state.ach.includes(def.id));
+});
+
+test('deep down, a held key is a bonus on top of the generators, not 100 times them', () => {
+  const s = C.fresh(4242); s.pres = 13; s.pk = 7; s.tok = 1e6; s.gens = D.GENS.map(() => 60);
+  const r = C.rate(s), w = C.clone(s); let sum = 0; const n = 20000;
+  for (let i = 0; i < n; i++) { if (D.ORES[C.nextBlock(w)].timed) { C.skipBlock(w); continue; } const b = C.breakBlock(w, 1); sum += b.gain; }
+  const perBreak = sum / n / r; // seconds of generator income one average block pays
+  assert.ok(perBreak > C.clickFrac(s) * 0.5, 'a block still pays a share of income (' + perBreak + ')');
+  assert.ok(perBreak < C.clickFrac(s) * 3, 'a block pays about its share of a second, not ' + perBreak.toFixed(1) + ' seconds');
+});
+
+test('the save check prices a deep block the way the page does', () => {
+  const T0 = 1_700_000_000_000;
+  const prev = C.fresh(777); prev.pres = 13; prev.pk = 7; prev.tok = 1e6; prev.gens = D.GENS.map(() => 60); prev.t = T0; prev.ore = 0;
+  const page = C.clone(prev);
+  for (let i = 0; i < 300; i++) { page.clicks++; const idx = C.nextBlock(page); if (!D.ORES[idx].timed) C.breakBlock(page, 1); else C.skipBlock(page); }
+  const r = C.bound(prev, page, { now: T0 + 60000 });
+  assert.deepEqual(r.flags, []); assert.deepEqual(r.clamps, []);
+});
+
+test('bedrock pays minutes of income, not years', () => {
+  const s = C.fresh(4242); s.pres = 13; s.pk = 7; s.tok = 1e6; s.gens = D.GENS.map(() => 60);
+  const r = C.rate(s), bed = D.ORES.findIndex((o) => o.timed);
+  const secs = C.breakGain(s, D.ORES[bed], C.tierOf(s)) / r;
+  assert.ok(secs > 120 && secs < 3600, 'one bedrock is worth ' + Math.round(secs) + ' s of income');
+});
+
+test('bound: a crate frenzy still on its reel is carried even when an earlier frenzy moved the end time', () => {
+  let seed = 1;
+  for (;; seed++) { const t = player(seed); t.cr = 2; const a = C.openCrate(t, false), b = C.openCrate(t, false); if (a && b && a.type === 'frenzy' && b.type === 'frenzy') break; }
+  const s = player(seed); s.cr = 2; s.ore = 1e6; s.life = 1e6; s.all = 1e6; C.buyGen(s, 1, 10);
+  // crate A opens at 34.4 s and lands at 40 s (frenzy to 70 s); crate B opens at 58 s, a save at 60 s, B lands at 63.6 s (to 100 s)
+  const fz = (t) => (t >= 40 - 1e-9 && t < 100 - 1e-9 ? 7 : 1);
+  const run = (st, from, to) => { for (let t = from; t < to - 1e-9; t += 0.1) C.tick(st, 0.1, fz(t)); };
+  const prev = C.clone(s), a = C.clone(s);
+  run(a, 0, 34.4); C.openCrate(a, false); run(a, 34.4, 58); C.openCrate(a, false); run(a, 58, 60);
+  a.fzU = T0 + 70000; a.fzP = 1;
+  const r1 = C.bound(prev, a, { now: T0 + 60000 });
+  assert.deepStrictEqual([r1.flags, r1.clamps], [[], []]);
+  const b = C.clone(r1.state); b.fzU = T0 + 100000; b.fzP = 0;
+  run(b, 60, 100);
+  const r2 = C.bound(r1.state, b, { now: T0 + 100000 });
+  assert.deepStrictEqual([r2.flags, r2.clamps], [[], []]);
+});
+
+test('raids are the idle loop: a won Bed Wars Rush brings ore, dust, crates and ores of your realm', () => {
+  let seed = 1, s;
+  for (;; seed++) { s = player(seed); s.gens[3] = 20; C.expStart(s, 'rush', T0); const t = C.clone(s); const r = C.expClaim(t, T0 + 120 * 60000); if (r.win) break; }
+  const before = C.clone(s), r = C.expClaim(s, T0 + 120 * 60000);
+  assert.ok(r.win);
+  assert.ok(r.ore >= C.rate(before) * 120 * 60, 'a won rush pays at least its two hours of income');
+  assert.ok(r.dust >= 40, 'dust ' + r.dust);
+  assert.ok(C.unopened(s) - C.unopened(before) >= 2, 'crates');
+  const got = Object.keys(r.loot || {}).reduce((a, k) => a + r.loot[k], 0);
+  assert.ok(got >= 15, 'ores ' + got);
+  Object.keys(r.loot).forEach((k) => { const o = D.ORES.find((x) => x.id === k); assert.ok(o && !o.timed && o.tier <= C.tierOf(s), k); assert.strictEqual(s.inv[k], (before.inv[k] || 0) + r.loot[k]); });
+  // the next save keeps all of it
+  s.t = T0 + 120 * 60000; const page = C.clone(s);
+  const b = C.bound(s, page, { now: s.t + 30000 });
+  assert.deepStrictEqual([b.flags, b.clamps], [[], []]);
+  Object.keys(r.loot).forEach((k) => assert.strictEqual(b.state.inv[k], s.inv[k]));
+});
+
+test('an overnight raid exists for the hours you sleep', () => {
+  const x = D.EXPS.find((e) => e.mins >= 480);
+  assert.ok(x && x.crates >= 3 && x.dust >= 100);
+});
+
+test('enchanting to level 20 costs a few thousand dust, not eighty thousand', () => {
+  const e = D.ENCH.find((x) => x.id === 'eff'); let sum = 0; for (let l = 0; l < 20; l++) sum += C.enchCost(e, l);
+  assert.ok(sum < 5000, 'Efficiency 1 to 20 costs ' + sum);
+});
+
+test('trade down: 34 Echo Shards make the Dragon Scale the drill needs, at a loss', () => {
+  const s = player(5); s.pres = 13; s.inv.echo = 34;
+  const rec = D.RECIPES.find((r) => r.station === 'down' && r.in.echo && r.out.dragon);
+  assert.ok(rec, 'an echo to dragon trade exists');
+  const n = C.craft(s, rec.id, 1);
+  assert.strictEqual(n, 1); assert.strictEqual(s.inv.dragon, 1); assert.ok(s.inv.echo <= 32);
+  // never a way up, never bedrock, and always a loss in rarity
+  D.RECIPES.filter((r) => r.station === 'down').forEach((r) => {
+    const a = D.ORES.find((o) => o.id === Object.keys(r.in)[0]), b = D.ORES.find((o) => o.id === Object.keys(r.out)[0]);
+    assert.ok(a.v > b.v && !a.timed && !b.timed, r.id);
+    assert.ok(r.in[a.id] / a.w >= 2.9 / b.w || r.in[a.id] >= 2, r.id);
+  });
+  // the save check accepts it and the crafting book achievement ignores trades
+  const T = player(5); T.pres = 13; T.inv.echo = 34; T.t = T0; const page = C.clone(T); C.craft(page, rec.id, 2);
+  const b = C.bound(T, page, { now: T0 + 10000 });
+  assert.deepStrictEqual([b.flags, b.clamps], [[], []]); assert.strictEqual(b.state.inv.dragon, 2);
+  const all = player(6); D.RECIPES.forEach((r) => { if (r.station !== 'down') all.made[r.id] = 1; });
+  assert.strictEqual(C.stat(all, 'madeall'), 1);
+});
+
+test('upgrades keep coming through a run, priced from the generator they need', () => {
+  D.GENS.forEach((g, i) => {
+    const ups = D.UPS.filter((u) => u.gen === i).sort((a, b) => a.need - b.need);
+    assert.deepStrictEqual(ups.map((u) => u.need), [5, 25, 50, 100, 150, 200, 250], g.name);
+    ups.forEach((u) => { const unit = C.genCost(i, u.need); assert.ok(u.cost >= unit && u.cost <= unit * 5, u.id + ' costs ' + u.cost / unit + ' units'); });
+  });
+});
+
+test('the karma shop lasts to about Prestige 40, and every node does something', () => {
+  const total = D.KARMA.reduce((a, k) => a + k.cost, 0), at40 = C.karmaEarned({ pres: 40 });
+  assert.ok(total >= at40 * 0.85 && total <= at40 * 1.15, 'shop ' + total + ' vs karma at P40 ' + at40);
+  const base = player(3); base.gens[2] = 30; base.gens[5] = 10; base.ore = 0;
+  const with_ = (id) => { const s = C.clone(base); s.karma = [id]; return s; };
+  assert.ok(C.keyRepeatMs(with_('k_haste3')) < C.keyRepeatMs(with_('k_haste1')) && C.keyRepeatMs(with_('k_haste1')) < C.keyRepeatMs(base), 'Haste speeds up a held key');
+  assert.ok(C.keyRepeatMs(with_('k_haste3')) >= 1000 / D.RULES.clickLimit, 'never past the click limit');
+  assert.ok(C.rate(with_('k_all5')) > C.rate(base) * 2);
+  assert.ok(C.dustGain(with_('k_dust'), 10) === 15 && C.dustGain(base, 10) === 10);
+  const big = C.clone(base); big.life = 1e20; const bigT = C.clone(big); bigT.karma = ['k_tok'];
+  assert.ok(C.tokenGain(bigT) > C.tokenGain(big));
+});
+
+test('prestige asks for a smooth climb: no wall, and P40 is the same kind of step as P20', () => {
+  const need = (p) => Math.log10(C.prestigeMin({ pres: p }));
+  for (let p = 1; p <= 60; p++) assert.ok(need(p) > need(p - 1), 'P' + p + ' asks for more than P' + (p - 1));
+  // after the first few, every step is a small, even one (x1.3 to x3), never the old x40
+  for (let p = 9; p <= 60; p++) { const step = need(p) - need(p - 1); assert.ok(step >= 0.1 && step <= 0.5, 'step to P' + (p + 1) + ': ' + step.toFixed(2)); }
+  assert.ok(need(0) >= 10 && need(0) <= 12, 'the first prestige takes about an hour of play');
 });

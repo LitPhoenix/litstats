@@ -167,7 +167,10 @@ const PAGES = [
   { id: 'bedwars', url: `/bedwars?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'mm', url: `/mm?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'supporter', url: '/supporter' },
-  { id: 'idle', url: '/idle', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-row'), 'sprites drawn': exists('#im-tabs .im-hb .im-spr') } },
+  { id: 'idle', url: '/idle', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-row'), 'sprites drawn': exists('#im-tabs .im-hb .im-spr'),
+    // a mid-game save (two generators with upgrades to buy) opens every menu; a menu that throws fails the page as a JS error
+    'every menu opens mid-game': `(() => { const A = window.LM, s = A.S; s.gens[0] = Math.max(s.gens[0], 25); s.gens[1] = Math.max(s.gens[1], 5); s.ore = Math.max(s.ore, 1e6);
+      return A.TABS.every(([id]) => { document.querySelector('#im-tabs [data-tab="' + id + '"]').click(); return document.querySelector('#im-panel').children.length > 0; }) && (A.showTab('ups'), document.querySelectorAll('#im-panel [data-up]').length >= 2); })()` } },
   { id: '404', url: '/no/such/page', ready: hasText('h1', "doesn't exist") },
   { id: 'not-found-player', url: '/ap?player=zz_nobody_qq_77', ready: `document.body.innerText.toLowerCase().includes('not found')` },
 ];

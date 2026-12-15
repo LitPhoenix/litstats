@@ -21,7 +21,7 @@ function simulate(seed, opts) {
   const mult = () => (srvNow() < buffUntil ? R.frenzyMul : 1);
   const frenzy = (n) => { buffUntil = Math.max(buffUntil, srvNow()) + R.frenzySecs * 1000 * n; };
   const save = (lost, softOk) => {
-    const sent = C.clone(S); sent.hitB = hit; sent.fzU = buffUntil;
+    const sent = C.clone(S); sent.hitB = hit; sent.fzU = buffUntil; sent.fzP = reelAt ? 1 : 0;
     const soft = rev !== srv.rev;
     if (soft && !softOk) throw new Error('rev drift');
     const r = C.bound(srv, sent, { now, member: o.member, soft });

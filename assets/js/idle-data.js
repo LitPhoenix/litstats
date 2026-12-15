@@ -33,6 +33,10 @@
   ];
   /* Bedrock pays this many times the best ore you can currently find. */
   const BEDROCK_MUL = 50;
+  /* A click also pays a share of your generators' income (the golden picks and drills). That share follows how rare
+     the ore is for its realm: an average block pays the share once, a rare one many times. Bedrock counts as this
+     many average blocks. */
+  const BEDROCK_BLOCKS = 15000;
 
   /* Generators. cost grows 1.15 per owner. fav = the ore that fits its socket perfectly; the flavor line is the clue. */
   const GENS = [
@@ -77,13 +81,15 @@
   /* The mineshaft: a minesweeper board. Dig the safe cells for ore, flag the creepers. */
   const SHAFT = { size: 7, creepers: 8, clearBonus: 0.5, flat: 0.55 };
 
-  /* Upgrades: one-time buys, paid in ore. */
-  const UPS = [];
+  /* Upgrades: one-time buys, paid in ore. Each needs a number of that generator owned and costs UP_PRICE times the
+     price of that unit, so the late ones cost what the generators around them cost. Ids are permanent; tiers e, f, g
+     came later, so they sort by need rather than by letter. */
+  const UPS = [], UP_PRICE = 3;
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   GENS.forEach((g, i) => {
-    UPS.push({ id: 'g' + i + 'a', name: g.name + ' I', cost: g.cost * 12, gen: i, mul: 2, need: 5, desc: g.name + ' makes double.' });
-    UPS.push({ id: 'g' + i + 'b', name: g.name + ' II', cost: g.cost * 400, gen: i, mul: 3, need: 25, desc: g.name + ' makes triple.' });
-    UPS.push({ id: 'g' + i + 'c', name: g.name + ' III', cost: g.cost * 2e4, gen: i, mul: 4, need: 100, desc: g.name + ' makes 4x.' });
-    UPS.push({ id: 'g' + i + 'd', name: g.name + ' IV', cost: g.cost * 1e6, gen: i, mul: 5, need: 200, desc: g.name + ' makes 5x.' });
+    [['a', 5, 2], ['b', 25, 3], ['e', 50, 2], ['c', 100, 4], ['f', 150, 2], ['d', 200, 5], ['g', 250, 3]].forEach(([t, need, mul], k) => {
+      UPS.push({ id: 'g' + i + t, name: g.name + ' ' + ROMAN[k], cost: Math.round(g.cost * Math.pow(GROWTH, need) * UP_PRICE), gen: i, mul, need, desc: g.name + ' makes ' + (mul === 2 ? 'double' : mul === 3 ? 'triple' : mul + 'x') + '.' });
+    });
   });
 
   /* Synergies: src owners boost dst. +per for every owner of src. Both need 1+ to light up. */
@@ -110,7 +116,7 @@
     { id: 'unb',  name: 'Unbreaking',  base: 8,  max: 20, desc: '+3% income per level.' },
     { id: 'loot', name: 'Looting',     base: 10, max: 20, desc: '+8% crate chance per level.' },
   ];
-  const ENCH_GROWTH = 1.6;
+  const ENCH_GROWTH = 1.3;
 
   /* What a crate holds: the share of each kind. Charms and skins are then picked by weight (w),
      so the common ones come up again and again and the last few are rare. A repeat turns into dd dust. */
@@ -162,17 +168,44 @@
     { id: 'k_crate2', name: 'Lucky Day',    cost: 12, desc: '+30% crate chance.' },
     { id: 'k_raid',  name: 'War Chest',     cost: 12, desc: 'Raids pay 30% more.' },
     { id: 'k_off2',  name: 'Double Shift',  cost: 16, desc: '+4 hours of offline time.' },
+    /* the long road: something to save up for all the way to Prestige 40 */
+    { id: 'k_haste1', name: 'Haste I',        cost: 8,   desc: 'Holding Space or Enter swings 5 times a second instead of 4.' },
+    { id: 'k_raid2', name: 'Veteran Crew',    cost: 10,  desc: 'Raids are won 15% more often.' },
+    { id: 'k_dust',  name: 'Dust Collector',  cost: 15,  desc: '+50% dust from crates, Jerry and raids.' },
+    { id: 'k_haste2', name: 'Haste II',       cost: 20,  desc: 'A held key swings 6 times a second.' },
+    { id: 'k_tok',   name: 'Token Magnet',    cost: 25,  desc: '+25% tokens when you prestige.' },
+    { id: 'k_all3',  name: 'Beacon Power',    cost: 30,  desc: 'Income x1.5.' },
+    { id: 'k_off3',  name: 'Overtime',        cost: 35,  desc: '+4 hours of offline time.' },
+    { id: 'k_raid3', name: 'Ender Pearls',    cost: 40,  desc: 'Raids come back 25% sooner.' },
+    { id: 'k_haste3', name: 'Haste III',      cost: 45,  desc: 'A held key swings 8 times a second.' },
+    { id: 'k_click3', name: 'Diamond Grip',   cost: 50,  desc: 'Click value x3.' },
+    { id: 'k_all4',  name: 'Conduit Power',   cost: 60,  desc: 'Income x2.' },
+    { id: 'k_crate3', name: 'Treasure Map',   cost: 60,  desc: '+30% crate chance.' },
+    { id: 'k_head3', name: 'Trust Fund',      cost: 70,  desc: 'Begin every run with 1e12 ore.' },
+    { id: 'k_tok2',  name: 'Token Vault',     cost: 80,  desc: '+25% tokens when you prestige.' },
+    { id: 'k_all5',  name: 'Heart of the Mine', cost: 100, desc: 'Income x2.5.' },
+    { id: 'k_raid4', name: 'War Banner',      cost: 100, desc: 'Raids bring back twice the ore and dust.' },
   ];
 
-  /* Raids: send the crew out for a while. Odds are shown to the player; the server rolls them from the seed. */
+  /* Raids: send the crew out for a while; this is how an idle player gets dust, crates and ores.
+     win / lose = ore, as that many times the income of the raid's length. dust, crates and ores (rolls from your realm,
+     rare ones tilted up by RAID_FLAT) on a win; a loss brings a quarter of the dust and a third of the ores.
+     Odds are shown to the player; the server rolls them from the seed. */
   const EXPS = [
-    { id: 'dungeon',    name: 'Catacombs Run',  mins: 5,   p: 0.75, win: 0.35, lose: 0.10, dust: 3 },
-    { id: 'stronghold', name: 'Goblin Raid',    mins: 30,  p: 0.60, win: 0.50, lose: 0.10, dust: 12 },
-    { id: 'rush',       name: 'Bed Wars Rush',  mins: 120, p: 0.45, win: 0.80, lose: 0.15, dust: 30, crate: true },
+    { id: 'dungeon',    name: 'Catacombs Run',     mins: 5,   p: 0.75, win: 0.5,  lose: 0.15, dust: 4,   crates: 0, ores: 3 },
+    { id: 'stronghold', name: 'Goblin Raid',       mins: 30,  p: 0.60, win: 0.75, lose: 0.2,  dust: 15,  crates: 1, ores: 8 },
+    { id: 'rush',       name: 'Bed Wars Rush',     mins: 120, p: 0.45, win: 1.0,  lose: 0.25, dust: 50,  crates: 2, ores: 20 },
+    { id: 'dragon',     name: 'Ender Dragon Hunt', mins: 480, p: 0.40, win: 1.25, lose: 0.3,  dust: 150, crates: 5, ores: 50 },
   ];
+  const RAID_FLAT = 0.3;
 
   /* Prestige */
-  const PRESTIGE = { min: 1e6, growth: 40, div: 1e3, exp: 0.25, perToken: 0.25, importCap: 5, tierAt: [0, 4, 8, 13], tiers: ['Overworld', 'Nether', 'The End', 'Deep Dark'] };
+  /* need[k]: lifetime ore this run must reach to go from Prestige k to k+1, as a power of ten (11 means 1e11).
+     Past the end of the list each prestige asks for `late` more powers of ten. Tuned with a play simulation so a
+     steady free player (3 hours a day) spends about 1.5 x (k+1) hours on run k: P20 in about two weeks, P40 in about
+     seven. min and growth are the old rule, kept for old pages. */
+  const PRESTIGE = { min: 1e6, growth: 40, div: 1e3, exp: 0.25, perToken: 0.25, importCap: 5, tierAt: [0, 4, 8, 13], tiers: ['Overworld', 'Nether', 'The End', 'Deep Dark'],
+    need: [10, 16, 21.5, 24, 25.6, 26.6, 27.3, 27.8, 28.2, 28.5, 28.75, 28.95, 29.15, 29.35, 29.55, 29.75, 29.95, 30.15, 30.35, 30.55], late: 0.17 };
 
   /* Server and rules constants */
   const RULES = {
@@ -242,6 +275,13 @@
     { id: 'smelt_iron',     station: 'furnace', in: { iron: 8, coal: 1 },                           out: { iron_ingot: 8 } },
     { id: 'smelt_gold',     station: 'furnace', in: { gold: 8, coal: 1 },                           out: { gold_ingot: 8 } },
   ];
+  /* Trading down: any ore into any cheaper one, on the Forge page. You give at least 2, and at least three times the
+     drop weight of what you get, so it is always a loss, never a shortcut. */
+  ORES.forEach((hi) => ORES.forEach((lo) => {
+    if (hi.timed || lo.timed || lo.v >= hi.v) return;
+    const k = Math.max(2, Math.ceil(3 * hi.w / lo.w));
+    RECIPES.push({ id: 'down_' + hi.id + '_' + lo.id, station: 'down', in: { [hi.id]: k }, out: { [lo.id]: 1 } });
+  }));
 
   /* Things in the world you can click, alone or holding something. every = seconds before it works again.
      tool = held and worn down; consume = used up. once = an encounter you only get one time. fz = Frenzies it gives. */
@@ -344,8 +384,8 @@
     A('br2', 'Strip Miner', 'Break 5,000 blocks.', 10, 'breaks', 5000, 't', 'ore_iron'),
     A('br3', 'Dwarven Mines Regular', 'Break 25,000 blocks.', 15, 'breaks', 25000, 'g', 'ore_gold'),
     A('br4', 'Crystal Hollows Lifer', 'Break 150,000 blocks.', 20, 'breaks', 150000, 'g', 'ore_diamond'),
-    A('br5', 'Never Dig Straight Down', 'Break 1,000,000 blocks.', 30, 'breaks', 1e6, 'c', 'ore_emerald'),
-    A('br6', 'Bedrock Bound', 'Break 5,000,000 blocks.', 40, 'breaks', 5e6, 'c', 'ore_bedrock'),
+    A('br5', 'Never Dig Straight Down', 'Break 300,000 blocks.', 30, 'breaks', 300000, 'c', 'ore_emerald'),
+    A('br6', 'Bedrock Bound', 'Break 1,000,000 blocks.', 40, 'breaks', 1e6, 'c', 'ore_bedrock'),
     A('bed0', 'BED DESTRUCTION', 'Break your bed.', 5, 'bed', 1, 't', 'bed', 1),
     A('bed1', 'Bed Wars Veteran', 'Break your bed 10 times.', 10, 'bed', 10, 't', 'bed', 1),
     A('bed2', 'FINAL KILL', 'Break your bed 100 times.', 15, 'bed', 100, 'g', 'bedx'),
@@ -375,6 +415,7 @@
     A('xr2', 'Raid Boss', 'Complete 150 raids.', 20, 'xn', 150, 'g', 'i_compass'),
     A('xrush', 'Survive the Rush', 'Win the two hour Bed Wars Rush.', 20, 'xw:rush', 1, 'c', 'bed'),
     A('xrush10', 'Bed Wars Legend', 'Win the Bed Wars Rush 10 times.', 40, 'xw:rush', 10, 'c', 'bed'),
+    A('xdragon', 'Free the End', 'Win the eight hour Ender Dragon Hunt.', 25, 'xw:dragon', 1, 'c', 'ore_dragon'),
     A('bif1', 'Overcharged', 'Get an Ore Burst while a Frenzy is running.', 15, 'bif', 1, 'g', 'i_burst'),
     A('ju0', 'Hi Jerry', 'Catch Golden Jerry.', 5, 'jerry', 1, 't', 'jerry', 1),
     A('ju1', 'Jerry\'s Workshop Regular', 'Catch Golden Jerry 50 times.', 10, 'jerry', 50, 't', 'jerry'),
@@ -507,6 +548,6 @@
     'Butterfly clicking not required!', 'Now with minesweeper!', '100% Herobrine free!', '/killdante', 'Now with fishing!', 'Ask the Hermit!',
   ];
 
-  return { ORES, BEDROCK_MUL, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
+  return { ORES, BEDROCK_MUL, BEDROCK_BLOCKS, RAID_FLAT, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
     ITEMS, RECIPES, ACTS, LOOT, FISH, MARKS, GAMES, QUESTS, LORE, ACH, RETIRED, ALIAS, EGGS, JERRY, EZ, SPLASH };
 });

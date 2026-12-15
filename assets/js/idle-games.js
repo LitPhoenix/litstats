@@ -104,7 +104,7 @@
       h += '<button type="button" class="im-sc' + (op ? ' open' : '') + '" data-sc="' + k + '"' + (op || r.boom >= 0 ? ' disabled' : '') + ' aria-label="Cell ' + (k % N + 1) + ', ' + (Math.floor(k / N) + 1) + '">' + spr(op || cr ? 'cave' : bg, 2) + inner + '</button>';
     }
     h += '</div><div class="im-acts">' + btn('data-gflag="1"', 'Flag mode: ' + (cfg().flagMode ? 'ON' : 'OFF'), 'sm' + (cfg().flagMode ? ' on' : '')) + btn('data-gleave="shaft"', 'Climb out with the loot', 'sm') + '</div>' +
-      '<p class="im-note">' + D.SHAFT.creepers + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe.</p>';
+      '<p class="im-note">' + D.SHAFT.creepers + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe, and every board can be read without a lucky guess.</p>';
     p.innerHTML = h;
     const ks = Object.keys(r.loot);
     $('#g-loot').innerHTML = ks.length ? ks.map((k) => '<span>' + spr(oreSpr(k), 2) + int(r.loot[k]) + '</span>').join('') : 'Loot: nothing yet';

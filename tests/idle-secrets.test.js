@@ -78,7 +78,8 @@ test('the published table matches the private source', () => {
   const src = path.join(ROOT, 'secrets', 'idle.json');
   if (!fs.existsSync(src)) return;
   const want = B.build(JSON.parse(fs.readFileSync(src, 'utf8')));
-  assert.strictEqual(fs.readFileSync(path.join(ROOT, 'assets', 'js', 'idle-secrets.js'), 'utf8'), want, 'run: node scripts/idle-secrets.js');
+  // git may check the file out with Windows line endings; the content is what counts
+  assert.strictEqual(fs.readFileSync(path.join(ROOT, 'assets', 'js', 'idle-secrets.js'), 'utf8').replace(/\r\n/g, '\n'), want.replace(/\r\n/g, '\n'), 'run: node scripts/idle-secrets.js');
 });
 
 test('the builder refuses bad sources and never prints a trigger', () => {

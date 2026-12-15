@@ -559,7 +559,7 @@
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     const t = performance.now();
-    if (e.repeat && t - keyHitAt < R.keyRepeatMs) return; // holding the key mines at a walking pace, not a machine gun
+    if (e.repeat && t - keyHitAt < C.keyRepeatMs(S)) return; // holding the key mines at a walking pace, not a machine gun
     keyHitAt = t; hit(null);
   });
 
@@ -1037,6 +1037,7 @@
       if (user) txt($('#im-acct-n'), user.name || 'Account');
       status(mode === 'guest' ? 'Saved on this device. Log in at Prestige 1 to join the board.' : 'Saved on this device.');
     }
+    S.fzP = 0; // no reel survives a reload
     if (mode !== 'synced') member = !!(auth && auth.isMember());
     start();
   }

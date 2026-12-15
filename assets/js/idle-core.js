@@ -116,6 +116,9 @@
     s.charms.forEach((c) => { if (charmById[c] && charmById[c].all) m *= charmById[c].all; });
     if (has(s.karma, 'k_all')) m *= 1.1;
     if (has(s.karma, 'k_all2')) m *= 1.2;
+    if (has(s.karma, 'k_all3')) m *= 1.5;
+    if (has(s.karma, 'k_all4')) m *= 2;
+    if (has(s.karma, 'k_all5')) m *= 2.5;
     m *= 1 + 0.03 * levelOf(s, 'unb');
     return m;
   }
@@ -145,24 +148,43 @@
     let best = 1; D.ORES.forEach((x) => { if (!x.timed && x.tier <= tier) best = Math.max(best, x.v); });
     return best * D.BEDROCK_MUL;
   }
-  /** What one break of a 1x block pays. */
-  function clickVal(s) {
+  /** The flat part of a click (the pickaxe, Strong Arms, charms, Efficiency), before the ore's value. */
+  function clickFlat(s) {
     let c = forgeOf(s).click;
     if (has(s.karma, 'k_click')) c *= 1.5;
     if (has(s.karma, 'k_click2')) c *= 2;
+    if (has(s.karma, 'k_click3')) c *= 3;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].click) c *= charmById[id].click; });
     c *= 1 + 0.1 * levelOf(s, 'eff');
-    return c * allMult(s) * setBonus(s) + rate(s) * clickFrac(s);
+    return c * allMult(s) * setBonus(s);
   }
+  /** What an average block of a 1x click pays (the flat part on a value-1 block plus the income share). */
+  function clickVal(s) { return clickFlat(s) + rate(s) * clickFrac(s); }
+  /* the average ore value of a realm's pool (bedrock left out), for the income share */
+  const AVG = {};
+  function realmAvg(tier) {
+    if (AVG[tier]) return AVG[tier];
+    let w = 0, v = 0; D.ORES.forEach((o) => { if (!o.timed && o.tier <= tier) { w += o.w; v += o.w * o.v; } });
+    return (AVG[tier] = v / w);
+  }
+  /** How many average blocks of this realm one ore is worth (bedrock is a fixed big number). */
+  const relValue = (o, tier) => (o.timed ? D.BEDROCK_BLOCKS : o.v / realmAvg(tier));
+  /** What breaking ore o pays at 1x: the flat click on its value, plus the income share by its rarity. */
+  function breakGain(s, o, tier) { return (clickFlat(s) * oreValue(o, tier) + rate(s) * clickFrac(s) * relValue(o, tier)) * oreMul(s); }
   const oreMul = (s) => 1 + 0.05 * levelOf(s, 'fort');
   function crateChance(s) {
     let c = R.crateBase * (1 + 0.08 * levelOf(s, 'loot'));
     if (has(s.karma, 'k_crate')) c *= 1.3;
     if (has(s.karma, 'k_crate2')) c *= 1.3;
+    if (has(s.karma, 'k_crate3')) c *= 1.3;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].crate) c *= charmById[id].crate; });
     return c;
   }
-  function offlineCap(s, member) { return (member ? R.offlineCapMember : R.offlineCap) + (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0); }
+  function offlineCap(s, member) { return (member ? R.offlineCapMember : R.offlineCap) + (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0) + (has(s.karma, 'k_off3') ? 14400 : 0); }
+  /** Dust from crates, Jerry and raids, with Dust Collector. */
+  const dustGain = (s, n) => Math.floor(n * (has(s.karma, 'k_dust') ? 1.5 : 1));
+  /** How often a held Space or Enter swings (Haste I to III), never past the click limit. */
+  const keyRepeatMs = (s) => Math.max(1000 / R.clickLimit, has(s.karma, 'k_haste3') ? 125 : has(s.karma, 'k_haste2') ? 1000 / 6 : has(s.karma, 'k_haste1') ? 200 : R.keyRepeatMs);
   function offlineMul(s, member) {
     let m = member ? R.memberOffline : 1;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].off) m *= charmById[id].off; });
@@ -191,7 +213,7 @@
   /** Break the next block. Returns { ore, gain, crate }. */
   function breakBlock(s, mult) {
     const n = s.breaks, t = tierOf(s), i = oreAt(s.seed, n, t, s.pres), o = D.ORES[i];
-    const gain = clickVal(s) * oreValue(o, t) * oreMul(s) * (mult || 1);
+    const gain = breakGain(s, o, t) * (mult || 1);
     s.breaks = n + 1; s.ore += gain; s.life += gain; s.all += gain;
     s.ores[o.id] = num(s.ores[o.id]) + 1;
     s.inv[o.id] = num(s.inv[o.id]) + 1;
@@ -248,7 +270,7 @@
   function applyJerry(s, n, ctx) {
     const rw = jerryReward(s.seed, n);
     if (rw.type === 'frenzy') s.fz++;
-    else if (rw.type === 'dust') s.dust += rw.n;
+    else if (rw.type === 'dust') { rw.n = dustGain(s, rw.n); s.dust += rw.n; }
     else if (rw.type === 'crate') s.cb++;
     else { const g = rate(s) * R.burstSecs; rw.gain = g; if (!ctx || !ctx.dry) { s.ore += g; s.life += g; s.all += g; } }
     return rw;
@@ -269,11 +291,11 @@
   }
   function applyCrate(s, rw, ctx) {
     const dry = ctx && ctx.dry;
-    if (rw.type === 'dust') s.dust += rw.n;
+    if (rw.type === 'dust') { rw.n = dustGain(s, rw.n); s.dust += rw.n; }
     else if (rw.type === 'frenzy') s.fz++;
     else if (rw.type === 'burst') { const g = rate(s) * R.burstSecs * 1.5; rw.gain = g; if (!dry) { s.ore += g; s.life += g; s.all += g; } }
-    else if (rw.type === 'charm') { if (has(s.charms, rw.id)) { rw.dup = charmById[rw.id].dd; s.dust += rw.dup; } else s.charms.push(rw.id); }
-    else if (rw.type === 'skin') { if (has(s.skins, rw.id)) { rw.dup = skinById[rw.id].dd; s.dust += rw.dup; } else s.skins.push(rw.id); }
+    else if (rw.type === 'charm') { if (has(s.charms, rw.id)) { rw.dup = dustGain(s, charmById[rw.id].dd); s.dust += rw.dup; } else s.charms.push(rw.id); }
+    else if (rw.type === 'skin') { if (has(s.skins, rw.id)) { rw.dup = dustGain(s, skinById[rw.id].dd); s.dust += rw.dup; } else s.skins.push(rw.id); }
     return rw;
   }
   const unopened = (s) => Math.max(0, s.cr + s.cb - s.opened);
@@ -295,20 +317,27 @@
     if (s.exp || !expById[id]) return false;
     s.exp = { id, t0: now }; return true;
   }
-  const expReadyAt = (s) => (s.exp && expById[s.exp.id] ? s.exp.t0 + expById[s.exp.id].mins * 60000 : 0);
+  const expMins = (s, def) => def.mins * (has(s.karma, 'k_raid3') ? 0.75 : 1);
+  const expReadyAt = (s) => (s.exp && expById[s.exp.id] ? s.exp.t0 + expMins(s, expById[s.exp.id]) * 60000 : 0);
   /** Collect a finished raid. Returns { wait } when the crew is not back yet, or the outcome. */
   function expClaim(s, now) {
     if (!s.exp || !expById[s.exp.id]) return null;
     const def = expById[s.exp.id], ready = expReadyAt(s);
     if (now < ready - 1500) return { wait: ready - now };
-    const win = rnd(s.seed, s.xn, S_RAID) < def.p;
-    const ore = rate(s) * def.mins * 60 * (win ? def.win : def.lose) * (has(s.karma, 'k_raid') ? 1.3 : 1);
-    const dust = win ? def.dust : 1;
+    const win = rnd(s.seed, s.xn, S_RAID) < Math.min(0.95, def.p + (has(s.karma, 'k_raid2') ? 0.15 : 0));
+    const banner = has(s.karma, 'k_raid4') ? 2 : 1;
+    const ore = rate(s) * def.mins * 60 * (win ? def.win : def.lose) * (has(s.karma, 'k_raid') ? 1.3 : 1) * banner;
+    const dust = dustGain(s, (win ? def.dust : Math.ceil(def.dust / 4)) * banner);
     s.ore += ore; s.life += ore; s.all += ore; s.dust += dust;
-    const crate = !!(win && def.crate); if (crate) s.cb++;
+    const crates = win ? def.crates || 0 : 0; s.cb += crates;
+    /* ores from your realm, the rare ones tilted up so a raid can bring what the forge is waiting for */
+    const pl = D.ORES.filter((o) => !o.timed && o.tier <= tierOf(s)), w = pl.map((o) => Math.pow(o.w, D.RAID_FLAT));
+    const tot = w.reduce((a, x) => a + x, 0), loot = {}, rolls = win ? def.ores || 0 : Math.floor((def.ores || 0) / 3), st = streamOf('raid:ore');
+    for (let j = 0; j < rolls; j++) { let r = rnd(s.seed, s.xn * 64 + j, st) * tot, k = 0; while (k < pl.length - 1 && (r -= w[k]) >= 0) k++; loot[pl[k].id] = (loot[pl[k].id] || 0) + 1; }
+    Object.keys(loot).forEach((k) => { s.inv[k] = num(s.inv[k]) + loot[k]; });
     if (win) s.xw[def.id] = num(s.xw[def.id]) + 1;
     s.xn++; s.exp = null;
-    return { win, ore, dust, crate, def };
+    return { win, ore, dust, crate: crates > 0, crates, loot, def };
   }
 
   /* ---------- shopping ---------- */
@@ -399,7 +428,7 @@
     const ex = gridExact(cells), cn = gridCanon(cells); if (!ex) return null;
     return D.RECIPES.find((r) => r.grid && (r.mirror ? r._canon === cn : r._exact === ex)) || null;
   }
-  const stationFor = (rec) => (rec.station === 'furnace' ? 'furnace' : rec.small ? null : 'crafting_table');
+  const stationFor = (rec) => (rec.station === 'furnace' ? 'furnace' : rec.station === 'down' || rec.small ? null : 'crafting_table');
   /** Craft a recipe up to `times` times. A secret recipe passes its decrypted payload as `rec`. Returns how many were made. */
   function craft(s, id, times, rec) {
     rec = rec || recById[id]; if (!rec) return 0;
@@ -458,12 +487,46 @@
     }
     return out;
   }
-  /** Where the creepers sit, once the first cell is known (that cell and its neighbours are always safe). */
+  const near7 = (k) => { const x = k % N7, y = Math.floor(k / N7), o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < N7 && ny < N7) o.push(ny * N7 + nx); } return o; };
+  /** Can a careful player clear this layout from `first` by logic alone (no coin flips)? */
+  function shaftClears(creepers, first) {
+    const total = N7 * N7, M = creepers.length, bad = new Set(creepers), open = new Set(), known = new Set();
+    const dig = (k) => { const st = [k]; while (st.length) { const q = st.pop(); if (open.has(q)) continue; open.add(q); if (!near7(q).some((z) => bad.has(z))) near7(q).forEach((z) => { if (!open.has(z)) st.push(z); }); } };
+    dig(first);
+    for (let guard = 0; guard < 200 && open.size < total - M; guard++) {
+      const cons = [];
+      open.forEach((k) => {
+        const nb = near7(k), cl = nb.filter((z) => !open.has(z) && !known.has(z));
+        if (cl.length) cons.push({ cells: cl, n: nb.filter((z) => bad.has(z)).length - nb.filter((z) => known.has(z)).length });
+      });
+      const safe = new Set(), mines = new Set();
+      cons.forEach((c) => { if (c.n === 0) c.cells.forEach((z) => safe.add(z)); else if (c.n === c.cells.length) c.cells.forEach((z) => mines.add(z)); });
+      // one number's cells inside another's: the cells left over hold the difference
+      if (!safe.size && !mines.size) cons.forEach((a) => cons.forEach((b) => {
+        if (a === b || a.cells.length >= b.cells.length || !a.cells.every((z) => b.cells.includes(z))) return;
+        const rest = b.cells.filter((z) => !a.cells.includes(z)), d = b.n - a.n;
+        if (d === 0) rest.forEach((z) => safe.add(z)); else if (d === rest.length) rest.forEach((z) => mines.add(z));
+      }));
+      if (!safe.size && !mines.size && known.size === M) for (let k = 0; k < total; k++) if (!open.has(k) && !known.has(k)) safe.add(k);
+      if (!safe.size && !mines.size) return false;
+      mines.forEach((z) => known.add(z)); safe.forEach((z) => dig(z));
+    }
+    return open.size >= total - M;
+  }
+  /** Where the creepers sit, once the first cell is known (that cell and its neighbours are always safe).
+      A layout that would end in a coin flip is thrown away and the next one tried, so every board can be read. */
   function shaftCreepers(seed, n, first) {
-    const fx = first % N7, fy = Math.floor(first / N7), cand = [];
-    for (let k = 0; k < N7 * N7; k++) { const x = k % N7, y = Math.floor(k / N7); if (Math.abs(x - fx) <= 1 && Math.abs(y - fy) <= 1) continue; cand.push([rnd(seed, n * 64 + k, S_SHAFT + 1), k]); }
-    cand.sort((a, b) => a[0] - b[0]);
-    return cand.slice(0, D.SHAFT.creepers).map((c) => c[1]);
+    const fx = first % N7, fy = Math.floor(first / N7);
+    let firstTry = null;
+    for (let a = 0; a < 400; a++) {
+      const st = a ? streamOf('shaft:try') + a : S_SHAFT + 1, cand = [];
+      for (let k = 0; k < N7 * N7; k++) { const x = k % N7, y = Math.floor(k / N7); if (Math.abs(x - fx) <= 1 && Math.abs(y - fy) <= 1) continue; cand.push([rnd(seed, n * 64 + k, st), k]); }
+      cand.sort((p, q) => p[0] - q[0]);
+      const cr = cand.slice(0, D.SHAFT.creepers).map((c) => c[1]);
+      if (!firstTry) firstTry = cr;
+      if (shaftClears(cr, first)) return cr;
+    }
+    return firstTry;
   }
   /** The most a shaft can pay: every cell, plus the clear bonus. */
   function shaftMax(seed, n, tier) {
@@ -628,13 +691,13 @@
   function refreshLore(s) { s.lore = loreAllowed(s); }
 
   /* ---------- prestige ---------- */
-  const tokenGain = (s) => Math.floor(Math.pow(s.life / D.PRESTIGE.div, D.PRESTIGE.exp || 0.5));
-  const prestigeMin = (s) => D.PRESTIGE.min * Math.pow(D.PRESTIGE.growth, s.pres);
+  const tokenGain = (s) => Math.floor(Math.pow(s.life / D.PRESTIGE.div, D.PRESTIGE.exp || 0.5) * (has(s.karma, 'k_tok') ? 1.25 : 1) * (has(s.karma, 'k_tok2') ? 1.25 : 1));
+  const prestigeMin = (s) => { const P = D.PRESTIGE, n = P.need, p = s.pres | 0; return Math.pow(10, p < n.length ? n[p] : n[n.length - 1] + P.late * (p - n.length + 1)); };
   const canPrestige = (s) => s.life >= prestigeMin(s);
   function prestige(s) {
     if (!canPrestige(s)) return false;
     s.tok += tokenGain(s); s.pres += 1;
-    s.ore = has(s.karma, 'k_head2') ? 1e6 : has(s.karma, 'k_head') ? 1000 : 0; s.life = 0;
+    s.ore = has(s.karma, 'k_head3') ? 1e12 : has(s.karma, 'k_head2') ? 1e6 : has(s.karma, 'k_head') ? 1000 : 0; s.life = 0;
     s.gens = D.GENS.map(() => 0); s.ups = []; s.sock = {}; s.hitB = 0;
     return true;
   }
@@ -664,7 +727,7 @@
       case 'enchmax': return Math.max(0, ...Object.values(s.ench || {}).map((x) => num(x)));
       case 'gmin': return Math.min(...D.GENS.map((g, i) => num(s.gens[i])));
       case 'perfect': return synLit(s).length === D.SYN.length && D.GENS.every((g, i) => s.gens[i] > 0 && s.sock[i] === g.fav) ? 1 : 0;
-      case 'madeall': return D.RECIPES.every((r) => num(s.made[r.id]) > 0) ? 1 : 0;
+      case 'madeall': return D.RECIPES.every((r) => r.station === 'down' || num(s.made[r.id]) > 0) ? 1 : 0;
       case 'lore': return s.lore.length;
       case 'quests': return s.qd.length;
       case 'fishtypes': return D.FISH.filter((f) => num(s.got[f]) > 0).length;
@@ -900,7 +963,7 @@
     let jerryFz = 0, jerryBurst = 0, jerryDust = 0, jerryCrates = 0;
     for (let j = prev.jerry; j < next.jerry; j++) {
       const rw = jerryReward(prev.seed, j);
-      if (rw.type === 'frenzy') jerryFz++; else if (rw.type === 'dust') jerryDust += rw.n; else if (rw.type === 'crate') jerryCrates++; else jerryBurst += 1;
+      if (rw.type === 'frenzy') jerryFz++; else if (rw.type === 'dust') jerryDust += dustGain(next, rw.n); else if (rw.type === 'crate') jerryCrates++; else jerryBurst += 1;
     }
     next.cb = prev.cb + jerryCrates;
 
@@ -909,12 +972,12 @@
     const hiState = clone(next);
     for (let i = 0; i < Math.min(openedWant, 500); i++) { const rw = crateReward(prev.seed, prev.opened + i); if (rw.type === 'charm' && !has(hiState.charms, rw.id)) hiState.charms.push(rw.id); }
     const chanceLo = crateChance(prev), chanceHi = crateChance(hiState);
-    let lo = prev.cr, hi = prev.cr, valueSum = 0, bedrockSeen = 0;
+    let lo = prev.cr, hi = prev.cr, valueSum = 0, relSum = 0, bedrockSeen = 0;
     const mined = {};
     for (let b = prev.breaks; b < next.breaks; b++) {
       const o = D.ORES[oreAt(prev.seed, b, tier, pres)];
       if (o.timed) { bedrockSeen++; continue; }
-      mined[o.id] = (mined[o.id] || 0) + 1; valueSum += oreValue(o, tier); next.ores[o.id] = num(next.ores[o.id]) + 1;
+      mined[o.id] = (mined[o.id] || 0) + 1; valueSum += oreValue(o, tier); relSum += relValue(o, tier); next.ores[o.id] = num(next.ores[o.id]) + 1;
       const r = rnd(prev.seed, b, S_CRATE); if (r < chanceLo) lo++; if (r < chanceHi) hi++;
     }
     const crSent = sent.cr == null ? lo : Math.floor(num(sent.cr));
@@ -933,7 +996,7 @@
     const bedrockClaim = Math.max(0, Math.floor(num(sent.ores && sent.ores.bedrock)) - num(prev.ores.bedrock));
     const bedrockOk = bedrockPossible(power) ? Math.min(bedrockClaim, bedrockSeen) : 0;
     if (bedrockClaim > bedrockOk) hard('bedrock');
-    if (bedrockOk) { next.ores.bedrock = num(next.ores.bedrock) + bedrockOk; mined.bedrock = bedrockOk; valueSum += bedrockOk * oreValue(D.ORES[BEDROCK], tier); }
+    if (bedrockOk) { next.ores.bedrock = num(next.ores.bedrock) + bedrockOk; mined.bedrock = bedrockOk; valueSum += bedrockOk * oreValue(D.ORES[BEDROCK], tier); relSum += bedrockOk * relValue(D.ORES[BEDROCK], tier); }
 
     /* frenzy: from Jerry, crates and food, plus one still running from before this window */
     const grants = jerryFz + crateFz + actFz;
@@ -944,16 +1007,17 @@
     const sentFz = sent.fzU == null ? fzMax : Math.floor(num(sent.fzU));
     /* a crate's frenzy starts when its reel lands, seconds after the open: a save in between still carries the old
        end, so a grant the page has not started yet moves to the next window instead of being lost */
-    const started = grants ? Math.max(0, Math.min(grants, Math.floor((sentFz - Math.max(num(prev.fzU), winStart) + 5000) / fzMs))) : 0;
+    /* the page says how many crate frenzies are still on their reel (fzP); an old page leaves it out and the end time is read instead */
+    const started = sent.fzP != null ? grants - Math.min(grants, Math.floor(num(sent.fzP))) : grants ? Math.max(0, Math.min(grants, Math.floor((sentFz - Math.max(num(prev.fzU), winStart) + 5000) / fzMs))) : 0;
     const pending = grants - started;
     next.fzU = pending ? Math.max(Math.min(fzMax, sentFz), now + R.reelMs) + fzMs * pending : Math.min(fzMax, sentFz);
     next.fz = prev.fz + grants;
     /* the frenzy pays on the most valuable breaks it could have covered */
     const K = frenzySec > 0 ? Math.min(breaks, Math.ceil(R.clicksPerSec * frenzySec) + 1) : 0;
-    let hot = 0;
+    let hot = 0, hotRel = 0;
     if (K > 0) {
-      const vals = Object.keys(mined).map((id) => [oreValue(D.ORES[OREIDX[id]], tier), mined[id]]).sort((a, b) => b[0] - a[0]);
-      let left = K; for (const [v, c] of vals) { const t = Math.min(left, c); hot += v * t; left -= t; if (!left) break; }
+      const top = (val) => { const vals = Object.keys(mined).map((id) => [val(D.ORES[OREIDX[id]], tier), mined[id]]).sort((a, b) => b[0] - a[0]); let left = K, sum = 0; for (const [v, c] of vals) { const t = Math.min(left, c); sum += v * t; left -= t; if (!left) break; } return sum; };
+      hot = top(oreValue); hotRel = top(relValue);
     }
 
     /* Overcharged: a burst caught during a frenzy. Only counted, so a bad claim is just dropped. */
@@ -967,7 +1031,7 @@
     const inc = rateMax * offlineMul(next, member);
     const f = R.frenzyMul - 1;
     const passive = inc * (passiveSec + f * Math.min(frenzySec, passiveSec));
-    const fromBreaks = (valueSum + f * hot) * clickVal(next) * oreMul(next);
+    const fromBreaks = ((valueSum + f * hot) * clickFlat(next) + (relSum + f * hotRel) * rateMax * clickFrac(next)) * oreMul(next);
     const burst = rateMax * R.burstSecs * (jerryBurst + crateBurst * 1.5);
     const earnedMax = (passive + fromBreaks + burst) * R.slack + 10;
     const longGap = dtSec > offlineCap(prev, member) + 60;
@@ -1071,7 +1135,7 @@
 
   return {
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
-    crateChance, offlineCap, offlineMul, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
+    crateChance, offlineCap, offlineMul, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,

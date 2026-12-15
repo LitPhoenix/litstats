@@ -114,10 +114,12 @@
 
   /* =================== 2. Upgrades and synergies =================== */
   let upSig = '', uref = [];
+  // one list for build and upd, cheapest first: two different orders never match, and the tab would rebuild itself forever
+  const availUps = (s) => D.UPS.filter((u) => C.upAvailable(s, u)).sort((x, y) => x.cost - y.cost);
   const ups = {
     build(p) {
       const s = A.S;
-      const avail = D.UPS.filter((u) => C.upAvailable(s, u)).sort((a, b) => a.cost - b.cost);
+      const avail = availUps(s);
       const next = D.UPS.filter((u) => !s.ups.includes(u.id) && !C.upAvailable(s, u) && (u.gen === 0 || s.gens[u.gen] > 0 || s.gens[u.gen - 1] > 0)).sort((a, b) => a.cost - b.cost).slice(0, 4);
       upSig = avail.map((u) => u.id).join();
       let h = '<div class="im-list">';
@@ -131,7 +133,7 @@
     },
     upd() {
       const s = A.S;
-      if (D.UPS.filter((u) => C.upAvailable(s, u)).map((u) => u.id).join() !== upSig) { const t = panel.scrollTop; rebuild(); panel.scrollTop = t; return; }
+      if (availUps(s).map((u) => u.id).join() !== upSig) { const t = panel.scrollTop; rebuild(); panel.scrollTop = t; return; }
       uref.forEach((r) => { const can = s.ore >= r.cost; htm(r.pr, fmt(r.cost)); if (r.pr._can !== can) { r.pr._can = can; r.pr.classList.toggle('no', !can); } });
       htm($('#im-syl'), D.SYN.map((y) => {
         const lit = s.gens[y.src] > 0 && s.gens[y.dst] > 0, seen = s.gens[y.src] > 0 || s.gens[y.dst] > 0;
@@ -160,12 +162,24 @@
         h += '<div class="im-h">Next: ' + esc(nx.name) + '</div><div class="im-forge"><span class="im-slot big">' + spr('fk_' + nx.id, 3) + '</span><div class="im-mid"><div class="im-ds">Breaking power ' + nx.bp + ', click value x' + nx.click + '. ' + esc(nx.tip) + '</div><div class="im-costs" id="im-fc"></div></div></div>' +
           '<div class="im-acts">' + btn('id="im-forgebtn"', 'Forge it') + '</div>';
       } else h += '<p class="im-note">The best drill there is. The stone is scared of you.</p>';
-      h += '<p class="im-note">Harder ores take more swings; more breaking power, fewer swings. Bedrock needs a Netherite pickaxe or better, and it sinks after a few seconds.</p>';
+      h += '<p class="im-note">Harder ores take more swings; more breaking power, fewer swings. Bedrock needs a Netherite pickaxe or better, and it sinks after a few seconds.</p>' +
+        '<div class="im-h">Trade down</div><p class="im-note">Short of one ore and sitting on a pile of a pricier one? Trade it down. It always costs more than it gives.</p><div class="im-list" id="im-down"></div>';
       p.innerHTML = h; this.upd(true);
     },
     upd() {
       const s = A.S, nx = C.forgeNext(s);
       txt($('#im-bpv'), String(Math.round(C.bp(s) * 100) / 100));
+      // for every ore you could make, the trade you can do the most times
+      const best = {};
+      D.RECIPES.forEach((r) => {
+        if (r.station !== 'down') return;
+        const from = Object.keys(r.in)[0], to = Object.keys(r.out)[0], times = Math.floor(num(s.inv[from]) / r.in[from]);
+        if (times > 0 && (!best[to] || times > best[to].times)) best[to] = { r, from, to, times };
+      });
+      const rows = D.ORES.filter((o) => best[o.id]).map((o) => { const b = best[o.id], k = b.r.in[b.from];
+        return '<div class="im-row">' + slot(oreSpr(o.id)) + '<div class="im-mid"><div class="im-nm">' + esc(o.name) + '</div><div class="im-ds">' + k + ' ' + esc(oreById[b.from].name) + ' each. You can make ' + int(b.times) + '.</div></div>' +
+          btn('data-down="' + b.r.id + '" data-n="1"', 'Trade', 'sm') + (b.times > 1 ? btn('data-down="' + b.r.id + '" data-n="' + Math.min(b.times, 64) + '"', 'x' + Math.min(b.times, 64), 'sm') : '') + '</div>'; }).join('');
+      htm($('#im-down'), rows || '<p class="im-note">Nothing to trade yet.</p>');
       if (!nx) return;
       const realm = C.tierOf(s) >= nx.realm;
       htm($('#im-fc'), Object.keys(nx.cost).map((k) => { const have = num(s.inv[k]), ok = have >= nx.cost[k]; return '<span class="im-cost">' + slot(oreSpr(k), nx.cost[k], tipAttr(esc(oreById[k].name), ['You have ' + int(have) + '.'])) + '<small class="' + (ok ? 'c-g' : 'c-r') + '">' + int(have) + '</small></span>'; }).join('') +
@@ -375,11 +389,11 @@
   };
 
   /* =================== 6. Raids =================== */
-  const RAIDSPR = { dungeon: 'chest', stronghold: 'creeper', rush: 'bed' };
+  const RAIDSPR = { dungeon: 'chest', stronghold: 'creeper', rush: 'bed', dragon: 'ore_dragon' };
   let rref = [];
   const raid = {
     build(p) {
-      p.innerHTML = '<p class="im-note">Send the crew out. They usually come back with ore and dust, sometimes with less. One raid at a time; the clock runs while you are away.</p><div class="im-list" id="im-rl"></div>' +
+      p.innerHTML = '<p class="im-note">Send the crew out and go do something else. They come back with ore, dust, crates and ores from your realm (the rare ones turn up more than in the wall). One raid at a time; the clock runs while you are away, so start a long one before you leave.</p><div class="im-list" id="im-rl"></div>' +
         (A.member ? '<div class="im-qty">' + toggle('autoRaid', 'Repeat raids', true) + '</div>' : '');
       const list = $('#im-rl', p);
       rref = D.EXPS.map((x) => {
@@ -395,7 +409,8 @@
       const s = A.S, r0 = C.rate(s);
       rref.forEach((r) => {
         const x = r.x;
-        htm(r.d, Math.round(x.p * 100) + '% to win. Win: about <span class="c-w">' + fmt(r0 * x.mins * 60 * x.win) + '</span> ore and ' + x.dust + ' dust' + (x.crate ? ' and a crate' : '') + '. Lose: about ' + fmt(r0 * x.mins * 60 * x.lose) + ' ore. Takes ' + (x.mins >= 60 ? x.mins / 60 + ' hours' : x.mins + ' minutes') + '. Won ' + num(s.xw[x.id]) + ' times.');
+        const p = Math.min(0.95, x.p + (s.karma.includes('k_raid2') ? 0.15 : 0)), mins = C.expMins(s, x);
+        htm(r.d, Math.round(p * 100) + '% to win. Win: about <span class="c-w">' + fmt(r0 * x.mins * 60 * x.win) + '</span> ore, ' + x.dust + ' dust, ' + x.ores + ' ores' + (x.crates ? ' and ' + (x.crates > 1 ? x.crates + ' crates' : 'a crate') : '') + '. Lose: about ' + fmt(r0 * x.mins * 60 * x.lose) + ' ore, ' + Math.ceil(x.dust / 4) + ' dust, ' + Math.floor(x.ores / 3) + (Math.floor(x.ores / 3) === 1 ? ' ore' : ' ores') + '. Takes ' + (mins >= 60 ? Math.round(mins / 6) / 10 + ' hours' : Math.round(mins) + ' minutes') + '. Won ' + num(s.xw[x.id]) + ' times.');
         let label = 'Send', sub = 'Go', off = false;
         if (s.exp && s.exp.id !== x.id) { label = 'Busy'; sub = 'one at a time'; off = true; }
         else if (s.exp && A.raidReady()) { label = 'Collect'; sub = 'they are back'; }
@@ -428,7 +443,8 @@
     if (!res || res.wait) { if (res && res.wait && !quiet) A.toast('The crew is not back yet.'); return false; }
     if (res.win) { A.banner('RAID WON +' + fmt(res.ore), '#55ffff'); snd('j2'); A.flash('#55ffff'); A.shake(); }
     else { A.banner('Raid lost. +' + fmt(res.ore), '#aaaaaa'); snd('fail'); }
-    A.toast((res.win ? 'Won! ' : 'Lost. ') + '+' + fmt(res.ore) + ' ore, +' + res.dust + ' dust' + (res.crate ? ', and a crate' : '') + '.', res.win ? 'ach' : '', RAIDSPR[res.def.id]);
+    const ores = Object.keys(res.loot || {}).sort((a, b) => res.loot[b] - res.loot[a]).map((k) => res.loot[k] + ' ' + esc((D.ORES.find((o) => o.id === k) || {}).name || k)).join(', ');
+    A.toast((res.win ? 'Won! ' : 'Lost. ') + '+' + fmt(res.ore) + ' ore, +' + res.dust + ' dust' + (res.crates ? ', ' + (res.crates > 1 ? res.crates + ' crates' : 'a crate') : '') + (ores ? '. Ores: ' + ores : '') + '.', res.win ? 'ach' : '', RAIDSPR[res.def.id]);
     A.newAch(); A.paint(); A.paintStatus(); if (A.tab() === 'raid') raid.upd();
     return true;
   };
@@ -558,7 +574,8 @@
   const cellHTML = (c) => '<div class="im-cell ' + RC[c.rarity] + '">' + spr(cellIcon(c), 3) + '<span>' + esc(c.label) + '</span></div>';
   let crateBusy = false;
   /** Show what a crate gave (the engine has applied it already). */
-  function landed(rw, wasFz, quiet) {
+  function landed(rw, wasFz, quiet, reeled) {
+    if (reeled && rw.type === 'frenzy') A.S.fzP = Math.max(0, (A.S.fzP || 0) - 1);
     A.reward(rw, wasFz);
     if (rw.dup) A.toast('A repeat: +' + rw.dup + ' dust instead.', '', 'i_dust');
     if (!quiet) snd(rw.rarity === 'legendary' ? 'j3' : rw.rarity === 'epic' ? 'j2' : rw.rarity === 'rare' ? 'j1' : 'confirm');
@@ -569,6 +586,7 @@
     crateBusy = true;
     const wasFz = A.inFrenzy(), rw = C.openCrate(s, wasFz);
     if (!rw) { crateBusy = false; return; }
+    if (rw.type === 'frenzy') s.fzP = (s.fzP || 0) + 1; // the server waits for this frenzy until the reel lands
     reel(rw, wasFz);
   };
   /** The reel: a fast spin, then a long slow creep past the cell next to yours. Skippable after a second. */
@@ -601,13 +619,13 @@
       if (done) return; done = true;
       htm($('#r-out'), '<span class="' + RC[rw.rarity] + '-t">' + esc(label(rw)) + '</span> <span class="c-7">' + rw.rarity.toUpperCase() + '</span>');
       if (rw.rarity === 'legendary') A.flash('#ffd24a');
-      landed(rw, wasFz);
+      landed(rw, wasFz, false, true);
       const more = C.unopened(A.S);
-      htm($('#r-acts'), btn('id="r-ok"', 'Done') + (more ? btn('id="r-again"', 'Open another') : '') + (more > 1 ? btn('id="r-ten"', 'Open ' + Math.min(10, more)) : ''));
+      htm($('#r-acts'), btn('id="r-ok"', 'Done') + (more ? btn('id="r-again"', 'Open another') : '') + (more > 1 ? btn('id="r-ten"', 'Open all ' + more) : ''));
       const close = () => { A.layer.removeEventListener('keydown', onKey); crateBusy = false; A.closeLayer(); };
       $('#r-ok').onclick = close;
       if ($('#r-again')) $('#r-again').onclick = () => { close(); A.openCrate(); };
-      if ($('#r-ten')) $('#r-ten').onclick = () => { close(); openMany(10); };
+      if ($('#r-ten')) $('#r-ten').onclick = () => { close(); openMany(Infinity); };
       setTimeout(() => { const ok = $('#r-ok'); if (ok) ok.focus(); }, 350); // a held Enter must not close it at once
     }
   }
@@ -617,11 +635,22 @@
     for (let i = 0; i < n && C.unopened(s) > 0; i++) { const rw = C.openCrate(s, wasFz || A.inFrenzy()); if (!rw) break; got.push(rw); }
     let fz = 0; got.forEach((rw) => { if (rw.type === 'frenzy') fz++; });
     if (fz) A.frenzy(fz);
-    got.forEach((rw) => { if (rw.type !== 'frenzy') A.reward(rw, wasFz); });
+    // the summary shows everything; only something new gets its own toast
+    got.forEach((rw) => { if ((rw.type === 'charm' || rw.type === 'skin') && !rw.dup) A.reward(rw, wasFz); });
     if (fz) { A.banner('FRENZY x' + A.R.frenzyMul + (fz > 1 ? ' for ' + fz * A.R.frenzySecs + 's' : '') + '!', '#ffd24a'); snd('power'); }
     const best = got.reduce((b, r) => (['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(r.rarity) > ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(b) ? r.rarity : b), 'common');
     snd(best === 'legendary' ? 'j3' : best === 'epic' ? 'j2' : 'j1');
-    A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="Crates opened"><h2>' + got.length + ' crates</h2><div class="im-many">' + got.map((rw) => '<div class="im-cell ' + RC[rw.rarity] + '">' + spr(cellIcon({ type: rw.type, id: rw.id }), 3) + '<span>' + esc(label(rw)) + (rw.dup ? ' (repeat, +' + rw.dup + ' dust)' : '') + '</span></div>').join('') + '</div><div class="im-acts">' + btn('id="r-ok"', 'Done') + '</div></div>', true);
+    // one cell per kind of reward, with a count, so a hundred crates still fit on one screen
+    const RK = ['common', 'uncommon', 'rare', 'epic', 'legendary'], groups = new Map();
+    got.forEach((rw) => {
+      const key = rw.type === 'dust' ? 'dust' : rw.type + ':' + (rw.id || '') + (rw.dup ? ':dup' : ''), g = groups.get(key);
+      if (g) { g.n++; g.dust += (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0); } else groups.set(key, { rw, n: 1, dust: (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0) });
+    });
+    const cells = [...groups.values()].sort((a, b) => RK.indexOf(b.rw.rarity) - RK.indexOf(a.rw.rarity)).map((g) => {
+      const rw = g.rw, name = rw.type === 'dust' ? g.dust + ' Dust' : label(rw) + (g.n > 1 ? ' x' + g.n : '') + (rw.dup ? ' (repeat, +' + g.dust + ' dust)' : '');
+      return '<div class="im-cell ' + RC[rw.rarity] + '">' + spr(cellIcon({ type: rw.type, id: rw.id }), 3) + '<span>' + esc(name) + '</span></div>';
+    }).join('');
+    A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="Crates opened"><h2>' + got.length + ' crates</h2><div class="im-many">' + cells + '</div><div class="im-acts">' + btn('id="r-ok"', 'Done') + '</div></div>', true);
     $('#r-ok').onclick = () => { crateBusy = false; A.closeLayer(); };
     A.newAch(); A.paint(); A.paintStatus(); A.dirty('crate');
   }
@@ -652,6 +681,7 @@
     else if (t.id === 'im-res') doCraft(e.shiftKey);
     else if (d.rec) { const r = D.RECIPES.find((x) => x.id === d.rec); placeRows(recRows(r)); }
     else if (d.srec) { const c = (cfg().shapes || {})[d.srec]; if (!c) { A.toast('You found this one somewhere else. Make the shape again to use it here.'); return; } placeRows(c.split('/').map((r) => r.split(',').map((x) => (x === '_' ? null : x)))); }
+    else if (d.down) { const n = C.craft(s, d.down, Number(d.n) || 1); if (n) { const r = D.RECIPES.find((x) => x.id === d.down), o = Object.keys(r.out)[0]; snd('anvil'); A.toast('Traded for ' + n + ' ' + esc(itemName(o)) + '.', '', oreSpr(o)); A.dirty('craft'); WS.forge.upd(); } else snd('error'); }
     else if (d.smelt) { const n = C.craft(s, d.smelt, Number(d.n) || 1); if (n) { snd('latch'); sfx('fire'); const r = D.RECIPES.find((x) => x.id === d.smelt), o = Object.keys(r.out)[0]; A.toast('Smelted ' + n * r.out[o] + ' ' + esc(itemName(o)) + '.', '', itemSpr(o)); C.questAdvance(s); A.newAch(); A.dirty('craft'); WS.furnace.upd(); } else snd('error'); }
     else if (d.hold != null) { A.held(d.hold || null); snd(d.hold ? 'select' : 'tick'); const tp = panel.scrollTop; rebuild(); panel.scrollTop = tp; }
     else if (d.ench) { if (C.buyEnch(s, d.ench)) { snd('book'); A.newAch(); A.paint(); A.drawBlock(); A.dirty('ench'); WS.ench.upd(); } else { snd('error'); A.toast('Not enough dust.'); } }
