@@ -292,9 +292,7 @@
     const fx = p.fx, sc = $('#im-scene');
     if (fx === 'ghost') ghost();
     else if (fx === 'flip') { sc.classList.add('flip'); setTimeout(() => sc.classList.remove('flip'), 5000); }
-    else if (fx === 'rainbow') { sheepMods.rainbow = true; document.querySelectorAll('.im-sheep').forEach((s) => s.classList.add('jeb')); }
-    else if (fx === 'sheepflip') { sheepMods.flip = true; document.querySelectorAll('.im-sheep').forEach((s) => s.classList.add('flip')); }
-    else if (fx === 'sheepglow') { sheepMods.glow = true; document.querySelectorAll('.im-sheep').forEach((s) => s.classList.add('glow')); }
+    else if (SHEEP_FX[fx]) sheepLook(fx);
     else if (fx === 'lobby') { saveLocal(); setTimeout(() => location.reload(), 1500); }
     else if (fx === 'creeper') creeperVisit(true);
     else if (fx === 'glow') { flash('#c85cff'); stars(BLOCK_FX[0], BLOCK_FX[1], '#d9a8ff', 30); }
@@ -565,7 +563,23 @@
 
   /* ---------- actors: Jerry, sheep, apple, creeper, ghost ---------- */
   let jerryTimer = 0;
-  const sheepMods = { rainbow: false, flip: false, glow: false };
+  /* The sheep wears the name in S.sheep, and the look that name gives (one at a time: a new name replaces the old look). */
+  const SHEEP_FX = { rainbow: 'jeb', sheepflip: 'flip', sheepglow: 'glow' };
+  let sheepFx = null;
+  function dressSheep(a) {
+    Object.keys(SHEEP_FX).forEach((k) => a.classList.toggle(SHEEP_FX[k], sheepFx === k));
+    let tag = a.querySelector('.im-nametag');
+    if (S.sheep) { if (!tag) { tag = el('span', 'im-nametag'); a.appendChild(tag); } tag.textContent = S.sheep; a.title = S.sheep; }
+    else if (tag) { tag.remove(); a.removeAttribute('title'); }
+  }
+  function sheepLook(fx) { sheepFx = SHEEP_FX[fx] ? fx : null; document.querySelectorAll('.im-sheep').forEach(dressSheep); }
+  /** After a reload: the saved name's look, only for a secret this player already found (never awards one). */
+  async function restoreSheep() {
+    if (!S || !S.sheep || !subtle || !SEC.S) return;
+    const on = 'name:' + S.sheep.toLowerCase() + '@sheep', id = await idOf(on), e = SECID[id];
+    if (!e || !S.sk[id]) { sheepLook(null); return; }
+    const got = await openSecret(e, on); sheepLook(got && got.pay.fx);
+  }
   function jerrySoon(first) { clearTimeout(jerryTimer); const f = S.karma.includes('k_jerry') ? 0.6 : 1; jerryTimer = setTimeout(spawnJerry, (first ? 40000 : rand(70000, 160000)) * f); }
   function bubble(text, x, y, ms) {
     const b = $('#im-bubble'); b.textContent = text; b.hidden = false; b.style.left = Math.max(4, Math.min(x, $('#im-scene').clientWidth - 230)) + 'px'; b.style.top = Math.max(4, y - 40) + 'px';
@@ -610,24 +624,25 @@
   }
   function sheepSoon(first) { setTimeout(() => { if (!document.hidden && !paused) spawnSheep(); sheepSoon(); }, first ? rand(15000, 35000) : rand(60000, 140000)); }
   function spawnSheep() {
-    const cls = 'im-sheep' + (sheepMods.rainbow ? ' jeb' : '') + (sheepMods.flip ? ' flip' : '') + (sheepMods.glow ? ' glow' : '');
-    walker('sheep', cls, 24, (a, e) => {
+    const sheep = walker('sheep', 'im-sheep', 24, (a, e) => {
       const [x, y] = sceneXY(e), [fx, fy] = fxAt(e);
       poke('sheep');
       if (S.held === 'shears') { if (doAct('shear_sheep', e)) { snd('pluck'); emit(fx, fy, { n: 14, colors: ['#f4f0ea', '#dcdce6'], speed: 3, size: [3, 4], life: [30, 50], g: 0.15 }); a.classList.add('shorn'); } return; }
       if (S.held === 'name_tag') { nameSheep(a); return; }
       snd('pluck'); popNum('Baa', x, y - 10); egg('sheep');
     });
+    dressSheep(sheep);
   }
   function nameSheep(a) {
     A.openLayer('<div class="im-modal mc-screen" role="dialog" aria-modal="true" aria-label="Name tag"><h2>Name Tag</h2><p>What is this sheep called?</p>' +
       '<input class="im-input" id="m-name" maxlength="20" autocomplete="off" spellcheck="false"><div class="im-acts"><button type="button" class="im-btn" id="m-ok">Done</button><button type="button" class="im-btn" id="m-no">Cancel</button></div></div>');
     const inp = $('#m-name'); inp.focus();
-    const done = () => {
-      const name = inp.value.trim(); A.closeLayer(); if (!name) return;
+    const done = async () => {
+      const name = C.sheepName(inp.value); A.closeLayer(); if (!name) return;
       if (!doAct('tag_sheep')) return;
-      a.title = name; const tag = el('span', 'im-nametag', esc(name)); a.appendChild(tag);
-      fire('name:' + name.toLowerCase() + '@sheep'); snd('confirm');
+      S.sheep = name; sheepLook(null); snd('confirm'); dirty('sheep');
+      const r = await fire('name:' + name.toLowerCase() + '@sheep');
+      sheepLook(r && r.pay && r.pay.fx);
     };
     $('#m-ok').onclick = done; $('#m-no').onclick = A.closeLayer; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); e.stopPropagation(); });
   }
@@ -996,7 +1011,7 @@
     buildHotbar(); newSplash(); setHeld(S.held); showTab('mine'); newBlock(); paint(true); paintSyn(); paintAP(); paintStatus();
     if (cfg.bedAt && cfg.bedAt.n === S.breaks && now() > cfg.bedAt.until) bedrockGone();
     C.refreshLore(S); C.questAdvance(S);
-    started = true; last = performance.now(); requestAnimationFrame(frame); jerrySoon(true); sheepSoon(true); openKnown();
+    started = true; last = performance.now(); requestAnimationFrame(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep();
     window.addEventListener('pagehide', () => { saveLocal(); keepalive(); });
   }
   async function claimFlow() {

@@ -16,7 +16,8 @@ const { guard, fail, isAdmin } = require('./_lib/guard');
 const S = require('./_lib/session');
 const kv = require('./_kv');
 const Core = require('../assets/js/idle-core.js');
-const R = require('../assets/js/idle-data.js').RULES;
+const D = require('../assets/js/idle-data.js');
+const R = D.RULES;
 const { verify } = require('./_lib/idlesec');
 
 // v2 keys: the round 3 update started everyone again once, so the old keys are never read.
@@ -62,6 +63,51 @@ async function writeRec(user, rec, member, force) {
 }
 const out = (rec, member, extra) => ({ state: rec.s, member, ap: Core.points(rec.s), now: Date.now(), rev: rec.s.rev || 0, ...extra });
 
+/* ---- god dash (the admin page): find a player, read their save, change it ---- */
+async function godFind(q) {
+  q = q.trim().toLowerCase();
+  let ids = [], metas = [];
+  if (!q) { ids = (await kv.redis(['ZREVRANGE', BOARD, '0', '49'])) || []; metas = ids.length ? await kv.redis(['HMGET', NAMES, ...ids]) : []; }
+  else {
+    const flat = (await kv.redis(['HGETALL', NAMES])) || [];
+    for (let i = 0; i < flat.length && ids.length < 50; i += 2) if (String(flat[i]).toLowerCase().includes(q) || String(flat[i + 1]).toLowerCase().includes(q)) { ids.push(flat[i]); metas.push(flat[i + 1]); }
+  }
+  const scores = ids.length ? await kv.pipeline(ids.map((id) => ['ZSCORE', BOARD, id])) : [];
+  return ids.map((id, i) => { let m = {}; try { m = JSON.parse(metas[i] || '{}'); } catch (e) { /* skip */ } return { id, n: m.n || 'Player', u: m.u || null, p: m.p || 0, ap: scores[i] == null ? null : Number(scores[i]) }; });
+}
+const GOD_CAT = () => ({
+  gens: D.GENS.map((g) => g.name), forge: D.FORGE.map((f) => f.name),
+  items: [...D.ORES.filter((o) => !o.timed).map((o) => ({ id: o.id, name: o.name })), ...D.ITEMS.map((x) => ({ id: x.id, name: x.name }))],
+  karma: D.KARMA.map((k) => ({ id: k.id, name: k.name, cost: k.cost })), charms: D.CHARMS.map((c) => ({ id: c.id, name: c.name })),
+});
+function godView(id, rec) {
+  const s = rec.s;
+  return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).length, edits: rec.adm || [],
+    s: { pres: s.pres, tok: s.tok, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
+    cat: GOD_CAT() };
+}
+/** Apply the admin's changes to a save. Unknown ids are dropped; a number that makes no sense refuses the whole edit. */
+function godEdit(s, e) {
+  const n = (k, max) => { if (e[k] == null || e[k] === '') return undefined; const v = Number(e[k]); if (!Number.isFinite(v) || v < 0 || v > max) throw k; return v; };
+  try {
+    const st = {};
+    [['pres', 1000, 1], ['tok', 1e300, 1], ['ore', 1e300], ['life', 1e300], ['all', 1e300], ['dust', 1e12, 1], ['pk', D.FORGE.length - 1, 1], ['crates', 1e6, 1]]
+      .forEach(([k, max, int]) => { const v = n(k, max); if (v !== undefined) st[k] = int ? Math.floor(v) : v; });
+    const gens = Array.isArray(e.gens) ? e.gens.slice(0, D.GENS.length).map((v) => { const x = Number(v); if (!Number.isFinite(x) || x < 0 || x > 1e7) throw 'gens'; return Math.floor(x); }) : null;
+    const okItem = new Set([...D.ORES.map((o) => o.id), ...D.ITEMS.map((x) => x.id)]), inv = {};
+    if (e.inv && typeof e.inv === 'object') Object.keys(e.inv).forEach((k) => { if (!okItem.has(k)) return; const x = Number(e.inv[k]); if (!Number.isFinite(x) || x < 0 || x > 1e12) throw 'inv'; inv[k] = Math.floor(x); });
+    // every value checked: now change the save
+    ['pres', 'tok', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
+    if (st.crates !== undefined) { s.cb = st.crates + s.opened - s.cr; if (s.cb < 0) { s.cb = 0; s.opened = s.cr - st.crates; } }
+    if (gens) gens.forEach((x, i) => { s.gens[i] = x; });
+    Object.keys(inv).forEach((k) => { if (inv[k]) s.inv[k] = inv[k]; else delete s.inv[k]; });
+    if (Array.isArray(e.karma)) s.karma = [...new Set(e.karma.filter((k) => D.KARMA.some((x) => x.id === k)))];
+    if (Array.isArray(e.charms)) s.charms = [...new Set(e.charms.filter((k) => D.CHARMS.some((x) => x.id === k)))];
+  } catch (k) { return 'That ' + k + ' value does not make sense.'; }
+  s.life = Math.max(s.life, s.ore); s.all = Math.max(s.all, s.life);
+  return null;
+}
+
 /** Run the checks on what the page sent and record a strike when there is one. */
 function settle(rec, sent, member, soft, now) {
   const r = Core.bound(rec.s, sent, { now, member, soft, verify });
@@ -100,6 +146,29 @@ module.exports = async (req, res) => {
       rec.h = 0; rec.k = []; rec.ap = Core.points(rec.s);
       await kv.pipeline([['SET', K(id), JSON.stringify(rec)], ['ZADD', BOARD, String(rec.ap), id]]);
       return res.status(200).json({ ok: true });
+    }
+
+    /* god dash: an edit counts as a save from another device, so a page that is open steps aside instead of writing over it */
+    if (action === 'afind' || action === 'aget' || action === 'aset') {
+      if (!isAdmin(req)) return fail(res, 403, 'Forbidden');
+      const b = req.method === 'POST' ? body(req) : req.query;
+      if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')) });
+      const id = String(b.id || '').slice(0, 64), rec = await readRec(id);
+      if (!rec) return fail(res, 404, 'No such player.');
+      if (action === 'aget') return res.status(200).json(godView(id, rec));
+      if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+      const err = godEdit(rec.s, b.s && typeof b.s === 'object' ? b.s : {});
+      if (err) return fail(res, 400, err);
+      if (b.unflag) { rec.h = 0; rec.k = []; }
+      Core.checkAch(rec.s);
+      rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = 'admin';
+      rec.adm = [...(rec.adm || []), { t: Date.now(), f: Object.keys(b.s || {}).slice(0, 20).concat(b.unflag ? ['unflag'] : []) }].slice(-10);
+      rec.ap = rec.h ? -1 : Core.points(rec.s);
+      const cmds = [['SET', K(id), JSON.stringify(rec)], rec.h ? ['ZREM', BOARD, id] : ['ZADD', BOARD, String(rec.ap), id]];
+      const meta = await kv.redis(['HGET', NAMES, id]);
+      if (meta) { let m = {}; try { m = JSON.parse(meta); } catch (e) { /* rebuilt on their next save */ } m.p = rec.s.pres; cmds.push(['HSET', NAMES, id, JSON.stringify(m)]); }
+      await kv.pipeline(cmds);
+      return res.status(200).json(godView(id, rec));
     }
 
     const user = await S.currentUser(req);

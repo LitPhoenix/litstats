@@ -47,18 +47,21 @@
       ores: {}, charms: [], skins: ['default'], skin: 'default', trail: 'none',
       exp: null, xn: 0, xw: {}, bed: 0, bif: 0,
       inv: {}, got: {}, pk: 0, sock: {}, known: [], tried: [],
-      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null,
+      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null, sheep: '',
       ach: [], eggs: [],
     };
   }
   const OBJS = ['inv', 'got', 'sock', 'ores', 'ench', 'xw', 'uses', 'last', 'made', 'pok', 'sk', 'q', 'g'];
   const ARRS = ['known', 'tried', 'ups', 'karma', 'charms', 'skins', 'ach', 'eggs', 'qd', 'lore'];
   /** Fill in anything a save is missing. Never drops an id it does not know (a later update may know it). */
+  /** The sheep's name tag: plain text, at most 20 characters. */
+  const sheepName = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20) : '');
   function normalize(s) {
     const f = fresh(s.seed || 1);
     Object.keys(f).forEach((k) => { if (s[k] === undefined) s[k] = f[k]; });
     OBJS.forEach((k) => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
     ARRS.forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; });
+    s.sheep = sheepName(s.sheep);
     if (!Array.isArray(s.gens)) s.gens = [];
     while (s.gens.length < D.GENS.length) s.gens.push(0);
     D.GAMES.forEach((x) => { const g = obj(s.g[x.id]), z = gameFresh(); Object.keys(z).forEach((k) => { g[k] = num(g[k]); }); s.g[x.id] = g; });
@@ -1122,6 +1125,7 @@
     next.skin = skinOk(sent.skin) ? sent.skin : prev.skin;
     next.trail = D.TRAILS.some((t) => t.id === sent.trail && (t.free || member)) ? sent.trail : 'none';
     next.held = typeof sent.held === 'string' && num(next.inv[sent.held]) > 0 ? sent.held : null;
+    next.sheep = sheepName(sent.sheep); // looks only: the name tag itself is paid for in the item ledger
 
     next.t = now;
     checkAch(next);
@@ -1139,7 +1143,7 @@
 
   return {
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
-    crateChance, offlineCap, offlineMul, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
+    crateChance, offlineCap, offlineMul, sheepName, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,

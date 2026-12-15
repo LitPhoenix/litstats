@@ -584,6 +584,7 @@ span[data-tag="renown"] {
 }
 
 /* Solid Opaque Dropdowns */
+.sfx-pop,
 .settings-dropdown-menu,
 .settings-menu,
 #global-settings-dropdown,
@@ -603,6 +604,7 @@ span[data-tag="renown"] {
   z-index: 2000 !important;
 }
 
+html[data-theme="light"] .sfx-pop,
 html[data-theme="light"] .settings-dropdown-menu,
 html[data-theme="light"] .settings-menu,
 html[data-theme="light"] #global-settings-dropdown,
@@ -612,6 +614,7 @@ html[data-theme="light"] #settings-menu {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14) !important;
 }
 
+html[data-theme="cherry"] .sfx-pop,
 html[data-theme="cherry"] .settings-dropdown-menu,
 html[data-theme="cherry"] .settings-menu,
 html[data-theme="cherry"] #global-settings-dropdown,
@@ -621,6 +624,7 @@ html[data-theme="cherry"] #settings-menu {
   box-shadow: 0 16px 40px rgba(255, 133, 161, 0.35) !important;
 }
 
+html[data-theme="amethyst"] .sfx-pop,
 html[data-theme="amethyst"] .settings-dropdown-menu,
 html[data-theme="amethyst"] .settings-menu,
 html[data-theme="amethyst"] #global-settings-dropdown,
@@ -629,6 +633,7 @@ html[data-theme="amethyst"] #settings-menu {
   border: 1px solid rgba(147, 51, 234, 0.4) !important;
 }
 
+html[data-theme="midnight"] .sfx-pop,
 html[data-theme="midnight"] .settings-dropdown-menu,
 html[data-theme="midnight"] .settings-menu,
 html[data-theme="midnight"] #global-settings-dropdown,
@@ -1446,3 +1451,12 @@ select option { background-image: none !important; }
 
 /* Volume slider in the settings menu */
 .settings-item-row input[type="range"] { width: 120px; accent-color: var(--accent); cursor: pointer; }
+
+/* Volume slider: pops out under the speaker button (hover or focus; a first tap on touch screens) */
+.sfx-wrap { position: relative; display: inline-flex; }
+.sfx-wrap .sfx-pop { top: calc(100% + 8px); right: auto; left: 50%; width: auto; padding: 10px 14px; transform: translateX(-50%);
+  opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility .12s; }
+.sfx-wrap .sfx-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.sfx-wrap:hover .sfx-pop, .sfx-wrap:has(:focus-visible) .sfx-pop, .sfx-wrap.open .sfx-pop { opacity: 1; visibility: visible; }
+.sfx-pop input[type="range"] { width: 130px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .sfx-wrap .sfx-pop { transition: none; } }

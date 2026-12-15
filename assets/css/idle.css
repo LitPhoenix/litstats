@@ -215,7 +215,12 @@ button.im-row:hover { background: var(--g-row2); }
 .im-tl-r { display: grid; grid-template-columns: 28px minmax(0, 1fr) 48px 56px; gap: 6px; padding: 2px 6px; background: rgba(255, 255, 255, .09); margin-bottom: 1px; font-size: 13px; }
 .im-tl-r .rk, .im-tl-r .pp { color: #aaa; }
 .im-tl-r .ap { text-align: right; color: var(--xp); }
-.im-tl-r .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the name cell holds the name, any supporter badges (added right after the name) and [S], on one line */
+.im-tl-r .nm { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
+.im-tl-r .nm .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.im-tl-r .nm .ls-badges, .im-tl-r .nm .sp { flex: none; }
+.im-tl-r .nm .ls-badges { margin-left: 5px; }
+.im-tl-r .nm .sp { margin-left: 6px; }
 .im-tl-r.me .nm { color: #ffff55; }
 .im-tl-f { text-align: center; font-size: 12px; color: #aaa; padding: 6px 0 2px; }
 

@@ -641,3 +641,17 @@ test('every prestige is reachable by a lazy player, even one who prestiged under
     assert.ok(h < 2 * (1 + 0.6 * p), 'P' + p + ' to P' + (p + 1) + ' took ' + h.toFixed(1) + ' h');
   });
 });
+
+test('the sheep keeps its name through a save and a reload, cleaned of markup', () => {
+  assert.strictEqual(C.fresh(1).sheep, '');
+  const { prev, sent, now } = playedHonestly(30);
+  sent.sheep = 'jeb_';
+  const r = C.bound(prev, sent, { now });
+  assert.strictEqual(r.strikes, 0, r.flags.join(','));
+  assert.strictEqual(r.state.sheep, 'jeb_', 'the server keeps the name');
+  const back = C.normalize(JSON.parse(JSON.stringify(r.state)));
+  assert.strictEqual(back.sheep, 'jeb_', 'a reload keeps the name');
+  const odd = C.normalize({ seed: 1, sheep: '<b>Dinnerbone</b>\u0007 and a very long tail' });
+  assert.ok(!/[<>\u0000-\u001f]/.test(odd.sheep) && odd.sheep.length <= 20, odd.sheep);
+  assert.strictEqual(C.normalize({ seed: 1, sheep: 42 }).sheep, '');
+});

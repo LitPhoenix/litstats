@@ -46,6 +46,7 @@ function exec(cmd) {
       const li = a.indexOf('LIMIT'); if (li > -1) out = out.slice(Number(a[li + 1]), Number(a[li + 1]) + Number(a[li + 2]));
       return out;
     }
+    case 'ZSCORE': { const z = live(k); return z && z.z && z.z.has(a[0]) ? String(z.z.get(a[0])) : null; }
     case 'ZREVRANGE': {
       const z = live(k); if (!(z && z.z)) return [];
       const arr = [...z.z].sort((x, y) => y[1] - x[1]).slice(Number(a[0]), Number(a[1]) === -1 ? undefined : Number(a[1]) + 1);

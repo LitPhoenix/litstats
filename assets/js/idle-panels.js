@@ -545,7 +545,7 @@
   function paintBoard() {
     const me = A.user ? A.user.name || '' : '';
     let h = '<div class="im-tl-h">Lit Mines <span class="c-7">' + boardRows.length + ' players</span></div>';
-    boardRows.forEach((x, i) => { h += '<div class="im-tl-r' + (x.n === me ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="nm"' + (x.u ? ' data-cos="' + esc(x.u) + '"' : '') + '>' + esc(x.n) + (x.b ? ' <span class="c-gold">[S]</span>' : '') + '</span><span class="pp">P' + x.p + '</span><span class="ap">' + x.ap + '</span></div>'; });
+    boardRows.forEach((x, i) => { h += '<div class="im-tl-r' + (x.n === me ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="nm"><span class="who"' + (x.u ? ' data-cos="' + esc(x.u) + '"' : '') + '>' + esc(x.n) + '</span>' + (x.b ? '<span class="c-gold sp">[S]</span>' : '') + '</span><span class="pp">P' + x.p + '</span><span class="ap">' + x.ap + '</span></div>'; });
     if (!boardRows.length) h += '<div class="im-tl-r"><span class="nm">Nobody yet. Link your account at Prestige 1 to be first.</span></div>';
     if (A.mode !== 'synced') h += '<div class="im-tl-f">Log in at Prestige 1 to join. Your AP here: ' + C.points(A.S) + '</div>';
     const t = $('#im-tl'); if (!t) return; t.innerHTML = h;

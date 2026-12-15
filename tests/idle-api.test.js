@@ -224,3 +224,29 @@ test('raids: the server keeps the start time and will not pay early or twice', a
   assert.strictEqual(done.body.ok, true); assert.strictEqual(done.body.state.exp, null); assert.strictEqual(done.body.state.xn, 1);
   assert.strictEqual((await send(me, 'xclaim', Core.clone(done.body.state))).body.raid, null);
 });
+
+test('god dash: an admin finds a player, edits the save, and the open page steps aside', async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const me = await login('GodTarget'); let s = await start(me);
+  await age(me, 30); C_tick(s, 30); s = (await send(me, 'save', s)).body.state; // on the board now
+  assert.strictEqual((await act(me, 'afind', 'GET', undefined, { q: 'GodTarget' })).status, 403, 'players cannot use it');
+  const f = await god('afind', 'GET', undefined, { q: 'godtar' });
+  assert.ok(f.body.rows.some((r) => r.id === me.id && r.n === 'GodTarget'), JSON.stringify(f.body));
+  const g = await god('aget', 'GET', undefined, { id: me.id });
+  assert.strictEqual(g.body.s.pres, 0); assert.strictEqual(g.body.cat.gens.length, D.GENS.length); assert.ok(g.body.cat.karma.length && g.body.cat.items.length);
+  assert.strictEqual((await god('aset', 'POST', { id: me.id, s: { pres: -3 } })).status, 400, 'nonsense is refused');
+  const r = await god('aset', 'POST', { id: me.id, s: { pres: 5, tok: 1000, ore: 1e12, dust: 500, crates: 7, pk: 2, gens: [10, 5], inv: { diamond: 3, bogus: 9 }, karma: ['k_all', 'nope'], charms: ['clover'] } });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  const st = (await stored(me)).s;
+  assert.strictEqual(st.pres, 5); assert.strictEqual(st.tok, 1000); assert.strictEqual(st.ore, 1e12); assert.strictEqual(st.dust, 500);
+  assert.strictEqual(Core.unopened(st), 7); assert.strictEqual(st.pk, 2); assert.strictEqual(st.gens[0], 10); assert.strictEqual(st.gens[1], 5);
+  assert.strictEqual(st.inv.diamond, 3); assert.ok(!('bogus' in st.inv)); assert.deepStrictEqual(st.karma, ['k_all']); assert.deepStrictEqual(st.charms, ['clover']);
+  assert.ok(st.life >= st.ore && st.all >= st.life, 'lifetime ore covers what they hold');
+  assert.strictEqual(Number(await kv.redis(['ZSCORE', 'ls:idle:ap2', me.id])), Core.points(st), 'the board moves');
+  assert.strictEqual(JSON.parse(await kv.redis(['HGET', 'ls:idle:names2', me.id])).p, 5);
+  // the player's open page still holds the old save: it is told to step aside, and the edit stays
+  const late = await send(me, 'save', s);
+  assert.strictEqual(late.body.stale, true); assert.strictEqual((await stored(me)).s.ore, 1e12);
+});
+function C_tick(s, sec) { Core.tick(s, sec); }

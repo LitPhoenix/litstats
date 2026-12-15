@@ -46,7 +46,9 @@ const notFound = { status: 404, body: { error: 'Player not found', code: 'NOT_FO
 await require(path.join(ROOT, 'api', '_lib', 'cosmetics.js')).grant(UUID, { tier: 'legend', months: 1, name: NAME });
 
 let probeCookie = '';   // a probe can sign in: every API call then carries this cookie
-async function api(method, u, body) {
+// the admin page sends its token in a header: pass that one through (header names arrive in any case)
+const adminHeader = (h) => { const k = Object.keys(h || {}).find((x) => x.toLowerCase() === 'x-admin-token'); return k ? { 'x-admin-token': h[k] } : {}; };
+async function api(method, u, body, sent) {
   const route = u.pathname.replace(/^\/api\//, '').replace(/\/$/, ''), q = Object.fromEntries(u.searchParams);
   // Routes that would call Hypixel are answered from the fixtures.
   if (route === 'player') return isMe(q) ? { status: 200, body: { ...PLAYER, fetchedAt: Date.now() - 3 * 60000 } } : notFound;
@@ -65,7 +67,7 @@ async function api(method, u, body) {
       end(b) { resolve({ status: this.code, headers, body: b ?? '' }); return this; },
     };
     let parsed = body; try { parsed = JSON.parse(body); } catch (e) {}
-    const req = { method, query: q, body: parsed, url: u.pathname + u.search, headers: { origin: PAGE_ORIGIN, ...(probeCookie ? { cookie: probeCookie } : {}) }, socket: { remoteAddress: '127.0.0.1' } };
+    const req = { method, query: q, body: parsed, url: u.pathname + u.search, headers: { origin: PAGE_ORIGIN, ...(probeCookie ? { cookie: probeCookie } : {}), ...adminHeader(sent) }, socket: { remoteAddress: '127.0.0.1' } };
     Promise.resolve(require(file)(req, res)).catch((e) => resolve({ status: 500, body: { error: 'handler threw: ' + e.message } }));
   });
 }
@@ -131,7 +133,7 @@ listeners.push(async (m) => {
   const { requestId, request } = m.params, u = new URL(request.url);
   let r;
   if (request.method === 'OPTIONS') r = { status: 204, body: '' };
-  else if (u.pathname.startsWith('/api/')) r = await api(request.method, u, request.postData);
+  else if (u.pathname.startsWith('/api/')) r = await api(request.method, u, request.postData, request.headers);
   else r = { status: 404, body: '' };
   if (r.status >= 500 && log) log.apiFail.push(`${r.status} ${u.pathname}${u.search}: ${JSON.stringify(r.body).slice(0, 120)}`);
   const isBuf = Buffer.isBuffer(r.body), body = isBuf ? r.body : Buffer.from(typeof r.body === 'string' ? r.body : JSON.stringify(r.body ?? ''));

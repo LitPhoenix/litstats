@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/global.css?v=f5fa8117">
+  <link rel="stylesheet" href="assets/css/global.css?v=b855a227">
   <link rel="stylesheet" href="assets/css/cosmetics.css?v=8b040aca">
   <style>
     body { background: var(--bg); color: var(--text); }
@@ -56,6 +56,10 @@
     .own-list .chip { padding: 2px 6px; font-size: 11px; }
     .own-list .chip img { width: 14px; height: 14px; }
     .cp-quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+    .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .gd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+    .gd-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; font-size: 12px; }
+    .gd-checks label { display: flex; gap: 6px; align-items: center; }
     .cp-quick b { font-size: 13px; margin-right: 4px; }
     /* tabs */
     .cp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
@@ -127,7 +131,7 @@
   </div>
 
   <div id="cp-app" hidden>
-    <div class="cp-tabs" role="tablist"><button class="cp-tab on" data-tab="players" role="tab">Players</button><button class="cp-tab" data-tab="shop" role="tab">Shop</button><button class="cp-tab" data-tab="ach" role="tab">Achievements</button></div>
+    <div class="cp-tabs" role="tablist"><button class="cp-tab on" data-tab="players" role="tab">Players</button><button class="cp-tab" data-tab="shop" role="tab">Shop</button><button class="cp-tab" data-tab="ach" role="tab">Achievements</button><button class="cp-tab" data-tab="idle" role="tab">Lit Mines</button></div>
     <div id="cp-shop" hidden style="margin-top:12px">
       <div class="cp-card" style="padding:12px 16px" id="cp-sh-save"></div>
       <div class="cp-card cp-quick" style="margin-top:12px" id="cp-sh-prices"></div>
@@ -142,6 +146,12 @@
       <div class="cp-wrap cp-ac-wrap" style="margin-top:12px">
         <div class="cp-card" id="cp-ac-list"><div class="empty">Loading…</div></div>
         <div class="cp-card cp-panel" id="cp-ac-ed"></div>
+      </div>
+    </div>
+    <div id="cp-idle" hidden style="margin-top:12px">
+      <div class="cp-wrap">
+        <div class="cp-card" id="gd-list"><div class="empty">Loading…</div></div>
+        <div class="cp-card cp-panel" id="gd-ed"><div class="empty">Pick a player to change their Lit Mines save.</div></div>
       </div>
     </div>
     <div id="cp-players" style="margin-top:12px">
@@ -175,6 +185,7 @@
 </main>
 <div id="cp-toast" role="status"></div>
 <script src="assets/js/tips.js?v=8d056305"></script>
+<script src="assets/js/admin-idle.js?v=4fdaa8da"></script>
 <script src="assets/js/achievement-data.js?v=8956a744"></script>
 <script>
 (() => {
@@ -221,7 +232,7 @@
       if (c) $('cp-qa-badge').innerHTML = '<optgroup label="Award badges">' + Object.keys(c.badges).filter((id) => id.startsWith('aw-')).map((id) => `<option value="${id}">${esc(c.badges[id][0])}</option>`).join('') + '</optgroup><optgroup label="Shop items">' + c.items.filter((i) => i.slot !== 'time' && typeof i.need !== 'number').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.slot})</option>`).join('') + '</optgroup>';
       players = all.players;
       $('cp-login').hidden = true; $('cp-app').hidden = false; $('cp-logout').hidden = false;
-      const tab = location.hash.slice(1); if ((tab === 'shop' || tab === 'ach') && $('cp-' + tab).hidden) showTab(tab);
+      const tab = location.hash.slice(1); if ((tab === 'shop' || tab === 'ach' || tab === 'idle') && $('cp-' + tab).hidden) showTab(tab);
       stats(); rows(); unclaimed(); keysUI();
       if (sel) openPlayer(sel, true);
     } catch (e) {
@@ -795,7 +806,8 @@
   // tabs (the choice is kept in the address, so a reload stays on the Shop tab)
   function showTab(t) {
     document.querySelectorAll('.cp-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-    $('cp-players').hidden = t !== 'players'; $('cp-shop').hidden = t !== 'shop'; $('cp-ach').hidden = t !== 'ach';
+    $('cp-players').hidden = t !== 'players'; $('cp-shop').hidden = t !== 'shop'; $('cp-ach').hidden = t !== 'ach'; $('cp-idle').hidden = t !== 'idle';
+    if (t === 'idle' && window.CpIdle) CpIdle.open();
     if (t === 'shop' && !shop) loadShop();
     if (t === 'ach' && !achData) loadAch();
     history.replaceState(null, '', t === 'players' ? location.pathname + location.search : '#' + t);

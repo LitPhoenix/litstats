@@ -168,16 +168,15 @@
               ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
               ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
               ${toggle('sfx-toggle', 'Sound Effects')}
-              <div class="settings-item-row">
-                <label for="sfx-volume">Volume</label>
-                <input type="range" id="sfx-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume">
-              </div>
               ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
               ${toggle('a11y-contrast-toggle', 'High Contrast')}
             </div>
           </div>
-          <button class="theme-toggle sfx-toggle${sfxOn ? '' : ' is-muted'}" id="sfxBtn" type="button" onclick="toggleSfx()"
-            aria-pressed="${!sfxOn}" aria-label="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}" title="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}">${sfxOn ? ICON.soundOn : ICON.soundOff}</button>
+          <div class="sfx-wrap" id="sfxWrap">
+            <button class="theme-toggle sfx-toggle${sfxOn ? '' : ' is-muted'}" id="sfxBtn" type="button"
+              aria-pressed="${!sfxOn}" aria-label="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}" title="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}">${sfxOn ? ICON.soundOn : ICON.soundOff}</button>
+            <div class="sfx-pop" role="group" aria-label="Volume"><input type="range" id="sfx-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume"></div>
+          </div>
           <button class="theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle light/dark theme">${light ? ICON.moon : ICON.sun}</button>
           <button class="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" onclick="toggleMobileNav(event)">☰</button>
         </div>
@@ -368,6 +367,18 @@
     on('global-icon-mode', (e) => LitSettings.set('icons', e.target.value));
     on('global-font-mode', (e) => LitSettings.set('font', e.target.value));
     on('sfx-toggle', (e) => { LitSettings.set('sfx', e.target.checked ? 'on' : 'off'); if (e.target.checked && window.LitSFX) window.LitSFX.play('pop'); });
+    /* the speaker button: a click mutes, and its volume slider opens on hover or focus.
+       A finger cannot hover, so on touch the first tap opens the slider and the next one mutes. */
+    const sfxWrap = document.getElementById('sfxWrap'), sfxBtn = document.getElementById('sfxBtn');
+    if (sfxWrap && sfxBtn) {
+      let touch = false;
+      sfxBtn.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; });
+      sfxBtn.addEventListener('click', () => {
+        if (touch && !sfxWrap.classList.contains('open')) { sfxWrap.classList.add('open'); return; }
+        window.toggleSfx();
+      });
+      document.addEventListener('pointerdown', (e) => { if (!sfxWrap.contains(e.target)) sfxWrap.classList.remove('open'); });
+    }
     const vol = document.getElementById('sfx-volume');
     if (vol) {
       let t = 0;
