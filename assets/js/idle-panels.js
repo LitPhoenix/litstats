@@ -488,7 +488,7 @@
       if (A.mode === 'synced') { const r = await A.send('prestige', {}, true); if (!r || !r.ok) { if (!quiet) A.toast('Could not prestige yet.', 'warn'); return false; } }
       else { if (!C.prestige(A.S)) return false; A.dirty('prestige'); }
     } finally { presBusy = false; }
-    snd('prestige'); A.flash('#c85cff'); A.shake(); A.banner('PRESTIGE ' + A.S.pres, '#d9a8ff'); A.stars(A.blockFx[0], A.blockFx[1], '#d9a8ff', 40);
+    sfx('challenge'); A.flash('#c85cff'); // the Minecraft challenge complete sound A.shake(); A.banner('PRESTIGE ' + A.S.pres, '#d9a8ff'); A.stars(A.blockFx[0], A.blockFx[1], '#d9a8ff', 40);
     A.newAch(); A.newBlock(); A.showTab('mine'); A.paint(); A.paintSyn(); A.paintAP();
     return true;
   };

@@ -708,6 +708,28 @@
     s.gens = D.GENS.map(() => 0); s.ups = []; s.sock = {}; s.hitB = 0;
     return true;
   }
+  /** Keep a save one the game could reach: the prestige shop within the karma earned (first bought kept first),
+      and a pickaxe its realm allows. */
+  function tidy(s) {
+    let left = karmaEarned(s);
+    s.karma = s.karma.filter((id) => { const k = D.KARMA.find((x) => x.id === id); if (!k || k.cost > left) return false; left -= k.cost; return true; });
+    const tier = tierOf(s); while (s.pk > 0 && D.FORGE[s.pk].realm > tier) s.pk--;
+    return s;
+  }
+  /** Admin tool: put a save at another prestige the way the game would have it. A fresh run there; tokens cut (or
+      topped up) to what that prestige gives; the prestige shop and pickaxe brought within it; prestige advancements
+      above it taken away (and the ones below it given). Dust, items, charms, skins and crates are kept. */
+  function movePrestige(s, p) {
+    p = Math.max(0, Math.min(1000, Math.floor(num(p))));
+    const down = p < s.pres;
+    s.pres = p;
+    s.tok = down ? Math.min(num(s.tok), tokenFloor(p)) : Math.max(num(s.tok), tokenFloor(p));
+    s.ore = 0; s.life = 0; s.gens = D.GENS.map(() => 0); s.ups = []; s.sock = {}; s.hitB = 0;
+    tidy(s);
+    s.ach = s.ach.filter((id) => { const a = D.ACH.find((x) => x.id === id); return !(a && a.s === 'pres' && a.n > p); });
+    checkAch(s);
+    return s;
+  }
   /** A guest linking an account at Prestige 1: keep only what an honest first prestige could hold. */
   function importGuest(g, seed, verify) {
     const s = fresh(seed);
@@ -861,7 +883,8 @@
     const sentKarma = [...new Set(Array.isArray(sent.karma) ? sent.karma.slice(0, 50).filter((id) => D.KARMA.some((k) => k.id === id)) : [])];
     prev.karma.forEach((id) => { if (!has(sentKarma, id)) sentKarma.push(id); });
     next.karma = sentKarma; next.pk = sentPk;
-    if (karmaSpent(next) > karmaEarned(next)) { next.karma = prev.karma.slice(); hard('karma'); }
+    // only what this page added can be over budget: a save the server wrote (an admin move) is never the player's doing
+    if (sentKarma.some((id) => !has(prev.karma, id)) && karmaSpent(next) > karmaEarned(next)) { next.karma = prev.karma.slice(); hard('karma'); }
     const sentSock = obj(sent.sock), sockSpend = {};
     D.GENS.forEach((g, i) => {
       const id = sentSock[i];
@@ -1143,7 +1166,7 @@
 
   return {
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
-    crateChance, offlineCap, offlineMul, sheepName, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
+    crateChance, offlineCap, offlineMul, sheepName, tidy, movePrestige, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,

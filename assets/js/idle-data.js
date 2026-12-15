@@ -29,7 +29,7 @@
     { id: 'sculk',    name: 'Sculk Catalyst', v: 900000,  w: 0.3,  tier: 3, hard: 9,  c: ['#0b1c24', '#2fd6c8', '#0f6f78'] },
     { id: 'echo',     name: 'Echo Shard',     v: 5e6,     w: 0.06, tier: 3, hard: 12, c: ['#0b1c24', '#6fb7ff', '#2f6fbf'] },
     { id: 'star',     name: 'Nether Star',    v: 4e7,     w: 0.008, tier: 3, hard: 16, c: ['#0b1c24', '#fff7b0', '#e8c840'] },
-    { id: 'bedrock',  name: 'Bedrock',        v: 0,       w: 0.4,  tier: 0, hard: 560, timed: 10, minBp: 7, minPres: 1, c: ['#2a2a2a', '#5a5a5a', '#0e0e0e'] },
+    { id: 'bedrock',  name: 'Bedrock',        v: 0,       w: 0.4,  tier: 0, hard: 700, timed: 10, minBp: 7, minPres: 1, c: ['#2a2a2a', '#5a5a5a', '#0e0e0e'] },
   ];
   /* Bedrock pays this many times the best ore you can currently find. */
   const BEDROCK_MUL = 50;
@@ -119,8 +119,10 @@
   const ENCH_GROWTH = 1.3;
 
   /* What a crate holds: the share of each kind. Charms and skins are then picked by weight (w),
-     so the common ones come up again and again and the last few are rare. A repeat turns into dd dust. */
-  const CRATE = { dust: 0.52, frenzy: 0.22, burst: 0.16, charm: 0.06, skin: 0.04 };
+     so the common ones come up again and again and the last few are rare. A repeat turns into dd dust.
+     A steady player opens about 1,300 crates by P7 and 13,000 by P30: the rarest skin (w 0.25) takes about 11,000
+     crates on average and the rarest charm (w 0.25) about 7,700, so the last of each is a long hunt. */
+  const CRATE = { dust: 0.53, frenzy: 0.22, burst: 0.16, charm: 0.06, skin: 0.03 };
   const CHARMS = [
     { id: 'clover', name: 'Lucky Clover',    all: 1.05, w: 30, dd: 3, desc: '+5% income.' },
     { id: 'apple',  name: 'Golden Apple',    all: 1.08, w: 24, dd: 3, desc: '+8% income.' },
@@ -129,9 +131,9 @@
     { id: 'clock',  name: 'Pocket Clock',    off: 1.15, w: 12, dd: 5, desc: '+15% offline income.' },
     { id: 'glass',  name: 'Hourglass',       off: 1.2, w: 8, dd: 6, desc: '+20% offline income.' },
     { id: 'eye',    name: 'Eye of Ender',    all: 1.1, w: 6, dd: 8, desc: '+10% income.' },
-    { id: 'totem',  name: 'Totem of Undying', all: 1.12, w: 3, dd: 12, desc: '+12% income.' },
-    { id: 'trident', name: 'Trident',        crate: 1.25, w: 2, dd: 20, desc: '+25% crate chance.' },
-    { id: 'heart',  name: 'Heart of the Sea', click: 1.5, w: 1, dd: 40, desc: '+50% click value.' },
+    { id: 'totem',  name: 'Totem of Undying', all: 1.12, w: 2, dd: 12, desc: '+12% income.' },
+    { id: 'trident', name: 'Trident',        crate: 1.25, w: 0.8, dd: 20, desc: '+25% crate chance.' },
+    { id: 'heart',  name: 'Heart of the Sea', click: 1.5, w: 0.25, dd: 40, desc: '+50% click value.' },
   ];
 
   /* Skins for the pickaxe; crate skins are picked by weight like charms. Members get the extra ones. */
@@ -139,12 +141,12 @@
     { id: 'default', name: 'Plain',        free: true,  c: ['#8b5a2b', '#c9c9c9'] },
     { id: 'ember',   name: 'Ember Pick',   free: false, member: true, c: ['#4a1a0a', '#ff7a1a'] },
     { id: 'phoenix', name: 'Phoenix Pick', free: false, member: true, c: ['#7a1f10', '#ffd24a'] },
-    { id: 'amethyst', name: 'Amethyst',    free: false, w: 12, dd: 18, c: ['#5a2a8a', '#d9a3ff'] },
-    { id: 'prism',   name: 'Prismarine',   free: false, w: 16, dd: 14, c: ['#2a6a6a', '#8cf0e0'] },
-    { id: 'obsid',   name: 'Obsidian',     free: false, w: 6, dd: 25, c: ['#1a1226', '#6a4aa8'] },
-    { id: 'lapis',   name: 'Lapis',        free: false, w: 30, dd: 10, c: ['#1a2f80', '#5a8aff'] },
-    { id: 'emerald', name: 'Emerald',      free: false, w: 20, dd: 12, c: ['#0b8a3a', '#6dffa0'] },
-    { id: 'diamondp', name: 'Diamond',     free: false, w: 2, dd: 40, c: ['#1fa898', '#aaffff'] },
+    { id: 'amethyst', name: 'Amethyst',    free: false, w: 6, dd: 18, c: ['#5a2a8a', '#d9a3ff'] },
+    { id: 'prism',   name: 'Prismarine',   free: false, w: 14, dd: 14, c: ['#2a6a6a', '#8cf0e0'] },
+    { id: 'obsid',   name: 'Obsidian',     free: false, w: 1.5, dd: 25, c: ['#1a1226', '#6a4aa8'] },
+    { id: 'lapis',   name: 'Lapis',        free: false, w: 40, dd: 10, c: ['#1a2f80', '#5a8aff'] },
+    { id: 'emerald', name: 'Emerald',      free: false, w: 25, dd: 12, c: ['#0b8a3a', '#6dffa0'] },
+    { id: 'diamondp', name: 'Diamond',     free: false, w: 0.25, dd: 40, c: ['#1fa898', '#aaffff'] },
   ];
   const TRAILS = [
     { id: 'none',   name: 'None',        free: true },
@@ -309,7 +311,7 @@
     log:    [[100, 'log', 1, 1]],
     leaves: [[85, 'leaves', 1, 2], [15, 'apple', 1, 1]],
     wool:   [[100, 'wool', 1, 3]],
-    fish:   [[40, 'cod', 1, 1], [22, 'salmon', 1, 1], [6, 'pufferfish', 1, 1], [4, 'tropical', 1, 1], [9, 'string', 1, 2], [6, 'leather', 1, 1],
+    fish:   [[40, 'cod', 1, 1], [22, 'salmon', 1, 1], [4, 'pufferfish', 1, 1], [1.5, 'tropical', 1, 1], [9, 'string', 1, 2], [6, 'leather', 1, 1],
              [4, 'flint', 1, 1], [3, 'name_tag', 1, 1], [3, 'page', 1, 1], [3, 'dust', 3, 6]],
   };
   const FISH = ['cod', 'salmon', 'pufferfish', 'tropical'];

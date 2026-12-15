@@ -655,3 +655,49 @@ test('the sheep keeps its name through a save and a reload, cleaned of markup', 
   assert.ok(!/[<>\u0000-\u001f]/.test(odd.sheep) && odd.sheep.length <= 20, odd.sheep);
   assert.strictEqual(C.normalize({ seed: 1, sheep: 42 }).sheep, '');
 });
+
+test('a save the server wrote is never flagged: karma over budget from an admin edit is left alone', () => {
+  const { prev, sent, now } = playedHonestly(30);
+  prev.pres = 6; sent.pres = 6;                       // an admin moved them down from P7 with 28 karma spent
+  prev.karma = ['k_all', 'k_haste1', 'k_raid2', 'k_dust']; sent.karma = prev.karma.slice();
+  assert.ok(C.karmaSpent(prev) > C.karmaEarned(prev), 'setup: over budget');
+  const r = C.bound(prev, sent, { now });
+  assert.strictEqual(r.strikes, 0, r.flags.join(','));
+  const more = C.clone(sent); more.karma.push('k_tok');  // but buying more past the budget is still caught
+  assert.ok(C.bound(prev, more, { now }).flags.includes('karma'));
+});
+
+test('moving a save to another prestige leaves one the game could reach', () => {
+  const s = player(); s.pres = 7; s.tok = C.tokenFloor(7) + 50; s.pk = D.FORGE.length - 1; s.ore = 1e30; s.life = 1e30; s.gens[3] = 40;
+  let left = C.karmaEarned(s); D.KARMA.forEach((k) => { if (k.cost <= left) { s.karma.push(k.id); left -= k.cost; } });
+  s.ach.push('pr2'); C.checkAch(s);
+  const down = C.clone(s); C.movePrestige(down, 2);
+  assert.strictEqual(down.pres, 2); assert.strictEqual(down.ore, 0); assert.strictEqual(down.gens[3], 0, 'a fresh run');
+  assert.ok(down.tok <= C.tokenFloor(2), 'tokens of a P2 player');
+  assert.ok(C.karmaSpent(down) <= C.karmaEarned(down), 'prestige shop within budget');
+  assert.ok(D.FORGE[down.pk].realm <= C.tierOf(down), 'a pickaxe a P2 player can have');
+  assert.ok(!down.ach.includes('pr2'), 'no Nether advancement at P2');
+  const { prev, sent, now } = playedHonestly(30); Object.assign(prev, C.clone(down)); prev.t = T0;
+  const after = C.clone(prev); C.tick(after, 30); after.t = now;
+  assert.strictEqual(C.bound(prev, after, { now }).strikes, 0, 'the next save is clean');
+  const up = C.clone(down); C.movePrestige(up, 9);
+  assert.strictEqual(up.pres, 9); assert.ok(up.tok >= C.tokenFloor(9)); assert.ok(up.ach.includes('pr3'), 'earns the advancements on the way up');
+});
+
+test('collections: the first few come quickly, the last few are a long hunt', () => {
+  // crates needed, on average, to see one particular entry (about 1,300 crates by P7 and 13,000 by P30 for a steady player)
+  const crates = (list, share, pick) => list.reduce((a, x) => a + x.w, 0) / (pick(list.map((x) => x.w)) * share);
+  const skins = D.SKINS.filter((x) => x.w);
+  assert.ok(crates(skins, D.CRATE.skin, (w) => Math.min(...w)) >= 8000, 'the last skin is a P25+ find');
+  assert.ok(crates(D.CHARMS, D.CRATE.charm, (w) => Math.min(...w)) >= 5000, 'the last charm is a P15+ find');
+  assert.ok(crates(skins, D.CRATE.skin, (w) => Math.max(...w)) <= 200 && crates(D.CHARMS, D.CRATE.charm, (w) => Math.max(...w)) <= 100, 'the first ones come early');
+  assert.ok(Math.abs(Object.values(D.CRATE).reduce((a, b) => a + b, 0) - 1) < 1e-9, 'crate shares add up');
+  const fish = D.LOOT.fish, all = fish.reduce((a, r) => a + r[0], 0), rarest = Math.min(...fish.filter((r) => D.FISH.includes(r[1])).map((r) => r[0]));
+  assert.ok(all / rarest >= 50, 'the last fish takes ten fishing trips or more');
+});
+
+test('bedrock takes real swinging even with the best gear, and is still possible with Netherite', () => {
+  const bed = D.ORES[BED], best = D.FORGE[D.FORGE.length - 1].bp + D.EFF_BP * 20;
+  assert.ok(Math.ceil(bed.hard / best) > (1000 / D.RULES.keyRepeatMs) * bed.timed, 'the best pickaxe still beats a plain held key: ' + Math.ceil(bed.hard / best) + ' swings');
+  assert.ok(C.bedrockPossible(7), 'Netherite can still do it with fast clicks');
+});

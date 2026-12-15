@@ -96,8 +96,9 @@ function godEdit(s, e) {
     const gens = Array.isArray(e.gens) ? e.gens.slice(0, D.GENS.length).map((v) => { const x = Number(v); if (!Number.isFinite(x) || x < 0 || x > 1e7) throw 'gens'; return Math.floor(x); }) : null;
     const okItem = new Set([...D.ORES.map((o) => o.id), ...D.ITEMS.map((x) => x.id)]), inv = {};
     if (e.inv && typeof e.inv === 'object') Object.keys(e.inv).forEach((k) => { if (!okItem.has(k)) return; const x = Number(e.inv[k]); if (!Number.isFinite(x) || x < 0 || x > 1e12) throw 'inv'; inv[k] = Math.floor(x); });
-    // every value checked: now change the save
-    ['pres', 'tok', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
+    // every value checked: now change the save. A new prestige moves the save the way the game would (a fresh run there).
+    if (st.pres !== undefined && st.pres !== s.pres) Core.movePrestige(s, st.pres);
+    ['tok', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
     if (st.crates !== undefined) { s.cb = st.crates + s.opened - s.cr; if (s.cb < 0) { s.cb = 0; s.opened = s.cr - st.crates; } }
     if (gens) gens.forEach((x, i) => { s.gens[i] = x; });
     Object.keys(inv).forEach((k) => { if (inv[k]) s.inv[k] = inv[k]; else delete s.inv[k]; });
@@ -105,6 +106,7 @@ function godEdit(s, e) {
     if (Array.isArray(e.charms)) s.charms = [...new Set(e.charms.filter((k) => D.CHARMS.some((x) => x.id === k)))];
   } catch (k) { return 'That ' + k + ' value does not make sense.'; }
   s.life = Math.max(s.life, s.ore); s.all = Math.max(s.all, s.life);
+  Core.tidy(s); // the prestige shop within the karma earned, a pickaxe the realm allows: the next save has nothing to flag
   return null;
 }
 

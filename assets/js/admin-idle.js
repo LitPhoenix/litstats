@@ -49,7 +49,9 @@
     h += '<div class="cp-sec"><b>Numbers</b><div class="gd-grid">';
     NUMS.forEach(([k, label]) => { h += '<label>' + label + '<input class="cp-in" id="gd-' + k + '" inputmode="decimal" value="' + esc(String(s[k] ?? 0)) + '"><span class="muted">' + big(s[k] || 0) + '</span></label>'; });
     h += '<label>Pickaxe<select class="cp-sel" id="gd-pk">' + c.forge.map((f, i) => '<option value="' + i + '"' + (i === s.pk ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></label></div>' +
-      '<span class="muted">Big numbers can be typed like 1e30.</span></div>';
+      '<span class="muted">Big numbers can be typed like 1e30. A new prestige moves them there the way the game would: a fresh run, ' +
+      'with tokens, the prestige shop and the pickaxe brought to what that prestige allows, and prestige advancements above it removed. ' +
+      'Dust, items, charms, skins and crates are kept. Any other fields you change are applied after the move.</span></div>';
     h += '<div class="cp-sec"><b>Generators</b><div class="gd-grid">';
     c.gens.forEach((g, i) => { h += '<label>' + esc(g) + '<input class="cp-in" data-gen="' + i + '" inputmode="numeric" value="' + (s.gens[i] || 0) + '"></label>'; });
     h += '</div></div>';

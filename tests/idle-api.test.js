@@ -250,3 +250,21 @@ test('god dash: an admin finds a player, edits the save, and the open page steps
   assert.strictEqual(late.body.stale, true); assert.strictEqual((await stored(me)).s.ore, 1e12);
 });
 function C_tick(s, sec) { Core.tick(s, sec); }
+
+test('god dash: lowering prestige moves the save the game way, and the next saves are clean', async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const me = await login('Demoted'); await start(me);
+  const rec = await stored(me); rec.s.pres = 7; rec.s.tok = Core.tokenFloor(7); rec.s.pk = D.FORGE.length - 1;
+  let left = Core.karmaEarned(rec.s); D.KARMA.forEach((k) => { if (k.cost <= left) { rec.s.karma.push(k.id); left -= k.cost; } });
+  Core.checkAch(rec.s); await kv.redis(['SET', KEY(me.id), JSON.stringify(rec)]);
+  assert.strictEqual((await god('aset', 'POST', { id: me.id, s: { pres: 2 } })).status, 200);
+  let s = Core.clone((await act(me, 'load', 'GET', undefined, { tab: 'tabA' })).body.state);
+  assert.strictEqual(s.pres, 2); assert.ok(Core.karmaSpent(s) <= Core.karmaEarned(s)); assert.ok(D.FORGE[s.pk].realm <= Core.tierOf(s));
+  for (let i = 0; i < 3; i++) {
+    await age(me, 20); Core.tick(s, 20);
+    const r = await send(me, 'save', s);
+    assert.deepStrictEqual(r.body.flags, [], 'save ' + i); s = Core.clone(r.body.state);
+  }
+  assert.strictEqual(((await stored(me)).k || []).length, 0, 'no strikes');
+});
