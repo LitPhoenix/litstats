@@ -122,7 +122,7 @@
   const TK = { tier: 'ach', one: 'ach', buy: 'buy', p3: 'p3', p5: 'p5', comp: 'comp' };
   const kindOf = s => s.def ? 'default' : s.info ? (/legendary/.test(s.info.p) ? 'legendary' : TK[s.info.t]) : s.ach ? (/^legendary /i.test(s.ach) ? 'legendary' : 'ach') : null;
   const kindIcon = s => { const k = KIND[kindOf(s)]; if (!k || !k[1]) return '';
-    return KICON[k[1]] ? `<img class="mw-kind" src="${KICON[k[1]]}" alt="" title="${k[0]}" onerror="this.style.display='none'">` : `<span class="mw-kind mw-pr" title="${k[0]}">${k[1]}</span>`; };
+    return KICON[k[1]] ? `<img class="mw-kind" src="${KICON[k[1]]}" alt="" title="${k[0]}" onerror="this.style.display='none'">` : `<span class="mw-kind mw-pr" data-p="${k[1]}" title="${k[0]}">${k[1]}</span>`; };
   const oneTime = () => new Set(MW?.oneTime || []);
   const achOwned = s => { const q = s.info; if (!q) return !!(s.an && compl.has(s.an));
     const ot = oneTime(); return ot.has(q.p) || (q.b && ot.has(q.b)) || (q.t === 'tier' && curStat(s) >= q.q) || !!(s.an && compl.has(s.an)); };
@@ -153,28 +153,40 @@
   }
 
   /* ================= tabs ================= */
-  let tab = 'overview', selCls = store.get('litstats_mw_class', 'Enderman');
+  /* The Classes tab is the main menu: it opens on the collection (every class as a card); a card opens that class's
+     page, and its back button (or Esc) returns. home = the collection is showing. */
+  let tab = 'classes', home = true, selCls = store.get('litstats_mw_class', 'Enderman');
   if (!CLASSES.includes(selCls)) selCls = 'Enderman';
   function show(v, cls) {
-    if (cls && CLASSES.includes(cls)) selCls = cls;
-    tab = ['overview', 'classes', 'skins', 'planner'].includes(v) ? v : 'overview';
+    if (cls && CLASSES.includes(cls)) { selCls = cls; if (v === 'classes') home = false; }   // a class named: its page, not the collection
+    tab = ['overview', 'classes', 'skins', 'planner'].includes(v) ? v : 'classes';
     $$('#mw-tabs [data-v]').forEach(b => { b.setAttribute('aria-selected', b.dataset.v === tab); b.tabIndex = b.dataset.v === tab ? 0 : -1; });
-    $('#mw-keyhint').textContent = tab === 'classes' ? '↑ ↓ switch class' : tab === 'skins' ? '← → ↑ ↓ skins · A D class' : '';
+    $('#mw-keyhint').textContent = tab === 'classes' ? (home ? 'click a class to open it' : '↑ ↓ switch class · Esc collection') : tab === 'skins' ? '← → ↑ ↓ skins · A D class · Esc collection' : '';
     $$('.mw-view').forEach(s => s.hidden = s.id !== 'v-' + tab);
-    history.replaceState(null, '', location.search + '#' + tab + (tab === 'classes' || tab === 'skins' ? '/' + selCls : ''));
-    if (typeof viewer !== 'undefined' && viewer) viewer.renderPaused = tab !== 'skins' || port;
+    history.replaceState(null, '', location.search + '#' + tab + ((tab === 'classes' && !home) || tab === 'skins' ? '/' + selCls : ''));
+    if (typeof viewer !== 'undefined' && viewer) viewer.renderPaused = tab !== 'skins';
     ({ overview: renderOverview, classes: renderClasses, skins: renderSkins, planner: renderPlanner })[tab]();
-    if (tab === 'skins') fitSkins();
+    if (tab === 'skins') fitView();
     store.set('litstats_mw_class', selCls);
   }
-  // The Skins view is a full-height app: bring the tab bar up under the site header so the 3D stage fits on screen.
-  function fitSkins() {
+  // The Skins view and the collection fill the screen: bring the tab bar up under the site header so they fit.
+  function fitView() {
     requestAnimationFrame(() => {
       const head = document.querySelector('.site-header'), y = $('#mw-tabs').getBoundingClientRect().top + scrollY - (head ? head.offsetHeight : 60) - 6;
       if (Math.abs(scrollY - y) > 8) window.scrollTo({ top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth' });
     });
   }
-  $('#mw-tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
+  // back to the collection, with the class you came from focused
+  function goHome() {
+    home = true; show('classes'); fitView();
+    $(`.mw-pc[data-c="${selCls}"]`)?.focus({ preventScroll: true });
+  }
+  const openTab = v => v === 'classes' ? goHome() : show(v);                // the Classes tab always opens on the collection
+  $('#mw-tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) openTab(b.dataset.v); });
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || tab !== 'classes' || home || document.activeElement?.closest?.('input, select, textarea')) return;
+    goHome();
+  });
 
   /* ================= overview ================= */
   let ovFilter = 'all', ovSort = { k: 'cp', d: -1 };
@@ -341,15 +353,18 @@
       ['Games', [['Games played', pc.games_played], ['Wins', pc.wins], ['Losses', pc.losses], ['W/L', rt(pc.wins, pc.losses)], ['Time played', has(g('time_played')) ? hrs(g('time_played')) : null]]],
       ['Combat', [['Kills', pc.kills], ['Deaths', pc.deaths], ['K/D', rt(pc.kills, pc.deaths)], ['Assists', pc.assists]]],
       ['Finals', [['Final kills', pc.final_kills], ['Final deaths', pc.final_deaths], ['FKDR', rt(pc.final_kills, pc.final_deaths)], ['Final assists', pc.final_assists]]],
-      ['Wither and walls', [['Wither damage', g('wither_damage')], ['Defender kills', g('defender_kills')], ['Arrow accuracy', fired ? (hit || 0) / fired * 100 : null, fired ? `${n0(hit)} of ${n0(fired)}` : ''],
-        ['Blocks placed', g('blocks_placed')], ['Blocks broken', g('blocks_broken')], ['Treasures found', g('treasures_found')], ['Health healed', g('amount_healed')], ['Distance walked', has(g('meters_walked')) ? km(g('meters_walked')) : null]]]
+      ['Wither and walls', [['Wither damage', g('wither_damage')], ['Defender kills', g('defender_kills')], ['Arrow accuracy', fired ? (hit || 0) / fired * 100 : null, fired ? `${n0(hit)} of ${n0(fired)}` : ''], ['Health healed', g('amount_healed')]]],
+      ['Around the map', [['Blocks placed', g('blocks_placed')], ['Blocks broken', g('blocks_broken')], ['Treasures found', g('treasures_found')], ['Distance walked', has(g('meters_walked')) ? km(g('meters_walked')) : null]]]
     ];
     const cell = ([l, v, sub]) => `<div><span>${l}</span><b>${typeof v === 'number' ? (l === 'Arrow accuracy' ? v.toFixed(1) + '%' : n0(v)) : esc(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const html = groups.map(([h, rows]) => { const ok = rows.filter(x => has(x[1])); return ok.length ? `<h3>${h}</h3><div class="mw-cstats">${ok.map(cell).join('')}</div>` : ''; }).join('');
-    return html || '<p class="mw-muted">No stats on this class yet.</p>';
+    // the groups side by side (Games, Combat, Finals, Wither and walls), each a small grid of cells
+    const html = groups.map(([h, rows]) => { const ok = rows.filter(x => has(x[1])); return ok.length ? `<section class="mw-cs-g" style="--n:${ok.length}"><h3>${h}</h3><div class="mw-cstats">${ok.map(cell).join('')}</div></section>` : ''; }).join('');
+    return html ? `<div class="mw-cs-row">${html}</div>` : '<p class="mw-muted">No stats on this class yet.</p>';
   }
   function renderClasses() {
-    /* Rail badge: the prestige as a gold pill (PIV), or before the first prestige the Kit upgrade level (IV). */
+    $('#v-classes').classList.toggle('home', home); $('#mw-port').hidden = !home;
+    if (home) { renderPort(); return; }
+    /* Rail badge: the prestige as a pill in its colour (PIV), or before the first prestige the Kit upgrade level (IV). */
     $('#cl-rail').innerHTML = CLASSES.map(c => { const d = CD[c], pr = d?.prestige ?? 0, nx = pr < 5 ? MW_PRESTIGE[pr + 1] : null, kit = d?.lv?.kit;
       const upg = d?.lv ? Object.entries(F.slots).reduce((a, [kk, v]) => [a[0] + Math.min(v.max, d.lv[kk] || 1), a[1] + v.max], [0, 0]) : null;
       const pct = !d ? 0 : !nx ? 100 : !pr && upg ? upg[0] / upg[1] * 100 : Math.min(100, (d.cp || 0) / nx.cp * 100);
@@ -374,20 +389,20 @@
     const reqs = reqList.map(r => need(...r)), reqMet = reqList.filter(r => r[1] != null && r[1] >= r[2]).length;
     const tg = tagOf(c), tagName = MW_TAG_ABBR[c] || c.slice(0, 3).toUpperCase(), tagOk = t => d && p >= 4 && d.cp != null && d.cp >= t[1], tagCur = tg?.t || MW_TAGS[0];
     $('#cl-main').innerHTML = `
-      <div class="mw-panel mw-chead">${face(eq)}<div class="grow"><h2>${icon(c)}${c}</h2><div class="mw-sub"><span class="mw-badge mw-type-${(k.type || 'class').toLowerCase()}">${k.type || 'Class'}</span>${d ? `${p ? prPill(p, ' mw-prs-lg') : '<span>No prestige</span>'}${tagHtml(c)}${classLevel(d.lv) ? `<span title="${esc(levelTitle(d.lv, c))}">Upgrades <span class="mw-uplv${classLevel(d.lv) >= 5 ? ' max' : ''}">${lvLabel(classLevel(d.lv))}</span></span>` : ''}` : '<span>Look up a player to see their upgrades</span>'}</div></div>
+      <div class="mw-panel mw-chead"><button type="button" class="mw-back" data-go="home" aria-label="Back to the collection" title="Back to the collection (Esc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${face(eq)}<div class="grow"><h2>${icon(c)}${c}</h2><div class="mw-sub"><span class="mw-badge mw-type-${(k.type || 'class').toLowerCase()}">${k.type || 'Class'}</span>${d ? `${p ? prPill(p, ' mw-prs-lg') : '<span>No prestige</span>'}${tagHtml(c)}${classLevel(d.lv) ? `<span title="${esc(levelTitle(d.lv, c))}">Upgrades <span class="mw-uplv${classLevel(d.lv) >= 5 ? ' max' : ''}">${lvLabel(classLevel(d.lv))}</span></span>` : ''}` : '<span>Look up a player to see their upgrades</span>'}</div></div>
         ${d ? `<div class="mw-mini">${stat('FKDR', ratio(pc.final_kills || 0, pc.final_deaths || 0))}${stat('WLR', ratio(pc.wins || 0, pc.losses || 0))}${stat('Class points', `<span class="mw-cp">${n0(d.cp)}</span>`)}${stat('Wins', n0(pc.wins))}${stat('Games', n0(pc.games_played))}</div>` : ''}
         <button class="settings-btn" type="button" data-go="skins">View skins in 3D</button></div>
       <div class="mw-panel"><div class="mw-panel-bar"><h2>Kit &amp; upgrades</h2>${d ? '' : '<span class="mw-muted">Not loaded</span>'}</div>
         ${skill('kit', '', SI.kit && SI.kit.desc)}${skill('ability', k.ability, SI.ability && SI.ability.desc)}${skill('p1', k.p1, SI.p1 && SI.p1.desc)}${skill('p2', k.p2, SI.p2 && SI.p2.desc)}${skill('gt', k.gt, SI.gt && SI.gt.desc)}${ecRow(c)}${energyRows(c)}${kitRow(c)}</div>
       <div class="mw-col">
       <div class="mw-panel mw-prest"><div class="mw-panel-bar"><h2>Prestige progress</h2>${d ? (p ? prPill(p, ' mw-prs-lg') : '<span class="mw-badge">No prestige yet</span>') : ''}</div>
-        <div class="mw-steps">${[1, 2, 3, 4, 5].map(i => `${i > 1 ? `<i class="${i <= p ? 'done' : ''}"></i>` : ''}<span class="mw-step ${i <= p ? 'done' : i === next ? 'next' + (canPr ? ' can' : '') : ''}"${i === next && canPr ? ' title="Ready to buy"' : ''}>${ROM[i]}</span>`).join('')}</div>
+        <div class="mw-steps">${[1, 2, 3, 4, 5].map(i => `${i > 1 ? `<i class="mw-l${i}${i <= p ? ' done' : ''}"></i>` : ''}<span class="mw-step mw-l${i} ${i <= p ? 'done' : i === next ? 'next' + (canPr ? ' can' : '') : ''}"${i === next && canPr ? ' title="Ready to buy"' : ''}>${ROM[i]}</span>`).join('')}</div>
         ${nx && d ? `<div class="mw-next${canPr ? ' ready' : ''}"><div class="mw-next-h"><span>Next: Prestige ${ROM[next]}</span>${canPr ? '<span class="mw-ready">Ready to buy</span>' : `<span class="mw-muted">${reqMet} of ${reqs.length} met</span>`}</div>${reqs.join('')}</div>`
           : d ? '<p class="mw-muted">Every prestige unlocked on this class.</p>' : '<p class="mw-muted">Look up a player to see their progress. Requirements by prestige:</p>'}
-        <ul class="mw-perks">${[1, 2, 3, 4, 5].map(i => `<li class="${d && i <= p ? 'done' : d && i === next ? 'next' : ''}"><span class="n">${d && i <= p ? '✓' : ROM[i]}</span><span class="pk"><small>Prestige ${ROM[i]}</small>${MW_PRESTIGE[i].perk}</span><span class="cost"><span class="mw-coin">${kShort(MW_PRESTIGE[i].coins)}</span><span class="mw-cp">${n0(MW_PRESTIGE[i].cp)} CP</span></span></li>`).join('')}</ul>
+        <ul class="mw-perks">${[1, 2, 3, 4, 5].map(i => `<li class="mw-l${i}${d && i <= p ? ' done' : d && i === next ? ' next' : ''}"><span class="n">${d && i <= p ? '✓' : ROM[i]}</span><span class="pk"><small>Prestige ${ROM[i]}</small>${MW_PRESTIGE[i].perk}</span><span class="cost"><span class="mw-coin">${kShort(MW_PRESTIGE[i].coins)}</span><span class="mw-cp">${n0(MW_PRESTIGE[i].cp)} CP</span></span></li>`).join('')}</ul>
         <div class="mw-master">${face(BY[c].find(s => kindOf(s) === 'comp') || BY[c].find(s => kindOf(s) === 'p5') || eq)}<div><b style="font-weight:500">Master Skin</b><div class="mw-muted" style="font-size:12.5px">Unlocked with Prestige V ${p >= 5 ? '(unlocked)' : ''}</div></div></div></div>
-      ${d ? `<div class="mw-panel"><div class="mw-panel-bar"><h2>Class stats</h2><span class="mw-muted">${esc(c)} only</span></div>${classStats(c, d)}</div>` : ''}
       </div>
+      ${d ? `<div class="mw-panel mw-cstats-panel"><div class="mw-panel-bar"><h2>Class stats</h2><span class="mw-muted">${esc(c)} only</span></div>${classStats(c, d)}</div>` : ''}
       <div class="mw-panel mw-tags"><h2>Class tag</h2><span class="mw-tag-prev${tagCur[3] === 'CHROMA' ? ' chroma' : ''}" style="color:${MCC[tagCur[3]] || 'var(--mc-gray)'}">[${tagName}] ${esc(player?.username || 'Player')}</span>
         <div class="mw-sw" role="group" aria-label="Class tag colours">${MW_TAGS.map((t, ti) => { const ok = tagOk(t), cur = tg && t === tagCur;
           return `<i data-ti="${ti}" role="button" tabindex="0" aria-pressed="${!!cur}" class="${t[2] === 'chroma' ? 'chroma' : t[2] === 'custom' ? 'custom' : ''}${ok ? '' : ' lock'}${cur ? ' cur' : ''}" style="${t[2].startsWith('#') ? 'background:' + t[2] : ''}" title="${t[0]} · ${n0(t[1])} class points${cur ? (tg.chosen ? ' · selected' : ' · best unlocked') : ok ? ' · unlocked' : ' · locked'}"></i>`; }).join('')}</div>
@@ -418,15 +433,15 @@
   };
   $('#cl-main').addEventListener('click', previewTag);
   $('#cl-main').addEventListener('keydown', previewTag);
-  $('#cl-main').addEventListener('click', e => { if (e.target.closest('[data-go="skins"]')) show('skins', selCls); });
+  $('#cl-main').addEventListener('click', e => { if (e.target.closest('[data-go="skins"]')) show('skins', selCls); else if (e.target.closest('[data-go="home"]')) goHome(); });
 
   /* ================= skins (3D) ================= */
-  let hover = null, pinned = null, viewer, spin = !calm, pose = 0, token = 0, lastImg = null, leaveT = 0, skCls = selCls, skBuilt = false, port = false;
+  let hover = null, pinned = null, viewer, spin = !calm, pose = 0, token = 0, lastImg = null, leaveT = 0, skCls = selCls, skBuilt = false;
   const current = () => hover || pinned || equipped(skCls);
   const rail = $('#sk-rail'), grid = $('#sk-grid'), stageEl = $('#mw-stage');
-  /* Rarity by prestige: grey, bronze, silver, gold, diamond, and prismatic at Prestige V. It colours the crest, the
-     centre pedestal and its sparks, the tooltip's class name and the collection cards. */
-  const RAR = ['#a7adb5', '#e0915a', '#c9cfd8', '#f0b247', '#55e6ef', '#ff7ae0'];
+  /* Prestige colours for the 3D stage's canvases (the crest, the centre pedestal and its sparks): grey, then the same
+     bronze, silver, gold, diamond and pearl as the --pr1..--pr5 CSS colours every other page uses. */
+  const RAR = ['#a7adb5', '#e0915a', '#c9cfd8', '#e9b44c', '#5fd3e0', '#e3a6e6'], PEARL = ['#f4c76a', '#eba0d6', '#8ccdf2'];
   const prOf = c => CD[c]?.prestige || 0;
   function renderSkins() {
     skCls = selCls;
@@ -436,12 +451,11 @@
       rail.innerHTML = CLASSES.map(c => { const e = equipped(c), p = CD[c]?.prestige || 0;
         return `<button type="button" class="mw-sr" data-c="${c}">${face(e)}<span class="nm">${c}</span><small>${esc(e.name)}</small>${p ? prPill(p) : ''}</button>`; }).join('');
       $('#mw-legend').innerHTML = ['legendary', 'comp', 'p3', 'p5', 'buy', 'ach'].map(k => { const s = { cls: '', name: '', ach: k === 'ach' ? 'x' : k === 'legendary' ? 'Legendary x' : '' };
-        const ic = k === 'ach' || k === 'legendary' ? kindIcon(s) : (!KICON[KIND[k][1]] ? `<span class="mw-kind mw-pr">${KIND[k][1]}</span>` : `<img class="mw-kind" src="${KICON[KIND[k][1]]}" alt="">`);
+        const ic = k === 'ach' || k === 'legendary' ? kindIcon(s) : (!KICON[KIND[k][1]] ? `<span class="mw-kind mw-pr" data-p="${KIND[k][1]}">${KIND[k][1]}</span>` : `<img class="mw-kind" src="${KICON[KIND[k][1]]}" alt="">`);
         return `<span>${ic}${k === 'p3' ? 'Prestige III' : k === 'p5' ? 'Master (P5)' : KIND[k][0].replace(' skin', '')}</span>`; }).join('');
       $('#mw-title').dataset.c = '';                          // a new player: redraw the tooltip's stats
     }
     ensureCape();
-    if (port) { renderPort(); history.replaceState(null, '', location.search + '#skins/portfolio'); return; }
     paintSkins(); centerRail(true);
   }
   /* One wheel notch = exactly one class. The rail no longer scrolls natively, so it can't overshoot. Steps that come
@@ -519,11 +533,14 @@
       $('#mw-count').textContent = `${CLASSES.indexOf(c) + 1} / ${CLASSES.length}`;
       replay(tip, 'pop');
     } else if (sn.textContent !== s.name) replay($('#mw-tip-skin'), 'swap');
-    sn.textContent = s.name; $('#mw-skin-sub').innerHTML = kindIcon(s) + `<span>${esc((kd ? kd[0] : 'Special skin').replace(/ skin\b/, ''))}</span>`;
+    sn.textContent = s.name; $('#mw-skin-sub').innerHTML = kindIcon(s) + `<span class="mw-tip-kind">${esc((kd ? kd[0] : 'Special skin').replace(/ skin\b/, ''))}</span>`;
     const bd = $('#mw-badge'); bd.dataset.st = st;
-    bd.textContent = st === 'equipped' ? '(equipped)' : st === 'owned' ? '(unlocked)' : st === 'locked' ? 'Locked' + (r.prog ? ` (${r.prog})` : '') : ''; bd.hidden = !bd.textContent;
-    const rq = $('#mw-req'), lore = !s.def && (st === 'locked' || st === 'unknown' || !MW);
-    rq.hidden = !lore; tip.classList.toggle('lore', lore && !!MW);             // with the unlock text showing, the class stats step aside rq.innerHTML = lore ? esc(r.text) + (st === 'locked' && r.pct != null ? `<span class="mw-tip-bar"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i></span>` : '') : '';
+    bd.textContent = st === 'equipped' ? '(equipped)' : st === 'owned' ? '(unlocked)' : st === 'locked' ? '(locked)' : ''; bd.hidden = !bd.textContent;
+    // a skin you don't have: how to unlock it, and how far along you are (a bar with the count under it)
+    const rq = $('#mw-req'), lore = !s.def && (st === 'locked' || st === 'unknown' || !MW), locked = st === 'locked';
+    rq.hidden = !lore; tip.classList.toggle('lore', lore && !!MW);             // with the unlock text showing, the class stats step aside
+    rq.innerHTML = !lore ? '' : esc(r.text) + (locked && r.pct != null ? `<span class="mw-tip-bar"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i></span>` : '')
+      + (locked && r.prog ? `<span class="mw-tip-prog">${esc(r.prog)}</span>` : '');
     markGrid();
     if (!viewer) return;
     const apply = t => { if (my !== token) return; $('#mw-canvas').hidden = false; $('#mw-note').hidden = true;
@@ -682,9 +699,9 @@
     const W = stageEl.clientWidth, H = stageEl.clientHeight; if (!W || !H) return;
     ST.W = W; ST.H = H; ST.solo = W < 560 || W / H < .9; viewer.setSize(W, H); aim();
     ST.Xo = (ST.d + ST.Zo) * Math.tan(CAM.fov * Math.PI / 360) * W / H + 30;      // off stage: just past the edge
-    for (const c of [$('#mw-floor'), $('#mw-fx')]) { c.width = Math.round(W * dpr()); c.height = Math.round(H * dpr()); }
-    const mb = ST.mb = boxAt(0), ho = $('#mw-holo'), [, fy] = P(0, FLOOR - PED_H / 2, PED_R);
-    Object.assign(ho.style, { left: mb.x + 'px', top: mb.y + 'px', width: mb.w + 'px', height: mb.h + 'px' }); ho.style.setProperty('--stamp', (fy - mb.y - mb.h) + 'px');
+    for (const c of [$('#mw-floor'), $('#mw-fxb'), $('#mw-fx')]) { c.width = Math.round(W * dpr()); c.height = Math.round(H * dpr()); }
+    ST.mb = boxAt(0);
+    const [hx, hy] = P(0, FLOOR - PED_H / 2, PED_R); Object.assign($('#mw-holo').style, { left: hx + 'px', top: hy + 'px' });   // LOCKED, on the pedestal's front
     sideButtons(); drawFloor();
   }
 
@@ -772,34 +789,68 @@
   /* Sparks, in front of the 3D canvas: square motes (Minecraft particles) rising off the centre pedestal in the
      class's colour, more of them the higher the prestige; a ring and a burst when a class lands; at Prestige V a glint
      on the figure now and then. Off with reduced motion. */
-  const FX = { m: [], rings: [], sp: [], acc: 0 };
+  /* Two layers, so the figure hides what's behind it: #mw-fxb sits behind the 3D canvas (the rim, the rings on the
+     floor, the hologram beam, sparks further back than the figure) and #mw-fx in front (sparks nearer than it). */
+  const FX = { m: [], rings: [], sp: [], acc: 0, holo: 0 }, NEAR = 3;
   function fxDraw(dt, now) {
-    const cv = $('#mw-fx'), g = cv.getContext('2d'), r = dpr(); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, ST.W, ST.H);
-    if (calm || !ST.W) return;
-    const pr = ST.pr, col = pr === 5 ? `hsl(${(now / 12) % 360} 95% 70%)` : ST.rar;
-    g.globalCompositeOperation = 'lighter';
-    const e = ell(0, FLOOR, 0, PED_R); g.globalAlpha = .3 + .18 * Math.sin(now / 420); g.strokeStyle = col; g.lineWidth = 2;   // the rim breathes
-    g.beginPath(); g.ellipse(e.cx, e.cy, e.rx, e.ry, 0, 0, 7); g.stroke();
+    const r = dpr(), W = ST.W, H = ST.H, [gb, gf] = ['#mw-fxb', '#mw-fx'].map(s => { const g = $(s).getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); return g; });
+    if (!W) return;
+    // the hologram fades in once the locked skin is standing in the middle
+    const h = ST.holo && M.w.visible && Math.abs(M.p) < .05 ? 1 : 0; FX.holo += (h - FX.holo) * Math.min(1, dt * 7);
+    if (FX.holo < .01) FX.holo = h;
+    const op = FX.holo.toFixed(2); if (FX.op !== op) { FX.op = op; $('#mw-holo').style.opacity = op; }
+    if (FX.holo > .01) beam(gb, gf, calm ? 0 : now, FX.holo);
+    if (calm) return;
+    const pr = ST.pr, col = ST.rar, pick = () => pr === 5 ? PEARL[Math.floor(Math.random() * 3)] : null, layer = z => z > NEAR ? gf : gb;   // Prestige V: each spark one of the pearl tones
+    for (const g of [gb, gf]) g.globalCompositeOperation = 'lighter';
+    const e = ell(0, FLOOR, 0, PED_R); gb.globalAlpha = .3 + .18 * Math.sin(now / 420); gb.strokeStyle = col; gb.lineWidth = 2;   // the rim breathes
+    gb.beginPath(); gb.ellipse(e.cx, e.cy, e.rx, e.ry, 0, 0, 7); gb.stroke();
     FX.acc += dt * (3 + pr * 2.2);
     while (FX.acc > 1) { FX.acc--; const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * PED_R * .95;
-      FX.m.push({ x: Math.cos(a) * d, y: FLOOR + .3, z: Math.sin(a) * d, vy: 4 + Math.random() * 7, t: 0, life: 1.3 + Math.random() * 1.5, s: 1.5 + Math.random() * 2, w: Math.random() * 6 }); }
+      FX.m.push({ x: Math.cos(a) * d, y: FLOOR + .3, z: Math.sin(a) * d, vy: 4 + Math.random() * 7, t: 0, life: 1.3 + Math.random() * 1.5, s: 1.5 + Math.random() * 2, w: Math.random() * 6, c: pick() }); }
     FX.m = FX.m.filter(m => (m.t += dt) < m.life);
-    g.fillStyle = col;
-    for (const m of FX.m) { m.y += m.vy * dt; m.x += Math.sin(m.t * 2 + m.w) * dt * 1.5; const [sx, sy] = P(m.x, m.y, m.z); g.globalAlpha = Math.sin(Math.PI * m.t / m.life) * .85; g.fillRect(sx - m.s / 2, sy - m.s / 2, m.s, m.s); }
+    for (const m of FX.m) { m.y += m.vy * dt; m.x += Math.sin(m.t * 2 + m.w) * dt * 1.5; const [sx, sy] = P(m.x, m.y, m.z), g = layer(m.z);
+      g.globalAlpha = Math.sin(Math.PI * m.t / m.life) * .85; g.fillStyle = m.c || col; g.fillRect(sx - m.s / 2, sy - m.s / 2, m.s, m.s); }
     FX.rings = FX.rings.filter(q => (q.t += dt) < q.d);
     for (const q of FX.rings) { if (q.t < 0) continue; const f = q.t / q.d, e2 = ell(0, FLOOR, 0, q.r0 + (q.r1 - q.r0) * (1 - (1 - f) ** 3));
-      g.globalAlpha = (1 - f) * .9; g.lineWidth = 2.5 * (1 - f) + .5; g.beginPath(); g.ellipse(e2.cx, e2.cy, e2.rx, e2.ry, 0, 0, 7); g.stroke(); }
+      gb.globalAlpha = (1 - f) * .9; gb.lineWidth = 2.5 * (1 - f) + .5; gb.beginPath(); gb.ellipse(e2.cx, e2.cy, e2.rx, e2.ry, 0, 0, 7); gb.stroke(); }
     FX.sp = FX.sp.filter(s => (s.t += dt) < s.life);
-    for (const s of FX.sp) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vy -= 34 * dt; const [sx, sy] = P(s.x, s.y, s.z), a = 1 - s.t / s.life, z = s.s * (.5 + a * .5);
+    for (const s of FX.sp) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vy -= 34 * dt; const [sx, sy] = P(s.x, s.y, s.z), a = 1 - s.t / s.life, z = s.s * (.5 + a * .5), g = layer(s.z);
       g.globalAlpha = a; g.fillStyle = s.c || col; g.fillRect(sx - z / 2, sy - z / 2, z, z); }
     if (pr === 5 && Math.random() < dt * 3) FX.sp.push({ x: (Math.random() - .5) * 14, y: FLOOR + 4 + Math.random() * 28, z: 4, vx: 0, vy: 3, vz: 0, t: 0, life: .5, s: 3.5, c: '#fff6c8' });
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    for (const g of [gb, gf]) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  }
+  /* The locked-skin hologram: a cyan light column standing on the centre pedestal's top, drawn in the stage's own
+     perspective so its foot is the pedestal's rim. The column and its emitter ring go behind the figure (which is
+     see-through when locked, so it glows through); faint scanlines cross in front. */
+  function beam(gb, gf, now, a) {
+    const b = ell(0, FLOOR + .1, 0, PED_R * .86), t = ell(0, FLOOR + 40, 0, PED_R * 1.02), A = rgba('#55ffff', 1).slice(0, -2);
+    const shape = g => { g.beginPath(); g.moveTo(b.cx - b.rx, b.cy); g.lineTo(t.cx - t.rx, t.cy); g.ellipse(t.cx, t.cy, t.rx, t.ry, 0, Math.PI, 2 * Math.PI);
+      g.lineTo(b.cx + b.rx, b.cy); g.ellipse(b.cx, b.cy, b.rx, b.ry, 0, 0, Math.PI); g.closePath(); };
+    const fl = a * (.92 + .08 * Math.sin(now / 90));
+    // the column: brightest at its foot, gone by the top
+    const lg = gb.createLinearGradient(0, b.cy, 0, t.cy); lg.addColorStop(0, A + (.3 * fl) + ')'); lg.addColorStop(.55, A + (.1 * fl) + ')'); lg.addColorStop(1, A + '0)');
+    gb.fillStyle = lg; shape(gb); gb.fill();
+    // its two edges, like light catching the sides of a beam
+    gb.strokeStyle = lg; gb.lineWidth = 1.5; gb.beginPath(); gb.moveTo(b.cx - b.rx, b.cy); gb.lineTo(t.cx - t.rx, t.cy); gb.moveTo(b.cx + b.rx, b.cy); gb.lineTo(t.cx + t.rx, t.cy); gb.stroke();
+    // the emitter: a glowing disc and ring on the pedestal top
+    gb.save(); gb.translate(b.cx, b.cy); gb.scale(1, b.ry / b.rx);
+    const rg = gb.createRadialGradient(0, 0, 0, 0, 0, b.rx); rg.addColorStop(0, A + (.4 * fl) + ')'); rg.addColorStop(1, A + (.08 * fl) + ')');
+    gb.fillStyle = rg; gb.beginPath(); gb.arc(0, 0, b.rx, 0, 7); gb.fill(); gb.restore();
+    gb.strokeStyle = A + (.85 * fl) + ')'; gb.lineWidth = 2; gb.shadowColor = '#55ffff'; gb.shadowBlur = 12; gb.beginPath(); gb.ellipse(b.cx, b.cy, b.rx, b.ry, 0, 0, 7); gb.stroke(); gb.shadowBlur = 0;
+    // scanlines drifting up through the column (behind and, fainter, in front of the figure)
+    const off = (now / 40) % 5;
+    for (const [g, k] of [[gb, .16], [gf, .07]]) {
+      g.save(); shape(g); g.clip(); g.strokeStyle = A + (k * a) + ')'; g.lineWidth = 1; g.beginPath();
+      for (let y = b.cy + b.ry - off; y > t.cy - t.ry; y -= 5) { g.moveTo(t.cx - t.rx - 2, y + .5); g.lineTo(t.cx + t.rx + 2, y + .5); }
+      g.stroke(); g.restore();
+    }
   }
   function burst(n = 24) {
     if (calm) return;
     FX.rings.push({ t: 0, d: .7, r0: 4, r1: PED_R * 2.6 }, { t: -.12, d: .8, r0: 2, r1: PED_R * 1.5 });
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 8 + Math.random() * 14;
-      FX.sp.push({ x: Math.cos(a) * 4, y: FLOOR + 1, z: Math.sin(a) * 4, vx: Math.cos(a) * v, vy: 14 + Math.random() * 16, vz: Math.sin(a) * v, t: 0, life: .55 + Math.random() * .45, s: 2 + Math.random() * 2.5 }); }
+      FX.sp.push({ x: Math.cos(a) * 4, y: FLOOR + 1, z: Math.sin(a) * 4, vx: Math.cos(a) * v, vy: 14 + Math.random() * 16, vz: Math.sin(a) * v, t: 0, life: .55 + Math.random() * .45, s: 2 + Math.random() * 2.5, c: ST.pr === 5 ? PEARL[i % 3] : null }); }
   }
 
   /* Emotes: click the model (or press Space) for a jump, a wave, a spin or a swing, then back to the chosen pose */
@@ -874,7 +925,7 @@
   /* A still of skin s turned by ang. One at a time, in order; a failed still isn't kept, so it can retry. */
   function snap(s, ang) {
     const k = s.key + '|' + ang; if (SNAP.has(k)) return Promise.resolve(SNAP.get(k));
-    if (!window.skinview3d) return Promise.resolve(null);
+    if (!window.skinview3d) return new Promise(r => setTimeout(() => r(snap(s, ang)), 80));   // the 3D library is still loading (deferred script)
     let job = SNAPJ.get(k); if (job) return job.p;
     job = { k, s, ang }; job.p = new Promise(r => { job.done = r; }); SNAPJ.set(k, job);
     snapJobs.push(job); pumpSnaps(); return job.p;
@@ -885,9 +936,9 @@
     snapBusy = false;
   }
 
-  /* ---------------- All classes: the collection ----------------
-     Every class as a collectible card, framed in its prestige colour (Prestige V: a turning rainbow edge), best first,
-     with the player's head, name and totals on top and litstats.com in the corner: made to be screenshotted. */
+  /* ---------------- The collection: the Classes tab's main menu ----------------
+     Every class as a card framed in its prestige colour (bronze to pearl), best first, with the player's head, name
+     and totals on top and litstats.com in the corner: made to be screenshotted. A card opens the class's page. */
   let portSort = store.get('litstats_mw_port_sort', 'best') === 'az' ? 'az' : 'best';
   function renderPort() {
     const rows = CLASSES.map((c, k) => { const list = BY[c]; return { c, k, e: equipped(c), p: prOf(c), cp: CD[c]?.cp || 0, n: list.length, got: MW ? list.filter(have).length : null }; });
@@ -900,28 +951,25 @@
       $('#mw-port-who').innerHTML = `<img class="mw-port-av" src="https://visage.surgeplay.com/bust/128/${u}" alt="" onerror="this.onerror=null;this.src='https://vzge.me/bust/128/${u}.png'"><span class="mw-port-id">${kick}<span class="mw-port-name">${tag ? `<span class="mw-port-rank">${tag}</span>` : ''}<b${col ? ` style="color:${col}"` : ''}>${esc(d.username)}</b></span></span>`;
     } else $('#mw-port-who').innerHTML = `<span class="mw-port-id">${kick}<span class="mw-port-name"><b>Every class</b></span></span>`;
     const chip = (v, of, l, cls = '') => `<span class="mw-port-chip${cls}"><b>${v}${of != null ? `<i>/${of}</i>` : ''}</b><small>${l}</small></span>`;
-    $('#mw-port-sum').innerHTML = MW ? chip(pr, CLASSES.length, 'Prestiged') + chip(lv, CLASSES.length * 5, 'Prestige levels') + chip(n0(got), n0(tot), 'Skins unlocked') + chip(n0(cp), null, 'Class points') + (five ? chip(five, null, 'At Prestige V', ' gold') : '')
+    $('#mw-port-sum').innerHTML = MW ? chip(pr, CLASSES.length, 'Prestiged') + chip(lv, CLASSES.length * 5, 'Prestige levels') + chip(n0(got), n0(tot), 'Skins unlocked') + chip(n0(cp), null, 'Class points') + (five ? chip(five, null, 'At Prestige V', ' pv') : '')
       : '<span class="mw-muted">Look up a player to see their collection.</span>';
     $$('#mw-port-sort [data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === portSort));
     $('#mw-port-sort').hidden = !MW;
-    $('#mw-port-grid').innerHTML = rows.map((r, i) => `<button type="button" class="mw-pc r-${r.p}${r.c === skCls ? ' on' : ''}" data-c="${r.c}" style="--i:${i};--rar:${RAR[r.p]}${r.got != null ? `;--own:${(r.got / r.n * 100).toFixed(1)}%` : ''}" title="${r.c}: ${esc(r.e.name)}${r.p ? ` · Prestige ${ROM[r.p]}` : ''}${r.got != null ? ` · ${r.got} of ${r.n} skins` : ''}. Open in the 3D viewer">
-      <span class="mw-pc-art"><i class="mw-pc-ped"></i><img alt="" data-k="${esc(r.e.key)}" decoding="async"></span>${r.p ? `<span class="mw-pc-med" aria-hidden="true"><b>${ROM[r.p]}</b></span>` : ''}${tagHtml(r.c, ' mw-pc-tag')}
-      <span class="mw-pc-foot"><b class="mw-pc-name">${r.c}</b><span class="mw-pc-skin">${esc(r.e.name)}</span>${r.got != null ? `<span class="mw-pc-own"><span class="mw-pc-bar"><span></span></span><em>${r.got}/${r.n}</em></span>` : ''}</span></button>`).join('');
+    // card: art on a small pedestal, the prestige on a shield in the corner, then [TAG] Class, the skin and a skins bar
+    $('#mw-port-grid').innerHTML = rows.map((r, i) => `<button type="button" class="mw-pc r-${r.p}${r.c === selCls ? ' on' : ''}" data-c="${r.c}" style="--i:${i}${r.got != null ? `;--own:${(r.got / r.n * 100).toFixed(1)}%` : ''}" title="${r.c}: ${esc(r.e.name)}${r.p ? ` · Prestige ${ROM[r.p]}` : ''}${r.got != null ? ` · ${r.got} of ${r.n} skins` : ''}">
+      <span class="mw-pc-art"><i class="mw-pc-ped"></i><img alt="" data-k="${esc(r.e.key)}" decoding="async"></span>${r.p ? `<span class="mw-pc-med" aria-hidden="true"><b>${ROM[r.p]}</b></span>` : ''}
+      <span class="mw-pc-foot"><span class="mw-pc-name">${tagHtml(r.c, ' mw-pc-tag')}<b>${r.c}</b></span><span class="mw-pc-skin">${esc(r.e.name)}</span>${r.got != null ? `<span class="mw-pc-own"><span class="mw-pc-bar"><span></span></span><em>${r.got}/${r.n}</em></span>` : ''}</span></button>`).join('');
+    // fetch every card's skin at once (small PNGs); the stills are then drawn one by one, in card order
+    rows.forEach(r => loadTex(r.e).catch(() => {}));
     $$('#mw-port-grid img[data-k]').forEach(img => { const s = ALL.get(img.dataset.k); if (s) snap(s, PORT_ANG).then(u => { if (u) img.src = u; }); });
   }
-  function setPort(on, quiet) {
-    port = on; $('#mw-sk').classList.toggle('port', on); $('#mw-port').hidden = !on; $('#mw-port-btn').setAttribute('aria-pressed', on);
-    if (viewer) viewer.renderPaused = on || tab !== 'skins';
-    history.replaceState(null, '', location.search + '#skins/' + (on ? 'portfolio' : selCls));
-    if (!quiet) window.LitSFX?.play?.(on ? 'open' : 'close');
-    if (on) { cancelEmote(); renderPort(); $('#mw-port-back').focus({ preventScroll: true }); } else { paintSkins(); centerRail(true); }
-  }
-  $('#mw-port-btn').addEventListener('click', () => setPort(true));
-  $('#mw-port-back').addEventListener('click', () => setPort(false));
-  $('#mw-port-grid').addEventListener('click', e => { const b = e.target.closest('.mw-pc'); if (!b) return; skCls = selCls = b.dataset.c; pinned = hover = null; store.set('litstats_mw_class', selCls); setPort(false); });
+  // the 3D viewer's Collection button (and Esc there) go back to the Classes tab's collection
+  $('#mw-port-btn').addEventListener('click', () => { cancelEmote(); window.LitSFX?.play?.('close'); goHome(); });
+  $('#mw-port-back').addEventListener('click', () => { window.LitSFX?.play?.('open'); show('skins', selCls); });
+  $('#mw-port-grid').addEventListener('click', e => { const b = e.target.closest('.mw-pc'); if (!b) return; pinned = hover = null; window.LitSFX?.play?.('open'); show('classes', b.dataset.c); });
   $('#mw-port-sort').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (!b || b.dataset.sort === portSort) return; portSort = b.dataset.sort; store.set('litstats_mw_port_sort', portSort); renderPort(); });
   $('#mw-port-copy').addEventListener('click', async e => {
-    const btn = e.currentTarget, u = location.origin + location.pathname + (player?.username ? '?player=' + encodeURIComponent(player.username) : '') + '#skins/portfolio';
+    const btn = e.currentTarget, u = location.origin + location.pathname + (player?.username ? '?player=' + encodeURIComponent(player.username) : '') + '#classes';
     let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch {}
     btn.textContent = ok ? 'Link copied' : 'Copy failed'; clearTimeout(btn.t); btn.t = setTimeout(() => { btn.textContent = 'Copy link'; }, 1600);
   });
@@ -953,13 +1001,14 @@
   $('#mw-emote').addEventListener('click', playEmote);
   // A / D (or Q / E) switch class, Space plays an emote, R turns rotation on or off
   window.addEventListener('keydown', e => {
-    if (tab !== 'skins' || port || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (tab !== 'skins' || e.altKey || e.ctrlKey || e.metaKey) return;
     const a = document.activeElement; if (a?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
     const k = (e.key || '').toLowerCase();
     if (k === 'a' || k === 'q') stepClass(-1);
     else if (k === 'd' || k === 'e') stepClass(1);
     else if (k === 'r' && !e.repeat) $('#mw-spin').click();
     else if (k === ' ' && !a?.closest?.('#mw-tabs, .mw-stage-tools, .mw-port-head')) { e.preventDefault(); if (!e.repeat) playEmote(); }
+    else if (k === 'escape') { cancelEmote(); goHome(); }                         // back to the collection
   });
   function init3d() {
     const canvas = $('#mw-canvas');
@@ -969,11 +1018,11 @@
     const draw0 = viewer.render.bind(viewer); let last = performance.now();
     viewer.render = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; stageTick(dt, now); draw0(); fxDraw(dt, now); };
     initDrag(canvas);
-    viewer.renderPaused = tab !== 'skins' || port;
+    viewer.renderPaused = tab !== 'skins';
     new ResizeObserver(layout).observe(stageEl);
     layout(); ST.on = true;
     if (DEBUG) window.__mwStage = { ST, P, boxAt, get M() { return M; }, viewer };       // ?debug: the stage's state, for checking the layout
-    if (tab === 'skins' && !port) { paintStage(); stageGo(); }
+    if (tab === 'skins') { paintStage(); stageGo(); }
     if (tab === 'skins') ensureCape();
   }
 
@@ -1156,19 +1205,23 @@
     const a = document.activeElement;
     if (a && a.closest && a.closest('input, select, textarea, [contenteditable="true"]')) return;
     if (a && a.closest && a.closest('#mw-tabs') && a.matches(':focus-visible')) return;
-    if (tab === 'classes') { e.preventDefault(); stepClassView(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1); }
-    else if (tab === 'skins' && !port && !(a && a.closest && a.closest('#sk-rail'))) { e.preventDefault(); moveSkin(e.key); }
+    if (tab === 'classes' && !home) { e.preventDefault(); stepClassView(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1); }
+    else if (tab === 'skins' && !(a && a.closest && a.closest('#sk-rail'))) { e.preventDefault(); moveSkin(e.key); }
   }, true);
   // Tabs: left / right between tabs (standard tablist behaviour)
   $('#mw-tabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     if (!e.target.matches(':focus-visible')) return;          // clicked with the mouse: let the page use the arrows
     const tabs = $$('#mw-tabs [data-v]'), i = tabs.findIndex(t => t.dataset.v === tab), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-    e.preventDefault(); show(n.dataset.v); n.focus();
+    e.preventDefault(); openTab(n.dataset.v); n.focus();
   });
 
   /* ================= start ================= */
+  // #classes (and no hash, and the older #skins/portfolio) opens the collection; #classes/<Class> that class's page;
+  // #skins/<Class> its skins in 3D
   const [h0, h1] = location.hash.slice(1).split('/'); if (h1 && CLASSES.includes(h1)) selCls = h1;
-  show(h0 || 'overview'); if (tab === 'skins' && h1 === 'portfolio') setPort(true, true);
+  const start = !h0 || (h0 === 'skins' && h1 === 'portfolio') ? 'classes' : h0;
+  home = !(start === 'classes' && CLASSES.includes(h1));
+  show(start);
   const q = new URLSearchParams(location.search).get('player'); if (q) { $('#mw-user').value = q; lookup(q); }
 })();

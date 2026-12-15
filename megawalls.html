@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="assets/css/global.css?v=eb5d7446">
   <link rel="stylesheet" href="assets/css/cabinet.css?v=4a0bf80b">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/megawalls.css?v=53aa055d">
+  <link rel="stylesheet" href="assets/css/megawalls.css?v=4db5429d">
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js">
 </head>
 <body>
@@ -64,8 +64,8 @@
   <p class="mw-status" id="mw-status" role="status" hidden></p>
 
   <nav class="mw-tabs" id="mw-tabs" role="tablist" aria-label="Mega Walls sections">
-    <button type="button" role="tab" data-v="overview">Overview</button>
     <button type="button" role="tab" data-v="classes">Classes</button>
+    <button type="button" role="tab" data-v="overview">Overview</button>
     <button type="button" role="tab" data-v="skins">Skins</button>
     <button type="button" role="tab" data-v="planner">Prestige planner</button>
     <span class="mw-keyhint" id="mw-keyhint" aria-hidden="true"></span>
@@ -80,6 +80,19 @@
   </section>
 
   <section class="mw-view" id="v-classes" hidden>
+    <section class="mw-port mw-panel" id="mw-port" hidden aria-label="Mega Walls collection">
+      <header class="mw-port-head">
+        <div class="mw-port-who" id="mw-port-who"></div>
+        <div class="mw-port-chips" id="mw-port-sum"></div>
+        <div class="mw-port-acts">
+          <div class="mw-seg" id="mw-port-sort" role="group" aria-label="Card order"><button type="button" data-sort="best" aria-pressed="true">Best first</button><button type="button" data-sort="az" aria-pressed="false">A to Z</button></div>
+          <button type="button" class="mw-port-act" id="mw-port-copy">Copy link</button>
+          <button type="button" class="mw-port-act" id="mw-port-back" title="Turn the skins around in 3D, class by class"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Skins in 3D</button>
+        </div>
+      </header>
+      <div class="mw-port-grid" id="mw-port-grid"></div>
+      <span class="mw-port-mark" aria-hidden="true">litstats.com</span>
+    </section>
     <div class="mw-cls">
       <nav class="mw-cls-rail" id="cl-rail" aria-label="Classes"></nav>
       <div class="mw-cls-main" id="cl-main"></div>
@@ -91,15 +104,16 @@
       <nav class="mw-sk-rail" id="sk-rail" aria-label="Classes: scroll to switch"></nav>
       <div class="mw-stage" id="mw-stage">
         <canvas id="mw-floor" aria-hidden="true"></canvas>
+        <canvas id="mw-fxb" aria-hidden="true"></canvas>
         <canvas id="mw-canvas" aria-label="3D skin preview: drag to turn the model, click it to play an emote"></canvas>
         <canvas id="mw-fx" aria-hidden="true"></canvas>
-        <div class="mw-holo" id="mw-holo" aria-hidden="true"><b>Locked</b></div>
+        <b class="mw-holo" id="mw-holo" aria-hidden="true">Locked</b>
         <button type="button" class="mw-side" id="mw-prev" tabindex="-1" hidden><span class="mw-nt"></span></button>
         <button type="button" class="mw-side" id="mw-next" tabindex="-1" hidden><span class="mw-nt"></span></button>
         <button type="button" class="mw-nav mw-nav-prev" id="mw-nav-prev" aria-label="Previous class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" class="mw-nav mw-nav-next" id="mw-nav-next" aria-label="Next class"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
         <div class="mw-crest" id="mw-crest" aria-hidden="true"><span class="mw-crest-shield" id="mw-crest-ic"></span><b class="mw-crest-num" id="mw-crest-num"></b><span class="mw-crest-count" id="mw-count"></span></div>
-        <button type="button" class="mw-port-btn" id="mw-port-btn" title="Every class and its equipped skin on one screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>All classes</button>
+        <button type="button" class="mw-port-btn" id="mw-port-btn" title="Back to the collection (Esc)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>Collection</button>
         <div class="mw-tip" id="mw-title" aria-live="polite">
           <div class="mw-tip-name"><span id="mw-st-tags"></span><h2 class="mw-tip-cls" id="mw-st-class"></h2><span class="mw-pips" id="mw-pips"></span></div>
           <div class="mw-tip-skin" id="mw-tip-skin"><span id="mw-skin-name"></span><span id="mw-skin-sub"></span><span class="mw-tip-state" id="mw-badge" hidden></span></div>
@@ -116,19 +130,6 @@
           <button type="button" id="mw-cape" title="Show the player's Mojang cape, their OptiFine cape, or none">Cape: Mojang</button>
         </div>
       </div>
-      <section class="mw-port mw-panel" id="mw-port" hidden aria-label="Mega Walls collection">
-        <header class="mw-port-head">
-          <div class="mw-port-who" id="mw-port-who"></div>
-          <div class="mw-port-chips" id="mw-port-sum"></div>
-          <div class="mw-port-acts">
-            <div class="mw-seg" id="mw-port-sort" role="group" aria-label="Card order"><button type="button" data-sort="best" aria-pressed="true">Best first</button><button type="button" data-sort="az" aria-pressed="false">A to Z</button></div>
-            <button type="button" class="mw-port-act" id="mw-port-copy">Copy link</button>
-            <button type="button" class="mw-port-btn" id="mw-port-back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to 3D viewer</button>
-          </div>
-        </header>
-        <div class="mw-port-grid" id="mw-port-grid"></div>
-        <span class="mw-port-mark" aria-hidden="true">litstats.com</span>
-      </section>
       <div class="mw-sk-side">
         <div class="mw-sk-head"><h2 id="sk-title"></h2><span class="mw-num" id="sk-count"></span></div>
         <div class="mw-grid" id="sk-grid" role="grid" aria-label="Skins"></div>
@@ -150,6 +151,6 @@
   <script src="assets/js/mw-skins.js?v=edc4208d" onerror="void 0"></script>
   <script src="assets/js/global.js?v=57e6ce17"></script>
   <script defer src="assets/js/mc-engine.js?v=dd767777"></script>
-  <script defer src="assets/js/megawalls.js?v=a85a97e8"></script>
+  <script defer src="assets/js/megawalls.js?v=c7174ac5"></script>
 </body>
 </html>

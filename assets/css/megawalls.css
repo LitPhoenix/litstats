@@ -8,6 +8,22 @@ main.mw { --mw-top: 76px; width: 100%; max-width: var(--page-max, 1180px); margi
 .mw-muted { color: var(--text-3); }
 .mw-empty { color: var(--text-3); font-size: 13px; padding: 12px 0; }
 
+/* Prestige colours: one scheme on every Mega Walls page (class list, class page, collection, skins, planner).
+   Bronze I, silver II, gold III, diamond IV, and for V a soft pearl shimmer (gold, rose, sky), never a full rainbow.
+   --prN is the colour for fills and frames, --prN-ink its readable text form. Any element with a level class sets
+   --pc / --pc-ink, so its styles just use those. The 3D stage's canvases use the same values (RAR in megawalls.js). */
+:root {
+  --pr1: var(--medal-bronze); --pr2: var(--medal-silver); --pr3: var(--medal-gold); --pr4: #5fd3e0; --pr5: #e3a6e6;
+  --pr1-ink: var(--medal-bronze); --pr2-ink: var(--medal-silver); --pr3-ink: var(--gold-text); --pr4-ink: #7fe0ea; --pr5-ink: #ecb6ee;
+  --pr5-grad: linear-gradient(100deg, #f4c76a, #eba0d6 50%, #8ccdf2);
+}
+html.light-theme { --pr4: #1aa2b4; --pr4-ink: #0b7f8f; --pr5: #b45bb8; --pr5-ink: #96409a; --pr5-grad: linear-gradient(100deg, #d39a2e, #c25aa6 50%, #3a8fc4); }
+.mw-prs-1, .mw-l1, .mw-cr.pr-1, .mw-pc.r-1 { --pc: var(--pr1); --pc-ink: var(--pr1-ink); }
+.mw-prs-2, .mw-l2, .mw-cr.pr-2, .mw-pc.r-2 { --pc: var(--pr2); --pc-ink: var(--pr2-ink); }
+.mw-prs-3, .mw-l3, .mw-cr.pr-3, .mw-pc.r-3 { --pc: var(--pr3); --pc-ink: var(--pr3-ink); }
+.mw-prs-4, .mw-l4, .mw-cr.pr-4, .mw-pc.r-4 { --pc: var(--pr4); --pc-ink: var(--pr4-ink); }
+.mw-prs-5, .mw-l5, .mw-cr.pr-5, .mw-pc.r-5 { --pc: var(--pr5); --pc-ink: var(--pr5-ink); }
+
 /* one panel style everywhere */
 .mw-panel, .mw-tile, .mw-stage, .mw-sk-side, .mw-cls-rail, .mw-sk-rail {
   background: var(--panel-glass); border: 1px solid var(--hair); border-radius: var(--r);
@@ -115,22 +131,16 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 /* fill = class points toward the next prestige */
 .mw-cr::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); z-index: -1;
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent), color-mix(in srgb, var(--accent) 18%, transparent)); }
-.mw-cr.maxed::before { background: color-mix(in srgb, var(--text) 4%, transparent); box-shadow: inset 2px 0 0 var(--medal-gold), inset 0 -2px 0 color-mix(in srgb, var(--medal-gold) 70%, transparent); }   /* gold edge, no brown wash */
 .mw-cr .mw-fw { width: 28px; height: 28px; }
 .mw-cr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mw-cr-p { font: 600 11px/1 var(--font-num); color: var(--text-3); padding: 3px 6px; border-radius: 4px; background: color-mix(in srgb, var(--text) 6%, transparent); }
 
-/* Prestige pills (PI to PV): gold that strengthens with each prestige so they tell apart at a glance. PI and PII are
-   faint, PIII medium, PIV strong, PV solid gold. The text mixes toward --text on III/IV so it stays readable on light
-   themes. */
-.mw-prs { display: inline-block; padding: 3px 6px; border-radius: 4px; font: 600 11px/1 var(--font-num); letter-spacing: .02em; white-space: nowrap; color: var(--gold-text); }
-/* Gold text from Prestige I on (mixing it with grey made PI read like an unprestiged class's grey kit level);
-   the pill's fill and ring carry the build-up. */
-.mw-prs-1 { color: var(--gold-text); background: color-mix(in srgb, var(--gold) 8%, transparent); }
-.mw-prs-2 { color: var(--gold-text); background: color-mix(in srgb, var(--gold) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 18%, transparent); }
-.mw-prs-3 { color: color-mix(in srgb, var(--gold-text) 85%, var(--text)); background: color-mix(in srgb, var(--gold) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent); }
-.mw-prs-4 { color: color-mix(in srgb, var(--gold-text) 80%, var(--text)); background: color-mix(in srgb, var(--gold) 40%, transparent); box-shadow: inset 0 0 0 1px var(--gold); }
-.mw-prs-5 { color: #1c1404; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 72%, #fff), var(--gold)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 70%, #000), 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent); }
+/* Prestige pills (PI to PV) in the prestige colour: a tinted fill with a fine ring, the level in the colour's ink.
+   PV is the one solid pill, in the pearl gradient. */
+.mw-prs { display: inline-block; padding: 3px 6px; border-radius: 4px; font: 600 11px/1 var(--font-num); letter-spacing: .02em; white-space: nowrap;
+  color: var(--pc-ink, var(--gold-text)); background: color-mix(in srgb, var(--pc, var(--gold)) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--gold)) 36%, transparent); }
+.mw-prs-5 { color: #2a1830; background: var(--pr5-grad); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 0 10px color-mix(in srgb, var(--pr5) 30%, transparent); }
+html.light-theme .mw-prs-5 { color: #fff; }
 .mw-prs-lg { padding: 4px 8px; font-size: 12.5px; }
 
 /* Class tag ([PHX], Prestige IV+) in its Minecraft colour. Pixel font: never bold. */
@@ -190,9 +200,13 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 }
 .mw-steps { display: flex; align-items: center; margin: 14px 0 14px; }
 .mw-step { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--hair-strong); display: grid; place-items: center; font: 600 12px/1 var(--font-num); color: var(--text-3); flex: none; background: var(--panel-glass); }
-.mw-step.done { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-glass)); }
+/* reached prestiges in their own colour (I bronze ... V pearl) */
+.mw-step.done { border-color: var(--pc, var(--accent)); color: var(--pc-ink, var(--accent)); background: color-mix(in srgb, var(--pc, var(--accent)) 14%, var(--panel-glass)); }
+.mw-step.done.mw-l5 { border-color: transparent; color: #2a1830; background: var(--pr5-grad); }
+html.light-theme .mw-step.done.mw-l5 { color: #fff; }
 .mw-step.next { border-color: var(--text-2); color: var(--text); }
-.mw-steps i { flex: 1; height: 2px; background: var(--hair-strong); } .mw-steps i.done { background: var(--accent); }
+.mw-steps i { flex: 1; height: 2px; background: var(--hair-strong); } .mw-steps i.done { background: var(--pc, var(--accent)); }
+.mw-steps i.done.mw-l5 { background: var(--pr5-grad); }
 .mw-need { margin: 12px 0; }
 .mw-need .row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
 .mw-need .row span:last-child { font-family: var(--font-num); font-size: 12.5px; color: var(--text-3); }
@@ -201,9 +215,9 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-perks { list-style: none; margin: 10px 0 0; padding: 0; }
 .mw-perks li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hair); font-size: 13px; color: var(--text-2); }
 .mw-perks li b { font-weight: 600; color: var(--text); }
-.mw-perks li.done .n { border-color: var(--accent); color: var(--accent); }
+.mw-perks li.done .n { border-color: var(--pc, var(--accent)); color: var(--pc-ink, var(--accent)); }
 .mw-perks .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--hair-strong); display: grid; place-items: center; font: 600 10.5px/1 var(--font-num); color: var(--text-3); }
-.mw-master { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--hair)); border-radius: var(--r-sm); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.mw-master { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--pr5) 35%, var(--hair)); border-radius: var(--r-sm); background: color-mix(in srgb, var(--pr5) 6%, transparent); }
 .mw-master .mw-fw { width: 44px; height: 44px; }
 .mw-tags { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .mw-tag-prev { font-family: var(--font-mc); font-size: 18px; }
@@ -261,7 +275,8 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-ski[data-st="unknown"] { border-style: dotted; }
 .mw-ski .mw-kind { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; image-rendering: pixelated; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .mw-ski[data-st="locked"] .mw-kind { opacity: .55; }
-.mw-pr { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: var(--gold); color: #1a1200; font: 700 9.5px/1 var(--font-num); letter-spacing: .02em; }
+.mw-pr { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: var(--pr3); color: #1a1200; font: 700 9.5px/1 var(--font-num); letter-spacing: .02em; }
+.mw-pr[data-p="V"] { background: var(--pr5-grad); color: #2a1830; }   /* Prestige III skins in gold, Master (Prestige V) skins in pearl */
 .mw-req { margin: 6px 0 0; max-width: 380px; padding: 9px 12px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text-2); font-size: 12.5px; line-height: 1.45; pointer-events: none; }
 .mw-req[hidden] { display: none; }
 .mw-req b { display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
@@ -270,7 +285,7 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; color: var(--text-3); font-size: 11.5px; }
 .mw-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .mw-legend .mw-kind { width: 14px; height: 14px; image-rendering: pixelated; object-fit: contain; }
-.mw-legend .mw-pr { height: 14px; min-width: 14px; font-size: 9px; }
+.mw-legend .mw-pr { width: auto; height: 14px; min-width: 14px; padding: 0 3px; font-size: 9px; }   /* a text badge ("III"): as wide as its numeral */
 
 /* ---------------- planner ---------------- */
 .mw-plan { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
@@ -323,19 +338,16 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 .mw-uplv.max { color: var(--gold-text, var(--gold)); }
 
 /* ---- class rail colours ----
-   Orange fill = progress on a class that hasn't prestiged yet (upgrades). Once a class prestiges its row turns gold:
-   a faint gold wash at Prestige I that gets stronger with each prestige, and the progress fill toward the next
-   prestige is gold too. Prestige V is "complete": an even gold frame, a soft gold wash and gold name, no progress bar. */
-.mw-cr.pr { --g: 6%; background: color-mix(in srgb, var(--gold) var(--g), transparent); }
-.mw-cr.pr-2 { --g: 9%; } .mw-cr.pr-3 { --g: 12%; } .mw-cr.pr-4 { --g: 16%; }
-.mw-cr.pr::before { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 4%, transparent), color-mix(in srgb, var(--gold) 16%, transparent)); box-shadow: none; }
-.mw-cr.pr-5, .mw-cr.maxed {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold) 11%, transparent));
-  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
-}
-.mw-cr.pr-5::before, .mw-cr.maxed::before { display: none; }
-.mw-cr.pr-5 .nm, .mw-cr.maxed .nm { color: var(--gold-text); }
-.mw-cr.pr-5[aria-current="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 20%, transparent); }
+   Orange fill = progress on a class that hasn't prestiged yet (upgrades). Once a class prestiges, the row takes its
+   prestige colour: a faint wash, and progress toward the next prestige as a slim bar along the bottom. Prestige V is
+   "complete": a soft pearl wash, a pearl notch on the left and the name in pearl, no progress bar. */
+.mw-cr.pr { background: color-mix(in srgb, var(--pc) 7%, transparent); }
+.mw-cr.pr::before { inset: auto auto 0 0; height: 2px; width: var(--p, 0%); border-radius: 0 2px 2px 0; background: var(--pc); box-shadow: none; }
+.mw-cr.pr-5, .mw-cr.maxed { padding-left: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pr5) 15%, transparent), color-mix(in srgb, var(--pr5) 5%, transparent)); border-color: color-mix(in srgb, var(--pr5) 40%, transparent); }
+.mw-cr.pr-5::before, .mw-cr.maxed::before { inset: 0 auto 0 0; width: 3px; height: auto; border-radius: 0; background: var(--pr5-grad); }
+.mw-cr.pr-5 .nm, .mw-cr.maxed .nm { color: var(--pr5-ink); }
+.mw-cr.pr-5[aria-current="true"], .mw-cr.maxed[aria-current="true"] { border-color: color-mix(in srgb, var(--pr5) 75%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pr5) 18%, transparent); }
 
 /* Class points are always Minecraft yellow, coins always gold */
 .mw-cp, .mw-cp b { color: var(--mc-yellow) !important; }
@@ -349,9 +361,6 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 #mw-skin-sub .mw-pr { width: auto; min-width: 16px; height: 16px; padding: 0 4px; vertical-align: -3px; }
 .mw-ski .mw-pr { width: auto; height: 16px; min-width: 16px; }
 
-/* prestiged rows keep one gold wash; progress toward the next prestige is a slim gold bar along the bottom */
-.mw-cr.pr::before { inset: auto auto 0 0; height: 3px; width: var(--p, 0%); border-radius: 0 2px 2px 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 70%, transparent), var(--gold)); }
 
 /* coloured numbers inside the hero stats keep the big number size (the label rule for .mw-stat span shrank them) */
 .mw-stat b span { font: inherit !important; letter-spacing: inherit !important; text-transform: none !important; }
@@ -378,12 +387,16 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
 .mw-prest .mw-perks li .pk small { display: block; font-size: 11px; color: var(--text-3); margin-bottom: 2px; }
 .mw-prest .mw-perks li .cost { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font: 600 12px/1 var(--font-num); white-space: nowrap; }
 .mw-prest .mw-perks li.done { color: var(--text-3); }
-.mw-prest .mw-perks li.done .n { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 11px; }
+.mw-prest .mw-perks li.done .n { border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent); background: color-mix(in srgb, var(--pc, var(--accent)) 13%, transparent); color: var(--pc-ink, var(--accent)); font-size: 11px; }
 .mw-prest .mw-perks li.next { color: var(--text); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: var(--r-sm); box-shadow: inset 2px 0 0 var(--accent); }
 .mw-prest .mw-perks li.next .n { border-color: var(--text-2); color: var(--text); }
 
-/* right column of the class view: prestige, then the class stats */
+/* right column of the class view: the prestige panel, as tall as the kit panel beside it (the Master Skin box sits at
+   its foot), so the two columns end together above the full-width class stats */
 .mw-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mw-col > .mw-prest { flex: 1 1 auto; display: flex; flex-direction: column; }
+.mw-col > .mw-prest .mw-master { margin-top: auto; }
+.mw-col > .mw-prest .mw-perks { margin-bottom: 12px; }
 .mw-col h3 { margin: 14px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 .mw-col h3:first-of-type { margin-top: 4px; }
 .mw-cstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); border-radius: var(--r-sm); overflow: hidden; }
@@ -428,34 +441,9 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
   .mw-tile b { font-size: 18px; }
 }
 
-/* prestiged rows: progress toward the next prestige fills the row behind the content (like the orange upgrade fill),
-   in a clearly stronger gold than the row's wash, with a bright edge where it ends so it reads at every prestige */
-.mw-cr.pr::before {
-  inset: 0 auto 0 0 !important; height: auto !important; width: var(--p, 0%); border-radius: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 14%, transparent), color-mix(in srgb, var(--gold) 34%, transparent)) !important;
-  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--gold) 85%, transparent);
-}
 
 .mw-tick { color: var(--mc-green, #55ff55); font-weight: 700; margin-left: 2px; }
 
-/* Prestige V = complete: the row is fully filled in a richer gold than any progress fill (so it always reads as
-   "more done" than a nearly-finished lower prestige), with a solid gold notch on the left edge. */
-.mw-cr.pr-5, .mw-cr.maxed {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 42%, transparent), color-mix(in srgb, var(--gold) 30%, transparent)) !important;
-  border-color: color-mix(in srgb, var(--gold) 70%, transparent) !important;
-  box-shadow: inset 4px 0 0 var(--gold);
-}
-.mw-cr.pr-5::before, .mw-cr.maxed::before { display: none !important; }
-.mw-cr.pr-5 .nm, .mw-cr.maxed .nm { color: color-mix(in srgb, var(--gold-text) 70%, var(--text)); }
-.mw-cr.pr-5[aria-current="true"], .mw-cr.maxed[aria-current="true"] { box-shadow: inset 4px 0 0 var(--gold), 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
-.mw-cr.pr-5, .mw-cr.maxed { padding-left: 12px; }   /* clear the 4px notch: head and name sit to its right */
-/* P1/P2: calm rows. No gold wash or full-height fill; the prestige pill says the level, and progress to the
-   next prestige is one slim gold line along the bottom. Gold builds up from there: P3/P4 fill, P5 solid. */
-.mw-cr.pr-1, .mw-cr.pr-2 { background: transparent !important; }
-.mw-cr.pr-1::before, .mw-cr.pr-2::before {
-  inset: auto auto 0 0 !important; height: 2px !important; width: var(--p, 0%);
-  background: color-mix(in srgb, var(--gold) 75%, transparent) !important; box-shadow: none !important; border-radius: 0 2px 2px 0;
-}
 
 /* ---------------- skin viewer: the stage ---------------- */
 /* One 3D scene: the current class on the lit pedestal in front, its neighbours on pedestals further back. The floor
@@ -468,8 +456,8 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
     linear-gradient(180deg, color-mix(in srgb, #000 4%, transparent), color-mix(in srgb, #000 30%, transparent)),
     var(--panel-glass); }
 .mw-stage::after { display: none; }
-#mw-floor, #mw-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-#mw-floor { z-index: 0; }
+#mw-floor, #mw-fxb, #mw-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#mw-floor, #mw-fxb { z-index: 0; }
 #mw-canvas { z-index: 1; }
 #mw-fx { z-index: 2; }
 
@@ -505,7 +493,8 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
 .mw-crest-shield .mw-ic { position: relative; width: 32px; height: 32px; margin-top: -6px; image-rendering: pixelated; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); }
 .mw-crest-num { position: relative; min-width: 30px; margin-top: -18px; padding: 4px 6px 3px; text-align: center; font: 400 16px/1 var(--font-mc); color: #1b1206; background: var(--rar); box-shadow: 0 0 0 2px #110c0b; }
 .mw-crest-num:empty { display: none; }
-.mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med { background: linear-gradient(110deg, #ff6b6b, #ffd36b, #6bff95, #6bd8ff, #b86bff, #ff6bd5, #ff6b6b) 0 0 / 200% 100%; animation: mw-prism 4s linear infinite; }
+/* Prestige V: the pearl gradient, drifting slowly (a sheen, not a rainbow) */
+.mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med { background: linear-gradient(110deg, #f4c76a, #eba0d6, #8ccdf2, #eba0d6, #f4c76a) 0 0 / 200% 100%; animation: mw-prism 9s linear infinite; }
 .mw-crest-count { font: 600 11px/1 var(--font-num); letter-spacing: .12em; color: var(--text-3); }
 @keyframes mw-prism { to { background-position: 200% 0; } }
 
@@ -521,20 +510,21 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
 .mw-tip-name .mw-tag { font-size: 24px; line-height: 1.15; }
 .mw .mw-tip-cls { margin: 0; font: 400 24px/1.15 var(--font-mc); letter-spacing: .02em; color: var(--rar); white-space: nowrap; }
 .mw-tip[data-pr="0"] .mw-tip-cls { color: #fff; }
-.mw-tip[data-pr="5"] .mw-tip-cls { background: linear-gradient(90deg, #ff5555, #ffaa00, #ffff55, #55ff55, #55ffff, #5555ff, #ff55ff, #ff5555) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: mw-prism 3s linear infinite; }
+.mw-tip[data-pr="5"] .mw-tip-cls { background: linear-gradient(90deg, #f4c76a, #eba0d6, #8ccdf2, #eba0d6, #f4c76a) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: mw-prism 7s linear infinite; }
 .mw-pips { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding-left: 12px; }
 .mw-pips:empty { display: none; }
 .mw-pips i { width: 8px; height: 8px; background: rgba(255, 255, 255, .14); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .35); }
 .mw-pips i.on { background: var(--rar); }
-.mw-tip[data-pr="5"] .mw-pips i.on { background: linear-gradient(135deg, #ffd36b, #6bd8ff, #ff6bd5); }
+.mw-tip[data-pr="5"] .mw-pips i.on { background: linear-gradient(135deg, #f4c76a, #eba0d6, #8ccdf2); }
 .mw-pips span { margin-left: 6px; color: var(--rar); }
 .mw-tip-skin { display: flex; align-items: center; gap: 9px; }
 #mw-skin-name { flex: none; color: #fff; }
 #mw-skin-sub { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 0 1 auto; color: #aaa; }
-#mw-skin-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#mw-skin-sub .mw-tip-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #mw-skin-sub .mw-kind, .mw-tip-state { flex: none; }
 #mw-skin-sub .mw-kind { position: static; width: 16px; height: 16px; image-rendering: pixelated; object-fit: contain; }
-#mw-skin-sub .mw-pr { position: static; font-size: 11px; }
+/* the prestige badge is text ("III"), so it sizes to its numeral instead of the 16px icon box */
+#mw-skin-sub .mw-pr { position: static; width: auto; min-width: 16px; padding: 0 4px; overflow: visible; font-size: 11px; }
 .mw-tip-state { color: #55ff55; }
 .mw-tip-state[hidden] { display: none; }
 .mw-tip-state[data-st="owned"] { color: #00aa00; }
@@ -547,21 +537,19 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
 .mw-tip-lore[hidden] { display: none; }
 .mw-tip-bar { display: block; height: 4px; margin: 5px 0 1px; background: rgba(255, 255, 255, .12); }
 .mw-tip-bar i { display: block; height: 100%; background: #ff5555; }
+.mw-tip-prog { display: block; color: #ff5555; }
 .mw-tip-meter { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--rar); transition: width .4s; }
 .mw-tip.pop { animation: mw-tip-pop .22s cubic-bezier(.2, 1.5, .4, 1); }
 .mw-tip-skin.swap { animation: mw-fade-up .3s cubic-bezier(.16, 1, .3, 1); }
 @keyframes mw-tip-pop { from { opacity: .35; transform: scale(.94); } }
 @keyframes mw-fade-up { from { opacity: 0; transform: translateY(4px); } }
 
-/* a locked skin is a hologram: a cyan beam with scanlines over the figure, a LOCKED plate on the pedestal */
-.mw-holo { position: absolute; z-index: 2; display: none; pointer-events: none; }
+/* a locked skin is a hologram: the beam is drawn on the canvases in the stage's perspective; this is the LOCKED
+   plate on the centre pedestal's front, faded in with the beam */
+.mw-holo { position: absolute; z-index: 3; display: none; translate: -50% -50%; pointer-events: none; padding: 4px 8px 3px; white-space: nowrap;
+  font: 400 16px/1 var(--font-mc); letter-spacing: .12em; text-transform: uppercase; color: #55ffff; background: rgba(0, 24, 28, .85); border: 1px solid rgba(85, 255, 255, .55);
+  box-shadow: 0 0 14px rgba(85, 255, 255, .25); text-shadow: 0 0 6px rgba(85, 255, 255, .6); }
 .mw-stage[data-st="locked"] .mw-holo { display: block; }
-.mw-holo::before { content: ''; position: absolute; left: -22%; right: -22%; top: -6%; bottom: 0; clip-path: polygon(36% 100%, 64% 100%, 100% 0, 0 0);
-  background: repeating-linear-gradient(180deg, rgba(85, 255, 255, .1) 0 1px, transparent 1px 4px), linear-gradient(0deg, rgba(85, 255, 255, .2), rgba(85, 255, 255, 0) 80%);
-  animation: mw-scan 1.4s linear infinite; }
-@keyframes mw-scan { to { background-position: 0 8px, 0 0; } }
-.mw-holo b { position: absolute; left: 50%; top: calc(100% + var(--stamp, 12px)); translate: -50% -50%; padding: 4px 8px 3px; white-space: nowrap;
-  font: 400 16px/1 var(--font-mc); letter-spacing: .12em; text-transform: uppercase; color: #55ffff; background: rgba(0, 24, 28, .8); border: 1px solid rgba(85, 255, 255, .55); }
 
 /* bottom left: the keys; bottom right: the viewer options as one small dock */
 .mw-keys { position: absolute; z-index: 4; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 46cqw; font-size: 11.5px; color: var(--text-3); pointer-events: none; }
@@ -595,88 +583,107 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
 .mw-sr .nm { grid-column: 2; grid-row: 1; }
 .mw-sr small { grid-column: 2; grid-row: 2; }
 
-/* ---------------- All classes: the collection, 9 by 3 on one screen ---------------- */
-/* Made to be screenshotted: the player on top with their totals, then every class as a collectible card framed in
-   its prestige colour (Prestige V: a turning rainbow edge), with the prestige on a shield in the corner. */
-.mw-sk.port { grid-template-columns: 1fr; }
-.mw-sk.port > .mw-sk-rail, .mw-sk.port > .mw-stage, .mw-sk.port > .mw-sk-side { display: none; }
-.mw-port { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px 18px; overflow: hidden;
-  background: radial-gradient(80% 55% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #000 6%, transparent), color-mix(in srgb, #000 28%, transparent)), var(--panel-glass); }
+/* ---------------- The collection: the Classes tab's main menu, 9 by 3 on one screen ---------------- */
+/* Made to be screenshotted, in the same calm style as the rest of the page: one glass panel, the player and their
+   totals on top, then every class as a card framed in its prestige colour (bronze, silver, gold, diamond, a pearl
+   edge at V) with the prestige on a small shield. Shine and tilt only under the pointer. */
+#v-classes.home > .mw-cls { display: none; }
+.mw-port { position: relative; display: flex; flex-direction: column; gap: 14px; height: clamp(540px, calc(100dvh - var(--mw-top) - 72px), 860px); padding: 16px 18px 22px; overflow: hidden; }
 .mw-port[hidden] { display: none; }
 .mw-port-head { display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap; }
 .mw-port-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mw-port-av { width: 48px; height: 48px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.mw-port-av { width: 46px; height: 46px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
 .mw-port-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.mw-port-kick { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-.mw-port-name { display: flex; align-items: center; gap: 7px; font-size: 21px; line-height: 1.1; white-space: nowrap; }
-.mw-port-name b { font-weight: 800; color: var(--text); }
+.mw-port-kick { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.mw-port-name { display: flex; align-items: center; gap: 7px; font-size: 20px; line-height: 1.1; white-space: nowrap; }
+.mw-port-name b { font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+/* totals: small tiles, label over number, like the Overview tiles */
 .mw-port-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.mw-port-chip { display: flex; flex-direction: column; gap: 3px; padding: 6px 12px 6px; border-radius: 10px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 4%, transparent); }
-.mw-port-chip b { font: 700 17px/1 var(--font-num); color: var(--text); }
+.mw-port-chip { display: flex; flex-direction: column-reverse; gap: 4px; padding: 7px 12px; border-radius: var(--r-sm); border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); }
+.mw-port-chip b { font: 600 16px/1 var(--font-num); letter-spacing: -0.02em; color: var(--text); }
 .mw-port-chip b i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--text-3); }
-.mw-port-chip small { font-size: 10.5px; letter-spacing: .03em; color: var(--text-3); white-space: nowrap; }
-.mw-port-chip.gold { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 9%, transparent); }
-.mw-port-chip.gold b { color: var(--gold-text); }
+.mw-port-chip small { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+.mw-port-chip.pv { border-color: color-mix(in srgb, var(--pr5) 45%, var(--hair)); background: color-mix(in srgb, var(--pr5) 7%, transparent); }
+.mw-port-chip.pv b { color: var(--pr5-ink); }
 .mw-port-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .mw-seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--bg) 50%, transparent); }
 .mw-seg[hidden] { display: none; }
 .mw-seg button { height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--text-3); font: 600 12px/1 var(--font-ui); cursor: pointer; }
 .mw-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 11%, transparent); color: var(--text); }
-.mw-port-act { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--hair-strong); background: none; color: var(--text-2); font: 600 12.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.mw-port-act { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--hair-strong); background: none; color: var(--text-2); font: 600 12.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: color .15s, border-color .15s; }
 .mw-port-act:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
-.mw-port-head .mw-port-btn { position: static; height: 32px; box-shadow: none; }
-.mw-port-mark { position: absolute; right: 18px; bottom: 4px; font: 700 10px/1 var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 32%, transparent); pointer-events: none; }
+.mw-port-mark { position: absolute; right: 20px; bottom: 6px; font: 600 10px/1 var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 30%, transparent); pointer-events: none; }
 .mw-port-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; }
 
-.mw-pc { --rar: #a7adb5; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; isolation: isolate;
-  border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent); border-radius: 12px; color: #fff; font: inherit; text-align: center; cursor: pointer;
-  background: radial-gradient(95% 55% at 50% 66%, color-mix(in srgb, var(--rar) 26%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--rar) 12%, #16110f), #0c0908);
-  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
-  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .16s ease-out, box-shadow .2s, border-color .2s;
-  animation: mw-deal .6s calc(var(--i, 0) * 26ms) cubic-bezier(.2, .9, .3, 1.12) backwards; }
-.mw-pc.r-0 { border-color: rgba(255, 255, 255, .1); background: linear-gradient(180deg, #17120f, #0c0908); }
-/* foil: a shine that follows the pointer; Prestige IV and V always carry a little of it */
-.mw-pc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s; mix-blend-mode: screen;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .17) 46%, transparent 60%) var(--mx, 50%) 0 / 260% 100% no-repeat; }
-.mw-pc:hover::before { opacity: 1; }
-.mw-pc.r-4::before, .mw-pc.r-5::before { opacity: .6; background-image: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .14) 40%, rgba(110, 255, 255, .13) 47%, rgba(255, 110, 255, .13) 54%, transparent 68%); }
+/* a card: --pc is its prestige colour (unset for no prestige: neutral) */
+.mw-pc { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--pc, var(--text)) 38%, var(--hair)); border-radius: var(--r); color: var(--text); font: inherit; text-align: center; cursor: pointer;
+  background: radial-gradient(90% 55% at 50% 64%, color-mix(in srgb, var(--pc, var(--text)) 15%, transparent), transparent 72%), color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow: var(--edge-hi);
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0));
+  transition: transform .18s ease-out, box-shadow .2s, border-color .2s;
+  animation: mw-deal .45s calc(var(--i, 0) * 18ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+.mw-pc.r-0 { border-color: var(--hair); background: radial-gradient(90% 55% at 50% 64%, color-mix(in srgb, var(--text) 6%, transparent), transparent 72%), color-mix(in srgb, var(--text) 2%, transparent); }
+/* Prestige V: a fine pearl edge (still, no spinning rainbow) */
 .mw-pc.r-5 { border-color: transparent;
-  background: radial-gradient(95% 55% at 50% 66%, rgba(255, 122, 224, .22), transparent 72%) padding-box, linear-gradient(180deg, #1d1220, #0c0908) padding-box,
-    conic-gradient(from var(--mw-ang, 0deg), #ff6b6b, #ffd36b, #6bff95, #6bd8ff, #b86bff, #ff6bd5, #ff6b6b) border-box;
-  animation: mw-deal .6s calc(var(--i, 0) * 26ms) cubic-bezier(.2, .9, .3, 1.12) backwards, mw-ang 4s linear infinite; }
-@property --mw-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes mw-ang { to { --mw-ang: 360deg; } }
-.mw-pc:hover { border-color: var(--rar); box-shadow: 0 20px 32px -16px rgba(0, 0, 0, .85), 0 0 24px -6px var(--rar); }
-.mw-pc.r-0:hover { border-color: rgba(255, 255, 255, .3); box-shadow: 0 20px 32px -16px rgba(0, 0, 0, .85); }
+  background: radial-gradient(90% 55% at 50% 64%, color-mix(in srgb, var(--pr5) 16%, transparent), transparent 72%) padding-box, linear-gradient(var(--bg), var(--bg)) padding-box, var(--pr5-grad) border-box; }
+.mw-pc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: linear-gradient(115deg, transparent 34%, color-mix(in srgb, #fff 14%, transparent) 47%, transparent 60%) var(--mx, 50%) 0 / 260% 100% no-repeat; }
+.mw-pc:hover { --ty: -3px; border-color: color-mix(in srgb, var(--pc, var(--text)) 75%, transparent); box-shadow: var(--edge-hi), 0 14px 26px -14px color-mix(in srgb, var(--pc, #000) 60%, transparent); }
+.mw-pc.r-0:hover { border-color: var(--hair-strong); box-shadow: var(--edge-hi), 0 14px 26px -16px rgba(0, 0, 0, .5); }
 .mw-pc.r-5:hover { border-color: transparent; }
-.mw-pc.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-pc:hover::before { opacity: 1; }
+.mw-pc.on { outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 2px; }
 .mw-pc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mw-pc-art { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding: 14px 8px 8px; }
-.mw-pc-art img { position: relative; z-index: 1; display: block; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .5));
+.mw-pc-art { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px 8px 8px; }
+.mw-pc-art img { position: relative; z-index: 1; display: block; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .35));
   transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
 .mw-pc-art img:not([src]) { visibility: hidden; }
-.mw-pc:hover .mw-pc-art img { transform: translateY(-3%) scale(1.05); }
-.mw-pc-ped { position: absolute; left: 50%; bottom: 8px; width: 62%; aspect-ratio: 4 / 1; translate: -50% 50%; border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--rar) 55%, transparent), color-mix(in srgb, var(--rar) 14%, transparent) 72%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 50%, transparent); }
-.mw-pc.r-0 .mw-pc-ped { background: radial-gradient(closest-side, rgba(255, 255, 255, .14), transparent); box-shadow: none; }
-.mw-pc-med { position: absolute; z-index: 3; left: 7px; top: 7px; display: grid; place-items: center; width: clamp(30px, 22%, 40px); aspect-ratio: 5 / 6;
+.mw-pc:hover .mw-pc-art img { transform: translateY(-2%) scale(1.04); }
+.mw-pc-ped { position: absolute; left: 50%; bottom: 8px; width: 60%; aspect-ratio: 4 / 1; translate: -50% 50%; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pc, var(--text)) 34%, transparent), color-mix(in srgb, var(--pc, var(--text)) 8%, transparent) 72%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--text)) 30%, transparent); }
+.mw-pc.r-0 .mw-pc-ped { background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 12%, transparent), transparent); box-shadow: none; }
+/* the prestige: a small shield in the corner, in the prestige colour */
+.mw-pc-med { position: absolute; z-index: 3; left: 8px; top: 8px; display: grid; place-items: center; width: clamp(26px, 19%, 34px); aspect-ratio: 5 / 6;
   clip-path: polygon(50% 0, 100% 14%, 100% 60%, 50% 100%, 0 60%, 0 14%);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--rar) 60%, #fff), var(--rar) 50%, color-mix(in srgb, var(--rar) 55%, #000)); }
-.mw-pc-med b { margin-top: -10%; font: 400 16px/1 var(--font-mc); color: #1b1206; }
-.mw-pc .mw-pc-tag { position: absolute; z-index: 3; right: 8px; top: 9px; font-size: 14px; }
-.mw-pc-foot { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 2px 9px 9px; }
-.mw-pc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 800; letter-spacing: .01em; color: #fff; }
-.mw-pc-skin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgba(255, 255, 255, .58); }
+  background: linear-gradient(165deg, color-mix(in srgb, var(--pc) 55%, #fff), var(--pc) 55%, color-mix(in srgb, var(--pc) 70%, #000)); }
+.mw-pc-med b { margin-top: -12%; font: 400 14px/1 var(--font-mc); color: #1b1206; }
+html.light-theme .mw-pc-med b { color: #fff; }
+.mw-pc-foot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 2px 9px 10px; }
+/* [TAG] then the class name, on one line */
+.mw-pc-name { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.mw-pc-name b { overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 700; color: var(--text); }
+.mw-pc-name .mw-pc-tag { flex: none; font-size: 14px; }
+.mw-pc-foot { container: mw-pc / inline-size; }
+@container mw-pc (max-width: 132px) { .mw-pc-name { gap: 4px; } .mw-pc-name b { font-size: 12px; } .mw-pc-name .mw-pc-tag { font-size: 12px; } }   /* narrow cards: [TAG] Snowman still fits */
+.mw-pc-skin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-3); }
 .mw-pc-own { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.mw-pc-bar { flex: 1; height: 4px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .1); }
-.mw-pc-bar span { display: block; height: 100%; width: var(--own, 0%); border-radius: inherit; background: var(--rar); }
-.mw-pc.r-0 .mw-pc-bar span { background: rgba(255, 255, 255, .5); }
-.mw-pc.r-5 .mw-pc-bar span { background: linear-gradient(90deg, #ffd36b, #6bd8ff, #ff6bd5); }
-.mw-pc-own em { font: 600 10.5px/1 var(--font-num); font-style: normal; color: rgba(255, 255, 255, .72); }
-@keyframes mw-deal { from { opacity: 0; transform: perspective(700px) rotateY(-75deg) translateY(16px) scale(.9); } }
+.mw-pc-bar { flex: 1; height: 3px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.mw-pc-bar span { display: block; height: 100%; width: var(--own, 0%); border-radius: inherit; background: var(--pc, var(--text-3)); }
+.mw-pc.r-5 .mw-pc-bar span { background: var(--pr5-grad); }
+.mw-pc-own em { font: 500 10.5px/1 var(--font-num); font-style: normal; color: var(--text-3); }
+@keyframes mw-deal { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+
+/* class page: a back arrow to the collection, left of the class's head */
+.mw-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -4px; border-radius: 50%; border: 1px solid var(--hair-strong); background: none; color: var(--text-2); cursor: pointer; transition: color .15s, border-color .15s, background-color .15s; }
+.mw-back:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.mw-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* class stats: one full-width panel under the kit and the prestige columns, its groups side by side, each a short
+   list (label left, number right) */
+.mw-cstats-panel { grid-column: 1 / -1; }
+.mw-cs-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 6px 26px; align-items: start; }
+.mw-cs-g h3 { margin: 0 0 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.mw-cs-g .mw-cstats { display: block; background: none; border: 0; border-radius: 0; overflow: visible; }
+.mw-cs-g .mw-cstats div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; padding: 7px 0; background: none; border-top: 1px solid var(--hair); }
+html[data-theme="minecraft"] .mw-cs-g .mw-cstats div { background: none; }
+.mw-cs-g .mw-cstats span { flex: 1 1 auto; font-size: 12.5px; color: var(--text-2); }
+.mw-cs-g .mw-cstats b { margin: 0; font: 600 14px/1.2 var(--font-num); letter-spacing: -0.01em; color: var(--text); }
+.mw-cs-g .mw-cstats small { flex-basis: 100%; margin: 0; text-align: right; font-size: 10.5px; color: var(--text-3); }
 
 @media (max-width: 1000px) {
+  .mw-port { height: auto; }
   .mw-port-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); grid-template-rows: none; }
   .mw-pc-art { flex: none; height: 150px; }
   .mw-port-acts { margin-left: 0; flex-wrap: wrap; }
@@ -685,7 +692,7 @@ html[data-theme="minecraft"] .mw-cstats div { background: var(--surface-block); 
   .mw-port-btn { height: 32px; padding: 0 12px 0 10px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mw-tip.pop, .mw-tip-skin.swap, .mw-pc, .mw-pc.r-5, .mw-holo::before, .mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med, .mw-tip[data-pr="5"] .mw-tip-cls { animation: none; }
-  .mw-pc, .mw-nav, .mw-pc-art img, .mw-nt { transition: none; }
+  .mw-tip.pop, .mw-tip-skin.swap, .mw-pc, .mw-crest[data-pr="5"] .mw-crest-shield, .mw-crest[data-pr="5"] .mw-crest-num, .mw-pc.r-5 .mw-pc-med, .mw-tip[data-pr="5"] .mw-tip-cls { animation: none; }
+  .mw-pc, .mw-nav, .mw-pc-art img, .mw-nt, .mw-back { transition: none; }
   .mw-pc { transform: none; } .mw-pc:hover .mw-pc-art img { transform: none; }
 }
