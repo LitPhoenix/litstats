@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-14T16:34:27.124Z",
+  "last_update": "2026-12-15T13:34:35.328Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -401,7 +401,7 @@
     },
     {
       "country": "UK",
-      "score": 36731.6,
+      "score": 36739,
       "top_players": [
         {
           "username": "Reflexively",
@@ -439,9 +439,9 @@
           "username": "Evdia",
           "uuid": "aad6a2754e9c4744bd335213853f023f",
           "country": "UK",
-          "current_quests": 24879,
+          "current_quests": 24916,
           "last_month_quests": 24834,
-          "monthly_gain": 45
+          "monthly_gain": 82
         },
         {
           "username": "Fossilised",
@@ -589,9 +589,9 @@
           "username": "huvo",
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
-          "current_quests": 25968,
+          "current_quests": 26000,
           "last_month_quests": 25773,
-          "monthly_gain": 195
+          "monthly_gain": 227
         },
         {
           "username": "Dragons",
@@ -629,9 +629,9 @@
           "username": "kipanator",
           "uuid": "8eb18a9227fb4b36947177babab261cd",
           "country": "USA",
-          "current_quests": 22723,
+          "current_quests": 22734,
           "last_month_quests": 22686,
-          "monthly_gain": 37
+          "monthly_gain": 48
         }
       ]
     },
@@ -865,7 +865,7 @@
     },
     {
       "country": "Australia",
-      "score": 20297.2,
+      "score": 20301.8,
       "top_players": [
         {
           "username": "Bikkie",
@@ -887,9 +887,9 @@
           "username": "DidIGetHim",
           "uuid": "f24adae07cae47bd8f99bff313d97460",
           "country": "Australia",
-          "current_quests": 23693,
+          "current_quests": 23716,
           "last_month_quests": 23292,
-          "monthly_gain": 401
+          "monthly_gain": 424
         },
         {
           "username": "radicul",
@@ -1018,16 +1018,30 @@
       ]
     },
     {
+      "country": "Portugal",
+      "score": 5558.8,
+      "top_players": [
+        {
+          "username": "TeamsTuesday",
+          "uuid": "153377202f274dd09dc838b83c09b104",
+          "country": "Portugal",
+          "current_quests": 27794,
+          "last_month_quests": 27602,
+          "monthly_gain": 192
+        }
+      ]
+    },
+    {
       "country": "The Netherlands",
-      "score": 14988.6,
+      "score": 14989.6,
       "top_players": [
         {
           "username": "Timkoensurvival",
           "uuid": "743c12bffc7348fb8525effead057de2",
           "country": "The Netherlands",
-          "current_quests": 27714,
+          "current_quests": 27719,
           "last_month_quests": 27608,
-          "monthly_gain": 106
+          "monthly_gain": 111
         },
         {
           "username": "iiris",
@@ -1043,20 +1057,6 @@
           "country": "The Netherlands",
           "current_quests": 22781,
           "last_month_quests": 22781,
-          "monthly_gain": 0
-        }
-      ]
-    },
-    {
-      "country": "Portugal",
-      "score": 5520.4,
-      "top_players": [
-        {
-          "username": "pedrominecraft11",
-          "uuid": "153377202f274dd09dc838b83c09b104",
-          "country": "Portugal",
-          "current_quests": 27602,
-          "last_month_quests": 27602,
           "monthly_gain": 0
         }
       ]
