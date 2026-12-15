@@ -17,7 +17,7 @@
   const itemById = {}; D.ITEMS.forEach((x) => { itemById[x.id] = x; });
 
   /* ---------- numbers ---------- */
-  const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'sx', 'sp', 'Oc', 'No', 'Dc']; // lower case s: a capital S reads as 5 in the pixel font
   function fmt(n) {
     if (!isFinite(n) || n <= 0) return '0';
     if (n < 10) return (Math.floor(n * 10) / 10).toString();

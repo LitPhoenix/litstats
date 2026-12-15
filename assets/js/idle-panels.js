@@ -465,7 +465,7 @@
     },
     upd() {
       const s = A.S, need = C.prestigeMin(s), ok = C.canPrestige(s), gain = C.tokenGain(s), left = C.karmaEarned(s) - C.karmaSpent(s);
-      htm($('#im-pd'), 'Each token adds ' + Math.round(D.PRESTIGE.perToken * 100) + '% income. You hold <span class="c-w">' + int(s.tok) + '</span>; this run is worth <span class="c-w">' + int(gain) + '</span>. ' + (ok ? 'Ready.' : 'Earn ' + fmt(need) + ' ore this run to unlock.'));
+      htm($('#im-pd'), 'Each token adds ' + Math.round(D.PRESTIGE.perToken * 100) + '% income. You hold <span class="c-w">' + int(C.tokens(s)) + '</span>; this run is worth <span class="c-w">' + int(gain) + '</span>. ' + (ok ? 'Ready.' : 'Earn ' + fmt(need) + ' ore this run to unlock.'));
       const pb = $('#im-pb'); if (pb && !pb.firstChild) pb.innerHTML = bar(0); setBar(pb && pb.firstChild, s.life / need);
       const b = $('#im-prest'); if (b) b.disabled = !ok;
       txt($('#im-kl'), '(' + left + ' to spend)');

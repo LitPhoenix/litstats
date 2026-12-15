@@ -614,10 +614,30 @@ test('the karma shop lasts to about Prestige 40, and every node does something',
   assert.ok(C.tokenGain(bigT) > C.tokenGain(big));
 });
 
-test('prestige asks for a smooth climb: no wall, and P40 is the same kind of step as P20', () => {
+test('prestige asks for a smooth climb: no wall anywhere', () => {
   const need = (p) => Math.log10(C.prestigeMin({ pres: p }));
   for (let p = 1; p <= 60; p++) assert.ok(need(p) > need(p - 1), 'P' + p + ' asks for more than P' + (p - 1));
-  // after the first few, every step is a small, even one (x1.3 to x3), never the old x40
-  for (let p = 9; p <= 60; p++) { const step = need(p) - need(p - 1); assert.ok(step >= 0.1 && step <= 0.5, 'step to P' + (p + 1) + ': ' + step.toFixed(2)); }
-  assert.ok(need(0) >= 10 && need(0) <= 12, 'the first prestige takes about an hour of play');
+  // a wall is a step much bigger than the one before it
+  for (let p = 2; p <= 60; p++) { const st = need(p) - need(p - 1), prev = need(p - 1) - need(p - 2); assert.ok(st <= prev * 1.5 + 0.05, 'step to P' + (p + 1) + ': ' + st.toFixed(2) + ' after ' + prev.toFixed(2)); }
+});
+
+// a lazy player: one hit a second, buys with half its ore, never opens a crate or a raid, never leaves the tab
+function lazyRunHours(pres, tok, maxH) {
+  const s = player(); s.pres = pres; s.tok = tok; s.ore = 0;
+  let sec = 0;
+  while (!C.canPrestige(s) && sec < maxH * 3600) {
+    sec++; C.tick(s, 1);
+    if (sec % 2 === 0) for (let k = 0; k < 2; k++) { s.clicks++; if (s.clicks % C.hitsFor(s, C.nextBlock(s)) === 0) { if (D.ORES[C.nextBlock(s)].timed) C.skipBlock(s); else C.breakBlock(s); } }
+    if (C.forgeReady(s)) C.forgeUp(s);
+    if (sec % 5 === 0) { for (let i = D.GENS.length - 1; i >= 0; i--) { const k = C.maxAfford(i, s.gens[i], s.ore * 0.5); if (k) { C.buyGen(s, i, k); break; } } D.UPS.forEach((u) => { if (C.upAvailable(s, u) && s.ore > u.cost * 3) C.buyUp(s, u.id); }); }
+  }
+  return sec / 3600;
+}
+
+test('every prestige is reachable by a lazy player, even one who prestiged under the old, lower rules', () => {
+  // P2 with 19 tokens is a real stranded save from the old rules
+  [[0, 0], [1, 0], [2, 19], [3, 0], [4, 0], [5, 0], [6, 0], [12, 0]].forEach(([p, tok]) => {
+    const h = lazyRunHours(p, tok, 3 * (1 + 0.6 * p));
+    assert.ok(h < 2 * (1 + 0.6 * p), 'P' + p + ' to P' + (p + 1) + ' took ' + h.toFixed(1) + ' h');
+  });
 });

@@ -111,8 +111,12 @@
     return D.GENS[gen].fav === id ? D.SOCK.match : D.SOCK.any;
   }
   const oreBuff = sockMul;
+  /* The prestige table assumes you prestiged at its levels. Someone who prestiged earlier (under the old, lower rules)
+     holds fewer tokens, so income counts at least what the table would have given for your prestige. */
+  function tokenFloor(pres) { let t = 0; const n = D.PRESTIGE.need; for (let k = 0; k < (pres | 0); k++) t += Math.floor(Math.pow(Math.pow(10, k < n.length ? n[k] : n[n.length - 1] + D.PRESTIGE.late * (k - n.length + 1)) / D.PRESTIGE.div, D.PRESTIGE.exp)); return t; }
+  const tokens = (s) => Math.max(num(s.tok), tokenFloor(s.pres));
   function allMult(s) {
-    let m = 1 + D.PRESTIGE.perToken * s.tok;
+    let m = 1 + D.PRESTIGE.perToken * tokens(s);
     s.charms.forEach((c) => { if (charmById[c] && charmById[c].all) m *= charmById[c].all; });
     if (has(s.karma, 'k_all')) m *= 1.1;
     if (has(s.karma, 'k_all2')) m *= 1.2;
@@ -1135,7 +1139,7 @@
 
   return {
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
-    crateChance, offlineCap, offlineMul, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
+    crateChance, offlineCap, offlineMul, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,

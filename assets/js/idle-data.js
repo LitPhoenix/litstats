@@ -201,11 +201,13 @@
 
   /* Prestige */
   /* need[k]: lifetime ore this run must reach to go from Prestige k to k+1, as a power of ten (11 means 1e11).
-     Past the end of the list each prestige asks for `late` more powers of ten. Tuned with a play simulation so a
-     steady free player (3 hours a day) spends about 1.5 x (k+1) hours on run k: P20 in about two weeks, P40 in about
-     seven. min and growth are the old rule, kept for old pages. */
+     Past the end of the list each prestige asks for `late` more powers of ten. Tuned on the real engine with a lazy
+     player (two hits a second, no crates, raids or time away, holding only the tokens this table guarantees), who
+     needs about 1 + 0.6k hours of play for run k. Real play with time away, raids and crates is faster.
+     Lower numbers make prestiges easier. min and growth are the old rule, kept for old pages. */
   const PRESTIGE = { min: 1e6, growth: 40, div: 1e3, exp: 0.25, perToken: 0.25, importCap: 5, tierAt: [0, 4, 8, 13], tiers: ['Overworld', 'Nether', 'The End', 'Deep Dark'],
-    need: [10, 16, 21.5, 24, 25.6, 26.6, 27.3, 27.8, 28.2, 28.5, 28.75, 28.95, 29.15, 29.35, 29.55, 29.75, 29.95, 30.15, 30.35, 30.55], late: 0.17 };
+    need: [8, 11.35, 14.25, 16.7, 18.85, 20.9, 22.15, 22.8, 23.25, 23.7, 24, 24.3, 24.7, 25, 25.2, 25.4, 25.55, 25.7, 25.8, 25.9,
+      26, 26.1, 26.2, 26.3, 26.4, 26.45, 26.55, 26.65, 26.7, 26.8, 26.9, 26.95, 27.05, 27.1, 27.15, 27.2, 27.25, 27.35, 27.4, 27.5], late: 0.1 };
 
   /* Server and rules constants */
   const RULES = {
