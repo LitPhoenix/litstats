@@ -108,6 +108,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/quest_top",
+      "destination": "/api/quest?top=1"
+    },
+    {
       "source": "/api/card/:name([A-Za-z0-9_]{1,16}).png",
       "destination": "/api/card?player=:name"
     },

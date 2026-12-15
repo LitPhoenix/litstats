@@ -1443,3 +1443,6 @@ select option { background-image: none !important; }
    placeholder never runs under it */
 .search-wrapper:has(> .clear-btn) > input { padding-right: 38px !important; text-overflow: ellipsis; }
 .search-wrapper > input:placeholder-shown + .clear-btn { display: none !important; }
+
+/* Volume slider in the settings menu */
+.settings-item-row input[type="range"] { width: 120px; accent-color: var(--accent); cursor: pointer; }

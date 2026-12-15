@@ -350,6 +350,10 @@ const LitSFX = (() => {
   let ctx = null, lastTick = 0;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const enabled = () => { try { return localStorage.getItem('litstats_sfx') !== 'off'; } catch (e) { return true; } };
+  // Master volume: the settings slider (0 to 100, default 60). The top of the slider is 70% of the old fixed level.
+  const VOL_KEY = 'litstats_sfx_vol', MAX_GAIN = .7;
+  const level = () => { try { const v = localStorage.getItem(VOL_KEY); return Math.max(0, Math.min(100, v == null ? 60 : Number(v) || 0)); } catch (e) { return 60; } };
+  const master = () => (level() / 100) * MAX_GAIN;
 
   function audio() {
     if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { ctx = new AC(); } catch (e) { return null; } }
@@ -371,7 +375,7 @@ const LitSFX = (() => {
 
   function start(name, o, at) {
     if (performance.now() - at > MAX_LATE) return;                // too late to belong to the click: skip it
-    const vol = Math.max(0, Math.min(1, o.volume ?? VOL[name] ?? .14));
+    const vol = Math.max(0, Math.min(1, o.volume ?? VOL[name] ?? .14)) * master();
     if (buffers[name] && ctx && ctx.state === 'running') {
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buffers[name]; g.gain.value = vol;
@@ -439,7 +443,48 @@ const LitSFX = (() => {
     if (card) tick();
   }, { passive: true });
 
-  return { play, tick, get enabled() { return enabled(); },
+  // Small synthesised game sounds (no files): thud, crunch, plink, coin, whoosh. Same master volume as everything else.
+  const NOISE = {};
+  function noise(c, secs) {
+    const k = secs.toFixed(2); if (NOISE[k]) return NOISE[k];
+    const b = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * secs)), c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return (NOISE[k] = b);
+  }
+  const SYN = {
+    thud:   (c, t, g) => { burst(c, t, .09, 'lowpass', 520, .9 * g); tone(c, t, 'sine', 120, 60, .1, .7 * g); },
+    crunch: (c, t, g) => { burst(c, t, .16, 'bandpass', 1500, 1.1 * g); burst(c, t, .08, 'lowpass', 380, .7 * g); },
+    plink:  (c, t, g) => tone(c, t, 'square', 740, 1110, .1, .22 * g),
+    coin:   (c, t, g) => { tone(c, t, 'square', 988, 988, .07, .2 * g); tone(c, t + .07, 'square', 1319, 1319, .16, .2 * g); },
+    whoosh: (c, t, g) => burst(c, t, .4, 'bandpass', 700, .5 * g, 280, 2200),
+    sparkle: (c, t, g) => { [1568, 2093, 2637].forEach((f, i) => tone(c, t + i * .05, 'triangle', f, f, .14, .18 * g)); },
+  };
+  function burst(c, t, dur, type, freq, gain, f0, f1) {
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noise(c, dur + .02); f.type = type; f.frequency.setValueAtTime(f0 || freq, t);
+    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur + .02);
+  }
+  function tone(c, t, type, f0, f1, dur, gain) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  const lastSyn = {};
+  function synth(name, opts) {
+    if (!enabled() || !SYN[name]) return;
+    const now = performance.now(); if (now - (lastSyn[name] || 0) < 30) return; lastSyn[name] = now;
+    try {
+      const c = audio(); if (!c || c.state !== 'running') return;
+      const o = opts || {}; SYN[name](c, c.currentTime, master() * (o.gain || 1));
+    } catch (e) {}
+  }
+
+  return { play, tick, synth, get enabled() { return enabled(); },
+    get volume() { return level(); },
+    setVolume(v) { try { localStorage.setItem(VOL_KEY, String(Math.max(0, Math.min(100, Math.round(v))))); } catch (e) {} },
     toggle(v) { if (window.LitSettings) window.LitSettings.set('sfx', v ? 'on' : 'off'); else localStorage.setItem('litstats_sfx', v ? 'on' : 'off'); if (v) play('pop'); } };
 })();
 window.LitSFX = LitSFX;
@@ -495,7 +540,11 @@ window.LitSFX = LitSFX;
     if (key === SEQ[pos]) {
       pos++;
       if (pos >= 4) toast(SEQ.slice(0, pos).map((k) => GLYPH[k]).join(' '));
-      if (pos === SEQ.length) { pos = 0; LitSFX.play('levelup'); setTimeout(() => { location.href = 'blitz.html'; }, 350); }
+      if (pos === SEQ.length) {
+        pos = 0;
+        if (/\/idle(\.html)?$/.test(location.pathname)) { document.dispatchEvent(new CustomEvent('lit:konami')); return; }
+        LitSFX.play('levelup'); setTimeout(() => { location.href = 'idle'; }, 350);
+      }
     } else {
       pos = key === SEQ[0] ? 1 : 0;
     }

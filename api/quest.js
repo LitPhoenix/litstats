@@ -27,7 +27,15 @@ function getPlayerRank(player) {
   return 'NON';
 }
 
+// GET /api/quest_top (rewritten to /api/quest?top=1) -> { last_update, games: [{ key, name, total, players: [{ uuid, username, count }] }] }
+async function questTop(req, res) {
+  if (!require('./_lib/guard').guard(req, res, { cache: 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' })) return;
+  try { return res.status(200).json(await require('./_quest_board').getBoard(100)); }
+  catch (e) { console.error('quest_top error:', e); return res.status(500).json({ error: `Failed to load board: ${e.message}` }); }
+}
+
 module.exports = async (req, res) => {
+  if (req.query && req.query.top !== undefined) return questTop(req, res);
   // CORS, origin lock, rate limit and caching: api/_lib/guard.js
   if (!require('./_lib/guard').guard(req, res, { cache: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' })) return;
 

@@ -166,6 +166,7 @@ const PAGES = [
   { id: 'bedwars', url: `/bedwars?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'mm', url: `/mm?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'supporter', url: '/supporter' },
+  { id: 'idle', url: '/idle', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-item') } },
   { id: '404', url: '/no/such/page', ready: hasText('h1', "doesn't exist") },
   { id: 'not-found-player', url: '/ap?player=zz_nobody_qq_77', ready: `document.body.innerText.toLowerCase().includes('not found')` },
 ];

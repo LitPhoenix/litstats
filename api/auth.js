@@ -116,3 +116,4 @@ module.exports = async (req, res) => {
     return fail(res, e.status || 500, e.status === 404 ? 'Player not found' : 'Something went wrong. Please try again.');
   }
 };
+module.exports.memberOf = memberOf;

@@ -168,6 +168,10 @@
               ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
               ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
               ${toggle('sfx-toggle', 'Sound Effects')}
+              <div class="settings-item-row">
+                <label for="sfx-volume">Volume</label>
+                <input type="range" id="sfx-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume">
+              </div>
               ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
               ${toggle('a11y-contrast-toggle', 'High Contrast')}
             </div>
@@ -340,6 +344,7 @@
       fs.value = effectiveFont(read('font'));
     }
     if ($('sfx-toggle')) $('sfx-toggle').checked = read('sfx') !== 'off';
+    if ($('sfx-volume') && window.LitSFX) $('sfx-volume').value = window.LitSFX.volume;
     if ($('shortcuts-toggle')) $('shortcuts-toggle').checked = read('shortcuts') !== 'off';
     if ($('a11y-contrast-toggle')) $('a11y-contrast-toggle').checked = read('contrast') === 'high';
 
@@ -363,6 +368,11 @@
     on('global-icon-mode', (e) => LitSettings.set('icons', e.target.value));
     on('global-font-mode', (e) => LitSettings.set('font', e.target.value));
     on('sfx-toggle', (e) => { LitSettings.set('sfx', e.target.checked ? 'on' : 'off'); if (e.target.checked && window.LitSFX) window.LitSFX.play('pop'); });
+    const vol = document.getElementById('sfx-volume');
+    if (vol) {
+      let t = 0;
+      vol.addEventListener('input', () => { if (window.LitSFX) { window.LitSFX.setVolume(Number(vol.value)); clearTimeout(t); t = setTimeout(() => window.LitSFX.play('pop'), 120); } });
+    }
     on('shortcuts-toggle', (e) => LitSettings.set('shortcuts', e.target.checked ? 'on' : 'off'));
     on('a11y-contrast-toggle', (e) => LitSettings.set('contrast', e.target.checked ? 'high' : 'off'));
     syncControls();

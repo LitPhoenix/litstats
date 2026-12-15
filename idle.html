@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Lit Mines</title>
+  <meta name="description" content="A tiny idle mining game.">
+  <meta name="theme-color" content="#ff5100">
+  <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css?v=f5fa8117">
+  <link rel="stylesheet" href="assets/css/idle.css?v=68d5430f">
+</head>
+<body>
+<script src="assets/js/components.js?v=ea816201"></script>
+
+<main class="im" id="im">
+  <header class="im-top">
+    <div class="im-title">
+      <h1>Lit Mines</h1>
+      <button type="button" class="im-splash" id="im-splash" title="Splash text"></button>
+    </div>
+    <div class="im-top-r">
+      <button type="button" class="im-chip im-apchip" id="im-ap" title="See every achievement">0 AP</button>
+      <button type="button" class="im-btn" id="im-acct">Log in</button>
+    </div>
+  </header>
+
+  <section class="im-main">
+    <div class="im-left">
+      <div class="im-stage">
+        <div class="im-scene" id="im-scene">
+          <canvas id="im-world" width="192" height="160" aria-hidden="true"></canvas>
+          <button type="button" class="im-moon" id="im-moon" aria-label="Moon"></button>
+          <button type="button" class="im-bed" id="im-bed" aria-label="Bed"></button>
+          <div class="im-fog" id="im-fog"></div>
+          <div class="im-actors" id="im-actors"></div>
+          <button type="button" class="im-block" id="im-block" aria-label="Mine the block">
+            <canvas id="im-cv" width="16" height="16"></canvas>
+          </button>
+          <div class="im-timer" id="im-timer" hidden><div class="im-timer-t" id="im-timer-t"></div><div class="im-timer-b"><i id="im-timer-b"></i></div></div>
+          <canvas id="im-fx" width="384" height="320" aria-hidden="true"></canvas>
+          <div class="im-pops" id="im-pops" aria-hidden="true"></div>
+          <div class="im-hud">
+            <div class="im-ore" id="im-ore">0</div>
+            <div class="im-per" id="im-per">0 ore per second</div>
+          </div>
+          <div class="im-frenzy" id="im-frenzy" hidden></div>
+          <div class="im-f3" id="im-f3" hidden></div>
+          <div class="im-bubble" id="im-bubble" hidden></div>
+        </div>
+
+        <button type="button" class="im-goal" id="im-goal">
+          <span class="im-goal-t"><span id="im-goal-n">Cheapest upgrade</span><span id="im-goal-p"></span></span>
+          <span class="im-xp"><i id="im-goal-b"></i></span>
+        </button>
+
+        <div class="im-status">
+          <button type="button" class="im-slot" id="im-crate" disabled title="Open a crate"><span class="im-spr" data-spr="chest"></span><b id="im-crate-n">0</b><small>Crates</small></button>
+          <button type="button" class="im-slot" id="im-dustslot" title="Mystery Dust: spend it in the Forge"><span class="im-spr" data-spr="i_dust"></span><b id="im-dust">0</b><small>Dust</small></button>
+          <button type="button" class="im-slot" id="im-bpslot" title="Breaking power: forge a better pickaxe to raise it"><span class="im-spr" data-spr="fk_wood" id="im-bpicon"></span><b id="im-bp">1</b><small>Power</small></button>
+          <button type="button" class="im-slot" id="im-raidchip" title="Raids"><span class="im-spr" data-spr="i_compass"></span><b id="im-raidt">Ready</b><small>Raid</small></button>
+          <button type="button" class="im-slot" id="im-shaftchip" title="The mineshaft"><span class="im-spr" data-spr="tnt"></span><b id="im-shaftt">Ready</b><small>Shaft</small></button>
+        </div>
+        <div class="im-syns" id="im-syns"></div>
+      </div>
+    </div>
+
+    <aside class="im-right">
+      <nav class="im-hotbar" id="im-tabs" role="tablist" aria-label="Game menus"></nav>
+      <div class="im-panel-h"><h2 id="im-ptitle">Mine</h2><span id="im-psub"></span></div>
+      <div class="im-panel" id="im-panel" role="tabpanel"></div>
+    </aside>
+  </section>
+
+  <footer class="im-foot" id="im-foot">
+    <span id="im-status">Saved on this device.</span>
+    <span>Supporters get offline time and automation. The game is the same game. <a href="supporter">Supporter page</a> &middot; Sounds by Kenney (CC0)</span>
+  </footer>
+</main>
+
+<div class="im-layer" id="im-layer" hidden></div>
+<div class="im-toasts" id="im-toasts" aria-live="polite"></div>
+
+<script src="assets/js/global.js?v=456e2094"></script>
+<script src="assets/js/idle-data.js?v=2a9c92d2"></script>
+<script src="assets/js/idle-core.js?v=cdd37cb0"></script>
+<script src="assets/js/idle-art.js?v=8e59aea1"></script>
+<script src="assets/js/idle.js?v=6425374e"></script>
+</body>
+</html>
