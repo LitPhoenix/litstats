@@ -16,7 +16,7 @@ const ROOT = require('path').resolve(__dirname, '..');
 process.chdir(ROOT);
 
 // Never published, whatever happens: secrets and private tooling.
-const SECRET = [/(^|\/)\.env/i, /\.env$/i, /\.local\.json$/i, /cloudflareworker\.js$/i, /\.(pem|key|p12)$/i, /credential/i, /(^|\/)secrets?\./i, /(^|\/)\.claude\//];
+const SECRET = [/(^|\/)\.env/i, /\.env$/i, /\.local\.json$/i, /cloudflareworker\.js$/i, /\.(pem|key|p12)$/i, /credential/i, /(^|\/)secrets?\./i, /(^|\/)\.claude\//, /(^|\/)secrets\//i];
 // Updated every day by the leaderboard bot on GitHub. Your copies are older than GitHub's, so they're left out.
 const BOT = ['ap_hunters_data.json', 'max_games_data.json', 'questers_data.json', 'ap_history_archive.json'];
 const MAX_MB = 20;

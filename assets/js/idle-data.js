@@ -1,4 +1,8 @@
-/* Lit Mines: content tables. Pure data, shared by the page and the server checks. */
+/* Lit Mines: content tables. Pure data, shared by the page and the server checks.
+   Rules for editing (so saves keep working after an update):
+   - ORES, GENS and FORGE only ever get new rows at the END. Never reorder or delete a row.
+   - Every other id (achievements, items, recipes, quests...) is permanent. To rename one, add the old id to ALIAS.
+   - To remove an achievement, move it to RETIRED so players who earned it keep its AP. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.IdleData = factory();
@@ -7,7 +11,8 @@
 
   /* Ores. v = value multiplier on a break, w = drop weight, tier: 0 overworld, 1 nether, 2 end, 3 deep dark.
      hard = hits it takes with a breaking power of 1 (a better pickaxe divides it).
-     Bedrock is special: it shows up rarely, pays out like nothing else and sinks back into the void after `timed` seconds. */
+     Bedrock is special: it only shows up from Prestige 1 (minPres), needs a breaking power of minBp,
+     pays out like nothing else and sinks back into the void after `timed` seconds. */
   const ORES = [
     { id: 'stone',    name: 'Stone',          v: 1,       w: 600,  tier: 0, hard: 3,  c: ['#8b8b8b', '#6d6d6d', '#a4a4a4'] },
     { id: 'coal',     name: 'Coal',           v: 2,       w: 200,  tier: 0, hard: 3,  c: ['#8b8b8b', '#2a2a2a', '#444'] },
@@ -24,7 +29,7 @@
     { id: 'sculk',    name: 'Sculk Catalyst', v: 900000,  w: 0.3,  tier: 3, hard: 9,  c: ['#0b1c24', '#2fd6c8', '#0f6f78'] },
     { id: 'echo',     name: 'Echo Shard',     v: 5e6,     w: 0.06, tier: 3, hard: 12, c: ['#0b1c24', '#6fb7ff', '#2f6fbf'] },
     { id: 'star',     name: 'Nether Star',    v: 4e7,     w: 0.008, tier: 3, hard: 16, c: ['#0b1c24', '#fff7b0', '#e8c840'] },
-    { id: 'bedrock',  name: 'Bedrock',        v: 0,       w: 0.4,  tier: 0, hard: 400, timed: 10, c: ['#2a2a2a', '#5a5a5a', '#0e0e0e'] },
+    { id: 'bedrock',  name: 'Bedrock',        v: 0,       w: 0.4,  tier: 0, hard: 560, timed: 10, minBp: 7, minPres: 1, c: ['#2a2a2a', '#5a5a5a', '#0e0e0e'] },
   ];
   /* Bedrock pays this many times the best ore you can currently find. */
   const BEDROCK_MUL = 50;
@@ -69,8 +74,8 @@
     cost: { stone: 64, coal: 40, iron: 20, gold: 12, redstone: 10, lapis: 8, diamond: 3, emerald: 2, quartz: 20, debris: 2, chorus: 3, dragon: 1, sculk: 4, echo: 1, star: 1, bedrock: 1 },
   };
 
-  /* The mineshaft: a minesweeper board. Dig the safe cells for ore, flag the creepers. One every `every` seconds. */
-  const SHAFT = { size: 7, creepers: 8, every: 20 * 60, clearBonus: 0.5, flat: 0.55 };
+  /* The mineshaft: a minesweeper board. Dig the safe cells for ore, flag the creepers. */
+  const SHAFT = { size: 7, creepers: 8, clearBonus: 0.5, flat: 0.55 };
 
   /* Upgrades: one-time buys, paid in ore. */
   const UPS = [];
@@ -81,7 +86,7 @@
     UPS.push({ id: 'g' + i + 'd', name: g.name + ' IV', cost: g.cost * 1e6, gen: i, mul: 5, need: 200, desc: g.name + ' makes 5x.' });
   });
 
-  /* Synergies (the Balatro part): src owners boost dst. +per for every owner of src. Both need 1+ to light up. */
+  /* Synergies: src owners boost dst. +per for every owner of src. Both need 1+ to light up. */
   const SYN = [
     { id: 'rails',  name: 'Powered Rails',   src: 1, dst: 2, per: 0.01, hint: 'Villagers push the carts.' },
     { id: 'iron',   name: 'Iron Supply',     src: 2, dst: 3, per: 0.01, hint: 'Carts bring the iron.' },
@@ -107,31 +112,33 @@
   ];
   const ENCH_GROWTH = 1.6;
 
-  /* Charms: permanent small perks, found in crates. */
+  /* What a crate holds: the share of each kind. Charms and skins are then picked by weight (w),
+     so the common ones come up again and again and the last few are rare. A repeat turns into dd dust. */
+  const CRATE = { dust: 0.52, frenzy: 0.22, burst: 0.16, charm: 0.06, skin: 0.04 };
   const CHARMS = [
-    { id: 'clover', name: 'Lucky Clover',    all: 1.05, desc: '+5% income.' },
-    { id: 'apple',  name: 'Golden Apple',    all: 1.08, desc: '+8% income.' },
-    { id: 'ring',   name: 'Emerald Ring',    click: 1.25, desc: '+25% click value.' },
-    { id: 'comp',   name: 'Broken Compass',  crate: 1.25, desc: '+25% crate chance.' },
-    { id: 'clock',  name: 'Pocket Clock',    off: 1.15, desc: '+15% offline income.' },
-    { id: 'totem',  name: 'Totem of Undying', all: 1.12, desc: '+12% income.' },
-    { id: 'eye',    name: 'Eye of Ender',    all: 1.1, desc: '+10% income.' },
-    { id: 'heart',  name: 'Heart of the Sea', click: 1.5, desc: '+50% click value.' },
-    { id: 'trident', name: 'Trident',        crate: 1.25, desc: '+25% crate chance.' },
-    { id: 'glass',  name: 'Hourglass',       off: 1.2, desc: '+20% offline income.' },
+    { id: 'clover', name: 'Lucky Clover',    all: 1.05, w: 30, dd: 3, desc: '+5% income.' },
+    { id: 'apple',  name: 'Golden Apple',    all: 1.08, w: 24, dd: 3, desc: '+8% income.' },
+    { id: 'ring',   name: 'Emerald Ring',    click: 1.25, w: 18, dd: 4, desc: '+25% click value.' },
+    { id: 'comp',   name: 'Broken Compass',  crate: 1.25, w: 14, dd: 4, desc: '+25% crate chance.' },
+    { id: 'clock',  name: 'Pocket Clock',    off: 1.15, w: 12, dd: 5, desc: '+15% offline income.' },
+    { id: 'glass',  name: 'Hourglass',       off: 1.2, w: 8, dd: 6, desc: '+20% offline income.' },
+    { id: 'eye',    name: 'Eye of Ender',    all: 1.1, w: 6, dd: 8, desc: '+10% income.' },
+    { id: 'totem',  name: 'Totem of Undying', all: 1.12, w: 3, dd: 12, desc: '+12% income.' },
+    { id: 'trident', name: 'Trident',        crate: 1.25, w: 2, dd: 20, desc: '+25% crate chance.' },
+    { id: 'heart',  name: 'Heart of the Sea', click: 1.5, w: 1, dd: 40, desc: '+50% click value.' },
   ];
 
-  /* Skins for the pickaxe, found in crates; members get the extra ones. */
+  /* Skins for the pickaxe; crate skins are picked by weight like charms. Members get the extra ones. */
   const SKINS = [
     { id: 'default', name: 'Plain',        free: true,  c: ['#8b5a2b', '#c9c9c9'] },
     { id: 'ember',   name: 'Ember Pick',   free: false, member: true, c: ['#4a1a0a', '#ff7a1a'] },
     { id: 'phoenix', name: 'Phoenix Pick', free: false, member: true, c: ['#7a1f10', '#ffd24a'] },
-    { id: 'amethyst', name: 'Amethyst',    free: false, c: ['#5a2a8a', '#d9a3ff'] },
-    { id: 'prism',   name: 'Prismarine',   free: false, c: ['#2a6a6a', '#8cf0e0'] },
-    { id: 'obsid',   name: 'Obsidian',     free: false, c: ['#1a1226', '#6a4aa8'] },
-    { id: 'lapis',   name: 'Lapis',        free: false, c: ['#1a2f80', '#5a8aff'] },
-    { id: 'emerald', name: 'Emerald',      free: false, c: ['#0b8a3a', '#6dffa0'] },
-    { id: 'diamondp', name: 'Diamond',     free: false, c: ['#1fa898', '#aaffff'] },
+    { id: 'amethyst', name: 'Amethyst',    free: false, w: 12, dd: 18, c: ['#5a2a8a', '#d9a3ff'] },
+    { id: 'prism',   name: 'Prismarine',   free: false, w: 16, dd: 14, c: ['#2a6a6a', '#8cf0e0'] },
+    { id: 'obsid',   name: 'Obsidian',     free: false, w: 6, dd: 25, c: ['#1a1226', '#6a4aa8'] },
+    { id: 'lapis',   name: 'Lapis',        free: false, w: 30, dd: 10, c: ['#1a2f80', '#5a8aff'] },
+    { id: 'emerald', name: 'Emerald',      free: false, w: 20, dd: 12, c: ['#0b8a3a', '#6dffa0'] },
+    { id: 'diamondp', name: 'Diamond',     free: false, w: 2, dd: 40, c: ['#1fa898', '#aaffff'] },
   ];
   const TRAILS = [
     { id: 'none',   name: 'None',        free: true },
@@ -159,9 +166,9 @@
 
   /* Raids: send the crew out for a while. Odds are shown to the player; the server rolls them from the seed. */
   const EXPS = [
-    { id: 'dungeon',    name: 'Catacombs Run',     mins: 5,   p: 0.75, win: 0.35, lose: 0.10, dust: 3 },
-    { id: 'stronghold', name: 'Goblin Raid', mins: 30,  p: 0.60, win: 0.50, lose: 0.10, dust: 12 },
-    { id: 'rush',       name: 'Bed Wars Rush',   mins: 120, p: 0.45, win: 0.80, lose: 0.15, dust: 30, crate: true },
+    { id: 'dungeon',    name: 'Catacombs Run',  mins: 5,   p: 0.75, win: 0.35, lose: 0.10, dust: 3 },
+    { id: 'stronghold', name: 'Goblin Raid',    mins: 30,  p: 0.60, win: 0.50, lose: 0.10, dust: 12 },
+    { id: 'rush',       name: 'Bed Wars Rush',  mins: 120, p: 0.45, win: 0.80, lose: 0.15, dust: 30, crate: true },
   ];
 
   /* Prestige */
@@ -169,63 +176,298 @@
 
   /* Server and rules constants */
   const RULES = {
-    clicksPerSec: 15, offlineCap: 4 * 3600, offlineCapMember: 12 * 3600, memberOffline: 1.1,
+    clicksPerSec: 15,        // the server's ceiling for swings a second
+    clickLimit: 12,          // the page never sends more than this many a second
+    keyRepeatMs: 250,        // holding Space or Enter mines at most once per this many ms
+    offlineCap: 4 * 3600, offlineCapMember: 12 * 3600, memberOffline: 1.1,
     crateBase: 0.012, jerryEvery: 30, frenzyMul: 7, frenzySecs: 30, burstSecs: 60, slack: 1.05,
     maxDerive: 60000,
+    bedEvery: 15,            // a broken bed grows back after this many seconds
+    reelMs: 8000,            // a crate's reel lands within this long of the open (5.6 s, plus slack)
+    skewMs: 60000,           // clock difference allowed between the page and the server
+    pokeRate: 3,             // world clicks a second that count
+    maxCraft: 500,           // crafts a save can carry
+    maxNewSecrets: 5, maxNewEggs: 10,
+    hardMul: 1.5,            // a claim above the limit by more than this is a strike; less is quietly fixed
+    grossMul: 10,            // this far above the limit always counts
+    strikeGapMs: 600000,     // one cause gives one strike: strikes closer than this are merged
+    memberTtl: 600000,
   };
 
-  /* Achievements. s = stat name, n = threshold. pre = reachable before Prestige 1 (kept when a guest links). */
-  const ACH = [];
-  function tiered(key, name, stat, list, desc, preMax) {
-    const aps = [5, 5, 10, 15, 20, 25];
-    list.forEach((n, i) => ACH.push({ id: key + i, name: name[i] || name[name.length - 1], desc: desc.replace('#', n.toLocaleString ? String(n) : n).replace(/ 1 (\w+)s\./, ' 1 $1.'), ap: aps[Math.min(i, 5)], s: stat, n, pre: n <= preMax }));
-  }
-  tiered('br', ['Stone Age', 'Quarry Worker', 'Strip Miner', 'Dwarven Mines Regular', 'Crystal Hollows Lifer', 'Never Dig Straight Down', 'Bedrock Bound'], 'breaks', [1, 100, 1e3, 1e4, 1e5, 1e6, 1e7], 'Break # blocks.', 1e3);
-  ACH.push({ id: 'bed0', name: 'BED DESTRUCTION', desc: 'Break your bed.', ap: 5, s: 'bed', n: 1, pre: true });
-  ACH.push({ id: 'bed1', name: 'Bed Wars Veteran', desc: 'Break your bed 10 times.', ap: 10, s: 'bed', n: 10, pre: true });
-  ACH.push({ id: 'bed2', name: 'FINAL KILL', desc: 'Break your bed 100 times.', ap: 15, s: 'bed', n: 100, pre: false });
-  tiered('li', ['Pocket Change', 'Bazaar Flipper', 'Stonks', 'Auction House Shark', 'Billionaire', 'Old Money', 'Dragon Hoard', 'Server Owner', 'Beyond Numbers'], 'all', [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e24, 1e30, 1e36], 'Earn # ore in total.', 1e6);
-  tiered('cl', ['Warming Up', 'Butterfly Clicker', 'Jitter Click Legend'], 'clicks', [100, 2500, 50000], 'Swing the pickaxe # times.', 2500);
-  tiered('pr', ['Reborn', 'Second Wind', 'We Need to Go Deeper', 'The End?', 'Sneak 100', 'Twenty Lives', 'Thirty Lives', 'Forty Lives'], 'pres', [1, 2, 4, 8, 13, 20, 30, 40], 'Reach prestige #.', 0);
-  tiered('xr', ['Back From the Raid', 'Seasoned Raider', 'Raid Boss'], 'xn', [1, 10, 50], 'Complete # raids.', 1);
-  tiered('ju', ['Hi Jerry', 'Jerry\'s Workshop Regular', 'Mayor Jerry\'s Favourite'], 'jerry', [1, 15, 100], 'Catch Golden Jerry # times.', 1);
-  tiered('cr', ['First Crate', 'Crate Collector', 'Crate Addict'], 'opened', [1, 20, 100], 'Open # crates.', 1);
+  /* ---------- the world: items, recipes, things you can click ---------- */
+  /* kind: mat (crafting material), tool (dur = uses before it breaks), food/potion (used up), trophy. */
+  const ITEMS = [
+    { id: 'log',            name: 'Oak Log',            kind: 'mat',   desc: 'Punch a tree for these.' },
+    { id: 'planks',         name: 'Oak Planks',         kind: 'mat',   desc: 'One log makes four.' },
+    { id: 'stick',          name: 'Stick',              kind: 'mat',   desc: 'Two planks, stacked.' },
+    { id: 'crafting_table', name: 'Crafting Table',     kind: 'tool',  desc: 'Opens the 3 by 3 grid.' },
+    { id: 'furnace',        name: 'Furnace',            kind: 'tool',  desc: 'Smelts ore from your chest into ingots.' },
+    { id: 'iron_ingot',     name: 'Iron Ingot',         kind: 'mat',   desc: 'Smelted from iron ore.' },
+    { id: 'gold_ingot',     name: 'Gold Ingot',         kind: 'mat',   desc: 'Smelted from gold ore.' },
+    { id: 'shears',         name: 'Shears',             kind: 'tool',  dur: 64, desc: 'Hold them and click a sheep, or a tree.' },
+    { id: 'fishing_rod',    name: 'Fishing Rod',        kind: 'tool',  dur: 64, desc: 'For the Underground Lake.' },
+    { id: 'flint_steel',    name: 'Flint and Steel',    kind: 'tool',  dur: 16, desc: 'Lights things. Some things more than others.' },
+    { id: 'compass',        name: 'Compass',            kind: 'tool',  desc: 'Hold it to see how far the next landmark is.' },
+    { id: 'clock',          name: 'Clock',              kind: 'tool',  desc: 'Hold it to see when the next game is ready.' },
+    { id: 'name_tag',       name: 'Name Tag',           kind: 'mat',   desc: 'Hold it and click a sheep to name it.' },
+    { id: 'string',         name: 'String',             kind: 'mat',   desc: 'From dungeons and the lake.' },
+    { id: 'leaves',         name: 'Oak Leaves',         kind: 'mat',   desc: 'Sheared from a tree.' },
+    { id: 'apple',          name: 'Apple',              kind: 'mat',   desc: 'Falls out of sheared leaves, sometimes.' },
+    { id: 'wool',           name: 'White Wool',         kind: 'mat',   desc: 'Sheared from a sheep. It grows back.' },
+    { id: 'flint',          name: 'Flint',              kind: 'mat',   desc: 'From dungeons and the lake.' },
+    { id: 'leather',        name: 'Leather',            kind: 'mat',   desc: 'Usually an old boot.' },
+    { id: 'golden_apple',   name: 'Golden Apple',       kind: 'food',  desc: 'Eat it for a Frenzy.' },
+    { id: 'notch_apple',    name: 'Enchanted Golden Apple', kind: 'food', desc: 'Eat it for three Frenzies.' },
+    { id: 'potion',         name: 'Potion of Haste',    kind: 'potion', desc: 'Drink it for a Frenzy.' },
+    { id: 'cod',            name: 'Raw Cod',            kind: 'trophy', desc: 'A fish.' },
+    { id: 'salmon',         name: 'Raw Salmon',         kind: 'trophy', desc: 'A pink fish.' },
+    { id: 'pufferfish',     name: 'Pufferfish',         kind: 'trophy', desc: 'Do not eat.' },
+    { id: 'tropical',       name: 'Tropical Fish',      kind: 'trophy', desc: 'Very far from home.' },
+  ];
+
+  /* Crafting. grid rows use single letters from key, _ is an empty cell.
+     small: fits the 2 by 2 grid you always have; the rest need a Crafting Table. mirror: the flipped shape works too.
+     station 'furnace': a batch smelt, needs a Furnace. */
+  const RECIPES = [
+    { id: 'planks',         grid: ['L'],                 key: { L: 'log' },                         out: { planks: 4 }, small: true },
+    { id: 'stick',          grid: ['P', 'P'],            key: { P: 'planks' },                      out: { stick: 4 }, small: true },
+    { id: 'crafting_table', grid: ['PP', 'PP'],          key: { P: 'planks' },                      out: { crafting_table: 1 }, small: true },
+    { id: 'shears',         grid: ['_I', 'I_'],          key: { I: 'iron_ingot' },                  out: { shears: 1 }, small: true, mirror: true },
+    { id: 'flint_steel',    grid: ['I_', '_F'],          key: { I: 'iron_ingot', F: 'flint' },      out: { flint_steel: 1 }, small: true, mirror: true },
+    { id: 'furnace',        grid: ['SSS', 'S_S', 'SSS'], key: { S: 'stone' },                       out: { furnace: 1 } },
+    { id: 'fishing_rod',    grid: ['__T', '_TS', 'T_S'], key: { T: 'stick', S: 'string' },         out: { fishing_rod: 1 }, mirror: true },
+    { id: 'compass',        grid: ['_I_', 'IRI', '_I_'], key: { I: 'iron_ingot', R: 'redstone' },   out: { compass: 1 } },
+    { id: 'clock',          grid: ['_G_', 'GRG', '_G_'], key: { G: 'gold_ingot', R: 'redstone' },   out: { clock: 1 } },
+    { id: 'golden_apple',   grid: ['GGG', 'GAG', 'GGG'], key: { G: 'gold_ingot', A: 'apple' },      out: { golden_apple: 1 } },
+    { id: 'smelt_iron',     station: 'furnace', in: { iron: 8, coal: 1 },                           out: { iron_ingot: 8 } },
+    { id: 'smelt_gold',     station: 'furnace', in: { gold: 8, coal: 1 },                           out: { gold_ingot: 8 } },
+  ];
+
+  /* Things in the world you can click, alone or holding something. every = seconds before it works again.
+     tool = held and worn down; consume = used up. once = an encounter you only get one time. fz = Frenzies it gives. */
+  const ACTS = [
+    { id: 'punch_tree',   target: 'tree',  every: 2,  loot: 'log',    name: 'Punch the tree' },
+    { id: 'shear_tree',   target: 'tree',  every: 15, loot: 'leaves', tool: 'shears', name: 'Shear the leaves' },
+    { id: 'shear_sheep',  target: 'sheep', every: 30, loot: 'wool',   tool: 'shears', name: 'Shear the sheep' },
+    { id: 'tag_sheep',    target: 'sheep', every: 20, consume: { name_tag: 1 }, name: 'Name the sheep' },
+    { id: 'ignite_tnt',   target: 'tnt',   every: 60, tool: 'flint_steel', name: 'Light the TNT' },
+    { id: 'eat_golden',   target: 'me',    every: 30, consume: { golden_apple: 1 }, fz: 1, name: 'Eat a Golden Apple' },
+    { id: 'eat_notch',    target: 'me',    every: 60, consume: { notch_apple: 1 }, fz: 3, name: 'Eat an Enchanted Golden Apple' },
+    { id: 'drink_potion', target: 'me',    every: 30, consume: { potion: 1 }, fz: 1, name: 'Drink a Potion of Haste' },
+    { id: 'enc_lake',     mark: 'lake',    once: true, loot: { fishing_rod: 1, string: 2 }, lore: 'l_lake', name: 'Search the shore' },
+    { id: 'enc_dungeon',  mark: 'dungeon', once: true, loot: { string: 6, name_tag: 1, flint: 2 }, dust: 5, lore: 'l_dungeon', name: 'Open the dungeon chest' },
+    { id: 'enc_temple',   mark: 'temple',  once: true, loot: { redstone: 32 }, dust: 5, lore: 'l_temple', name: 'Pull the temple lever' },
+    { id: 'enc_hut',      mark: 'hut',     once: true, loot: { potion: 2 }, dust: 5, lore: 'l_hut', name: 'Read the cauldron notes' },
+    { id: 'enc_geode',    mark: 'geode',   once: true, loot: {}, dust: 15, lore: 'l_geode', name: 'Ring the crystals' },
+    { id: 'enc_city',     mark: 'city',    once: true, loot: { echo: 1 }, dust: 25, lore: 'l_city', name: 'Walk the ancient halls' },
+    { id: 'enc_hold',     mark: 'hold',    once: true, loot: {}, dust: 50, lore: 'l_hold', name: 'Step up to the portal' },
+  ];
+  /* Loot tables: [weight, item ('dust' and 'page' are special), min, max]. A string loot on an act names one of these. */
+  const LOOT = {
+    log:    [[100, 'log', 1, 1]],
+    leaves: [[85, 'leaves', 1, 2], [15, 'apple', 1, 1]],
+    wool:   [[100, 'wool', 1, 3]],
+    fish:   [[40, 'cod', 1, 1], [22, 'salmon', 1, 1], [6, 'pufferfish', 1, 1], [4, 'tropical', 1, 1], [9, 'string', 1, 2], [6, 'leather', 1, 1],
+             [4, 'flint', 1, 1], [3, 'name_tag', 1, 1], [3, 'page', 1, 1], [3, 'dust', 3, 6]],
+  };
+  const FISH = ['cod', 'salmon', 'pufferfish', 'tropical'];
+
+  /* Landmarks: found as your lifetime blocks broken goes up. Each one has a one-time encounter and some open a game. */
+  const MARKS = [
+    { id: 'lake',    name: 'Underground Lake',  at: 1000,   desc: 'Still water, a long way down. Someone left a rod on the shore.' },
+    { id: 'dungeon', name: 'Dungeon',           at: 5000,   desc: 'Mossy cobblestone, a cage that is still spinning, and a chest.' },
+    { id: 'temple',  name: 'Jungle Temple',     at: 20000,  desc: 'Levers on the wall and lamps in a grid. A puzzle, left on purpose.' },
+    { id: 'hut',     name: 'Swamp Hut Cellar',  at: 40000,  desc: 'A cauldron, a brewing stand and somebody\'s notes.' },
+    { id: 'geode',   name: 'Amethyst Geode',    at: 80000,  desc: 'Purple crystals that ring when you touch them. Each one a note.' },
+    { id: 'city',    name: 'Ancient City',      at: 150000, desc: 'Deepslate halls built by nobody you have met. Do not make a sound.' },
+    { id: 'hold',    name: 'Stronghold',        at: 300000, desc: 'Twelve frames around a hole in the world.' },
+  ];
+
+  /* The game menu. every = seconds between rounds. mark = the landmark that opens it, tool = needed to play. */
+  const GAMES = [
+    { id: 'shaft', name: 'Mineshaft',   every: 1200, icon: 'tnt',       desc: 'Minesweeper in the stone. Dig the safe cells, flag the creepers.' },
+    { id: 'fish',  name: 'Fishing',     every: 600,  icon: 'i_rod',     mark: 'lake', tool: 'fishing_rod', casts: 5, window: 700, desc: 'Cast, wait, and pull when the bobber dips.' },
+    { id: 'lamps', name: 'Redstone',    every: 900,  icon: 'i_lamp',    mark: 'temple', size: 5, desc: 'Every lever flips its lamp and the four next to it. Turn them all off.' },
+    { id: 'brew',  name: 'Brewing',     every: 1800, icon: 'i_potion',  mark: 'hut', pegs: 4, colors: 6, tries: 8, desc: 'Guess the four ingredients. The stand tells you how close you are.' },
+    { id: 'notes', name: 'Note Blocks', every: 900,  icon: 'i_note',    mark: 'geode', len: 16, desc: 'The crystals play a tune. Play it back, one note longer each time.' },
+  ];
+
+  /* Missions. Steps: made (crafted), act (world action used), stat, mark, game (wins), give (hand over items),
+     secret (found by a hidden trigger; its text stays hidden until then). */
+  const QUESTS = [
+    { id: 'q_tools', name: 'Tools of the Trade', giver: 'The Hermit',
+      steps: [{ t: 'made', id: 'crafting_table', n: 1, txt: 'Craft a Crafting Table from planks.' }, { t: 'made', id: 'furnace', n: 1, txt: 'Build a Furnace out of 8 stone.' },
+              { t: 'made', id: 'smelt_iron', n: 1, txt: 'Smelt a batch of iron.' }, { t: 'made', id: 'shears', n: 1, txt: 'Craft a pair of Shears.' }],
+      reward: { dust: 10, lore: 'l_hermit' } },
+    { id: 'q_wool', name: 'Wool Over Their Eyes', giver: 'The Hermit',
+      steps: [{ t: 'act', id: 'shear_sheep', n: 1, txt: 'Shear a sheep.' }, { t: 'give', item: 'wool', n: 16, txt: 'Bring the Hermit 16 wool.' }],
+      reward: { dust: 8, items: { name_tag: 1 } } },
+    { id: 'q_fish', name: 'Gone Fishing', giver: 'The Hermit',
+      steps: [{ t: 'mark', id: 'lake', txt: 'Find the Underground Lake.' }, { t: 'game', id: 'fish', n: 3, txt: 'Fish three times.' }, { t: 'give', item: 'cod', n: 5, txt: 'Bring the Hermit 5 cod.' }],
+      reward: { dust: 15, items: { string: 4 }, lore: 'l_fish' } },
+    { id: 'q_sign', name: 'Signs in the Stone', giver: 'A note in the dungeon',
+      steps: [{ t: 'mark', id: 'dungeon', txt: 'Find the dungeon.' }, { t: 'secret', txt: 'Say his name.' }, { t: 'secret', txt: 'Find what he left in the Swamp Hut.' }],
+      reward: { dust: 25, lore: 'l_sign' } },
+    { id: 'q_jerry', name: 'Jerry\'s Secret', giver: 'Golden Jerry',
+      steps: [{ t: 'stat', id: 'jerry', n: 50, txt: 'Catch Golden Jerry 50 times.' }, { t: 'give', item: 'golden_apple', n: 1, txt: 'Give Jerry a Golden Apple.' }, { t: 'secret', txt: 'Hear his favourite line.' }],
+      reward: { dust: 30, lore: 'l_jerry' } },
+    { id: 'q_deep', name: 'Into the Deep Dark', giver: 'The Hermit',
+      steps: [{ t: 'mark', id: 'city', txt: 'Reach the Ancient City.' }, { t: 'stat', id: 'g:notes:best', n: 12, txt: 'Play a 12 note melody back.' }, { t: 'stat', id: 'g:lamps:w', n: 10, txt: 'Solve 10 redstone boards.' }],
+      reward: { dust: 40, lore: 'l_deep' } },
+  ];
+
+  /* Lore pages. src says where each one comes from: an encounter, a mission, or fishing ('fish:2' = the second page the lake gives). */
+  const LORE = [
+    { id: 'l_lake',    title: 'A Rod on the Shore',    src: 'act:enc_lake',    text: 'The rod is old but the line is good. Scratched into the handle: "The fish here never sleep. Neither do I."' },
+    { id: 'l_hermit',  title: 'The Hermit Talks',      src: 'quest:q_tools',   text: 'He dug this mine before you were born. He says the deeper you go, the more the stone remembers. He will not say what it remembers.' },
+    { id: 'l_fish',    title: 'A Wet Letter',          src: 'quest:q_fish',    text: 'Found in a cod. "If you are reading this, the lake gave it back. It gives everything back, in the end."' },
+    { id: 'l_page1',   title: 'Torn Page, One',        src: 'fish:1',          text: 'Day 3. Found iron. Found more iron. Lost my pickaxe in the lake. The lake did not give it back.' },
+    { id: 'l_page2',   title: 'Torn Page, Two',        src: 'fish:2',          text: 'Day 40. There is someone else down here. I see torches I did not place.' },
+    { id: 'l_page3',   title: 'Torn Page, Three',      src: 'fish:3',          text: 'Day 112. The torches are gone. The tunnels are two by one now. I did not dig them like that.' },
+    { id: 'l_dungeon', title: 'The Spawner Cage',      src: 'act:enc_dungeon', text: 'The cage spins with nothing inside. Under the chest, a note: "Do not say his name down here. He listens for it."' },
+    { id: 'l_sign',    title: 'Removed',               src: 'quest:q_sign',    text: 'Every patch note says the same thing. Removed. Removed. Removed. And still the torches keep moving.' },
+    { id: 'l_temple',  title: 'Temple Wiring',         src: 'act:enc_temple',  text: 'Whoever built the lamp puzzle used repeaters nobody has invented yet. The levers are warm.' },
+    { id: 'l_hut',     title: 'Cauldron Notes',        src: 'act:enc_hut',     text: 'Four ingredients. Order matters. The stand glows gold for right, grey for close. "She always got it in three," the notes say.' },
+    { id: 'l_jerry',   title: 'Jerry\'s Island',       src: 'quest:q_jerry',   text: 'Jerry has been on every island. He has seen every minion, every bazaar crash, every mayor. He still pays no rent.' },
+    { id: 'l_geode',   title: 'Crystal Song',          src: 'act:enc_geode',   text: 'Each crystal hums one note. Together they play something old. You have heard it before, on a loading screen, long ago.' },
+    { id: 'l_city',    title: 'The Quiet Halls',       src: 'act:enc_city',    text: 'Wool on the floors, so nobody makes a sound. Something here was built to be listened to, not looked at.' },
+    { id: 'l_deep',    title: 'Below the Warden',      src: 'quest:q_deep',    text: 'The hermit stops at the city gate. "This is as far as I went," he says. "You keep going. Tell me what is down there."' },
+    { id: 'l_hold',    title: 'Twelve Eyes',           src: 'act:enc_hold',    text: 'The frames are full. The portal is open. The hermit\'s torches lead right up to it, and then they stop.' },
+  ];
+
+  /* Achievements. s = stat, n = threshold, f = frame (t task, g goal, c challenge), i = icon,
+     pre = reachable before Prestige 1 (kept when a guest links). Ids are permanent. */
+  const A = (id, name, desc, ap, s, n, f, i, pre) => ({ id, name, desc, ap, s, n, f, i, pre: !!pre });
+  const ACH = [
+    A('br0', 'Stone Age', 'Break a block.', 5, 'breaks', 1, 't', 'ore_stone', 1),
+    A('br1', 'Quarry Worker', 'Break 500 blocks.', 5, 'breaks', 500, 't', 'ore_coal', 1),
+    A('br2', 'Strip Miner', 'Break 5,000 blocks.', 10, 'breaks', 5000, 't', 'ore_iron'),
+    A('br3', 'Dwarven Mines Regular', 'Break 25,000 blocks.', 15, 'breaks', 25000, 'g', 'ore_gold'),
+    A('br4', 'Crystal Hollows Lifer', 'Break 150,000 blocks.', 20, 'breaks', 150000, 'g', 'ore_diamond'),
+    A('br5', 'Never Dig Straight Down', 'Break 1,000,000 blocks.', 30, 'breaks', 1e6, 'c', 'ore_emerald'),
+    A('br6', 'Bedrock Bound', 'Break 5,000,000 blocks.', 40, 'breaks', 5e6, 'c', 'ore_bedrock'),
+    A('bed0', 'BED DESTRUCTION', 'Break your bed.', 5, 'bed', 1, 't', 'bed', 1),
+    A('bed1', 'Bed Wars Veteran', 'Break your bed 10 times.', 10, 'bed', 10, 't', 'bed', 1),
+    A('bed2', 'FINAL KILL', 'Break your bed 100 times.', 15, 'bed', 100, 'g', 'bedx'),
+    A('li0', 'Pocket Change', 'Earn 10,000 ore in total.', 5, 'all', 1e4, 't', 'i_xp', 1),
+    A('li1', 'Bazaar Flipper', 'Earn 10 million ore in total.', 5, 'all', 1e7, 't', 'i_xp'),
+    A('li2', 'Stonks', 'Earn 10 billion ore in total.', 10, 'all', 1e10, 't', 'i_xp'),
+    A('li3', 'Auction House Shark', 'Earn 10 trillion ore in total.', 15, 'all', 1e13, 'g', 'i_xp'),
+    A('li4', 'Billionaire', 'Earn 1e16 ore in total.', 20, 'all', 1e16, 'g', 'i_xp'),
+    A('li5', 'Old Money', 'Earn 1e20 ore in total.', 25, 'all', 1e20, 'g', 'i_xp'),
+    A('li6', 'Dragon Hoard', 'Earn 1e25 ore in total.', 30, 'all', 1e25, 'c', 'i_xp'),
+    A('li7', 'Server Owner', 'Earn 1e30 ore in total.', 35, 'all', 1e30, 'c', 'i_xp'),
+    A('li8', 'Beyond Numbers', 'Earn 1e36 ore in total.', 40, 'all', 1e36, 'c', 'i_xp'),
+    A('cl0', 'Warming Up', 'Swing the pickaxe 500 times.', 5, 'clicks', 500, 't', 'fk_wood', 1),
+    A('cl1', 'Butterfly Clicker', 'Swing the pickaxe 10,000 times.', 10, 'clicks', 1e4, 't', 'fk_stone'),
+    A('cl2', 'Jitter Click Legend', 'Swing the pickaxe 100,000 times.', 20, 'clicks', 1e5, 'g', 'fk_iron'),
+    A('cl3', 'Carpal Tunnel', 'Swing the pickaxe 500,000 times.', 30, 'clicks', 5e5, 'c', 'fk_diamond'),
+    A('pr0', 'Reborn', 'Reach prestige 1.', 10, 'pres', 1, 't', 'i_star'),
+    A('pr1', 'Second Wind', 'Reach prestige 2.', 10, 'pres', 2, 't', 'i_star'),
+    A('pr2', 'We Need to Go Deeper', 'Reach prestige 4 and open the Nether.', 15, 'pres', 4, 'g', 'ore_quartz'),
+    A('pr3', 'The End?', 'Reach prestige 8 and open the End.', 20, 'pres', 8, 'g', 'ore_chorus'),
+    A('pr4', 'Sneak 100', 'Reach prestige 13 and open the Deep Dark.', 25, 'pres', 13, 'g', 'ore_sculk'),
+    A('pr5', 'Twenty Lives', 'Reach prestige 20.', 30, 'pres', 20, 'c', 'i_star'),
+    A('pr6', 'Thirty Lives', 'Reach prestige 30.', 35, 'pres', 30, 'c', 'i_star'),
+    A('pr7', 'Forty Lives', 'Reach prestige 40.', 50, 'pres', 40, 'c', 'i_star'),
+    A('xr0', 'Back From the Raid', 'Complete a raid.', 5, 'xn', 1, 't', 'i_compass', 1),
+    A('xr1', 'Seasoned Raider', 'Complete 25 raids.', 10, 'xn', 25, 't', 'i_compass'),
+    A('xr2', 'Raid Boss', 'Complete 150 raids.', 20, 'xn', 150, 'g', 'i_compass'),
+    A('xrush', 'Survive the Rush', 'Win the two hour Bed Wars Rush.', 20, 'xw:rush', 1, 'c', 'bed'),
+    A('xrush10', 'Bed Wars Legend', 'Win the Bed Wars Rush 10 times.', 40, 'xw:rush', 10, 'c', 'bed'),
+    A('bif1', 'Overcharged', 'Get an Ore Burst while a Frenzy is running.', 15, 'bif', 1, 'g', 'i_burst'),
+    A('ju0', 'Hi Jerry', 'Catch Golden Jerry.', 5, 'jerry', 1, 't', 'jerry', 1),
+    A('ju1', 'Jerry\'s Workshop Regular', 'Catch Golden Jerry 50 times.', 10, 'jerry', 50, 't', 'jerry'),
+    A('ju2', 'Mayor Jerry\'s Favourite', 'Catch Golden Jerry 300 times.', 20, 'jerry', 300, 'g', 'jerry'),
+    A('ju3', 'Jerry\'s Best Friend', 'Catch Golden Jerry 1,000 times.', 35, 'jerry', 1000, 'c', 'jerry'),
+    A('cr0', 'First Crate', 'Open a crate.', 5, 'opened', 1, 't', 'chest', 1),
+    A('cr1', 'Crate Collector', 'Open 50 crates.', 10, 'opened', 50, 't', 'chest'),
+    A('cr2', 'Crate Addict', 'Open 300 crates.', 20, 'opened', 300, 'g', 'chest'),
+    A('cr3', 'Gacha Brain', 'Open 1,500 crates.', 30, 'opened', 1500, 'c', 'chest'),
+    A('g0_0', 'Hired: Wooden Pickaxe', 'Own a Wooden Pickaxe.', 5, 'g0', 1, 't', 'pick', 1),
+  ];
   GENS.forEach((g, i) => {
-    [[1, 5], [25, 10], [100, 15]].forEach(([n, ap], k) =>
-      ACH.push({ id: 'g' + i + '_' + k, name: k === 0 ? 'Hired: ' + g.name : (k === 1 ? g.name + ' x25' : g.name + ' x100'), desc: 'Own ' + n + ' ' + g.name + (n > 1 ? 's' : '') + '.', ap, s: 'g' + i, n, pre: i < 4 && n <= 25 }));
+    ACH.push(A('g' + i + '_1', g.name + ' x25', 'Own 25 ' + g.name + 's.', 5, 'g' + i, 25, 't', ['pick', 'vill', 'cart', 'golem', 'tnt', 'beacon', 'wither', 'build', 'ender', 'warden', 'portal', 'forge', 'island', 'net'][i], i < 3));
+    ACH.push(A('g' + i + '_2', g.name + ' x100', 'Own 100 ' + g.name + 's.', 10, 'g' + i, 100, i < 10 ? 't' : 'g', ['pick', 'vill', 'cart', 'golem', 'tnt', 'beacon', 'wither', 'build', 'ender', 'warden', 'portal', 'forge', 'island', 'net'][i]));
   });
+  ACH.push(A('gall25', 'Full Set', 'Own 25 of every generator at once.', 30, 'gmin', 25, 'c', 'i_anvil'));
+  ACH.push(A('gall100', 'Monopoly', 'Own 100 of every generator at once.', 50, 'gmin', 100, 'c', 'i_anvil'));
+  /* overworld ores ask for a pile (about 2,500 breaks each); deeper ores ask for one */
+  const ORE_GOAL = { stone: [1000, 'Stone Cold'], coal: [500, 'Coal Miner'], iron: [250, 'Acquire Hardware'], gold: [100, 'Gold Rush'],
+    redstone: [64, 'Redstone Engineer'], lapis: [32, 'Feeling Blue'], diamond: [16, 'Shiny!'], emerald: [4, 'Village Wealth'] };
   ORES.forEach((o, i) => {
     if (o.id === 'bedrock') return;
-    ACH.push({ id: 'o_' + o.id, name: 'Found ' + o.name, desc: 'Mine ' + o.name + '.', ap: i < 4 ? 5 : (i < 8 ? 10 : 20), s: 'ore:' + o.id, n: 1, pre: o.tier === 0 && i < 7 });
+    const g = ORE_GOAL[o.id] || [1, 'Found ' + o.name];
+    ACH.push(A('o_' + o.id, g[1], g[0] > 1 ? 'Mine ' + g[0].toLocaleString('en-US') + ' ' + o.name + '.' : 'Mine ' + o.name + '.', i < 4 ? 5 : (i < 8 ? 10 : 20), 'ore:' + o.id, g[0], i < 8 ? 't' : 'g', 'ore_' + o.id, o.tier === 0 && i < 7));
   });
-  FORGE.forEach((f, i) => { if (i) ACH.push({ id: 'pk' + i, name: ['', 'Getting an Upgrade', 'Isn\'t It Iron Pick', 'Golden Touch', 'Diamonds!', 'Serious Dedication', 'Drill Sergeant', 'Divan\'s Heir'][i], desc: 'Forge a ' + f.name + '.', ap: [0, 5, 5, 10, 10, 15, 20, 25][i], s: 'pk', n: i, pre: i <= 4 }); });
-  tiered('so', ['Perfect Fit', 'Matchmaker', 'Logic Grid', 'Every Lock Has a Key'], 'known', [1, 4, 8, 14], 'Find # perfect socket matches.', 4);
-  tiered('sh', ['Minesweeper', 'Shaft Foreman', 'Glacite Veteran'], 'shw', [1, 10, 50], 'Clear # mineshafts without a creeper going off.', 1);
-  ACH.push({ id: 'o_bedrock2', name: 'Survival Mode? Never Heard of It', desc: 'Mine bedrock before it sinks.', ap: 25, s: 'ore:bedrock', n: 1, pre: false });
-  ACH.push({ id: 'ench1', name: 'Enchanting Table', desc: 'Apply an enchantment.', ap: 5, s: 'ench', n: 1, pre: true });
-  ACH.push({ id: 'ench10', name: 'Max Level', desc: 'Reach level 10 on any enchantment.', ap: 15, s: 'enchmax', n: 10, pre: false });
-  ACH.push({ id: 'charm1', name: 'Trinket', desc: 'Find a charm.', ap: 10, s: 'charms', n: 1, pre: false });
-  ACH.push({ id: 'charmall', name: 'Collector', desc: 'Find every charm.', ap: 25, s: 'charms', n: CHARMS.length, pre: false });
-  ACH.push({ id: 'ups10', name: 'Upgrade Addict', desc: 'Buy 10 upgrades.', ap: 10, s: 'ups', n: 10, pre: false });
-  ACH.push({ id: 'ups20', name: 'Fully Upgraded', desc: 'Buy 20 upgrades.', ap: 20, s: 'ups', n: 20, pre: false });
-  ACH.push({ id: 'syn', name: 'Combo!', desc: 'Light up 3 synergies at once.', ap: 10, s: 'syn', n: 3, pre: true });
-  ACH.push({ id: 'syn6', name: 'Perfect Chain', desc: 'Light up 6 synergies.', ap: 20, s: 'syn', n: 6, pre: false });
-  ACH.push({ id: 'syn12', name: 'Grand Design', desc: 'Light up all 12 synergies.', ap: 25, s: 'syn', n: 12, pre: false });
+  ACH.push(A('o_bedrock2', 'Survival Mode? Never Heard of It', 'Mine bedrock before it sinks.', 25, 'ore:bedrock', 1, 'g', 'ore_bedrock'));
+  ACH.push(A('o_bedrock10', 'Bedrock Breaker', 'Mine bedrock 10 times.', 40, 'ore:bedrock', 10, 'c', 'ore_bedrock'));
+  [['pk1', 'Getting an Upgrade', 5, 't'], ['pk2', 'Isn\'t It Iron Pick', 5, 't'], ['pk3', 'Golden Touch', 10, 't'], ['pk4', 'Diamonds!', 10, 't'],
+   ['pk5', 'Serious Dedication', 15, 'g'], ['pk6', 'Drill Sergeant', 20, 'g'], ['pk7', 'Divan\'s Heir', 40, 'c']].forEach(([id, name, ap, f], k) => {
+    const fr = FORGE[k + 1]; ACH.push(A(id, name, 'Forge a ' + fr.name + '.', ap, 'pk', k + 1, f, 'fk_' + fr.id, k + 1 <= 4));
+  });
+  ACH.push(
+    A('so0', 'Perfect Fit', 'Find a perfect socket match.', 5, 'known', 1, 't', 'i_slot', 1),
+    A('so1', 'Matchmaker', 'Find 5 perfect socket matches.', 10, 'known', 5, 't', 'i_slot'),
+    A('so2', 'Logic Grid', 'Find 10 perfect socket matches.', 15, 'known', 10, 'g', 'i_slot'),
+    A('so3', 'Every Lock Has a Key', 'Find all 14 perfect socket matches.', 30, 'known', 14, 'c', 'i_slot'),
+    A('sh0', 'Minesweeper', 'Clear a mineshaft without a creeper going off.', 5, 'g:shaft:w', 1, 't', 'tnt', 1),
+    A('sh1', 'Shaft Foreman', 'Clear 10 mineshafts.', 15, 'g:shaft:w', 10, 'g', 'tnt'),
+    A('sh2', 'Glacite Veteran', 'Clear 50 mineshafts.', 30, 'g:shaft:w', 50, 'c', 'tnt'),
+    A('shnf', 'Who Needs Flags', 'Clear a mineshaft without placing a single flag.', 20, 'g:shaft:x', 1, 'c', 'creeper'),
+    A('ench1', 'Enchanting Table', 'Apply an enchantment.', 5, 'ench', 1, 't', 'i_book', 1),
+    A('ench10', 'Max Level', 'Reach level 10 on any enchantment.', 15, 'enchmax', 10, 'g', 'i_book'),
+    A('ench20', 'Maxed Out', 'Reach level 20 on any enchantment.', 30, 'enchmax', 20, 'c', 'i_book'),
+    A('charm1', 'Trinket', 'Find a charm.', 10, 'charms', 1, 't', 'i_charm'),
+    A('charm5', 'Lucky Pockets', 'Find 5 different charms.', 15, 'charms', 5, 'g', 'i_charm'),
+    A('charmall', 'Collector', 'Find every charm. The last ones are rare.', 40, 'charms', CHARMS.length, 'c', 'i_charm'),
+    A('ups10', 'Upgrade Addict', 'Buy 10 upgrades.', 10, 'ups', 10, 't', 'i_xp'),
+    A('ups30', 'Tinkerer', 'Buy 30 upgrades.', 20, 'ups', 30, 'g', 'i_xp'),
+    A('ups56', 'Fully Upgraded', 'Buy every upgrade in one run.', 40, 'ups', UPS.length, 'c', 'i_xp'),
+    A('syn', 'Combo!', 'Light up 3 synergies at once.', 10, 'syn', 3, 't', 'i_burst', 1),
+    A('syn6', 'Perfect Chain', 'Light up 6 synergies.', 20, 'syn', 6, 'g', 'i_burst'),
+    A('syn12', 'Grand Design', 'Light up all 12 synergies.', 25, 'syn', 12, 'g', 'i_burst'),
+    A('synall', 'Clockwork', 'Light all 12 synergies with every socket a perfect fit.', 50, 'perfect', 1, 'c', 'i_burst'),
+    /* the world */
+    A('mk_lake', 'Still Waters', 'Find the Underground Lake.', 5, 'mark:lake', 1, 't', 'i_rod', 1),
+    A('mk_dungeon', 'Monster Spawner', 'Find a Dungeon.', 10, 'mark:dungeon', 1, 't', 'creeper'),
+    A('mk_temple', 'Temple Run', 'Find the Jungle Temple.', 10, 'mark:temple', 1, 't', 'i_lamp'),
+    A('mk_hut', 'Something in the Swamp', 'Find the Swamp Hut Cellar.', 15, 'mark:hut', 1, 'g', 'i_potion'),
+    A('mk_geode', 'Hidden Gem', 'Find the Amethyst Geode.', 15, 'mark:geode', 1, 'g', 'i_note'),
+    A('mk_city', 'Shh', 'Reach the Ancient City.', 25, 'mark:city', 1, 'c', 'ore_sculk'),
+    A('mk_hold', 'Eye Spy', 'Reach the Stronghold.', 30, 'mark:hold', 1, 'c', 'i_eye'),
+    A('cf0', 'Benchmarking', 'Craft a Crafting Table.', 5, 'made:crafting_table', 1, 't', 'i_table', 1),
+    A('cf1', 'Hot Topic', 'Build a Furnace.', 5, 'made:furnace', 1, 't', 'i_furnace', 1),
+    A('cf2', 'Shear Genius', 'Craft a pair of Shears.', 5, 'made:shears', 1, 't', 'i_shears', 1),
+    A('cfall', 'Master Crafter', 'Craft every recipe in the book.', 25, 'madeall', 1, 'c', 'i_table'),
+    A('eat1', 'Apple a Day', 'Eat a Golden Apple.', 5, 'uses:eat_golden', 1, 't', 'i_gapple'),
+    A('sheep1', 'Sheep Shearer', 'Shear a sheep.', 5, 'uses:shear_sheep', 1, 't', 'i_wool'),
+    A('sheep50', 'Wool Merchant', 'Shear sheep 50 times.', 15, 'uses:shear_sheep', 50, 'g', 'i_wool'),
+    A('fi0', 'Gone Fishing', 'Bank a fishing trip.', 5, 'g:fish:b', 1, 't', 'i_rod'),
+    A('fi1', 'Lake Regular', 'Bank 50 fishing trips.', 15, 'g:fish:b', 50, 'g', 'i_fish'),
+    A('fiall', 'Angler', 'Catch every kind of fish.', 25, 'fishtypes', FISH.length, 'c', 'i_fish'),
+    A('rs0', 'Redstone Engineer', 'Solve a redstone board.', 5, 'g:lamps:w', 1, 't', 'i_lamp'),
+    A('rspar', 'Par for the Course', 'Solve a redstone board in par or better.', 15, 'g:lamps:x', 1, 'g', 'i_lamp'),
+    A('rs25', 'Lamp Lighter', 'Solve 25 redstone boards.', 25, 'g:lamps:w', 25, 'c', 'i_lamp'),
+    A('bw0', 'Local Brewery', 'Brew a potion.', 5, 'g:brew:w', 1, 't', 'i_potion'),
+    A('bw3', 'She Always Got It in Three', 'Brew a potion in 3 tries or fewer.', 25, 'g:brew:x', 1, 'c', 'i_potion'),
+    A('bw20', 'Potion Master', 'Brew 20 potions.', 15, 'g:brew:w', 20, 'g', 'i_potion'),
+    A('nb4', 'Note Block Rookie', 'Play a 4 note melody back.', 5, 'g:notes:best', 4, 't', 'i_note'),
+    A('nb8', 'Good Ear', 'Play an 8 note melody back.', 10, 'g:notes:best', 8, 'g', 'i_note'),
+    A('nb16', 'Perfect Pitch', 'Play the whole 16 note melody back.', 30, 'g:notes:best', 16, 'c', 'i_note'),
+    A('lore1', 'Bookworm', 'Find a lore page.', 5, 'lore', 1, 't', 'i_page'),
+    A('loreall', 'The Whole Story', 'Find every lore page.', 40, 'lore', LORE.length, 'c', 'i_page'),
+    A('q1', 'Odd Jobs', 'Finish a mission.', 5, 'quests', 1, 't', 'i_sign'),
+    A('qall', 'Questline Complete', 'Finish every mission.', 30, 'quests', QUESTS.length, 'c', 'i_sign'),
+  );
 
-  /* Easter eggs: hidden, a little AP each, proven only by the client saying so. */
+  /* Removed achievements keep their AP for whoever earned them: { id, name, ap }. */
+  const RETIRED = [];
+  /* Renamed ids: old id -> new id, by list. */
+  const ALIAS = { ach: {}, ups: {}, charms: {}, skins: {}, items: {}, eggs: {}, karma: {} };
+
+  /* Fun achievements in plain sight. The hidden ones live, encrypted, in idle-secrets.js. */
   const EGGS = [
-    { id: 'herobrine', name: 'Removed Herobrine',  desc: 'Type his name.',               ap: 5, hint: 'Some names should stay unspoken.' },
-    { id: 'jeb',       name: 'jeb_',               desc: 'Find the rainbow sheep.',       ap: 5, hint: 'Sheep deserve a click.' },
-    { id: 'notch',     name: 'Enchanted Golden Apple', desc: 'Catch the Notch apple.',     ap: 5, hint: 'It glows, rarely.' },
-    { id: 'lobby',     name: 'Back to the Lobby',  desc: 'Type /l.',                      ap: 5, hint: 'Every Hypixel player knows it.' },
-    { id: 'konami',    name: 'Up Up Down Down',    desc: 'Enter the Konami code in here.', ap: 5, hint: 'You did it once to get in.' },
-    { id: 'creeper',   name: 'Aw Man',             desc: 'Stand still for five minutes.', ap: 5, hint: 'Something hisses when nobody moves.' },
-    { id: 'techno',    name: 'Technoblade Never Dies', desc: 'Hear the tribute.',         ap: 10, hint: 'Jerry has a favourite line.' },
-    { id: 'e404',      name: '404-ore',            desc: 'Find the missing texture.',     ap: 5, hint: 'Not every block loads.' },
-    { id: 'splash',    name: 'Splash Text',        desc: 'Click the splash text 10 times.', ap: 5, hint: 'It keeps changing.' },
-    { id: 'diamonds',  name: 'DIAMONDS!',          desc: 'Type diamonds.',                ap: 5, hint: 'What everyone shouts.' },
-    { id: 'dinner',    name: 'Dinnerbone',         desc: 'Type dinnerbone.',              ap: 5, hint: 'A name that turns things upside down.' },
-    /* easy ones: shown in plain sight */
     { id: 'moon',      name: 'Moon Watcher',       desc: 'Click the moon.',               ap: 5, easy: true },
     { id: 'lunar',     name: 'Lunar Cycle',        desc: 'Click through all 8 moon phases.', ap: 5, easy: true },
     { id: 'grass',     name: 'Touch Grass',        desc: 'Click the grass. Finally.',     ap: 5, easy: true },
@@ -262,8 +504,9 @@
     'Also try Terraria!', 'Exploding creepers!', 'That\'s no moon!', 'Never dig straight down!', 'Bedrock is breakable here!',
     '/l to escape!', 'Watchdog approved!', 'Powder grinding simulator!', 'Press 1 to 9 like a hotbar!', 'Touch grass, it\'s an achievement!',
     'Contains Jerry!', 'FINAL KILL!', 'The walls have fallen!', 'Bazaar crash incoming!', 'Made of blocks!', 'Number go up!',
-    'Butterfly clicking not required!', 'Now with minesweeper!', '100% Herobrine free!', '/killdante',
+    'Butterfly clicking not required!', 'Now with minesweeper!', '100% Herobrine free!', '/killdante', 'Now with fishing!', 'Ask the Hermit!',
   ];
 
-  return { ORES, BEDROCK_MUL, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES, ACH, EGGS, JERRY, EZ, SPLASH };
+  return { ORES, BEDROCK_MUL, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
+    ITEMS, RECIPES, ACTS, LOOT, FISH, MARKS, GAMES, QUESTS, LORE, ACH, RETIRED, ALIAS, EGGS, JERRY, EZ, SPLASH };
 });

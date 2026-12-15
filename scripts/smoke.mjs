@@ -45,6 +45,7 @@ const notFound = { status: 404, body: { error: 'Player not found', code: 'NOT_FO
 // Give the fixture player a supporter look, so the cosmetics code runs too.
 await require(path.join(ROOT, 'api', '_lib', 'cosmetics.js')).grant(UUID, { tier: 'legend', months: 1, name: NAME });
 
+let probeCookie = '';   // a probe can sign in: every API call then carries this cookie
 async function api(method, u, body) {
   const route = u.pathname.replace(/^\/api\//, '').replace(/\/$/, ''), q = Object.fromEntries(u.searchParams);
   // Routes that would call Hypixel are answered from the fixtures.
@@ -64,7 +65,7 @@ async function api(method, u, body) {
       end(b) { resolve({ status: this.code, headers, body: b ?? '' }); return this; },
     };
     let parsed = body; try { parsed = JSON.parse(body); } catch (e) {}
-    const req = { method, query: q, body: parsed, url: u.pathname + u.search, headers: { origin: PAGE_ORIGIN }, socket: { remoteAddress: '127.0.0.1' } };
+    const req = { method, query: q, body: parsed, url: u.pathname + u.search, headers: { origin: PAGE_ORIGIN, ...(probeCookie ? { cookie: probeCookie } : {}) }, socket: { remoteAddress: '127.0.0.1' } };
     Promise.resolve(require(file)(req, res)).catch((e) => resolve({ status: 500, body: { error: 'handler threw: ' + e.message } }));
   });
 }
@@ -166,7 +167,7 @@ const PAGES = [
   { id: 'bedwars', url: `/bedwars?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'mm', url: `/mm?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'supporter', url: '/supporter' },
-  { id: 'idle', url: '/idle', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-item') } },
+  { id: 'idle', url: '/idle', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-row'), 'sprites drawn': exists('#im-tabs .im-hb .im-spr') } },
   { id: '404', url: '/no/such/page', ready: hasText('h1', "doesn't exist") },
   { id: 'not-found-player', url: '/ap?player=zz_nobody_qq_77', ready: `document.body.innerText.toLowerCase().includes('not found')` },
 ];
@@ -192,7 +193,7 @@ await evaluate(`localStorage.clear(); ['cabinet','angel','bedwars','mm','index',
 // --probe file.mjs: run your own checks against the same site + browser (debugging aid), then exit.
 if (opt('--probe')) {
   const probe = await import(new URL('file:///' + path.resolve(opt('--probe')).replace(/\\/g, '/')).href);
-  try { await probe.default({ open, evaluate, send, waitFor, sleep, listeners, PAGE_ORIGIN, NAME, UUID, ROOT }); }
+  try { await probe.default({ open, evaluate, send, waitFor, sleep, listeners, PAGE_ORIGIN, NAME, UUID, ROOT, setCookie: (c) => { probeCookie = c; } }); }
   finally { ws.close(); browser.kill(); server.close(); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {} }
   process.exit(0);
 }

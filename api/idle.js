@@ -1,58 +1,78 @@
-// /api/idle: saves, crates, prestige and the board for the Lit Mines mini-game.
-//   GET  ?action=load      (signed in) -> { state, member, ap, gain } or { none: true }
-//   POST ?action=claim     (signed in) { guest } -> start an account run (a guest's early progress is clamped)
-//   POST ?action=save      (signed in) { s } -> checks the page's state against the last one, returns what is kept
-//   POST ?action=open      (signed in) { s, count } -> same check, then opens crates from the seed
-//   POST ?action=xstart    (signed in) { s, id } -> send the crew on a raid (the server keeps the start time)
-//   POST ?action=xclaim    (signed in) { s } -> collect a finished raid (the server rolls it from the seed)
-//   POST ?action=prestige  (signed in) { s } -> same check, then resets for tokens
-//   GET  ?action=board     -> top 50 by achievement points (cached)
-//   POST ?action=clear     (admin) { id } -> lets a hidden player back on the board
+// /api/idle: saves, raids, prestige and the board for the Lit Mines mini-game.
+//   GET  ?action=load&tab=   (signed in) -> { state, member, ap, gain, now, rev, dv } or { none: true }
+//   POST ?action=claim       (signed in) { guest, tab } -> start an account run (a guest's early progress is clamped)
+//   POST ?action=save        (signed in) { s, rev, tab, dv } -> checks the page's state against the last one, returns what is kept
+//   POST ?action=open        the same as save (crates are opened on the page and replayed here from the seed)
+//   POST ?action=xstart      (signed in) { s, rev, tab, dv, id } -> send the crew on a raid (the server keeps the start time)
+//   POST ?action=xclaim      (signed in) { s, rev, tab, dv } -> collect a finished raid (the server rolls it from the seed)
+//   POST ?action=prestige    (signed in) { s, rev, tab, dv } -> same check, then resets for tokens
+//   GET  ?action=board       -> top 50 by achievement points (cached)
+//   POST ?action=clear       (admin) { id } -> lets a hidden player back on the board
+// Every reply to a save carries { flags, clamps, now, rev }, plus stale (another tab saved since: nothing was written)
+// and reload (the page runs older game data than the server: it should reload).
 'use strict';
 const crypto = require('crypto');
 const { guard, fail, isAdmin } = require('./_lib/guard');
 const S = require('./_lib/session');
 const kv = require('./_kv');
 const Core = require('../assets/js/idle-core.js');
+const R = require('../assets/js/idle-data.js').RULES;
+const { verify } = require('./_lib/idlesec');
 
-const K = (id) => 'ls:idle:u:' + id, BOARD = 'ls:idle:ap', NAMES = 'ls:idle:names';
+// v2 keys: the round 3 update started everyone again once, so the old keys are never read.
+const K = (id) => 'ls:idle:v2:' + id, BOARD = 'ls:idle:ap2', NAMES = 'ls:idle:names2';
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 const STRIKES = 3, WINDOW = 86400000;
+const tabOf = (x) => (typeof x === 'string' ? x.slice(0, 40) : '');
 
 async function readRec(id) {
   const raw = await kv.redis(['GET', K(id)]);
   if (!raw) return null;
-  try { const r = JSON.parse(raw); if (r && r.s) Core.normalize(r.s); return r && r.s ? r : null; } catch (e) { return null; }
+  try {
+    const r = JSON.parse(raw);
+    if (!r || !r.s || !(r.s.v >= 2)) return null;
+    r.s = Core.migrate(r.s);
+    return r;
+  } catch (e) { return null; }
 }
-const memberFlag = async (user) => {
-  try { return !!(await require('./auth').memberOf(user)); } catch (e) { return false; }
-};
+/** Supporter or not, remembered in the record for a few minutes so a save does not look it up every time. */
+async function memberFlag(user, rec, now) {
+  if (rec && rec.m && now - rec.m.t < R.memberTtl) return !!rec.m.v;
+  let v = false;
+  try { v = !!(await require('./auth').memberOf(user)); } catch (e) { v = false; }
+  if (rec) rec.m = { v, t: now };
+  return v;
+}
 /** Name shown on the board: a linked Minecraft name when there is one, otherwise the Discord name. */
 const boardName = (user) => String(user['n:' + (user.uuids[0] || '')] || user.name || user.username || 'Player').slice(0, 32);
+const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 
-async function writeRec(user, rec, member, prevAp, force) {
-  const ap = Core.points(rec.s);
-  const cmds = [['SET', K(user.id), JSON.stringify(rec)]];
-  if (rec.h) { cmds.push(['ZREM', BOARD, user.id]); }
-  else if (ap !== prevAp || force) {
-    cmds.push(['ZADD', BOARD, String(ap), user.id]);
-    cmds.push(['HSET', NAMES, user.id, JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member ? 1 : 0 })]);
+/** Store the record. The board only moves when the points (or the name line) changed since the last write. */
+async function writeRec(user, rec, member, force) {
+  const ap = Core.points(rec.s), extra = [];
+  if (rec.h) { if (rec.ap !== -1) { extra.push(['ZREM', BOARD, user.id]); rec.ap = -1; } }
+  else {
+    if (ap !== rec.ap || force) { extra.push(['ZADD', BOARD, String(ap), user.id]); rec.ap = ap; }
+    const meta = JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member ? 1 : 0 }), mh = fnv(meta);
+    if (mh !== rec.nm || force) { extra.push(['HSET', NAMES, user.id, meta]); rec.nm = mh; }
   }
-  await kv.pipeline(cmds);
+  const set = ['SET', K(user.id), JSON.stringify(rec)];
+  if (extra.length) await kv.pipeline([set, ...extra]); else await kv.redis(set);
   return ap;
 }
-const out = (rec, member, extra) => ({ state: rec.s, member, ap: Core.points(rec.s), ...extra });
+const out = (rec, member, extra) => ({ state: rec.s, member, ap: Core.points(rec.s), now: Date.now(), rev: rec.s.rev || 0, ...extra });
 
-/** Run the checks on what the page sent, record strikes, and return { rec, flags }. */
-function settle(rec, sent, member) {
-  const r = Core.bound(rec.s, sent, { now: Date.now(), member });
+/** Run the checks on what the page sent and record a strike when there is one. */
+function settle(rec, sent, member, soft, now) {
+  const r = Core.bound(rec.s, sent, { now, member, soft, verify });
   rec.s = r.state;
   if (r.strikes) {
-    const t = Date.now();
-    rec.k = (rec.k || []).filter((x) => t - x < WINDOW).concat(t);
+    rec.k = (rec.k || []).filter((x) => now - x < WINDOW);
+    const last = rec.k.length ? rec.k[rec.k.length - 1] : 0;
+    if (r.gross || now - last >= R.strikeGapMs) rec.k.push(now); // one cause, saved again and again, is one strike
     if (rec.k.length >= STRIKES) rec.h = 1;
   }
-  return r.flags;
+  return r;
 }
 
 module.exports = async (req, res) => {
@@ -77,64 +97,71 @@ module.exports = async (req, res) => {
       if (!isAdmin(req)) return fail(res, 403, 'Forbidden');
       const id = String(body(req).id || ''); const rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      rec.h = 0; rec.k = [];
-      await kv.pipeline([['SET', K(id), JSON.stringify(rec)], ['ZADD', BOARD, String(Core.points(rec.s)), id]]);
+      rec.h = 0; rec.k = []; rec.ap = Core.points(rec.s);
+      await kv.pipeline([['SET', K(id), JSON.stringify(rec)], ['ZADD', BOARD, String(rec.ap), id]]);
       return res.status(200).json({ ok: true });
     }
 
     const user = await S.currentUser(req);
     if (!user) return fail(res, 401, 'Sign in with Discord first.');
     const rec = await readRec(user.id);
+    const now = Date.now();
 
     if (action === 'load') {
       if (!rec) return res.status(200).json({ none: true });
-      const member = await memberFlag(user), now = Date.now();
+      const member = await memberFlag(user, rec, now);
       const gain = Core.offline(rec.s, now - (rec.s.t || now), member);
       rec.s.t = now; Core.checkAch(rec.s);
-      await kv.redis(['SET', K(user.id), JSON.stringify(rec)]);
-      return res.status(200).json(out(rec, member, { gain }));
+      rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = tabOf(req.query.tab) || rec.tab || ''; // this tab plays now: older tabs go stale
+      await writeRec(user, rec, member, false);
+      return res.status(200).json(out(rec, member, { gain, dv: Core.DV }));
     }
 
     if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
     const b = body(req);
 
     if (action === 'claim') {
-      if (rec) return res.status(200).json(out(rec, await memberFlag(user), { gain: 0 }));
+      if (rec) return res.status(200).json(out(rec, await memberFlag(user, rec, now), { gain: 0, dv: Core.DV }));
       const seed = crypto.randomBytes(4).readUInt32LE(0) || 1;
       const g = b.guest && typeof b.guest === 'object' ? b.guest : null;
-      const s = g ? Core.importGuest(g, seed) : Core.fresh(seed);
-      s.t = Date.now(); Core.checkAch(s);
-      const nr = { s, h: 0, k: [] };
-      const member = await memberFlag(user);
+      const s = g ? Core.importGuest(g, seed, verify) : Core.fresh(seed);
+      s.t = now; s.rev = 1; Core.checkAch(s);
+      const nr = { s, h: 0, k: [], tab: tabOf(b.tab) };
+      const member = await memberFlag(user, nr, now);
       const ok = await kv.redis(['SET', K(user.id), JSON.stringify(nr), 'NX']);
-      if (!ok) return res.status(200).json(out((await readRec(user.id)) || nr, member, { gain: 0 }));
-      await writeRec(user, nr, member, -1, true);
-      return res.status(200).json(out(nr, member, { gain: 0 }));
+      if (!ok) { const cur = (await readRec(user.id)) || nr; return res.status(200).json(out(cur, member, { gain: 0, dv: Core.DV })); }
+      await writeRec(user, nr, member, true);
+      return res.status(200).json(out(nr, member, { gain: 0, dv: Core.DV }));
     }
 
     if (!rec) return fail(res, 409, 'Start a run first.');
-    const member = await memberFlag(user), prevAp = Core.points(rec.s), prevPres = rec.s.pres;
+    if (!['save', 'open', 'xstart', 'xclaim', 'prestige'].includes(action)) return fail(res, 400, 'Unknown action.');
     const sent = b.s && typeof b.s === 'object' ? b.s : null;
-    const flags = settle(rec, sent, member);
-    let extra = { flags };
+    const tab = tabOf(b.tab), cur = rec.s.rev || 0, rev = Number.isFinite(b.rev) ? Math.floor(b.rev) : null;
+    const reload = b.dv !== Core.DV;
+    let soft = reload || rev == null;
+    if (rev != null && rev < cur) {
+      // another tab (or device) saved since this page last heard back: keep what is stored and tell the page
+      if (tab && rec.tab && tab !== rec.tab) return res.status(200).json(out(rec, await memberFlag(user, rec, now), { stale: true, flags: [], clamps: [], reload: reload || undefined }));
+      soft = true; // this tab, with an answer it never got (a keepalive on the way out): check it gently
+    }
+    const member = await memberFlag(user, rec, now), prevPres = rec.s.pres;
+    const r = settle(rec, sent, member, soft, now);
+    const extra = { flags: r.flags, clamps: r.clamps };
+    if (reload) extra.reload = true;
 
-    if (action === 'save') { /* settled above */ }
-    else if (action === 'open') {
-      const n = Math.max(1, Math.min(10, Math.floor(Number(b.count)) || 1)), rewards = [];
-      for (let i = 0; i < n; i++) { const rw = Core.openCrate(rec.s); if (!rw) break; rewards.push(rw); }
-      Core.checkAch(rec.s); extra.rewards = rewards;
-    } else if (action === 'xstart') {
-      extra.ok = Core.expStart(rec.s, String(b.id || ''), Date.now());
+    if (action === 'xstart') {
+      extra.ok = Core.expStart(rec.s, String(b.id || ''), now);
     } else if (action === 'xclaim') {
-      const r = Core.expClaim(rec.s, Date.now()); extra.raid = r; extra.ok = !!(r && !r.wait);
+      const x = Core.expClaim(rec.s, now); extra.raid = x; extra.ok = !!(x && !x.wait);
       Core.checkAch(rec.s);
     } else if (action === 'prestige') {
       const gain = Core.tokenGain(rec.s), ok = Core.prestige(rec.s);
       Core.checkAch(rec.s); extra.ok = ok; extra.gained = ok ? gain : 0;
-    } else return fail(res, 400, 'Unknown action.');
+    }
 
-    rec.s.t = Date.now();
-    await writeRec(user, rec, member, prevAp, rec.s.pres !== prevPres);
+    rec.s.t = now; rec.s.rev = cur + 1; if (tab) rec.tab = tab;
+    await writeRec(user, rec, member, rec.s.pres !== prevPres);
     return res.status(200).json(out(rec, member, extra));
   } catch (e) {
     console.error('idle', e);

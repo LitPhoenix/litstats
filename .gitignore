@@ -14,3 +14,10 @@ HANDOFF.md
 
 # private notes, never publish
 docs/
+
+# private plain-text source of the Lit Mines secrets (only the encrypted build is published)
+secrets/
+
+# Python bytecode from the art build
+__pycache__/
+*.pyc

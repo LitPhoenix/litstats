@@ -19,3 +19,5 @@ docs/
 .github/
 HANDOFF.md
 build-mw-manifest.js
+# private plain-text source of the Lit Mines secrets
+secrets/

@@ -6,7 +6,10 @@ const kv = require('../api/_kv');
 const handler = require('../api/idle');
 const Core = require('../assets/js/idle-core.js');
 const D = require('../assets/js/idle-data.js');
+const SEC = require('../assets/js/idle-secrets.js');
+const L = require('../api/_lib/idlesec.js');
 
+const KEY = (id) => 'ls:idle:v2:' + id;
 async function login(name = 'Tester') {
   const id = 'd' + uuid().slice(0, 12), sid = 'sid' + uuid();
   await kv.redis(['SET', 'ls:sess:' + sid, id]);
@@ -14,10 +17,22 @@ async function login(name = 'Tester') {
   return { id, headers: { cookie: 'ls_sid=' + sid } };
 }
 let n = 0; const ip = () => ({ 'cf-connecting-ip': '198.51.100.' + (++n % 250) + '.' + Math.floor(n / 250) });
-const act = (who, action, method, b) => call(handler, { method, query: { action }, headers: { ...(who ? who.headers : {}), ...ip() }, body: b });
+const act = (who, action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { ...(who ? who.headers : {}), ...ip() }, body: b });
+/** What the page sends: the whole state, the revision it last saw, its tab and its data version. */
+const send = (who, action, s, extra, tab) => act(who, action, 'POST', { s, rev: s.rev, tab: tab || 'tabA', dv: Core.DV, ...(extra || {}) });
 /** Move the stored run's clock back so the next save has had `sec` seconds to earn things. */
-async function age(me, sec) { const r = JSON.parse(await kv.redis(['GET', 'ls:idle:u:' + me.id])); r.s.t -= sec * 1000; await kv.redis(['SET', 'ls:idle:u:' + me.id, JSON.stringify(r)]); }
-const pack = (s) => ({ ore: s.ore, life: s.life, gens: s.gens, ups: s.ups, ench: s.ench, karma: s.karma, clicks: s.clicks, breaks: s.breaks, jerry: s.jerry, eggs: s.eggs, skin: s.skin, trail: s.trail });
+async function age(me, sec) { const r = JSON.parse(await kv.redis(['GET', KEY(me.id)])); r.s.t -= sec * 1000; await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]); }
+const stored = async (me) => JSON.parse(await kv.redis(['GET', KEY(me.id)]));
+async function start(me, guest) { return Core.clone((await act(me, 'claim', 'POST', { guest: guest || null, tab: 'tabA' })).body.state); }
+
+/** Count storage commands while fn runs. */
+async function counting(fn) {
+  const r0 = kv.redis, p0 = kv.pipeline, seen = [];
+  kv.redis = (c) => { seen.push(c[0]); return r0(c); };
+  kv.pipeline = (cs) => { cs.forEach((c) => seen.push(c[0])); return p0(cs); };
+  try { await fn(); } finally { kv.redis = r0; kv.pipeline = p0; }
+  return seen;
+}
 
 test('everything personal needs a sign-in', async () => {
   for (const a of ['load', 'save', 'open', 'prestige', 'claim']) {
@@ -26,72 +41,157 @@ test('everything personal needs a sign-in', async () => {
   }
 });
 
-test('load says none, claim starts a run, load then returns it', async () => {
+test('load says none, claim starts a run, load then returns it with the clock and data version', async () => {
   const me = await login();
   assert.deepStrictEqual((await act(me, 'load', 'GET')).body, { none: true });
   const c = await act(me, 'claim', 'POST', { guest: null });
-  assert.strictEqual(c.status, 200); assert.strictEqual(c.body.state.pres, 0);
-  const l = await act(me, 'load', 'GET');
+  assert.strictEqual(c.status, 200); assert.strictEqual(c.body.state.pres, 0); assert.strictEqual(c.body.state.v, 2);
+  const l = await act(me, 'load', 'GET', undefined, { tab: 'tabA' });
   assert.strictEqual(l.body.state.seed, c.body.state.seed);
-  // a second claim does not wipe anything
+  assert.strictEqual(l.body.dv, Core.DV); assert.ok(Math.abs(l.body.now - Date.now()) < 5000); assert.strictEqual(l.body.rev, l.body.state.rev);
   const again = await act(me, 'claim', 'POST', { guest: { tok: 5 } });
   assert.strictEqual(again.body.state.seed, c.body.state.seed); assert.strictEqual(again.body.state.pres, 0);
 });
 
-test('a guest claim is clamped to an honest Prestige 1', async () => {
+test('one-time reset: old saves are not read', async () => {
   const me = await login();
-  const c = await act(me, 'claim', 'POST', { guest: { tok: 999999, ach: ['br0', 'pr5', 'o_dragon'], eggs: ['jeb', 'fake'] } });
-  assert.strictEqual(c.body.state.pres, 1); assert.strictEqual(c.body.state.tok, 5);
-  assert.ok(c.body.state.ach.includes('br0')); assert.ok(!c.body.state.ach.includes('pr5'));
-  assert.deepStrictEqual(c.body.state.eggs, ['jeb']);
+  await kv.redis(['SET', 'ls:idle:u:' + me.id, JSON.stringify({ s: { ...Core.fresh(5), v: 1, pres: 9 }, h: 0, k: [] })]);
+  assert.deepStrictEqual((await act(me, 'load', 'GET')).body, { none: true });
+  await kv.redis(['SET', KEY(me.id), JSON.stringify({ s: { ...Core.fresh(5), v: 1, pres: 9 }, h: 0, k: [] })]);
+  assert.deepStrictEqual((await act(me, 'load', 'GET')).body, { none: true });
+});
+
+test('a guest claim is clamped to an honest Prestige 1, and only real secrets come along', async () => {
+  const e = L.seal({ on: 'type:apitest', ap: 4, kind: 'egg', pay: { n: 'T' } }); SEC.S.push(e);
+  try {
+    const me = await login();
+    const c = await act(me, 'claim', 'POST', { guest: { tok: 999999, ach: ['br0', 'pr5', 'o_dragon'], eggs: ['gg', 'fake'], sk: { [e.id]: L.derive('type:apitest').key, abcdefabcdef: 'ff' } } });
+    assert.strictEqual(c.body.state.pres, 1); assert.strictEqual(c.body.state.tok, 5);
+    assert.ok(c.body.state.ach.includes('br0')); assert.ok(!c.body.state.ach.includes('pr5'));
+    assert.deepStrictEqual(c.body.state.eggs, ['gg']);
+    assert.deepStrictEqual(Object.keys(c.body.state.sk), [e.id]);
+  } finally { SEC.S.splice(SEC.S.indexOf(e), 1); }
 });
 
 test('an honest save is kept; an inflated one is clamped and counted', async () => {
   const me = await login();
-  const c = await act(me, 'claim', 'POST', { guest: null });
-  const s = Core.clone(c.body.state);
-  // an honest few seconds in the future of the stored state: play locally
-  await age(me, 120); s.gens[0] = 0; s.clicks = 100; s.breaks = 20;
-  const ok = await act(me, 'save', 'POST', { s: { ...pack(s), ore: 40, life: 40 } });
+  const s = await start(me);
+  await age(me, 120); s.clicks = 100; s.breaks = 20; s.ore = 40; s.life = 40;
+  const ok = await send(me, 'save', s);
   assert.strictEqual(ok.status, 200); assert.deepStrictEqual(ok.body.flags, []);
-  assert.ok(ok.body.state.breaks === 20);
-  const bad = await act(me, 'save', 'POST', { s: { ...pack(s), ore: 1e15, life: 1e15 } });
-  assert.ok(bad.body.flags.includes('ore'));
-  assert.ok(bad.body.state.ore < 1e6);
+  assert.strictEqual(ok.body.state.breaks, 20); assert.strictEqual(ok.body.rev, s.rev + 1);
+  const s2 = Core.clone(ok.body.state); s2.ore = 1e15; s2.life = 1e15;
+  const bad = await send(me, 'save', s2);
+  assert.ok(bad.body.flags.includes('ore')); assert.ok(bad.body.state.ore < 1e6);
+  assert.strictEqual((await stored(me)).k.length, 1);
+});
+
+test('small strikes close together count once; gross ones always count', async () => {
+  const me = await login();
+  let s = await start(me);
+  for (let i = 0; i < 3; i++) {
+    await age(me, 60);
+    const x = Core.clone(s); x.clicks += 5000; // over the click limit, not absurd
+    const r = await send(me, 'save', x); assert.ok(r.body.flags.includes('clicks'), JSON.stringify(r.body.flags)); s = Core.clone(r.body.state);
+  }
+  assert.strictEqual((await stored(me)).k.length, 1);
+  const g = Core.clone(s); g.ore = 1e30; g.life = 1e30;
+  await send(me, 'save', g);
+  assert.strictEqual((await stored(me)).k.length, 2);
 });
 
 test('three strikes hide a player from the board until an admin clears them', async () => {
   const me = await login('Cheater'), fair = await login('Fair');
-  const a = (await act(me, 'claim', 'POST', { guest: { tok: 1, ach: ['br0', 'br1', 'li0'] } })).body.state;
-  await act(fair, 'claim', 'POST', { guest: { tok: 1, ach: ['br0'] } });
+  let a = await start(me, { tok: 1, ach: ['br0', 'br1'] });
+  await start(fair, { tok: 1, ach: ['br0'] });
   assert.ok((await act(null, 'board', 'GET')).body.rows.some((r) => r.n === 'Cheater'));
-  for (let i = 0; i < 3; i++) await act(me, 'save', 'POST', { s: { ...pack(a), ore: 1e18, life: 1e18 } });
+  for (let i = 0; i < 3; i++) { const x = Core.clone(a); x.ore = 1e18; x.life = 1e18; a = Core.clone((await send(me, 'save', x)).body.state); }
   const rows = (await act(null, 'board', 'GET')).body.rows;
   assert.ok(!rows.some((r) => r.n === 'Cheater'), 'hidden');
   assert.ok(rows.some((r) => r.n === 'Fair'));
 });
 
-test('crates open from the seed on the server: forged crates do nothing, real ones work', async () => {
+test('a save from another tab is stale: nothing is written and nothing is counted', async () => {
   const me = await login();
-  const s = (await act(me, 'claim', 'POST', { guest: null })).body.state;
-  const none = await act(me, 'open', 'POST', { s: { ...pack(s), cr: 50 }, count: 3 });
-  assert.deepStrictEqual(none.body.rewards, []);
-  // earn a crate for real: find the first break that drops one
-  // (bedrock never carries a crate; the slowest ore here takes 6 swings)
-  let b = 0; while (!(Core.rnd(s.seed, b, 2) < Core.crateChance(s)) || Core.oreAt(s.seed, b, Core.tierOf(s)) === D.ORES.findIndex((o) => o.timed)) b++;
-  assert.ok(b < 100000);
-  await new Promise((r) => setTimeout(r, 1)); // keep dt > 0
-  const sent = { ...pack(s), breaks: b + 1 };
-  await age(me, (b + 1) * 6 / 10 + 5); // pretend enough time passed
-  const r = await act(me, 'open', 'POST', { s: { ...sent, clicks: (b + 1) * 6 }, count: 5 });
-  assert.strictEqual(r.body.rewards.length, 1, JSON.stringify(r.body.flags));
-  assert.ok(r.body.rewards[0].rarity);
+  const s = await start(me);
+  await age(me, 30);
+  const a = Core.clone(s); a.clicks = 50; a.breaks = 10;
+  const ra = await send(me, 'save', a, null, 'tabA');
+  assert.strictEqual(ra.body.state.breaks, 10);
+  const b = Core.clone(s); b.ore = 1e20; b.life = 1e20; // the other tab still holds the old revision
+  const before = await kv.redis(['GET', KEY(me.id)]);
+  const rb = await send(me, 'save', b, null, 'tabB');
+  assert.strictEqual(rb.body.stale, true); assert.deepStrictEqual(rb.body.flags, []);
+  assert.strictEqual(rb.body.state.breaks, 10);
+  assert.strictEqual(await kv.redis(['GET', KEY(me.id)]), before);
+});
+
+test('the same tab one save behind (a lost keepalive) is checked softly', async () => {
+  const me = await login();
+  const s = await start(me);
+  await age(me, 30);
+  const a = Core.clone(s); a.clicks = 50; a.breaks = 10;
+  await send(me, 'save', a); // the page never saw this answer
+  const b = Core.clone(a); b.ore = 1e20; b.life = 1e20;
+  const rb = await send(me, 'save', b);
+  assert.strictEqual(rb.body.stale, undefined);
+  assert.deepStrictEqual(rb.body.flags, []); assert.ok(rb.body.clamps.includes('ore'));
+  assert.ok(rb.body.state.ore < 1e6); assert.strictEqual((await stored(me)).k.length, 0);
+});
+
+test('an old page (other data version) is told to reload and is not struck', async () => {
+  const me = await login();
+  const s = await start(me);
+  await age(me, 30); s.ore = 1e20; s.life = 1e20;
+  const r = await act(me, 'save', 'POST', { s, rev: s.rev, tab: 'tabA', dv: 'old' });
+  assert.strictEqual(r.body.reload, true); assert.deepStrictEqual(r.body.flags, []);
+  assert.strictEqual((await stored(me)).k.length, 0);
+});
+
+test('a warm save costs at most 4 storage commands, and the board only moves when points do', async () => {
+  const me = await login();
+  let s = await start(me);
+  await age(me, 10); s.clicks = 1;
+  s = Core.clone((await send(me, 'save', s)).body.state); // warms the member cache
+  await age(me, 10); s.clicks += 1;
+  const cmds = await counting(() => send(me, 'save', s));
+  assert.ok(cmds.length <= 4, cmds.join(','));
+  assert.ok(!cmds.includes('ZADD') && !cmds.includes('HSET'), cmds.join(','));
+  // points change: the board moves
+  const r0 = JSON.parse(await kv.redis(['GET', KEY(me.id)]));
+  const x = Core.clone(r0.s); x.eggs = ['gg'];
+  const cmds2 = await counting(() => send(me, 'save', x));
+  assert.ok(cmds2.includes('ZADD'), cmds2.join(','));
+  const top = (await act(null, 'board', 'GET')).body.rows;
+  assert.ok(top.length >= 1);
+});
+
+test('open is a save: the page opens crates itself and the server replays them from the seed', async () => {
+  const me = await login();
+  const s = await start(me);
+  const forged = Core.clone(s); forged.cr = 50; forged.opened = 3; forged.charms = ['heart'];
+  const f = await send(me, 'open', forged);
+  assert.strictEqual(f.body.state.cr, 0); assert.strictEqual(f.body.state.opened, 0); assert.deepStrictEqual(f.body.state.charms, []);
+  // earn one for real: find the first break that drops a crate
+  const t = Core.tierOf(s), bed = D.ORES.findIndex((o) => o.timed);
+  let b = 0; while (!(Core.rnd(s.seed, b, 2) < Core.crateChance(s)) || Core.oreAt(s.seed, b, t, s.pres) === bed) b++;
+  const p = Core.clone(f.body.state);
+  let hit = 0; while (p.breaks <= b) { p.clicks++; hit++; if (hit >= Core.hitsFor(p, Core.nextBlock(p))) { hit = 0; Core.breakBlock(p); } }
+  p.hitB = hit;
+  assert.ok(Core.unopened(p) >= 1);
+  const rw = Core.openCrate(p);
+  await age(me, p.clicks / 10 + 5);
+  const r = await send(me, 'open', p);
+  assert.deepStrictEqual(r.body.flags, []);
+  assert.strictEqual(r.body.state.opened, 1);
+  if (rw.type === 'dust') assert.strictEqual(r.body.state.dust, rw.n);
+  if (rw.type === 'charm') assert.ok(r.body.state.charms.includes(rw.id));
 });
 
 test('prestige needs a worthwhile run', async () => {
   const me = await login();
-  await act(me, 'claim', 'POST', { guest: null });
-  const r = await act(me, 'prestige', 'POST', { s: {} });
+  const s = await start(me);
+  const r = await send(me, 'prestige', s);
   assert.strictEqual(r.body.ok, false);
 });
 
@@ -109,17 +209,18 @@ test('/api/quest?top=1 still serves the quest board', async () => {
 
 test('raids: the server keeps the start time and will not pay early or twice', async () => {
   const me = await login();
-  const s = (await act(me, 'claim', 'POST', { guest: null })).body.state;
-  const st = await act(me, 'xstart', 'POST', { s: pack(s), id: 'dungeon' });
+  let s = await start(me);
+  const st = await send(me, 'xstart', s, { id: 'dungeon' });
   assert.strictEqual(st.body.ok, true); assert.strictEqual(st.body.state.exp.id, 'dungeon');
-  assert.strictEqual((await act(me, 'xstart', 'POST', { s: pack(s), id: 'rush' })).body.ok, false);
-  const early = await act(me, 'xclaim', 'POST', { s: pack(s) });
-  assert.ok(early.body.raid.wait > 0); assert.ok(early.body.state.exp);
+  s = Core.clone(st.body.state);
+  const again = await send(me, 'xstart', s, { id: 'rush' }); assert.strictEqual(again.body.ok, false); s = Core.clone(again.body.state);
+  const early = await send(me, 'xclaim', s);
+  assert.ok(early.body.raid.wait > 0); assert.ok(early.body.state.exp); s = Core.clone(early.body.state);
   // the page cannot move the start time: only the server's clock counts
-  const forged = await act(me, 'xclaim', 'POST', { s: { ...pack(s), exp: { id: 'dungeon', t0: 0 } } });
-  assert.ok(forged.body.raid.wait > 0);
-  const r = JSON.parse(await kv.redis(['GET', 'ls:idle:u:' + me.id])); r.s.exp.t0 -= 6 * 60000; await kv.redis(['SET', 'ls:idle:u:' + me.id, JSON.stringify(r)]);
-  const done = await act(me, 'xclaim', 'POST', { s: pack(s) });
+  const forged = await send(me, 'xclaim', { ...s, exp: { id: 'dungeon', t0: 0 } });
+  assert.ok(forged.body.raid.wait > 0); s = Core.clone(forged.body.state);
+  const r = await stored(me); r.s.exp.t0 -= 6 * 60000; await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]);
+  const done = await send(me, 'xclaim', s);
   assert.strictEqual(done.body.ok, true); assert.strictEqual(done.body.state.exp, null); assert.strictEqual(done.body.state.xn, 1);
-  assert.strictEqual((await act(me, 'xclaim', 'POST', { s: pack(s) })).body.raid, null);
+  assert.strictEqual((await send(me, 'xclaim', Core.clone(done.body.state))).body.raid, null);
 });

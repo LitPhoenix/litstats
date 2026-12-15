@@ -1,0 +1,238 @@
+{
+ "note": "A Lit Mines save from data version 2, frozen. Never edit it: every future update must still load it.",
+ "points": 235,
+ "s": {
+  "v": 2,
+  "rev": 57,
+  "seed": 424242,
+  "t": 1797000000000,
+  "ore": 3563420.425156799,
+  "life": 5026449,
+  "all": 5026449,
+  "gens": [
+   60,
+   40,
+   30,
+   12,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "ups": [
+   "g0a",
+   "g0b",
+   "g1a",
+   "g2a"
+  ],
+  "ench": {
+   "eff": 3,
+   "fort": 1
+  },
+  "karma": [],
+  "pres": 0,
+  "tok": 0,
+  "clicks": 9000,
+  "breaks": 6000,
+  "jerry": 7,
+  "fz": 0,
+  "fzU": 0,
+  "hitB": 0,
+  "cr": 4,
+  "cb": 0,
+  "opened": 3,
+  "dust": 41,
+  "spent": 0,
+  "ores": {
+   "stone": 3606,
+   "coal": 1217,
+   "gold": 292,
+   "iron": 631,
+   "lapis": 84,
+   "redstone": 126,
+   "diamond": 37,
+   "emerald": 7
+  },
+  "charms": [
+   "clover",
+   "apple"
+  ],
+  "skins": [
+   "default",
+   "lapis"
+  ],
+  "skin": "lapis",
+  "trail": "none",
+  "exp": {
+   "id": "dungeon",
+   "t0": 1797000006000
+  },
+  "xn": 3,
+  "xw": {
+   "dungeon": 2
+  },
+  "bed": 12,
+  "bif": 0,
+  "inv": {
+   "stone": 3639,
+   "coal": 1240,
+   "gold": 295,
+   "iron": 637,
+   "lapis": 86,
+   "redstone": 129,
+   "diamond": 42,
+   "emerald": 7,
+   "log": 10,
+   "planks": 6,
+   "crafting_table": 1,
+   "stick": 4,
+   "iron_ingot": 2,
+   "shears": 1,
+   "leaves": 1,
+   "fishing_rod": 1,
+   "string": 8,
+   "name_tag": 1,
+   "flint": 2
+  },
+  "got": {
+   "planks": 12,
+   "crafting_table": 1,
+   "stick": 4,
+   "shears": 1,
+   "log": 1,
+   "leaves": 1,
+   "fishing_rod": 1,
+   "string": 8,
+   "name_tag": 1,
+   "flint": 2
+  },
+  "pk": 0,
+  "sock": {
+   "1": "emerald"
+  },
+  "known": [
+   "1:emerald"
+  ],
+  "tried": [
+   "1:emerald",
+   "0:coal"
+  ],
+  "g": {
+   "shaft": {
+    "n": 1,
+    "b": 1,
+    "t": 1797000005000,
+    "w": 1,
+    "x": 1,
+    "best": 0
+   },
+   "fish": {
+    "n": 0,
+    "b": 0,
+    "t": 0,
+    "w": 0,
+    "x": 0,
+    "best": 0
+   },
+   "lamps": {
+    "n": 0,
+    "b": 0,
+    "t": 0,
+    "w": 0,
+    "x": 0,
+    "best": 0
+   },
+   "brew": {
+    "n": 0,
+    "b": 0,
+    "t": 0,
+    "w": 0,
+    "x": 0,
+    "best": 0
+   },
+   "notes": {
+    "n": 0,
+    "b": 0,
+    "t": 0,
+    "w": 0,
+    "x": 0,
+    "best": 0
+   }
+  },
+  "uses": {
+   "punch_tree": 1,
+   "shear_tree": 1,
+   "enc_lake": 1,
+   "enc_dungeon": 1
+  },
+  "last": {
+   "punch_tree": 1797000001000,
+   "shear_tree": 1797000002000
+  },
+  "made": {
+   "planks": 3,
+   "crafting_table": 1,
+   "stick": 1,
+   "shears": 1
+  },
+  "pok": {},
+  "sk": {},
+  "q": {
+   "q_tools": 1,
+   "q_fish": 1,
+   "q_sign": 1
+  },
+  "qd": [],
+  "lore": [
+   "l_lake",
+   "l_dungeon"
+  ],
+  "held": null,
+  "ach": [
+   "br0",
+   "br1",
+   "br2",
+   "bed0",
+   "bed1",
+   "li0",
+   "cl0",
+   "ju0",
+   "cr0",
+   "g0_0",
+   "g0_1",
+   "g1_1",
+   "g2_1",
+   "o_stone",
+   "o_coal",
+   "o_iron",
+   "o_gold",
+   "o_redstone",
+   "o_lapis",
+   "o_diamond",
+   "o_emerald",
+   "so0",
+   "sh0",
+   "shnf",
+   "ench1",
+   "charm1",
+   "mk_lake",
+   "mk_dungeon",
+   "cf0",
+   "cf2",
+   "lore1"
+  ],
+  "eggs": [
+   "moon",
+   "grass",
+   "tree",
+   "gg",
+   "f3"
+  ]
+ }
+}

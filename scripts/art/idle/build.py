@@ -251,45 +251,45 @@ CART = [
 ]
 CARTP = {"k": K, "G": "#8d93a6", "g": "#b4bacb", "d": "#6b7083", "D": "#4a4e5e", "W": "#2b2d3a", "w": "#6b7083", "y": "#f2c230", "Y": "#fff3a0", "r": "#6b4630"}
 
-GOLEM = [
+GOLEM = [  # iron golem bust: small head, heavy brow, red eyes, the long nose, broad shoulders with vines
     "................",
-    "...kkkkkkkkkk...",
-    "..kIiiiiiiiiik..",
-    ".kIiiiiiiiiiiIk.",
-    ".kIiVviiiiiiviIk",
-    ".kIkkiiiiiikkIk.",
-    ".kIiiiiRRiiiiIk.",
-    ".kIiiiiRRiiiiIk.",
-    ".kIIiiiRRiiiIIk.",
-    "..kIIiiiiiiIIk..",
-    "..kkIIIIIIIIkk..",
-    "...kIIIIIIIIk...",
-    "...kIiVvIIIIk...",
-    "...kIIIIIIIIk...",
     "....kkkkkkkk....",
+    "...kiiiiiiiik...",
+    "...kiiiiiiiIk...",
+    "...kDDDDDDDDk...",
+    "...kIRDIIDRIk...",
+    "...kIIINdIIIk...",
+    "...kIIINdIIIk...",
+    "...kIIINdIIIk...",
+    "..kkkIINdIIkkk..",
+    ".kiiiIIkkIIiiik.",
+    "kiIVIIIIIIIIIIIk",
+    "kIVvIIIIIIIIVIIk",
+    "kIIvIIIIIIIIvVDk",
+    ".kkkkkkkkkkkkkk.",
     "................",
 ]
-GOLEMP = {"k": K, "I": "#a8aab8", "i": "#d4d6e2", "V": "#3a7a3a", "v": "#5aa84a", "R": "#a06048"}
+GOLEMP = {"k": K, "i": "#d8d0c2", "I": "#a9a194", "D": "#5c5449", "N": "#c4bcad", "d": "#857d70", "R": "#c02a2a", "V": "#2f6a32", "v": "#5aa84a"}
 
-TNT = [
+TNT = [  # the label has a white margin all round and five-row letters, so it reads at 2x
     "................",
-    "..kkkkkkkkkkkk..",
-    ".kRrRrRrRrRrRRk.",
-    ".kRrRrRrRrRrRRk.",
-    ".kRRRRRRRRRRRRk.",
-    ".kwwwwwwwwwwwwk.",
-    ".kwTTTwNNwTTTwk.",
-    ".kwwTwwNNNwTwwk.",
-    ".kwwTwwNwNNTwwk.",
-    ".kwwTwwNwwNTwwk.",
-    ".kwwwwwwwwwwwwk.",
-    ".kRRRRRRRRRRRRk.",
-    ".kRrRrRrRrRrRRk.",
-    ".kRrRrRrRrRrRRk.",
-    "..kkkkkkkkkkkk..",
+    "kkkkkkkkkkkkkkkk",
+    "kRrRrRrRrRrRrRRk",
+    "kRrRrRrRrRrRrRRk",
+    "kwwwwwwwwwwwwwwk",
+    "kwTTTwNwwNwTTTwk",
+    "kwwTwwNNwNwwTwwk",
+    "kwwTwwNwNNwwTwwk",
+    "kwwTwwNwwNwwTwwk",
+    "kwwTwwNwwNwwTwwk",
+    "kwwwwwwwwwwwwwwk",
+    "kRrRrRrRrRrRrRRk",
+    "kRrRrRrRrRrRrRRk",
+    "kDDDDDDDDDDDDDDk",
+    "kkkkkkkkkkkkkkkk",
     "................",
 ]
-TNTP = {"k": K, "R": "#a82a2a", "r": "#d8483e", "w": "#ece6e0", "T": "#2a2230", "N": "#2a2230"}
+TNTP = {"k": K, "R": "#a82a2a", "r": "#d8483e", "D": "#6a1414", "w": "#ece6e0", "T": "#2a2230", "N": "#2a2230"}
 
 BEACON = [
     "................",
@@ -844,9 +844,9 @@ ICONS = {
     "i_sign": ["................", ".kkkkkkkkkkkkkk.", ".kbbbbbbbbbbbbk.", ".kbBBBBBBBBBBbk.", ".kbbbbbbbbbbbbk.", ".kbBBBBBBBBbbbk.",
                ".kbbbbbbbbbbbbk.", ".kbBBBBBBbbbbbk.", ".kbbbbbbbbbbbbk.", ".kkkkkkBBkkkkkk.", "......kBBk......", "......kBBk......",
                "......kBBk......", "......kBBk......", "......kkkk......", "................"],
-    "i_banner": ["................", "..kkkkkkkkkkkk..", "..kNNNNNNNNNNk..", "...kRRRRRRRRk...", "...kRRRRRRRRk...", "...kYYYYYYYYk...",
-                 "...kYYYYYYYYk...", "...kGGGGGGGGk...", "...kGGGGGGGGk...", "...kLLLLLLLLk...", "...kLLLLLLLLk...", "...kPPPPPPPPk...",
-                 "...kPPPkkPPPk...", "...kPPk..kPPk...", "...kkk....kkk...", "................"],
+    "i_banner": ["................", "..kkkkkkkkkkkk..", "..kNNNNNNNNNNk..", "...kRRRRRRRRk...", "...kRRRRRRRRk...", "...kRRRRRRRRk...",
+                 "...kGGGGGGGGk...", "...kGGGGGGGGk...", "...kGGGGGGGGk...", "...kLLLLLLLLk...", "...kLLLLLLLLk...", "...kLLLLLLLLk...",
+                 "...kLLLkkLLLk...", "...kLLk..kLLk...", "...kkk....kkk...", "................"],
     "i_xp": ["................", "......kkkk......", "......kBBk......", ".....kkkkkk.....", "......kWWk......", ".....kWggWk.....",
              "....kWgGGgWk....", "...kWgGgGGgWk...", "...kWGGgGgGWk...", "...kWgGGgGGWk...", "...kWGgGGgGWk...", "...kWgGGGGgWk...",
              "....kWGGGGWk....", ".....kkkkkk.....", "................", "................"],
@@ -859,6 +859,15 @@ ICONS = {
 }
 for _k, _rows in ICONS.items():
     SPRITES[_k] = from_map(_rows, ICON_P)
+
+# round 3: items, tools, food, fish, brewing, landmarks, game blocks, advancement frames (scripts/art/idle/items.py)
+import items as _items  # noqa: E402
+SPRITES.update(_items.make(K, from_map))
+SPRITES.update(_items.frames(K))
+# other names for the same picture (one copy in the atlas)
+ALIAS = {"i_rod": "it_fishing_rod", "i_potion": "it_potion", "i_gapple": "it_golden_apple", "i_wool": "it_wool", "i_fish": "it_cod",
+         "i_page": "it_page", "i_shears": "it_shears", "i_table": "it_crafting_table", "i_furnace": "it_furnace", "i_lamp": "lamp_on",
+         "it_compass": "i_compass", "it_diamond": "ore_diamond"}
 
 
 def build_scene():
@@ -951,6 +960,8 @@ def pack():
         x += w
         row_h = max(row_h, h)
     atlas_h = y + row_h
+    for a, b in ALIAS.items():
+        items[a] = items[b]
     img = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
     for name, spr, px, py in placed:
         img.alpha_composite(spr.composite(), (px, py))
