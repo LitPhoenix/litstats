@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const kv = require('../api/_kv');
 const handler = require('../api/idle');
+// The save check is private (not in the public repo): tests that save skip where it is missing.
+const NEEDS_CHECK = { skip: !require('../assets/js/idle-core.js').hasChecker() && 'needs the private save check' };
 const Core = require('../assets/js/idle-core.js');
 const D = require('../assets/js/idle-data.js');
 const SEC = require('../assets/js/idle-secrets.js');
@@ -73,7 +75,7 @@ test('a guest claim is clamped to an honest Prestige 1, and only real secrets co
   } finally { SEC.S.splice(SEC.S.indexOf(e), 1); }
 });
 
-test('an honest save is kept; an inflated one is clamped and counted', async () => {
+test('an honest save is kept; an inflated one is clamped and counted', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   await age(me, 120); s.clicks = 100; s.breaks = 20; s.ore = 40; s.life = 40;
@@ -86,7 +88,7 @@ test('an honest save is kept; an inflated one is clamped and counted', async () 
   assert.strictEqual((await stored(me)).k.length, 1);
 });
 
-test('small strikes close together count once; gross ones always count', async () => {
+test('small strikes close together count once; gross ones always count', NEEDS_CHECK, async () => {
   const me = await login();
   let s = await start(me);
   for (let i = 0; i < 3; i++) {
@@ -100,7 +102,7 @@ test('small strikes close together count once; gross ones always count', async (
   assert.strictEqual((await stored(me)).k.length, 2);
 });
 
-test('three strikes hide a player from the board until an admin clears them', async () => {
+test('three strikes hide a player from the board until an admin clears them', NEEDS_CHECK, async () => {
   const me = await login('Cheater'), fair = await login('Fair');
   let a = await start(me, { tok: 1, ach: ['br0', 'br1'] });
   await start(fair, { tok: 1, ach: ['br0'] });
@@ -111,7 +113,7 @@ test('three strikes hide a player from the board until an admin clears them', as
   assert.ok(rows.some((r) => r.n === 'Fair'));
 });
 
-test('a save from another tab is stale: nothing is written and nothing is counted', async () => {
+test('a save from another tab is stale: nothing is written and nothing is counted', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   await age(me, 30);
@@ -126,7 +128,7 @@ test('a save from another tab is stale: nothing is written and nothing is counte
   assert.strictEqual(await kv.redis(['GET', KEY(me.id)]), before);
 });
 
-test('the same tab one save behind (a lost keepalive) is checked softly', async () => {
+test('the same tab one save behind (a lost keepalive) is checked softly', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   await age(me, 30);
@@ -139,7 +141,7 @@ test('the same tab one save behind (a lost keepalive) is checked softly', async 
   assert.ok(rb.body.state.ore < 1e6); assert.strictEqual((await stored(me)).k.length, 0);
 });
 
-test('an old page (other data version) is told to reload and is not struck', async () => {
+test('an old page (other data version) is told to reload and is not struck', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   await age(me, 30); s.ore = 1e20; s.life = 1e20;
@@ -148,7 +150,7 @@ test('an old page (other data version) is told to reload and is not struck', asy
   assert.strictEqual((await stored(me)).k.length, 0);
 });
 
-test('a warm save costs at most 4 storage commands, and the board only moves when points do', async () => {
+test('a warm save costs at most 4 storage commands, and the board only moves when points do', NEEDS_CHECK, async () => {
   const me = await login();
   let s = await start(me);
   await age(me, 10); s.clicks = 1;
@@ -166,7 +168,7 @@ test('a warm save costs at most 4 storage commands, and the board only moves whe
   assert.ok(top.length >= 1);
 });
 
-test('open is a save: the page opens crates itself and the server replays them from the seed', async () => {
+test('open is a save: the page opens crates itself and the server replays them from the seed', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   const forged = Core.clone(s); forged.cr = 50; forged.opened = 3; forged.charms = ['heart'];
@@ -188,7 +190,7 @@ test('open is a save: the page opens crates itself and the server replays them f
   if (rw.type === 'charm') assert.ok(r.body.state.charms.includes(rw.id));
 });
 
-test('prestige needs a worthwhile run', async () => {
+test('prestige needs a worthwhile run', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);
   const r = await send(me, 'prestige', s);
@@ -207,7 +209,7 @@ test('/api/quest?top=1 still serves the quest board', async () => {
   assert.strictEqual(r.status, 200); assert.ok(Array.isArray(r.body.games));
 });
 
-test('raids: the server keeps the start time and will not pay early or twice', async () => {
+test('raids: the server keeps the start time and will not pay early or twice', NEEDS_CHECK, async () => {
   const me = await login();
   let s = await start(me);
   const st = await send(me, 'xstart', s, { id: 'dungeon' });
@@ -225,7 +227,7 @@ test('raids: the server keeps the start time and will not pay early or twice', a
   assert.strictEqual((await send(me, 'xclaim', Core.clone(done.body.state))).body.raid, null);
 });
 
-test('god dash: an admin finds a player, edits the save, and the open page steps aside', async (t) => {
+test('god dash: an admin finds a player, edits the save, and the open page steps aside', NEEDS_CHECK, async (t) => {
   process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
   const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
   const me = await login('GodTarget'); let s = await start(me);
@@ -251,7 +253,7 @@ test('god dash: an admin finds a player, edits the save, and the open page steps
 });
 function C_tick(s, sec) { Core.tick(s, sec); }
 
-test('god dash: lowering prestige moves the save the game way, and the next saves are clean', async (t) => {
+test('god dash: lowering prestige moves the save the game way, and the next saves are clean', NEEDS_CHECK, async (t) => {
   process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
   const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
   const me = await login('Demoted'); await start(me);

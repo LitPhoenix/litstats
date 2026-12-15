@@ -695,7 +695,7 @@
     const target = S.ore; shownOre += (target - shownOre) * (force ? 1 : 0.35); if (Math.abs(target - shownOre) < 0.5) shownOre = target;
     txt($('#im-ore'), fmt(shownOre));
     const m = mult();
-    txt($('#im-per'), fmt(C.rate(S) * m) + ' ore per second' + (m > 1 ? ' (frenzy)' : ''));
+    txt($('#im-per'), fmt(C.rate(S) * m) + ' ore per second' + (m > 1 ? ' (frenzy)' : '') + (S.boost > 0 ? ' (x' + (1 + S.boost) + ' boost)' : ''));
     const g = goal();
     txt($('#im-goal-n'), g.cost != null ? 'Cheapest: ' + g.name + ' (' + fmt(g.cost) + ')' : g.name);
     txt($('#im-goal-p'), g.left); const gb = $('#im-goal'); if (gb._can !== !!g.can) { gb._can = !!g.can; gb.classList.toggle('can', !!g.can); }
@@ -814,7 +814,7 @@
     } catch (e) { backoff(); return null; }
   }
   function backoff() { const steps = [30, 60, 120, 300]; Q.nextAt = now() + steps[Math.min(Q.fails, steps.length - 1)] * 1000; Q.fails++; status('Could not reach the server. Your progress is kept here and saves when it can.'); }
-  const body = (extra) => { S.hitB = hitCount; return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV }, extra || {}); };
+  const body = (extra) => { S.hitB = hitCount; if (S.mult == null) S.mult = 1; return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV }, extra || {}); };
   /** Take the server's answer. Returns false when this page should stop. */
   function absorb(r, whole) {
     if (!r || !r.state) return false;
@@ -1011,7 +1011,7 @@
     buildHotbar(); newSplash(); setHeld(S.held); showTab('mine'); newBlock(); paint(true); paintSyn(); paintAP(); paintStatus();
     if (cfg.bedAt && cfg.bedAt.n === S.breaks && now() > cfg.bedAt.until) bedrockGone();
     C.refreshLore(S); C.questAdvance(S);
-    started = true; last = performance.now(); requestAnimationFrame(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep();
+    started = true; last = performance.now(); requestAnimationFrame(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep(); qaTools();
     window.addEventListener('pagehide', () => { saveLocal(); keepalive(); });
   }
   async function claimFlow() {
@@ -1025,6 +1025,20 @@
       };
       $('#m-skip').onclick = () => { closeLayer(); try { localStorage.removeItem('litmines_claim'); } catch (e) { /* ok */ } res(null); };
     });
+  }
+  /* QA helpers for test builds: ?qa=1 (or localStorage lm_qa = 1) puts them on LM.qa. The server only honours them on test accounts. */
+  function qaTools() {
+    let on = /[?&]qa=1(&|$)/.test(location.search);
+    try { on = on || localStorage.getItem('lm_qa') === '1'; } catch (e) { /* ok */ }
+    if (!on) return;
+    const call = async (op, args) => {
+      if (mode !== 'synced') { toast('QA helpers need a signed-in save.', 'warn'); return false; }
+      const r = await send('qa', { op, args: args || null }, true);
+      if (r && r.msg) toast(esc(r.msg)); else if (r && r.error) toast(esc(r.error), 'warn');
+      return !!(r && r.ok);
+    };
+    A.qa = { boost: () => call('boost'), give: (id, n) => call('give', { id, n }), crates: (n) => call('give', { id: 'crate', n }), prestige: () => call('prestige') };
+    console.info('[Lit Mines] QA helpers on: LM.qa.boost(), LM.qa.give(id, n), LM.qa.crates(n)');
   }
   async function init() {
     await Promise.all([loadArt(), checkOtherTabs()]);

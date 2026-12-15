@@ -63,6 +63,30 @@ async function writeRec(user, rec, member, force) {
 }
 const out = (rec, member, extra) => ({ state: rec.s, member, ap: Core.points(rec.s), now: Date.now(), rev: rec.s.rev || 0, ...extra });
 
+/* Server-only plugins that are not in the public repo: the save check (check.js), and moderation and events (mod.js).
+   Live, they come from a private deployment setting (LM_EXT) that npm run ship writes from api/_private/ on the
+   owner's computer; locally they are read from that folder. Without the save check, progress is not saved: the page
+   keeps it and tries again later, so a missing check never lets anything through. */
+const PRIV = (() => {
+  let files = {};
+  try { if (process.env.LM_EXT) files = JSON.parse(require('zlib').gunzipSync(Buffer.from(process.env.LM_EXT, 'base64')).toString('utf8')) || {}; }
+  catch (e) { console.error('Lit Mines: the private setting could not be read.'); }
+  const load = (name) => {
+    try {
+      if (typeof files[name] === 'string') { const m = { exports: {} }; new Function('module', 'exports', files[name])(m, m.exports); return m.exports; }
+      return require(require('path').join(__dirname, '_private', name));
+    } catch (e) { return null; }
+  };
+  return { check: load('check.js'), mod: load('mod.js') };
+})();
+if (PRIV.check) Core.useChecker(PRIV.check);
+else if (process.env.VERCEL) console.error('Lit Mines: the save check is not loaded, so saves wait until it is.');
+const ext = PRIV.mod;
+/* plugin hooks: visit (each signed-in request), before (ahead of the save check), extra (actions not built in here),
+   refused (an admin action without admin rights), clear (an admin clears a player), notes (lines for the admin page) */
+const hook = async (name, ctx) => { if (!ext || typeof ext[name] !== 'function') return null; try { return await ext[name](ctx); } catch (e) { return null; } };
+const store = (id, rec) => kv.redis(['SET', K(id), JSON.stringify(rec)]);
+
 /* ---- god dash (the admin page): find a player, read their save, change it ---- */
 async function godFind(q) {
   q = q.trim().toLowerCase();
@@ -83,7 +107,7 @@ const GOD_CAT = () => ({
 function godView(id, rec) {
   const s = rec.s;
   return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).length, edits: rec.adm || [],
-    s: { pres: s.pres, tok: s.tok, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
+    s: { pres: s.pres, tok: s.tok, boost: s.boost || 0, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
     cat: GOD_CAT() };
 }
 /** Apply the admin's changes to a save. Unknown ids are dropped; a number that makes no sense refuses the whole edit. */
@@ -91,14 +115,14 @@ function godEdit(s, e) {
   const n = (k, max) => { if (e[k] == null || e[k] === '') return undefined; const v = Number(e[k]); if (!Number.isFinite(v) || v < 0 || v > max) throw k; return v; };
   try {
     const st = {};
-    [['pres', 1000, 1], ['tok', 1e300, 1], ['ore', 1e300], ['life', 1e300], ['all', 1e300], ['dust', 1e12, 1], ['pk', D.FORGE.length - 1, 1], ['crates', 1e6, 1]]
+    [['pres', 1000, 1], ['tok', 1e300, 1], ['boost', 9], ['ore', 1e300], ['life', 1e300], ['all', 1e300], ['dust', 1e12, 1], ['pk', D.FORGE.length - 1, 1], ['crates', 1e6, 1]]
       .forEach(([k, max, int]) => { const v = n(k, max); if (v !== undefined) st[k] = int ? Math.floor(v) : v; });
     const gens = Array.isArray(e.gens) ? e.gens.slice(0, D.GENS.length).map((v) => { const x = Number(v); if (!Number.isFinite(x) || x < 0 || x > 1e7) throw 'gens'; return Math.floor(x); }) : null;
     const okItem = new Set([...D.ORES.map((o) => o.id), ...D.ITEMS.map((x) => x.id)]), inv = {};
     if (e.inv && typeof e.inv === 'object') Object.keys(e.inv).forEach((k) => { if (!okItem.has(k)) return; const x = Number(e.inv[k]); if (!Number.isFinite(x) || x < 0 || x > 1e12) throw 'inv'; inv[k] = Math.floor(x); });
     // every value checked: now change the save. A new prestige moves the save the way the game would (a fresh run there).
     if (st.pres !== undefined && st.pres !== s.pres) Core.movePrestige(s, st.pres);
-    ['tok', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
+    ['tok', 'boost', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
     if (st.crates !== undefined) { s.cb = st.crates + s.opened - s.cr; if (s.cb < 0) { s.cb = 0; s.opened = s.cr - st.crates; } }
     if (gens) gens.forEach((x, i) => { s.gens[i] = x; });
     Object.keys(inv).forEach((k) => { if (inv[k]) s.inv[k] = inv[k]; else delete s.inv[k]; });
@@ -142,26 +166,26 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'clear') {
-      if (!isAdmin(req)) return fail(res, 403, 'Forbidden');
+      if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const id = String(body(req).id || ''); const rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      rec.h = 0; rec.k = []; rec.ap = Core.points(rec.s);
+      rec.h = 0; rec.k = []; await hook('clear', { rec }); rec.ap = Core.points(rec.s);
       await kv.pipeline([['SET', K(id), JSON.stringify(rec)], ['ZADD', BOARD, String(rec.ap), id]]);
       return res.status(200).json({ ok: true });
     }
 
     /* god dash: an edit counts as a save from another device, so a page that is open steps aside instead of writing over it */
     if (action === 'afind' || action === 'aget' || action === 'aset') {
-      if (!isAdmin(req)) return fail(res, 403, 'Forbidden');
+      if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const b = req.method === 'POST' ? body(req) : req.query;
-      if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')) });
+      if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')), checks: { save: Core.hasChecker(), mod: !!ext } });
       const id = String(b.id || '').slice(0, 64), rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      if (action === 'aget') return res.status(200).json(godView(id, rec));
+      if (action === 'aget') return res.status(200).json({ ...godView(id, rec), notes: (await hook('notes', { rec })) || [] });
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
       const err = godEdit(rec.s, b.s && typeof b.s === 'object' ? b.s : {});
       if (err) return fail(res, 400, err);
-      if (b.unflag) { rec.h = 0; rec.k = []; }
+      if (b.unflag) { rec.h = 0; rec.k = []; await hook('clear', { rec }); }
       Core.checkAch(rec.s);
       rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = 'admin';
       rec.adm = [...(rec.adm || []), { t: Date.now(), f: Object.keys(b.s || {}).slice(0, 20).concat(b.unflag ? ['unflag'] : []) }].slice(-10);
@@ -177,6 +201,7 @@ module.exports = async (req, res) => {
     if (!user) return fail(res, 401, 'Sign in with Discord first.');
     const rec = await readRec(user.id);
     const now = Date.now();
+    if (rec && await hook('visit', { rec, now, req, action })) await store(user.id, rec); // a plugin changed the record
 
     if (action === 'load') {
       if (!rec) return res.status(200).json({ none: true });
@@ -206,7 +231,11 @@ module.exports = async (req, res) => {
     }
 
     if (!rec) return fail(res, 409, 'Start a run first.');
-    if (!['save', 'open', 'xstart', 'xclaim', 'prestige'].includes(action)) return fail(res, 400, 'Unknown action.');
+    if (!['save', 'open', 'xstart', 'xclaim', 'prestige'].includes(action)) {
+      const x = await hook('extra', { action, req, body: b, rec, user, now, member: () => memberFlag(user, rec, now), save: (m) => writeRec(user, rec, m, false), out });
+      if (x) return res.status(x.status || 200).json(x.body);
+      return fail(res, 400, 'Unknown action.');
+    }
     const sent = b.s && typeof b.s === 'object' ? b.s : null;
     const tab = tabOf(b.tab), cur = rec.s.rev || 0, rev = Number.isFinite(b.rev) ? Math.floor(b.rev) : null;
     const reload = b.dv !== Core.DV;
@@ -217,6 +246,8 @@ module.exports = async (req, res) => {
       soft = true; // this tab, with an answer it never got (a keepalive on the way out): check it gently
     }
     const member = await memberFlag(user, rec, now), prevPres = rec.s.pres;
+    const touched = await hook('before', { action, body: b, sent, prev: rec.s, rec, now, rev, cur, soft });
+    if (!Core.hasChecker()) { if (touched) await store(user.id, rec); res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment. Your progress is kept on this device.'); }
     const r = settle(rec, sent, member, soft, now);
     const extra = { flags: r.flags, clamps: r.clamps };
     if (reload) extra.reload = true;
@@ -239,3 +270,4 @@ module.exports = async (req, res) => {
     return fail(res, 500, 'Could not reach the mine right now. Try again.');
   }
 };
+module.exports._ext = ext; // for the tests

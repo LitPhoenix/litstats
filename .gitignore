@@ -21,3 +21,6 @@ secrets/
 # Python bytecode from the art build
 __pycache__/
 *.pyc
+
+# server-only plugins (the save check, moderation): never in the public repo, ship sends them to Vercel privately
+api/_private/

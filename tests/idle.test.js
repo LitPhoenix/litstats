@@ -118,175 +118,6 @@ test('enchantments and karma charge their currency', () => {
   s.pres = 1; assert.ok(C.buyKarma(s, 'k_head')); assert.strictEqual(C.buyKarma(s, 'k_click'), false);
 });
 
-/* ---------- the server check ---------- */
-function playedHonestly(seconds = 300, cps = 4) {
-  const s = player(); s.ore = 5000; s.life = 5000; s.all = 5000;
-  C.buyGen(s, 0, 5); C.buyGen(s, 1, 3);
-  const prev = C.clone(s);
-  const sent = C.clone(s); let hit = 0;
-  for (let t = 0; t < seconds; t++) {
-    C.tick(sent, 1);
-    for (let c = 0; c < cps; c++) { sent.clicks++; hit++; if (hit >= C.hitsFor(sent, C.nextBlock(sent))) { hit = 0; if (D.ORES[C.nextBlock(sent)].timed) C.skipBlock(sent); else C.breakBlock(sent); } }
-  }
-  sent.hitB = hit;
-  return { prev, sent, now: T0 + seconds * 1000 };
-}
-
-test('bound accepts an honest save as it is', () => {
-  const { prev, sent, now } = playedHonestly();
-  const r = C.bound(prev, sent, { now });
-  assert.strictEqual(r.strikes, 0, r.flags.join(','));
-  assert.deepStrictEqual(r.clamps, []);
-  assert.ok(Math.abs(r.state.ore - sent.ore) < 1e-6 * sent.ore + 1);
-  assert.strictEqual(r.state.breaks, sent.breaks);
-});
-
-test('bound: a half-mined block carries over to the next save', () => {
-  const s = player(); s.pk = 0; const prev = C.clone(s);
-  // three swings into a block that needs more than three, then a save
-  let k = 0; while (C.hitsBy(D.ORES[C.oreAt(s.seed, k, 0, 0)], 1) < 4) k++;
-  const a = C.clone(prev); a.breaks = 0; a.clicks = 0;
-  for (let b = 0; b < k; b++) { const need = C.hitsFor(a, C.nextBlock(a)); a.clicks += need; C.breakBlock(a); }
-  a.clicks += 3; a.hitB = 3;
-  const r1 = C.bound(prev, a, { now: T0 + 60000 });
-  assert.strictEqual(r1.strikes, 0, r1.flags.join(',')); assert.strictEqual(r1.state.hitB, 3);
-  // finish that block with one more swing: only one click in the new window
-  const b2 = C.clone(r1.state); const need = C.hitsFor(b2, C.nextBlock(b2)); b2.clicks += need - 3; C.breakBlock(b2); b2.hitB = 0;
-  const r2 = C.bound(r1.state, b2, { now: T0 + 61000 });
-  assert.strictEqual(r2.strikes, 0, r2.flags.join(',')); assert.deepStrictEqual(r2.clamps, []);
-  assert.strictEqual(r2.state.breaks, b2.breaks);
-});
-
-test('bound: frenzy from a crate is credited, and a frenzy running across a save too', () => {
-  // a player who opens a frenzy crate and clicks hard during it
-  let seed = 1; while (C.crateReward(seed, 0).type !== 'frenzy') seed++;
-  const s = player(seed); s.ore = 1e6; s.life = 1e6; s.all = 1e6; C.buyGen(s, 1, 10); s.cb = 1; // a crate from Jerry, say
-  const prev = C.clone(s), sent = C.clone(s);
-  sent.jerry = 0; const rw = C.openCrate(sent); assert.strictEqual(rw.type, 'frenzy');
-  let fzU = T0 + D.RULES.frenzySecs * 1000, hit = 0;
-  for (let t = 0; t < 40; t++) { // 30 s frenzy then 10 s plain, 12 clicks a second
-    const m = T0 + t * 1000 < fzU ? D.RULES.frenzyMul : 1; C.tick(sent, 1, m);
-    for (let c = 0; c < 12; c++) { sent.clicks++; hit++; if (hit >= C.hitsFor(sent, C.nextBlock(sent))) { hit = 0; if (D.ORES[C.nextBlock(sent)].timed) C.skipBlock(sent); else C.breakBlock(sent, m); } }
-  }
-  sent.hitB = hit; sent.fzU = fzU;
-  // save in the middle of the frenzy: 20 s in
-  const mid = C.clone(sent);
-  const r = C.bound(prev, sent, { now: T0 + 40000 });
-  assert.strictEqual(r.strikes, 0, r.flags.join(',')); assert.deepStrictEqual(r.clamps, [], r.clamps.join(','));
-  assert.ok(mid);
-});
-
-test('bound: a Jerry frenzy that started before the save keeps paying after it', () => {
-  let seed = 1; while (C.jerryReward(seed, 0).type !== 'frenzy') seed++;
-  const s = player(seed); s.ore = 1e6; s.life = 1e6; s.all = 1e6; C.buyGen(s, 1, 10);
-  const prev = C.clone(s), a = C.clone(s);
-  C.jerryClick(a); a.fzU = T0 + 25000 + 30000; // caught at 25 s, saved at 30 s
-  for (let t = 0; t < 30; t++) C.tick(a, 1, t >= 25 ? 7 : 1);
-  const r1 = C.bound(prev, a, { now: T0 + 30000 });
-  assert.strictEqual(r1.strikes, 0, r1.flags.join(','));
-  assert.ok(r1.state.fzU >= T0 + 54000, 'the frenzy end is kept');
-  const b = C.clone(r1.state);
-  for (let t = 30; t < 60; t++) C.tick(b, 1, t < 55 ? 7 : 1);
-  const r2 = C.bound(r1.state, b, { now: T0 + 60000 });
-  assert.strictEqual(r2.strikes, 0, r2.flags.join(',')); assert.deepStrictEqual(r2.clamps, []);
-});
-
-test('bound: a crate frenzy that lands after a mid-reel save still pays in the next save', () => {
-  // the page opens the crate at 28 s; the reel shows the Frenzy 5.6 s later, and a save goes out at 30 s in between
-  let seed = 1, rw;
-  for (;; seed++) { const t = player(seed); t.cr = 1; rw = C.openCrate(C.clone(t), false); if (rw && rw.type === 'frenzy') break; }
-  const s = player(seed); s.cr = 1; s.ore = 1e6; s.life = 1e6; s.all = 1e6; C.buyGen(s, 1, 10);
-  const LAND = 33.6, END = LAND + 30;
-  // the page ticks every 0.1 s, at 7x while its frenzy runs
-  const run = (st, from, to) => { for (let t = from; t < to - 1e-9; t += 0.1) C.tick(st, 0.1, t >= LAND - 1e-9 && t < END - 1e-9 ? 7 : 1); };
-  const prev = C.clone(s), a = C.clone(s);
-  run(a, 0, 28); C.openCrate(a, false); run(a, 28, 30);
-  const r1 = C.bound(prev, a, { now: T0 + 30000 });   // a.fzU is still the old one: the reel has not landed
-  assert.strictEqual(r1.strikes, 0, r1.flags.join(','));
-  const b = C.clone(r1.state); b.fzU = T0 + END * 1000;
-  run(b, 30, 60);
-  const r2 = C.bound(r1.state, b, { now: T0 + 60000 });
-  assert.strictEqual(r2.strikes, 0, 'flags: ' + r2.flags.join(','));
-  assert.deepStrictEqual(r2.clamps, [], 'clamps: ' + r2.clamps.join(','));
-  const c = C.clone(r2.state);
-  run(c, 60, 90);
-  const r3 = C.bound(r2.state, c, { now: T0 + 90000 });
-  assert.strictEqual(r3.strikes, 0, 'flags: ' + r3.flags.join(','));
-  assert.deepStrictEqual(r3.clamps, [], 'clamps: ' + r3.clamps.join(','));
-});
-
-test('bound: a little over the line is fixed quietly, a lot over is a strike', () => {
-  const { prev, sent, now } = playedHonestly();
-  const small = C.clone(sent); small.ore *= 1.1; small.life *= 1.1;
-  const a = C.bound(prev, small, { now });
-  assert.strictEqual(a.strikes, 0); assert.ok(a.clamps.length > 0);
-  const big = C.clone(sent); big.ore *= 1000; big.life *= 1000;
-  const b = C.bound(prev, big, { now });
-  assert.ok(b.strikes >= 1 && b.flags.includes('ore'));
-  assert.ok(b.state.ore < big.ore / 100);
-  const soft = C.bound(prev, big, { now, soft: true });
-  assert.strictEqual(soft.strikes, 0); assert.ok(soft.state.ore < big.ore / 100);
-});
-
-test('bound refuses buying what cannot be afforded', () => {
-  const { prev, sent, now } = playedHonestly(60);
-  sent.gens[7] = 50; sent.ups.push('g7a');
-  const r = C.bound(prev, sent, { now });
-  assert.ok(r.flags.includes('spend'));
-  assert.strictEqual(r.state.gens[7], 0); assert.ok(!r.state.ups.includes('g7a'));
-});
-
-test('bound caps clicks and breaks at human speed', () => {
-  const { prev, sent, now } = playedHonestly(30);
-  sent.clicks = prev.clicks + 100000; sent.breaks = prev.breaks + 50000;
-  const r = C.bound(prev, sent, { now });
-  assert.ok(r.flags.includes('clicks')); assert.ok(r.gross);
-  assert.ok(r.state.clicks - prev.clicks <= 15 * 30 + 30);
-});
-
-test('bound rebuilds drops from the seed: forged crates, dust, charms and skins are ignored', () => {
-  const { prev, sent, now } = playedHonestly(60);
-  sent.cr = 999; sent.cb = 999; sent.dust = 99999; sent.charms = D.CHARMS.map((c) => c.id); sent.skins = D.SKINS.map((k) => k.id);
-  const r = C.bound(prev, sent, { now });
-  assert.ok(r.state.cr < 50 && r.state.cb === 0);
-  assert.strictEqual(r.state.dust, 0);
-  assert.deepStrictEqual(r.state.charms, []);
-  assert.deepStrictEqual(r.state.skins, ['default']);
-});
-
-test('bound replays crates the page opened: same charm, same dust', () => {
-  let seed = 1; while (C.crateReward(seed, 0).type !== 'charm' || C.crateReward(seed, 1).type !== 'dust') seed++;
-  const s = player(seed); s.cb = 2; const prev = C.clone(s), sent = C.clone(s);
-  C.openCrate(sent); C.openCrate(sent);
-  const r = C.bound(prev, sent, { now: T0 + 5000 });
-  assert.strictEqual(r.strikes, 0, r.flags.join(',')); assert.deepStrictEqual(r.clamps, []);
-  assert.deepStrictEqual(r.state.charms, sent.charms); assert.strictEqual(r.state.dust, sent.dust); assert.strictEqual(r.state.opened, 2);
-});
-
-test('bound will not rewind or invent purchases and sends a long gap through the offline cap', () => {
-  const s = player(); s.ore = 1e9; s.life = 1e9; s.gens[3] = 20;
-  const prev = C.clone(s);
-  const sent = C.clone(s); sent.gens[3] = 5;
-  let r = C.bound(prev, sent, { now: T0 + 1000 });
-  assert.strictEqual(r.state.gens[3], 20);
-  const away = C.clone(s); C.tick(away, 3 * 86400);
-  r = C.bound(prev, away, { now: T0 + 3 * 86400 * 1000 });
-  const cap = C.rate(prev) * 4 * 3600;
-  assert.ok(r.state.life - prev.life <= cap * 1.1 + 100, 'free cap');
-  assert.strictEqual(r.strikes, 0, 'a long gap is not cheating');
-  const m = C.bound(prev, away, { now: T0 + 3 * 86400 * 1000, member: true });
-  assert.ok(m.state.life > r.state.life);
-});
-
-test('bound only lets members use member cosmetics', () => {
-  const { prev, sent, now } = playedHonestly(30);
-  sent.skin = 'ember'; sent.trail = 'spark';
-  assert.strictEqual(C.bound(prev, sent, { now }).state.skin, 'default');
-  assert.strictEqual(C.bound(prev, sent, { now }).state.trail, 'none');
-  const m = C.bound(prev, sent, { now, member: true }).state;
-  assert.strictEqual(m.skin, 'ember'); assert.strictEqual(m.trail, 'spark');
-});
-
 test('achievements are recomputed and egg AP is bounded by what exists', () => {
   const s = player(); s.breaks = 600; s.all = 2e7; s.gens[0] = 30;
   C.checkAch(s);
@@ -340,28 +171,10 @@ test('raids: one at a time, not early, the result comes from the seed, and Rush 
   let seed = 1; for (;;) { const s = player(seed); C.expStart(s, 'rush', T0); const r = C.expClaim(s, T0 + 121 * 60000); if (r.win) { assert.strictEqual(s.xw.rush, 1); C.checkAch(s); assert.ok(s.ach.includes('xrush')); break; } seed++; }
 });
 
-test('bound never trusts a raid the page claims', () => {
-  const { prev, sent, now } = playedHonestly(30);
-  sent.exp = { id: 'rush', t0: 0 }; sent.xn = 99; sent.xw = { rush: 50 };
-  const r = C.bound(prev, sent, { now });
-  assert.strictEqual(r.state.exp, null); assert.strictEqual(r.state.xn, 0); assert.ok(!r.state.xw.rush);
-});
-
 test('each prestige asks for far more than the last', () => {
   const s = player();
   const a = C.prestigeMin(s); s.pres = 1; const b = C.prestigeMin(s); s.pres = 5; const c = C.prestigeMin(s);
   assert.ok(b >= a * 30 && c >= b * 30 * 30);
-});
-
-test('bed: tiered at 1, 10 and 100, and it grows back slowly', () => {
-  const ids = D.ACH.filter((a) => a.s === 'bed').map((a) => a.n);
-  assert.deepStrictEqual(ids, [1, 10, 100]);
-  const { prev, sent, now } = playedHonestly(60);
-  sent.bed = 500;
-  const r = C.bound(prev, sent, { now });
-  assert.ok(r.flags.includes('bed')); assert.ok(r.state.bed <= 60 / (D.RULES.bedEvery - 1) + 4);
-  const ok = C.clone(sent); ok.bed = 4;
-  assert.strictEqual(C.bound(prev, ok, { now }).state.bed, 4);
 });
 
 test('the forge spends mined ores, raises breaking power and is kept through prestige', () => {
@@ -383,29 +196,6 @@ test('sockets: the right ore triples a generator, the clue is learned, and prest
   assert.deepStrictEqual(s.known, ['3:iron']); assert.ok(s.tried.includes('3:coal'));
   s.life = C.prestigeMin(s); C.prestige(s); assert.deepStrictEqual(s.sock, {}); assert.deepStrictEqual(s.known, ['3:iron']);
   assert.strictEqual(new Set(D.GENS.map((g) => g.fav)).size, D.GENS.length, 'every generator has its own ore');
-});
-
-test('bedrock pays out only for a pickaxe that can break it in time', () => {
-  const D0 = D.ORES[BED];
-  assert.ok(C.oreValue(D0, 0) >= 400 * D.BEDROCK_MUL);
-  let seed = 1; while (C.oreAt(seed, 0, 0, 1) !== BED) seed++;
-  const s = player(seed); s.pres = 1; const prev = C.clone(s), sent = C.clone(s);
-  sent.clicks = 200; C.breakBlock(sent);
-  let r = C.bound(prev, sent, { now: T0 + 30000 });
-  assert.ok(r.flags.includes('bedrock')); assert.ok(!r.state.ores.bedrock); assert.ok(r.state.ore < sent.ore / 100);
-  prev.pk = 5; const sent2 = C.clone(prev); sent2.clicks = 80; C.breakBlock(sent2);
-  r = C.bound(prev, sent2, { now: T0 + 30000 });
-  assert.strictEqual(r.state.ores.bedrock, 1, r.flags.join(','));
-  const s3 = player(seed); s3.pres = 1; assert.ok(C.skipBlock(s3)); assert.strictEqual(s3.breaks, 1); assert.strictEqual(s3.ore, 0);
-});
-
-test('bound: the forge and sockets must be paid in ore the seed says you mined', () => {
-  const { prev, sent, now } = playedHonestly(120);
-  const fake = C.clone(sent); fake.pk = 4; fake.inv = { diamond: 500 }; fake.sock = { 0: 'diamond' };
-  const r = C.bound(prev, fake, { now });
-  assert.ok(r.flags.includes('inv')); assert.strictEqual(r.state.pk, 0); assert.ok((r.state.inv.diamond || 0) <= (sent.inv.diamond || 0)); assert.deepStrictEqual(r.state.sock, {});
-  const ok = C.bound(prev, sent, { now });
-  assert.strictEqual(ok.strikes, 0, ok.flags.join(',')); assert.deepStrictEqual(ok.state.inv, sent.inv);
 });
 
 /* ---------- time gates ---------- */
@@ -481,27 +271,6 @@ test('cheapest: on x10 the hint compares ten-packs, not single buys', () => {
   assert.strictEqual(mx.i, one.i); assert.strictEqual(mx.k, Math.max(1, C.maxAfford(one.i, all.gens[one.i], all.ore)));
 });
 
-test('an Ore Burst caught during a frenzy counts, and the server only keeps real ones', () => {
-  const def = D.ACH.find((x) => x.s === 'bif'); assert.ok(def, 'an achievement for a burst during a frenzy');
-  let seed = 1; while (C.jerryReward(seed, 0).type !== 'burst') seed++;
-  const s = player(seed); s.ore = 1e4; s.life = 1e4; s.all = 1e4; C.buyGen(s, 0, 3);
-  const prev = C.clone(s);
-  const out = C.clone(s); C.jerryClick(out, false); assert.strictEqual(out.bif || 0, 0, 'no frenzy, no count');
-  const inF = C.clone(s); C.jerryClick(inF, true); assert.strictEqual(inF.bif, 1);
-  // the window had a frenzy (a crate one) and a burst: kept
-  let cs = seed; // a seed whose first crate is a frenzy and whose first Jerry is a burst
-  while (C.crateReward(cs, 0).type !== 'frenzy' || C.jerryReward(cs, 0).type !== 'burst') cs++;
-  const p2 = player(cs); p2.ore = 1e4; p2.life = 1e4; p2.all = 1e4; C.buyGen(p2, 0, 3); p2.cb = 1;
-  const pv = C.clone(p2), sn = C.clone(p2);
-  C.openCrate(sn); C.tick(sn, 20); C.jerryClick(sn, true); C.tick(sn, 10); sn.fzU = T0 + D.RULES.frenzySecs * 1000; // crate frenzy at 0 s, Jerry burst at 20 s
-  const r = C.bound(pv, sn, { now: T0 + 31000 });
-  assert.strictEqual(r.strikes, 0, r.flags.join(',')); assert.strictEqual(r.state.bif, 1); assert.ok(r.state.ach.includes(def.id));
-  // no frenzy in the window: a claimed one is dropped quietly
-  const forged = C.clone(prev); forged.bif = 5; C.tick(forged, 30);
-  const f = C.bound(prev, forged, { now: T0 + 30000 });
-  assert.strictEqual(f.strikes, 0); assert.ok(!f.state.bif); assert.ok(!f.state.ach.includes(def.id));
-});
-
 test('deep down, a held key is a bonus on top of the generators, not 100 times them', () => {
   const s = C.fresh(4242); s.pres = 13; s.pk = 7; s.tok = 1e6; s.gens = D.GENS.map(() => 60);
   const r = C.rate(s), w = C.clone(s); let sum = 0; const n = 20000;
@@ -511,56 +280,11 @@ test('deep down, a held key is a bonus on top of the generators, not 100 times t
   assert.ok(perBreak < C.clickFrac(s) * 3, 'a block pays about its share of a second, not ' + perBreak.toFixed(1) + ' seconds');
 });
 
-test('the save check prices a deep block the way the page does', () => {
-  const T0 = 1_700_000_000_000;
-  const prev = C.fresh(777); prev.pres = 13; prev.pk = 7; prev.tok = 1e6; prev.gens = D.GENS.map(() => 60); prev.t = T0; prev.ore = 0;
-  const page = C.clone(prev);
-  for (let i = 0; i < 300; i++) { page.clicks++; const idx = C.nextBlock(page); if (!D.ORES[idx].timed) C.breakBlock(page, 1); else C.skipBlock(page); }
-  const r = C.bound(prev, page, { now: T0 + 60000 });
-  assert.deepEqual(r.flags, []); assert.deepEqual(r.clamps, []);
-});
-
 test('bedrock pays minutes of income, not years', () => {
   const s = C.fresh(4242); s.pres = 13; s.pk = 7; s.tok = 1e6; s.gens = D.GENS.map(() => 60);
   const r = C.rate(s), bed = D.ORES.findIndex((o) => o.timed);
   const secs = C.breakGain(s, D.ORES[bed], C.tierOf(s)) / r;
   assert.ok(secs > 120 && secs < 3600, 'one bedrock is worth ' + Math.round(secs) + ' s of income');
-});
-
-test('bound: a crate frenzy still on its reel is carried even when an earlier frenzy moved the end time', () => {
-  let seed = 1;
-  for (;; seed++) { const t = player(seed); t.cr = 2; const a = C.openCrate(t, false), b = C.openCrate(t, false); if (a && b && a.type === 'frenzy' && b.type === 'frenzy') break; }
-  const s = player(seed); s.cr = 2; s.ore = 1e6; s.life = 1e6; s.all = 1e6; C.buyGen(s, 1, 10);
-  // crate A opens at 34.4 s and lands at 40 s (frenzy to 70 s); crate B opens at 58 s, a save at 60 s, B lands at 63.6 s (to 100 s)
-  const fz = (t) => (t >= 40 - 1e-9 && t < 100 - 1e-9 ? 7 : 1);
-  const run = (st, from, to) => { for (let t = from; t < to - 1e-9; t += 0.1) C.tick(st, 0.1, fz(t)); };
-  const prev = C.clone(s), a = C.clone(s);
-  run(a, 0, 34.4); C.openCrate(a, false); run(a, 34.4, 58); C.openCrate(a, false); run(a, 58, 60);
-  a.fzU = T0 + 70000; a.fzP = 1;
-  const r1 = C.bound(prev, a, { now: T0 + 60000 });
-  assert.deepStrictEqual([r1.flags, r1.clamps], [[], []]);
-  const b = C.clone(r1.state); b.fzU = T0 + 100000; b.fzP = 0;
-  run(b, 60, 100);
-  const r2 = C.bound(r1.state, b, { now: T0 + 100000 });
-  assert.deepStrictEqual([r2.flags, r2.clamps], [[], []]);
-});
-
-test('raids are the idle loop: a won Bed Wars Rush brings ore, dust, crates and ores of your realm', () => {
-  let seed = 1, s;
-  for (;; seed++) { s = player(seed); s.gens[3] = 20; C.expStart(s, 'rush', T0); const t = C.clone(s); const r = C.expClaim(t, T0 + 120 * 60000); if (r.win) break; }
-  const before = C.clone(s), r = C.expClaim(s, T0 + 120 * 60000);
-  assert.ok(r.win);
-  assert.ok(r.ore >= C.rate(before) * 120 * 60, 'a won rush pays at least its two hours of income');
-  assert.ok(r.dust >= 40, 'dust ' + r.dust);
-  assert.ok(C.unopened(s) - C.unopened(before) >= 2, 'crates');
-  const got = Object.keys(r.loot || {}).reduce((a, k) => a + r.loot[k], 0);
-  assert.ok(got >= 15, 'ores ' + got);
-  Object.keys(r.loot).forEach((k) => { const o = D.ORES.find((x) => x.id === k); assert.ok(o && !o.timed && o.tier <= C.tierOf(s), k); assert.strictEqual(s.inv[k], (before.inv[k] || 0) + r.loot[k]); });
-  // the next save keeps all of it
-  s.t = T0 + 120 * 60000; const page = C.clone(s);
-  const b = C.bound(s, page, { now: s.t + 30000 });
-  assert.deepStrictEqual([b.flags, b.clamps], [[], []]);
-  Object.keys(r.loot).forEach((k) => assert.strictEqual(b.state.inv[k], s.inv[k]));
 });
 
 test('an overnight raid exists for the hours you sleep', () => {
@@ -571,26 +295,6 @@ test('an overnight raid exists for the hours you sleep', () => {
 test('enchanting to level 20 costs a few thousand dust, not eighty thousand', () => {
   const e = D.ENCH.find((x) => x.id === 'eff'); let sum = 0; for (let l = 0; l < 20; l++) sum += C.enchCost(e, l);
   assert.ok(sum < 5000, 'Efficiency 1 to 20 costs ' + sum);
-});
-
-test('trade down: 34 Echo Shards make the Dragon Scale the drill needs, at a loss', () => {
-  const s = player(5); s.pres = 13; s.inv.echo = 34;
-  const rec = D.RECIPES.find((r) => r.station === 'down' && r.in.echo && r.out.dragon);
-  assert.ok(rec, 'an echo to dragon trade exists');
-  const n = C.craft(s, rec.id, 1);
-  assert.strictEqual(n, 1); assert.strictEqual(s.inv.dragon, 1); assert.ok(s.inv.echo <= 32);
-  // never a way up, never bedrock, and always a loss in rarity
-  D.RECIPES.filter((r) => r.station === 'down').forEach((r) => {
-    const a = D.ORES.find((o) => o.id === Object.keys(r.in)[0]), b = D.ORES.find((o) => o.id === Object.keys(r.out)[0]);
-    assert.ok(a.v > b.v && !a.timed && !b.timed, r.id);
-    assert.ok(r.in[a.id] / a.w >= 2.9 / b.w || r.in[a.id] >= 2, r.id);
-  });
-  // the save check accepts it and the crafting book achievement ignores trades
-  const T = player(5); T.pres = 13; T.inv.echo = 34; T.t = T0; const page = C.clone(T); C.craft(page, rec.id, 2);
-  const b = C.bound(T, page, { now: T0 + 10000 });
-  assert.deepStrictEqual([b.flags, b.clamps], [[], []]); assert.strictEqual(b.state.inv.dragon, 2);
-  const all = player(6); D.RECIPES.forEach((r) => { if (r.station !== 'down') all.made[r.id] = 1; });
-  assert.strictEqual(C.stat(all, 'madeall'), 1);
 });
 
 test('upgrades keep coming through a run, priced from the generator they need', () => {
@@ -640,48 +344,6 @@ test('every prestige is reachable by a lazy player, even one who prestiged under
     const h = lazyRunHours(p, tok, 3 * (1 + 0.6 * p));
     assert.ok(h < 2 * (1 + 0.6 * p), 'P' + p + ' to P' + (p + 1) + ' took ' + h.toFixed(1) + ' h');
   });
-});
-
-test('the sheep keeps its name through a save and a reload, cleaned of markup', () => {
-  assert.strictEqual(C.fresh(1).sheep, '');
-  const { prev, sent, now } = playedHonestly(30);
-  sent.sheep = 'jeb_';
-  const r = C.bound(prev, sent, { now });
-  assert.strictEqual(r.strikes, 0, r.flags.join(','));
-  assert.strictEqual(r.state.sheep, 'jeb_', 'the server keeps the name');
-  const back = C.normalize(JSON.parse(JSON.stringify(r.state)));
-  assert.strictEqual(back.sheep, 'jeb_', 'a reload keeps the name');
-  const odd = C.normalize({ seed: 1, sheep: '<b>Dinnerbone</b>\u0007 and a very long tail' });
-  assert.ok(!/[<>\u0000-\u001f]/.test(odd.sheep) && odd.sheep.length <= 20, odd.sheep);
-  assert.strictEqual(C.normalize({ seed: 1, sheep: 42 }).sheep, '');
-});
-
-test('a save the server wrote is never flagged: karma over budget from an admin edit is left alone', () => {
-  const { prev, sent, now } = playedHonestly(30);
-  prev.pres = 6; sent.pres = 6;                       // an admin moved them down from P7 with 28 karma spent
-  prev.karma = ['k_all', 'k_haste1', 'k_raid2', 'k_dust']; sent.karma = prev.karma.slice();
-  assert.ok(C.karmaSpent(prev) > C.karmaEarned(prev), 'setup: over budget');
-  const r = C.bound(prev, sent, { now });
-  assert.strictEqual(r.strikes, 0, r.flags.join(','));
-  const more = C.clone(sent); more.karma.push('k_tok');  // but buying more past the budget is still caught
-  assert.ok(C.bound(prev, more, { now }).flags.includes('karma'));
-});
-
-test('moving a save to another prestige leaves one the game could reach', () => {
-  const s = player(); s.pres = 7; s.tok = C.tokenFloor(7) + 50; s.pk = D.FORGE.length - 1; s.ore = 1e30; s.life = 1e30; s.gens[3] = 40;
-  let left = C.karmaEarned(s); D.KARMA.forEach((k) => { if (k.cost <= left) { s.karma.push(k.id); left -= k.cost; } });
-  s.ach.push('pr2'); C.checkAch(s);
-  const down = C.clone(s); C.movePrestige(down, 2);
-  assert.strictEqual(down.pres, 2); assert.strictEqual(down.ore, 0); assert.strictEqual(down.gens[3], 0, 'a fresh run');
-  assert.ok(down.tok <= C.tokenFloor(2), 'tokens of a P2 player');
-  assert.ok(C.karmaSpent(down) <= C.karmaEarned(down), 'prestige shop within budget');
-  assert.ok(D.FORGE[down.pk].realm <= C.tierOf(down), 'a pickaxe a P2 player can have');
-  assert.ok(!down.ach.includes('pr2'), 'no Nether advancement at P2');
-  const { prev, sent, now } = playedHonestly(30); Object.assign(prev, C.clone(down)); prev.t = T0;
-  const after = C.clone(prev); C.tick(after, 30); after.t = now;
-  assert.strictEqual(C.bound(prev, after, { now }).strikes, 0, 'the next save is clean');
-  const up = C.clone(down); C.movePrestige(up, 9);
-  assert.strictEqual(up.pres, 9); assert.ok(up.tok >= C.tokenFloor(9)); assert.ok(up.ach.includes('pr3'), 'earns the advancements on the way up');
 });
 
 test('collections: the first few come quickly, the last few are a long hunt', () => {

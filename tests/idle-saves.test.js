@@ -50,28 +50,3 @@ test('the frozen v2 save loads with everything it earned', () => {
   for (const k of ['ore', 'life', 'all', 'clicks', 'breaks', 'jerry', 'bed', 'cr', 'opened', 'dust', 'pres', 'tok', 'xn']) assert.ok(s[k] >= o[k], k);
   assert.ok(C.rate(s) >= 0 && Number.isFinite(C.rate(s)));
 });
-
-test('the frozen v2 save comes back from the server with no strikes', () => {
-  const prev = C.migrate(clone(SAVE.s)), t = SAVE.s.t + 60000;
-  const sent = clone(prev); sent.t = t; sent.clicks += 120; sent.rev = prev.rev + 1;
-  const r = C.bound(prev, sent, { now: t });
-  assert.deepStrictEqual(r.flags, [], 'flags: ' + r.flags.join(', '));
-  assert.strictEqual(r.gross, false);
-  assert.ok(C.points(r.state) >= SAVE.points);
-});
-
-test('a renamed item survives a save from a tab still running the old page', () => {
-  const it = D.ITEMS.find((x) => x.id === 'leaves'), id0 = it.id;
-  const prev0 = C.migrate(clone(SAVE.s)), had = prev0.inv.leaves;
-  assert.ok(had > 0, 'the frozen save holds leaves');
-  it.id = 'oak_leaves'; D.ALIAS.items.leaves = 'oak_leaves';
-  try {
-    const prev = C.migrate(clone(SAVE.s));                 // the stored record, upgraded on load
-    assert.strictEqual(prev.inv.oak_leaves, had);
-    const t = SAVE.s.t + 60000, sent = clone(SAVE.s);     // the old page still says "leaves"
-    sent.t = t; sent.rev = prev.rev + 1;
-    const r = C.bound(prev, sent, { now: t });
-    assert.strictEqual(r.state.inv.oak_leaves, had, 'kept under the new id');
-    assert.deepStrictEqual(r.flags, []);
-  } finally { it.id = id0; delete D.ALIAS.items.leaves; }
-});

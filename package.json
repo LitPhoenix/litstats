@@ -6,7 +6,7 @@
   "scripts": {
     "vercel-build": "node scripts/checkshop.js && node scripts/stamp.js",
     "stamp": "node scripts/stamp.js",
-    "test": "node --test \"tests/*.test.js\"",
+    "test": "node --test \"tests/*.test.js\" \"api/_private/*.test.js\"",
     "smoke": "node scripts/smoke.mjs",
     "ship": "node scripts/ship.js"
   },

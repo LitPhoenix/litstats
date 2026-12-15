@@ -18,12 +18,14 @@
     return j;
   }
   const big = (n) => (Math.abs(n) >= 1e15 ? Number(n).toExponential(3) : Math.floor(n).toLocaleString('en-US'));
-  const NUMS = [['pres', 'Prestige'], ['tok', 'Tokens'], ['ore', 'Ore'], ['life', 'Lifetime ore (this run)'], ['all', 'All time ore'], ['dust', 'Mystery dust'], ['crates', 'Unopened crates']];
-  let rows = [], cur = null, opened = false;
+  const NUMS = [['pres', 'Prestige'], ['tok', 'Tokens'], ['boost', 'Boost (1 = x2 income)'], ['ore', 'Ore'], ['life', 'Lifetime ore (this run)'], ['all', 'All time ore'], ['dust', 'Mystery dust'], ['crates', 'Unopened crates']];
+  let rows = [], cur = null, opened = false, priv = null;
 
   function paintList() {
     let h = '<div class="cp-quick"><input class="cp-in" id="gd-q" placeholder="Player name, or empty for the top 50" style="flex:1;min-width:180px">' +
       '<button class="cp-btn pri" id="gd-find" type="button">Find</button></div>';
+    if (priv) h += priv.save && priv.mod ? '<div class="muted">Private checks: on.</div>'
+      : '<div class="muted" style="color:#ff6b6b">Private checks: ' + (priv.save ? 'moderation off' : 'save check OFF, so saves are paused') + '. Run npm run ship on your computer to send them.</div>';
     if (!rows.length) h += '<div class="empty">No players found.</div>';
     else {
       h += '<table><thead><tr><th>Player</th><th>Prestige</th><th>AP</th></tr></thead><tbody>';
@@ -34,7 +36,7 @@
     $('gd-list').innerHTML = h; $('gd-q').value = q;
   }
   async function find() {
-    try { rows = (await call('afind', { q: $('gd-q') ? $('gd-q').value : '' })).rows || []; paintList(); }
+    try { const r = await call('afind', { q: $('gd-q') ? $('gd-q').value : '' }); rows = r.rows || []; priv = r.checks || null; paintList(); }
     catch (e) { $('gd-list').innerHTML = '<div class="empty">Could not search: ' + esc(e.message) + '</div>'; }
   }
   async function pick(id) {
@@ -46,6 +48,7 @@
     const s = cur.s, c = cur.cat, row = rows.find((r) => r.id === cur.id), name = row ? row.n : cur.id;
     let h = '<h2>' + esc(name) + '</h2><div class="muted">P' + s.pres + ', ' + s.ap + ' AP' + (s.t ? ', last saved ' + new Date(s.t).toLocaleString() : '') +
       (cur.strikes || cur.h ? '. <span style="color:#ff6b6b">' + cur.strikes + ' watchdog strike' + (cur.strikes === 1 ? '' : 's') + (cur.h ? ', hidden from the board' : '') + '</span>' : '') + '</div>';
+    (cur.notes || []).forEach((n) => { h += '<div class="muted" style="color:#ff6b6b">' + esc(n) + '</div>'; });
     h += '<div class="cp-sec"><b>Numbers</b><div class="gd-grid">';
     NUMS.forEach(([k, label]) => { h += '<label>' + label + '<input class="cp-in" id="gd-' + k + '" inputmode="decimal" value="' + esc(String(s[k] ?? 0)) + '"><span class="muted">' + big(s[k] || 0) + '</span></label>'; });
     h += '<label>Pickaxe<select class="cp-sel" id="gd-pk">' + c.forge.map((f, i) => '<option value="' + i + '"' + (i === s.pk ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></label></div>' +
@@ -62,7 +65,7 @@
       '<input class="cp-in" id="gd-addn" inputmode="numeric" value="1" style="width:90px"><button class="cp-btn" id="gd-addb" type="button">Add</button></div></div>';
     h += checks('Prestige shop', 'karma', c.karma.map((k) => ({ id: k.id, name: k.name + ' (' + k.cost + ')' })), s.karma);
     h += checks('Charms', 'charm', c.charms, s.charms);
-    if (cur.strikes || cur.h) h += '<label class="cp-row"><input type="checkbox" id="gd-unflag"> Clear the strikes and show them on the board</label>';
+    if (cur.strikes || cur.h || (cur.notes && cur.notes.length)) h += '<label class="cp-row"><input type="checkbox" id="gd-unflag"> Clear the strikes and notes, and show them on the board</label>';
     h += '<div class="cp-row"><button class="cp-btn pri" id="gd-save" type="button">Save changes</button><button class="cp-btn" id="gd-undo" type="button">Undo edits</button></div>' +
       '<span class="muted">If they have the game open, it pauses and loads your version.</span>';
     if (cur.edits && cur.edits.length) h += '<div class="cp-sec"><b>Recent edits</b>' + cur.edits.slice().reverse().map((e) => '<span class="muted">' + new Date(e.t).toLocaleString() + ': ' + esc(e.f.join(', ')) + '</span>').join('') + '</div>';

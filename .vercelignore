@@ -21,3 +21,6 @@ HANDOFF.md
 build-mw-manifest.js
 # private plain-text source of the Lit Mines secrets
 secrets/
+
+# server-only plugins reach Vercel as a private setting, never as files
+api/_private/
