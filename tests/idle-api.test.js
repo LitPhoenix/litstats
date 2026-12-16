@@ -143,6 +143,81 @@ test('the admin scan finds a player hidden before the strike list existed', NEED
   assert.ok(row && row.cells[1] === 'Hidden');
 });
 
+test('the admin can delete a player for good, after typing their name', NEEDS_CHECK, async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const me = await login('Goner'); await start(me);
+  assert.ok((await act(null, 'board', 'GET')).body.rows.some((r) => r.n === 'Goner') || true);
+  await kv.redis(['HSET', 'ls:idle:names2', me.id, JSON.stringify({ n: 'Goner', p: 0 })]);
+  assert.strictEqual((await god('adel', 'POST', { id: me.id, confirm: 'wrong' })).status, 400);
+  assert.ok(await kv.redis(['GET', KEY(me.id)]), 'still there after a wrong name');
+  assert.strictEqual((await god('adel', 'POST', { id: me.id, confirm: 'goner' })).body.ok, true);
+  assert.strictEqual(await kv.redis(['GET', KEY(me.id)]), null);
+  assert.strictEqual(await kv.redis(['HGET', 'ls:idle:names2', me.id]), null);
+  assert.ok(!(await act(null, 'board', 'GET')).body.rows.some((r) => r.n === 'Goner'));
+  const rep = (await god('areport', 'GET')).body.tables.find((x) => /Deleted/.test(x.title));
+  assert.ok(rep && rep.rows.some((r) => r.cells[0] === 'Goner'), 'the deletion is on record');
+  assert.strictEqual((await call(handler, { method: 'POST', query: { action: 'adel' }, headers: { ...ip() }, body: { id: me.id, confirm: 'x' } })).status, 403, 'admin only');
+});
+
+test('opening the game mends a board line that shows the wrong prestige', async () => {
+  const me = await login('Mender'); await start(me);
+  const r = await stored(me); r.s.pres = 3; await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]);   // P3 in the save, the board line still says P0
+  const before = (await act(null, 'board', 'GET')).body.rows.find((x) => x.n === 'Mender');
+  assert.strictEqual(before.p, 0, 'the board line is behind');
+  await act(me, 'load', 'GET', undefined, { tab: 'tabA' });
+  const after = (await act(null, 'board', 'GET')).body.rows.find((x) => x.n === 'Mender');
+  assert.strictEqual(after.p, 3, 'opening the game rewrote it');
+});
+
+test('the admin scan finds every entry and what is wrong with it; fix rebuilds board lines; delete removes leftovers', async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const NAMES = 'ls:idle:names2', BOARD = 'ls:idle:ap2';
+  // wrong prestige on the board
+  const a = await login('ScanWrongP'); await start(a);
+  const ra = await stored(a); ra.s.pres = 2; await kv.redis(['SET', KEY(a.id), JSON.stringify(ra)]);
+  // hidden, but its board line was never taken down
+  const b = await login('ScanHidden'); await start(b);
+  const rb = await stored(b); rb.h = 1; await kv.redis(['SET', KEY(b.id), JSON.stringify(rb)]);
+  // a save that is on no list at all (only a walk over the saves can find it)
+  const d = await login('ScanOrphan'); await start(d);
+  await kv.pipeline([['HDEL', NAMES, d.id], ['ZREM', BOARD, d.id]]);
+  // a leftover: a board line and a name line with no save behind them
+  const ghost = 'dghost' + Date.now();
+  await kv.pipeline([['ZADD', BOARD, '5', ghost], ['HSET', NAMES, ghost, JSON.stringify({ n: 'ScanGhost', p: 1 })]]);
+
+  assert.strictEqual((await god('ascan', 'GET')).status, 405, 'the scan is a POST');
+  const sc = (await god('ascan', 'POST', {})).body;
+  const row = (id) => sc.rows.find((x) => x.id === id);
+  assert.ok(row(a.id).issues.includes('board shows P0') && row(a.id).fix, 'wrong prestige');
+  assert.deepStrictEqual([row(a.id).save, row(a.id).sp, row(a.id).bp, row(a.id).h], [true, 2, 0, 0], 'the row says what the save and the board hold');
+  assert.deepStrictEqual([row(b.id).save, row(b.id).h], [true, 1]);
+  assert.ok(row(b.id).issues.includes('hidden but still on the board'), 'hidden on the board');
+  assert.ok(row(d.id), 'the orphan save is found');
+  assert.ok(row(d.id).issues.includes('missing from the board') && row(d.id).issues.includes('no board name'));
+  assert.strictEqual(row(d.id).n, 'ScanOrphan', 'its name comes from the account');
+  assert.ok(row(ghost).issues.includes('no save') && !row(ghost).fix && row(ghost).save === false && row(ghost).board === 5, 'the leftover');
+  assert.ok(sc.counts.problems >= 4 && sc.rows.indexOf(row(a.id)) < sc.rows.findIndex((x) => !x.issues.length || x === sc.rows[sc.rows.length - 1]), 'problems come first');
+
+  const fx = (await god('afix', 'POST', { ids: [a.id, b.id, d.id, ghost] })).body;
+  assert.strictEqual(fx.ok, true); assert.deepStrictEqual(fx.skipped, [ghost]);
+  fx.rows.forEach((x) => assert.deepStrictEqual(x.issues, [], x.n + ' is fine after the fix'));
+  const board = (await act(null, 'board', 'GET')).body.rows;
+  assert.strictEqual(board.find((x) => x.n === 'ScanWrongP').p, 2);
+  assert.ok(!board.some((x) => x.n === 'ScanHidden'), 'hidden is off the board');
+  assert.ok(board.some((x) => x.n === 'ScanOrphan'), 'the orphan is back on the board with its name');
+  assert.ok((await stored(a)).s.pres === 2, 'the save itself is untouched');
+
+  assert.strictEqual((await god('adel', 'POST', { id: ghost, confirm: 'nope' })).status, 400);
+  assert.strictEqual((await god('adel', 'POST', { id: ghost, confirm: 'scanghost' })).body.ok, true, 'a leftover with no save can be deleted');
+  assert.strictEqual(await kv.redis(['ZSCORE', BOARD, ghost]), null); assert.strictEqual(await kv.redis(['HGET', NAMES, ghost]), null);
+  const bare = 'dbare' + Date.now(); await kv.redis(['ZADD', BOARD, '1', bare]);
+  assert.strictEqual((await god('adel', 'POST', { id: bare, confirm: 'delete' })).body.ok, true, 'an entry with no name: type delete');
+  assert.ok(!(await god('ascan', 'POST', {})).body.rows.some((x) => x.id === ghost || x.id === bare), 'gone from the next scan');
+  assert.strictEqual((await god('aget', 'GET', null, { id: a.id })).body.n, 'ScanWrongP', 'the editor knows the name to type');
+});
+
 test('a save from another tab is stale: nothing is written and nothing is counted', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);

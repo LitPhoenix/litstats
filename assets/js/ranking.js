@@ -196,6 +196,12 @@
   const options = tierOptions[t] || tierOptions[tierOptions.length - 1];
   return options[Math.floor(Math.random() * options.length)];
 };
+  // The verdict for a compare, each name wearing its player's colour (class a or b), whichever order the message uses.
+  const sideVerdict = (A, B) => {
+    let h = A.score >= B.score ? verdict(A, B) : verdict(B, A);
+    for (const [d, s] of [[A, 'a'], [B, 'b']]) h = h.split(`<b>${esc(d.username)}</b>`).join(`<b class="${s}">${esc(d.username)}</b>`);
+    return h;
+  };
   const roundTag = (r, A, B) => {
     if (r.pa === r.pb) return 'Dead even';
     const w = r.pa > r.pb ? A : B, l = w === A ? B : A, hi = Math.max(r.pa, r.pb), lo = Math.min(r.pa, r.pb);
@@ -768,7 +774,7 @@
         <div class="rk-bigscore"><b>${p2(d.score)}</b><span>score</span></div>${contribBar(d, side)}</div>`;
     };
     $('cmp-head').innerHTML = card(A, A.score > B.score, 'a') + card(B, B.score > A.score, 'b');
-    $('cmp-viz').innerHTML = radarSVG([{ d: A, c: 'var(--rk-hi)' }, { d: B, c: 'var(--rk-b)' }]) + `<div class="rk-rd-key"><span><i class="rk-key" style="--c:var(--rk-hi)"></i>${esc(A.username)}</span><span><i class="rk-key" style="--c:var(--rk-b)"></i>${esc(B.username)}</span></div>`;
+    $('cmp-viz').innerHTML = radarSVG([{ d: A, c: 'var(--accent)' }, { d: B, c: 'var(--rk-b)' }]) + `<div class="rk-rd-key"><span><i class="rk-key" style="--c:var(--accent)"></i>${esc(A.username)}</span><span><i class="rk-key" style="--c:var(--rk-b)"></i>${esc(B.username)}</span></div>`;
 
     const byId = Object.fromEntries(B.rows.map(r => [r.id, r]));
     const pairs = A.rows.filter(r => r.outOf > 0).map(r => ({ id: r.id, label: r.label, group: r.group, st: r.st || r, a: r, b: byId[r.id] }));
@@ -782,17 +788,13 @@
       .sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
     const topN = ids.slice(0, 5), rest = ids.slice(5), restD = rest.reduce((s, x) => s + x.d, 0);
     const maxD = Math.max(0.01, ...topN.map(x => Math.abs(x.d)), Math.abs(restD));
-    const lead = diff >= 0 ? A : B, totS = (A.score + B.score) || 1;
+    const lead = diff >= 0 ? A : B;
     const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + p1(Math.abs(v));
     const row = (icon, name, v) => `<div class="rk-gap-row"><span class="rk-gap-name">${icon}${name}</span>
         <span class="rk-gap-bar"><i class="${v >= 0 ? 'a' : 'b'}" style="width:${(Math.abs(v) / maxD) * 50}%"></i></span>
         <b class="rk-gap-v ${v >= 0 ? 'a' : 'b'}">${sgn(Math.abs(v))}</b></div>`;
-    $('cmp-summary').innerHTML = `<div class="rk-sum-head"><span class="rk-k">Head to head</span>${HOW}${diff === 0 ? '' : `<span class="rk-verdict">${verdict(diff > 0 ? A : B, diff > 0 ? B : A)}</span>`}</div>
-      <div class="rk-tug" title="Total scores">
-        <span class="rk-tug-n a"><b>${p2(A.score)}</b> ${esc(A.username)}</span>
-        <span class="rk-tug-bar"><i class="a" style="width:${(A.score / totS) * 100}%"></i><i class="b" style="width:${(B.score / totS) * 100}%"></i></span>
-        <span class="rk-tug-n b">${esc(B.username)} <b>${p2(B.score)}</b></span>
-      </div>
+    $('cmp-summary').innerHTML = `<div class="rk-sum-head"><span class="rk-k">Head to head</span>${HOW}</div>
+      ${diff === 0 ? '' : `<div class="rk-verdict">${sideVerdict(A, B)}</div>`}
       <div class="rk-gap">
         <div class="rk-gap-cap"><span>Where the gap comes from</span><span class="rk-gap-key"><i class="a"></i>ahead · <i class="b"></i>ahead</span></div>
         ${topN.map(x => row(ico(groupIcon(x.id)), esc(gname(x.id)), x.d)).join('')}
@@ -877,6 +879,34 @@
     const sl = r.bunch ? 0 : slotOf(d, r.id), x = r.bunch ? 0 : weightX(d, r.id);
     return `<div class="ar-side ${side} ${pk ? 'peak' : ''}" id="ar-sd${side}"><div class="ar-gv" id="ar-gv${side}">0</div><div class="ar-gl">${r.bunch ? 'points' : 'game score / 1,000'}</div><div class="ar-gbar"><i id="ar-gb${side}"></i></div><div class="ar-best ${pk ? '' : 'dim'}">${r.bunch ? 'lowest weights' : pk ? `★ Best game · ×${x.toFixed(1)}` : sl ? `#${sl} game · ×${x.toFixed(1)}` : 'Network share'}</div><div class="ar-pts" id="ar-pt${side}"></div></div>`;
   };
+  const sndIcon = (on) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+  // Lead after each round (lead[0] is the level start): the line climbs while A is ahead and drops while B is.
+  const swingSVG = (lead, rounds, A, B, label) => {
+    const W = 300, H = 64, P = 6, mid = H / 2, n = lead.length, m = Math.max(...lead.map(Math.abs)) || 1, step = (W - 2 * P) / (n - 1);
+    const X = (i) => +(P + i * step).toFixed(1), Y = (v) => +(mid - (v / m) * (mid - P)).toFixed(1);
+    const line = lead.map((v, i) => `${i ? 'L' : 'M'}${X(i)},${Y(v)}`).join(' '), area = `${line} L${X(n - 1)},${mid} L${X(0)},${mid} Z`;
+    const who = (v) => (v > 0.005 ? `${A.username} ahead by ${p2(v)}` : v < -0.005 ? `${B.username} ahead by ${p2(-v)}` : 'level');
+    const side = (v) => (v > 0.005 ? 'a' : v < -0.005 ? 'b' : '');
+    const pts = rounds.map((r, i) => `<g class="ar-sw-pt"><title>Round ${i + 1}, ${esc(r.name)}: ${esc(who(lead[i + 1]))}</title><rect x="${(X(i + 1) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}"/><circle class="${side(lead[i + 1])}" cx="${X(i + 1)}" cy="${Y(lead[i + 1])}" r="3.5"/></g>`).join('');
+    return `<svg class="ar-sw-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+      <defs><clipPath id="ar-sw-top"><rect width="${W}" height="${mid}"/></clipPath><clipPath id="ar-sw-bot"><rect y="${mid}" width="${W}" height="${mid}"/></clipPath></defs>
+      <line class="ar-sw-zero" x1="${P}" x2="${W - P}" y1="${mid}" y2="${mid}"/>
+      <path class="ar-sw-area a" d="${area}" clip-path="url(#ar-sw-top)"/><path class="ar-sw-area b" d="${area}" clip-path="url(#ar-sw-bot)"/>
+      <path class="ar-sw-line a" d="${line}" pathLength="1" clip-path="url(#ar-sw-top)"/><path class="ar-sw-line b" d="${line}" pathLength="1" clip-path="url(#ar-sw-bot)"/>
+      <circle class="ar-sw-end ${side(lead[n - 1])}" cx="${X(n - 1)}" cy="${Y(lead[n - 1])}" r="4.5"/>${pts}</svg>`;
+  };
+  // One line on how the lead moved: led throughout, a last-round steal, a comeback, or when it was won.
+  const swingStory = (lead, win, A, B) => {
+    const n = lead.length - 1;
+    if (!win) return `All square after ${n} rounds`;
+    const s = win === 'a' ? 1 : -1, lw = lead.slice(1).map(v => v * s), name = `<b>${esc((win === 'a' ? A : B).username)}</b>`;
+    const behind = Math.max(0, ...lw.map(v => -v));
+    if (lw.every(v => v > 0.005)) return `${name} led after every round`;
+    if (n > 1 && lw[n - 2] <= 0.005) return behind > 0.005 ? `${name} came from ${p2(behind)} points behind to win it in the final round` : `${name} pulled ahead in the final round`;
+    if (behind > 0.005) return `${name} came back from ${p2(behind)} points down`;
+    let k = n; while (k > 1 && lw[k - 2] > 0.005) k--;
+    return `${name} pulled ahead in round ${k} and stayed there`;
+  };
 
   async function playFight() {
     if (!S.cmp.a || !S.cmp.b) return;
@@ -887,6 +917,12 @@
     const rest = order.length > MAXR ? order.slice(MAXR - 1) : [], rounds = order.slice(0, order.length > MAXR ? MAXR - 1 : order.length).reverse();
     if (rest.length) rounds.unshift({ id: '_small', bunch: rest, name: `${rest.length} smaller games`, pa: rest.reduce((s, r) => s + r.pa, 0), pb: rest.reduce((s, r) => s + r.pb, 0) });
     const tok = FIGHT = { skip: prefersReduced(), dead: false, speed: 1, wake: new Set(), done: false };
+    // Sounds use the site's sound setting and volume. None while skipping, so a skip doesn't fire every round at once.
+    const SFX = window.LitSFX;
+    const sfx = (fn) => { if (SFX && !tok.skip && !tok.dead) try { fn(SFX); } catch (e) { /* sound is optional */ } };
+    if (SFX) SFX.warm(['hit', 'challenge']);
+    let lastTick = 0;
+    const tickAt = (k) => { const now = performance.now(); if (now - lastTick < 55) return; lastTick = now; sfx(s => s.synth('tick', { freq: 700 + 900 * k, gain: .7 })); };
     const sleep = (ms) => new Promise(res => { if (tok.skip || tok.dead) return res(); const w = () => { clearTimeout(id); tok.wake.delete(w); res(); }; const id = setTimeout(w, ms / tok.speed); tok.wake.add(w); });
     const tween = (from, to, ms, apply) => new Promise(res => {
       if (tok.skip || tok.dead) { if (!tok.dead) apply(to); return res(); }
@@ -898,7 +934,7 @@
     });
 
     arena.innerHTML = `<div class="ar-top"><div class="ar-top-l"><span class="ar-roundlab" id="ar-rl">Get ready</span>${customBadge()}</div>
-        <div class="ar-ctrl"><button type="button" class="ar-btn" id="ar-speed" aria-label="Playback speed">1×</button><button type="button" class="ar-btn" id="ar-close" aria-label="Close">✕</button></div></div>
+        <div class="ar-ctrl">${SFX ? `<button type="button" class="ar-btn ar-snd" id="ar-snd" aria-label="Sound effects" aria-pressed="${SFX.enabled}">${sndIcon(SFX.enabled)}</button>` : ''}<button type="button" class="ar-btn" id="ar-speed" aria-label="Playback speed">1×</button><button type="button" class="ar-btn" id="ar-close" aria-label="Close">✕</button></div></div>
       <div class="ar-stage">${fighterHTML(A, 'a')}<div class="ar-mid" id="ar-mid" aria-live="polite"></div>${fighterHTML(B, 'b')}</div>
       <div class="ar-skiprow" id="ar-skiprow"><button type="button" class="ar-btn ar-main" id="ar-skip">Skip</button></div>
       <div class="ar-track" id="ar-track">${rounds.map((r, i) => `<span class="ar-chip" id="ar-c${i}" title="${esc(r.name)}">${r.bunch ? `<b>${r.bunch.length}</b>` : ico(groupIcon(r.id))}</span>`).join('')}</div>`;
@@ -906,6 +942,7 @@
     $('ar-close').onclick = closeArena;
     $('ar-skip').onclick = () => { tok.skip = true; [...tok.wake].forEach(w => w()); };
     $('ar-speed').onclick = function () { tok.speed = SPEEDS[(SPEEDS.indexOf(tok.speed) + 1) % SPEEDS.length]; this.textContent = tok.speed + '×'; };
+    if (SFX) $('ar-snd').onclick = function () { const on = !SFX.enabled; SFX.toggle(on); if (on) SFX.warm(['hit', 'challenge']); this.setAttribute('aria-pressed', on); this.innerHTML = sndIcon(on); };
 
     const maxT = Math.max(A.score, B.score) || 1;
     const setTot = (s, v) => { $('ar-t' + s).textContent = p2(v); $('ar-m' + s).style.width = Math.min(100, (v / maxT) * 100) + '%'; };
@@ -915,16 +952,24 @@
     let tA = 0, tB = 0, wA = 0, wB = 0;
 
     $('ar-mid').innerHTML = `<div class="ar-intro"><div class="ar-vs-big">VS</div><ol class="ar-how"><li>${rounds.length} rounds. Each game is scored out of 1,000 from the player's stats.</li><li>A player's best games count for more, their lowest games for less.</li><li>Points = game score × that weight. More stats in a lower game can still earn fewer points.</li></ol></div>`;
+    sfx(s => { s.synth('slam', { gain: .8 }); s.synth('whoosh', { gain: .6 }); });
     await sleep(4500); if (tok.dead) return;
 
     for (let i = 0; i < rounds.length; i++) {
       const r = rounds[i], pkA = A.peakId === r.id, pkB = B.peakId === r.id;
       $('ar-rl').textContent = `Round ${i + 1} of ${rounds.length}`;
       $('ar-mid').innerHTML = `<div class="ar-round"><div class="ar-gname">${r.bunch ? `<span class="rk-icons">${r.bunch.slice(0, 6).map(x => ico(groupIcon(x.id))).join('')}</span>` : ico(groupIcon(r.id))}<span>${esc(r.name)}</span></div><div class="ar-duel">${sideHTML('a', A, r, pkA)}${sideHTML('b', B, r, pkB)}</div><div class="ar-tagline" id="ar-tag"></div></div>`;
+      sfx(s => s.synth('whoosh', { gain: .45 }));
       await sleep(260); if (tok.dead) return;
-      await Promise.all([tween(0, r.bunch ? r.pa : r.ga, 520, v => setG('a', v, r)), tween(0, r.bunch ? r.pb : r.gb, 520, v => setG('b', v, r))]); if (tok.dead) return;
+      // the counter ticks as the bigger score climbs, rising in pitch
+      const ga = r.bunch ? r.pa : r.ga, gb = r.bunch ? r.pb : r.gb, top = Math.max(ga, gb) || 1, tk = ga >= gb ? 'a' : 'b';
+      await Promise.all([tween(0, ga, 520, v => { setG('a', v, r); if (tk === 'a') tickAt(v / top); }), tween(0, gb, 520, v => { setG('b', v, r); if (tk === 'b') tickAt(v / top); })]); if (tok.dead) return;
       const win = r.pa > r.pb ? 'a' : r.pb > r.pa ? 'b' : null;
       if (win) { $('ar-sd' + win).classList.add('win'); win === 'a' ? wA++ : wB++; }
+      // the round's winner gets a hit from their side of the screen; a best-game round lands harder
+      const pan = win === 'a' ? -.55 : .55;
+      if (win) sfx(s => { s.play('hit', { volume: pkA || pkB ? .2 : .15, pan }); if (pkA || pkB) s.synth('slam', { gain: .5, pan }); });
+      else sfx(s => s.synth('plink', { gain: .8 }));
       float('a', '+' + p2(r.pa), pkA); float('b', '+' + p2(r.pb), pkB);
       $('ar-pta').textContent = '+' + p2(r.pa) + ' pts'; $('ar-ptb').textContent = '+' + p2(r.pb) + ' pts'; $('ar-tag').innerHTML = roundTag(r, A, B);
       await Promise.all([tween(tA, tA + r.pa, 520, v => setTot('a', v)), tween(tB, tB + r.pb, 520, v => setTot('b', v))]); if (tok.dead) return;
@@ -934,15 +979,35 @@
       await sleep(pkA || pkB ? 800 : 160); if (tok.dead) return;
     }
     setTot('a', A.score); setTot('b', B.score);
-    tok.done = true; $('ar-skiprow').classList.add('off'); $('ar-speed').classList.add('hidden'); $('ar-rl').textContent = 'Final result';
+    // a beat of suspense before the reveal (skipped along with everything else)
+    $('ar-rl').textContent = 'Final result';
+    if (!tok.skip) {
+      $('ar-mid').innerHTML = `<div class="ar-intro"><div class="ar-vs-big ar-wait">VS</div></div>`;
+      sfx(s => s.synth('riser'));
+      await sleep(750); if (tok.dead) return;
+    }
+    tok.done = true; $('ar-skiprow').classList.add('off'); $('ar-speed').classList.add('hidden');
     const win = A.score === B.score ? null : A.score > B.score ? 'a' : 'b', W = win === 'a' ? A : B;
-    if (win) $('ar-f' + win).classList.add('champ');
+    if (win) { $('ar-f' + win).classList.add('champ'); $('ar-f' + (win === 'a' ? 'b' : 'a')).classList.add('lose'); }
     const sw = rounds.slice().sort((x, y) => Math.abs(y.pa - y.pb) - Math.abs(x.pa - x.pb))[0], swWho = sw.pa > sw.pb ? A : B;
-    $('ar-mid').innerHTML = `<div class="ar-result"><div class="ar-kicker">${win ? 'Winner' : 'Dead heat'}</div><h3 style="font-size: 40px;">${win ? esc(W.username) : 'All square'}</h3>${win ? `<p class="ar-margin">by ${p2(Math.abs(A.score - B.score))} points</p><p class="ar-verdict">${verdict(W, win === 'a' ? B : A)}</p>` : ''}
-      <div class="ar-facts"><div><b>${wA} – ${wB}</b><span>rounds won</span></div><div><b>${esc(sw.name)}</b><span>decisive round: ${esc(swWho.username)} by ${p2(Math.abs(sw.pa - sw.pb))}</span></div><div><b>${A.peakId === B.peakId ? esc(gname(A.peakId)) : `${esc(gname(A.peakId))} vs ${esc(gname(B.peakId))}`}</b><span>${A.peakId === B.peakId ? 'best game for both' : 'best games'}</span></div></div>
+    const lead = [0]; rounds.forEach(r => lead.push(lead[lead.length - 1] + r.pa - r.pb));
+    const story = swingStory(lead, win, A, B);
+    const even = Math.abs(sw.pa - sw.pb) < 0.005;                   // every round level (a player against themself)
+    const swing = rounds.length > 1 && !even ? `<div class="ar-swing"><div class="ar-sw-head">Lead after each round</div>
+        <div class="ar-sw-plot">${swingSVG(lead, rounds, A, B, story.replace(/<[^>]+>/g, ''))}<span class="ar-sw-lab a"><i></i>${esc(A.username)} ahead</span><span class="ar-sw-lab b"><i></i>${esc(B.username)} ahead</span></div>
+        <div class="ar-sw-note">${story}</div></div>` : '';
+    const same = A.peakId === B.peakId;
+    const fact = (k, v, sub) => `<div><span class="ar-fk">${k}</span><b>${v}</b>${sub ? `<span class="ar-fs">${sub}</span>` : ''}</div>`;
+    $('ar-mid').innerHTML = `<div class="ar-result ${win || 'tie'}"><div class="ar-kicker">${win ? 'Winner' : 'Dead heat'}</div><h3 class="ar-wname">${win ? esc(W.username) : 'All square'}</h3>${win ? `<p class="ar-margin">by <b id="ar-mg">0.00</b> points</p><p class="ar-verdict">${sideVerdict(A, B)}</p>` : ''}
+      ${swing}
+      <div class="ar-facts">${fact('Rounds won', `<span class="a">${wA}</span><i class="ar-sep"></i><span class="b">${wB}</span>`)}${even ? fact('Decisive round', '<span>None</span>', 'every round was even') : fact('Decisive round', `${sw.bunch ? '' : ico(groupIcon(sw.id))}<span>${esc(sw.name)}</span>`, `${esc(swWho.username)} by ${p2(Math.abs(sw.pa - sw.pb))}`)}${fact(same ? 'Best game' : 'Best games', same ? `${ico(groupIcon(A.peakId))}<span>${esc(gname(A.peakId))}</span>` : `${ico(groupIcon(A.peakId))}<small>vs</small>${ico(groupIcon(B.peakId))}`, same ? 'for both' : `${esc(gname(A.peakId))} vs ${esc(gname(B.peakId))}`)}</div>
       <div class="ar-actions"><button type="button" class="ar-btn" id="ar-again">Replay</button><button type="button" class="ar-btn ar-main" id="ar-done">Continue</button><button type="button" class="ar-btn" id="ar-copy">Copy link</button></div></div>`;
     $('ar-again').onclick = playFight; $('ar-done').onclick = closeArena; $('ar-copy').onclick = function () { shareCompare(this, 'Copy link'); };
     $('ar-done').focus();
+    // the reveal lands: a slam, the fanfare (or two even notes for a dead heat), a small shake, the margin counting up
+    if (SFX && !tok.dead) try { SFX.synth('slam', { gain: 1 }); if (win) SFX.play('challenge', { volume: .2 }); else SFX.synth('draw'); } catch (e) { /* sound is optional */ }
+    const stage = arena.querySelector('.ar-stage'); stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
+    if (win) tween(0, Math.abs(A.score - B.score), 800, v => { const el = $('ar-mg'); if (el) el.textContent = p2(v); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !arena.classList.contains('hidden')) closeArena(); });
   arena.addEventListener('click', (e) => { if (FIGHT && FIGHT.done && !e.target.closest('.ar-f, .ar-result, .ar-btn')) closeArena(); });   // click outside the cards once it has ended

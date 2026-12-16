@@ -19,7 +19,7 @@
   }
   const big = (n) => (Math.abs(n) >= 1e15 ? Number(n).toExponential(3) : Math.floor(n).toLocaleString('en-US'));
   const NUMS = [['pres', 'Prestige'], ['tok', 'Tokens'], ['boost', 'Boost (1 = x2 income)'], ['ore', 'Ore'], ['life', 'Lifetime ore (this run)'], ['all', 'All time ore'], ['dust', 'Mystery dust'], ['crates', 'Unopened crates']];
-  let logRows = [], rows = [], cur = null, opened = false, priv = null;
+  let logRows = [], rows = [], cur = null, opened = false, priv = null, all = null, onlyBad = true;
 
   function paintList() {
     let h = '<div class="cp-quick"><input class="cp-in" id="gd-q" placeholder="Player name, or empty for the top 50" style="flex:1;min-width:180px">' +
@@ -46,7 +46,7 @@
     logRows = r.log || [];
     const tables = r.tables || (r.title ? [r] : []);
     if (!tables.length) { box.hidden = true; return; }
-    let h = '<div class="gd-scanrow"><button class="cp-btn pri" id="gd-scan" type="button">Scan all players for hidden ones</button><span class="muted">Finds players hidden or struck before this list existed. Reads every save once, so use it sparingly.</span></div>';
+    let h = '';
     tables.forEach((t) => {
       h += '<h3 style="margin:10px 0 6px">' + esc(t.title) + (t.title.includes('(') ? '' : ' (' + t.rows.length + ')') + '</h3>' + (t.note ? '<div class="muted" style="margin-bottom:8px">' + esc(t.note) + '</div>' : '');
       if (!t.rows.length) { h += '<div class="empty">Nobody right now.</div>'; return; }
@@ -60,11 +60,92 @@
     if (logRows.length) h += '<div class="cp-row"><button class="cp-btn" id="gd-csv" type="button">Download strike log (CSV, ' + logRows.length + ' lines)</button></div>';
     box.hidden = false; box.innerHTML = h;
   }
+  /* ---- every entry: the scan finds them all (hidden ones, leftovers with no save), with Fix and Delete ---- */
+  function paintAll() {
+    let h = '<div class="gd-scanrow"><button class="cp-btn pri" id="gd-scan" type="button">' + (all ? 'Scan again' : 'Scan every entry') + '</button>' +
+      '<span class="muted">Lists every Lit Mines entry, hidden ones and leftovers with no save included, and anything that does not add up (like the board showing the wrong prestige). It reads every save once, so use it sparingly.</span></div>';
+    if (all) {
+      const c = all.counts, list = onlyBad ? all.rows.filter((r) => r.issues.length) : all.rows, fixable = all.rows.filter((r) => r.fix).length;
+      h += '<div class="cp-row" style="margin-bottom:8px"><span class="muted">' + c.total + ' entries: ' + c.saves + ' with a save, ' + c.board + ' on the board, ' + c.hidden + ' hidden, ' +
+        '<b style="color:' + (c.problems ? '#ff8a8a' : 'inherit') + '">' + c.problems + ' with problems</b>' + (all.capped ? ' (stopped at 5,000)' : '') + '.</span>' +
+        '<label class="muted" style="display:inline-flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" id="gd-onlybad"' + (onlyBad ? ' checked' : '') + '> Problems only</label>' +
+        (fixable ? '<button class="cp-btn" id="gd-fixall" type="button">Fix all ' + fixable + '</button>' : '') + '</div>';
+      if (!list.length) h += '<div class="empty">' + (onlyBad ? 'Nothing wrong anywhere.' : 'No entries at all.') + '</div>';
+      else {
+        h += '<div style="overflow:auto;max-height:480px"><table><thead><tr><th>Player</th><th>Save</th><th>Board</th><th>Last saved</th><th>What does not add up</th><th></th></tr></thead><tbody>';
+        list.forEach((r) => {
+          h += '<tr' + (r.save ? ' class="row" data-id="' + esc(r.id) + '"' : '') + '>' +
+            '<td>' + (r.n ? esc(r.n) : '<span class="muted">(no name)</span>') + '<div class="muted">' + esc(r.id) + '</div></td>' +
+            '<td class="num">' + (r.save ? 'P' + r.sp + ', ' + r.ap + ' AP' + (r.h ? ' <span class="pill off">hidden</span>' : '') + (r.k ? ' <span class="pill">' + r.k + ' strike' + (r.k === 1 ? '' : 's') + '</span>' : '') : '<span class="muted">none</span>') + '</td>' +
+            '<td class="num">' + (r.board != null ? (r.bp != null ? 'P' + r.bp + ', ' : '') + r.board + ' AP' : r.bp != null ? 'P' + r.bp + ', not on it' : '<span class="muted">not on it</span>') + '</td>' +
+            '<td class="muted">' + (r.t ? new Date(r.t).toLocaleString() : '') + '</td>' +
+            '<td>' + (r.issues.length ? r.issues.map((x) => '<span class="pill warn">' + esc(x) + '</span>').join(' ') : '<span class="pill on">fine</span>') + '</td>' +
+            '<td style="white-space:nowrap">' + (r.fix ? '<button class="cp-btn" type="button" data-fix="' + esc(r.id) + '">Fix</button> ' : '') +
+            '<button class="cp-btn dim" type="button" data-del="' + esc(r.id) + '">Delete</button></td></tr>';
+        });
+        h += '</tbody></table></div><span class="muted">Fix rebuilds the board line from the save (points, prestige, name) and leaves the save alone. Click a row to open that player.</span>';
+      }
+    }
+    $('gd-all').innerHTML = h;
+  }
+  function recount() {
+    const r = all.rows;
+    all.counts = { total: r.length, saves: r.filter((x) => x.save).length, board: r.filter((x) => x.board != null).length, hidden: r.filter((x) => x.h).length, problems: r.filter((x) => x.issues.length).length };
+  }
   async function scan(b) {
     b.disabled = true; b.textContent = 'Scanning...';
-    try { const r = await call('ascan', null, {}); toast('Scanned ' + r.scanned + ' players, ' + r.found + ' with strikes or hidden' + (r.capped ? ' (stopped at 2000)' : '') + '.'); }
+    try { all = await call('ascan', null, {}); onlyBad = all.counts.problems > 0; toast('Scanned ' + all.scanned + ' entries.'); }
     catch (e) { toast('Scan failed: ' + e.message); }
-    await report();
+    paintAll(); await report();
+  }
+  /** Rebuild board lines; the rows that come back replace the scan's (a "same name" note stays: fixing cannot change it). */
+  async function fix(ids, b) {
+    if (b) b.disabled = true;
+    try {
+      const r = await call('afix', null, { ids });
+      (r.rows || []).forEach((row) => {
+        const i = all.rows.findIndex((x) => x.id === row.id);
+        if (i >= 0) { row.issues.push(...all.rows[i].issues.filter((x) => /^same name/.test(x))); all.rows[i] = row; }
+        const lr = rows.find((x) => x.id === row.id); if (lr) { lr.p = row.bp == null ? lr.p : row.bp; lr.ap = row.board; }
+      });
+      toast(r.msg || 'Fixed.');
+    } catch (e) { toast('Not fixed: ' + e.message); }
+    recount(); paintAll(); paintList();
+  }
+  async function delEntry(id, b) {
+    const r = all.rows.find((x) => x.id === id); if (!r) return;
+    const want = r.n || 'delete';
+    const typed = prompt((r.save ? 'Delete ' + (r.n || 'this entry') + ' for good: their save, their board line and every list that names them.' + (r.k ? ' They have strikes: open them first if you want the strike log.' : '')
+      : 'Remove this leftover entry. It has no save, only a board or list line.') + '\n\nType ' + want + ' to confirm.');
+    if (typed == null) return;
+    b.disabled = true;
+    try {
+      const x = await call('adel', null, { id, confirm: typed });
+      toast(x.msg || 'Deleted.');
+      all.rows = all.rows.filter((y) => y.id !== id); rows = rows.filter((y) => y.id !== id);
+      if (cur && cur.id === id) { cur = null; $('gd-ed').innerHTML = ''; }
+      recount(); paintAll(); paintList(); await report();
+    } catch (e) { toast('Not deleted: ' + e.message); b.disabled = false; }
+  }
+  async function del(b) {
+    const typed = ($('gd-delname').value || '').trim();
+    if (!typed) { toast('Type the player name first.'); return; }
+    if (!confirm('Delete ' + typed + ' for good? This cannot be undone.')) return;
+    b.disabled = true;
+    try {
+      if (cur.sl && cur.sl.length) {
+        const row = rows.find((r) => r.id === cur.id), name = row ? row.n : cur.id, cols = ['time', 'flags', 'saves', 'gross', 'gap_s', 'action', 'member', 'prestige', 'clamps', 'fields'];
+        const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const text = [['player'].concat(cols).join(',')].concat(cur.sl.map((e) => [name, new Date(e.t).toISOString(), (e.f || []).join('|'), e.c || 1, e.g ? 1 : 0, e.gap, e.a, e.m, e.p, (e.cl || []).join('|'), JSON.stringify(e.d || {})].map(q).join(','))).join('\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'strikes-' + name + '.csv';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+      const r = await call('adel', null, { id: cur.id, confirm: typed });
+      toast(r.msg || 'Deleted.');
+      const gone = cur.id; rows = rows.filter((x) => x.id !== gone); cur = null; $('gd-ed').innerHTML = ''; paintList();
+      if (all) { all.rows = all.rows.filter((x) => x.id !== gone); recount(); paintAll(); }
+      await report();
+    } catch (e) { toast('Not deleted: ' + e.message); b.disabled = false; }
   }
   function csv() {
     const cols = Object.keys(logRows[0] || {});
@@ -87,7 +168,7 @@
   }
 
   function paintEd() {
-    const s = cur.s, c = cur.cat, row = rows.find((r) => r.id === cur.id), name = row ? row.n : cur.id;
+    const s = cur.s, c = cur.cat, row = rows.find((r) => r.id === cur.id), name = cur.n || (row ? row.n : cur.id), confirmWord = cur.n || 'delete';
     let h = '<h2>' + esc(name) + '</h2><div class="muted">P' + s.pres + ', ' + s.ap + ' AP' + (s.t ? ', last saved ' + new Date(s.t).toLocaleString() : '') +
       (cur.strikes || cur.h ? '. <span style="color:#ff6b6b">' + cur.strikes + ' watchdog strike' + (cur.strikes === 1 ? '' : 's') + (cur.h ? ', hidden from the board' : '') + '</span>' : '') + '</div>';
     (cur.notes || []).forEach((n) => { h += '<div class="muted" style="color:#ff6b6b">' + esc(n) + '</div>'; });
@@ -113,6 +194,8 @@
     h += checks('Prestige shop', 'karma', c.karma.map((k) => ({ id: k.id, name: k.name + ' (' + k.cost + ')' })), s.karma);
     h += checks('Charms', 'charm', c.charms, s.charms);
     if (cur.strikes || cur.h || (cur.notes && cur.notes.length)) h += '<label class="cp-row"><input type="checkbox" id="gd-unflag"> Clear the strikes and notes, and show them on the board</label>';
+    h += '<div class="cp-sec"><b>Delete this player</b><span class="muted">Removes their save, their board line and every list that names them, for good. Their strike log downloads first. Their LitStats login and purchases are not touched.</span>' +
+      '<div class="cp-row"><input class="cp-in" id="gd-delname" placeholder="Type \'' + esc(confirmWord) + '\' to confirm" style="max-width:260px"><button class="cp-btn dim" id="gd-del" type="button">Delete player</button></div></div>';
     h += '<div class="cp-row"><button class="cp-btn pri" id="gd-save" type="button">Save changes</button><button class="cp-btn" id="gd-undo" type="button">Undo edits</button></div>' +
       '<span class="muted">If they have the game open, it pauses and loads your version.</span>';
     if (cur.edits && cur.edits.length) h += '<div class="cp-sec"><b>Recent edits</b>' + cur.edits.slice().reverse().map((e) => '<span class="muted">' + new Date(e.t).toLocaleString() + ': ' + esc(e.f.join(', ')) + '</span>').join('') + '</div>';
@@ -157,7 +240,12 @@
     if (!t.closest || !t.closest('#cp-idle')) return;
     if (t.closest('#gd-find')) return find();
     if (t.closest('#gd-csv')) return csv();
+    if (t.closest('#gd-del')) return del(t.closest('#gd-del'));
     if (t.closest('#gd-scan')) return scan(t.closest('#gd-scan'));
+    if (t.closest('#gd-onlybad')) { onlyBad = t.closest('#gd-onlybad').checked; return paintAll(); }
+    if (t.closest('#gd-fixall')) return fix(all.rows.filter((r) => r.fix).map((r) => r.id), t.closest('#gd-fixall'));
+    const fb = t.closest('[data-fix]'); if (fb) return fix([fb.dataset.fix], fb);
+    const db = t.closest('[data-del]'); if (db) return delEntry(db.dataset.del, db);
     const ob = t.closest('[data-op]'); if (ob) return doOp(ob);
     const tr = t.closest('tr[data-id]'); if (tr) return pick(tr.dataset.id);
     if (t.closest('#gd-save')) return save(t.closest('#gd-save'));
@@ -170,5 +258,5 @@
   });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'gd-q') find(); });
 
-  window.CpIdle = { open() { if (!opened) { opened = true; paintList(); find(); } report(); } };
+  window.CpIdle = { open() { if (!opened) { opened = true; paintList(); paintAll(); find(); } report(); } };
 })();

@@ -41,6 +41,7 @@
     .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text-2); }
     .pill.on { background: color-mix(in srgb, #3fb950 20%, transparent); color: #3fb950; }
     .pill.off { color: var(--text-3); }
+    .pill.warn { background: color-mix(in srgb, #ff6b6b 16%, transparent); color: #ff8a8a; }
     .num { font-family: var(--font-num, 'DM Sans'); }
     .muted { color: var(--text-3); font-size: 12px; }
     .cp-panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
@@ -153,6 +154,7 @@
       </div>
     </div>
     <div id="cp-idle" hidden style="margin-top:12px">
+      <div class="cp-card" id="gd-all" style="padding:12px 16px;margin-bottom:12px"></div>
       <div class="cp-card" id="gd-rep" hidden style="padding:12px 16px;margin-bottom:12px"></div>
       <div class="cp-wrap">
         <div class="cp-card" id="gd-list"><div class="empty">Loading…</div></div>
@@ -190,7 +192,7 @@
 </main>
 <div id="cp-toast" role="status"></div>
 <script src="assets/js/tips.js?v=8d056305"></script>
-<script src="assets/js/admin-idle.js?v=b37c47e8"></script>
+<script src="assets/js/admin-idle.js?v=f4bbaf52"></script>
 <script src="assets/js/achievement-data.js?v=8956a744"></script>
 <script>
 (() => {
@@ -277,7 +279,7 @@
       const tiers = Object.keys(cat?.tiers || { supporter: 1, legend: 1 });
       const pickTier = d.tier || (tiers.includes(s.tier) ? s.tier : 'supporter');
       const otherTime = tiers.filter((k) => k !== d.tier && Number(d.untils?.[k] || 0) > Date.now()).map((k) => `${esc(tierName(k))} until ${day(Number(d.untils[k]))}`).join(' · ');
-      const name = s.name || base?.name || q;
+      const name = d.name || s.name || base?.name || q;
       const worn = new Set([d.eq?.np, d.eq?.fr, d.eq?.rx, d.eq?.font, ...String(d.eq?.b || '').split(',')].filter(Boolean));
       const look = d.look || {};
       const owned = d.own.map((id) => item(id));

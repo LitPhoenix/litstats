@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css?v=b855a227">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/idle.css?v=cc91638c">
+  <link rel="stylesheet" href="assets/css/idle.css?v=81860a28">
 </head>
 <body>
 <script src="assets/js/components.js?v=ec9f0be3"></script>
@@ -27,6 +27,10 @@
       <button type="button" class="im-splash" id="im-splash" title="Splash text"></button>
     </div>
     <div class="im-top-r">
+      <div class="im-snd" role="group" aria-label="Music and sound effects">
+        <label class="im-sl"><input type="range" id="im-music" min="0" max="100" step="5" value="40" aria-label="Music volume"><span id="im-music-t" aria-hidden="true">Music: 40%</span></label>
+        <label class="im-sl"><input type="range" id="im-sfx" min="0" max="100" step="5" value="60" aria-label="Sound effects volume"><span id="im-sfx-t" aria-hidden="true">SFX: 60%</span></label>
+      </div>
       <button type="button" class="im-apx" id="im-ap" title="Advancement points: see them all"><span class="im-xpn" id="im-ap-n">0</span><span class="im-apl">AP</span></button>
       <button type="button" class="im-tag" id="im-acct"><span id="im-acct-n">Log in</span></button>
     </div>
@@ -85,14 +89,14 @@
 
   <footer class="im-foot" id="im-foot">
     <span id="im-status">Saved on this device.</span>
-    <span>Supporters get a buy queue, more offline time and helpers. The game is the same game. <a href="supporter">Supporter page</a> &middot; Sounds by Kenney (CC0)</span>
+    <span>Supporters get a buy queue, more offline time and helpers. The game is the same game. <a href="supporter">Supporter page</a> &middot; Sounds by Kenney (CC0) &middot; Music: "Cipher" by Kevin MacLeod (<a href="https://incompetech.com" rel="noopener">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></span>
   </footer>
 </main>
 
 <div class="im-layer" id="im-layer" hidden></div>
 <div class="im-toasts" id="im-toasts" aria-live="polite"></div>
 
-<script src="assets/js/global.js?v=5190651e"></script>
+<script src="assets/js/global.js?v=0a9a55ce"></script>
 <script src="assets/js/idle-data.js?v=1d7066fb"></script>
 <script src="assets/js/idle-secrets.js?v=184fe1c0"></script>
 <script src="assets/js/idle-core.js?v=81a9fd6a"></script>
@@ -100,6 +104,6 @@
 <script src="assets/js/idle-panels.js?v=7170aace"></script>
 <script src="assets/js/idle-games.js?v=4e43f794"></script>
 <script src="assets/js/idle-adventure.js?v=79b74e03"></script>
-<script src="assets/js/idle.js?v=a668c554"></script>
+<script src="assets/js/idle.js?v=f4ff3b7b"></script>
 </body>
 </html>

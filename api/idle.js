@@ -12,6 +12,8 @@
 //   POST ?action=relic       (signed in) { s, rev, tab, dv, id } -> buy a relic
 //   GET  ?action=board       -> top 50 by achievement points (cached)
 //   POST ?action=clear       (admin) { id } -> lets a hidden player back on the board
+//   admin page (god dash): afind, aget, aset, areport, aop, ascan (every entry and what is wrong with it),
+//   afix { id } (rebuild a board line from the save), adel { id, confirm } (delete an entry for good)
 // Every reply to a save carries { flags, clamps, now, rev }, plus stale (another tab saved since: nothing was written)
 // and reload (the page runs older game data than the server: it should reload).
 'use strict';
@@ -31,13 +33,14 @@ const puzzleSeed = (uid, n, id) => crypto.createHmac('sha256', puzzleKey()).upda
 const K = (id) => 'ls:idle:v2:' + id, BOARD = 'ls:idle:ap2', NAMES = 'ls:idle:names2';
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 const STRIKES = 3, WINDOW = 86400000;
+const DELLOG = 'ls:idle:adel'; // the last 200 players an admin deleted: when, who, how far they were
 const SX = 'ls:idle:sx'; // everyone with a strike on record: player id -> time of the last one
 const LOGCAP = 12; // strike log lines kept in a record (a repeat of the same cause only adds to the last line)
 const WATCH = ['clicks', 'ore', 'life', 'all', 'dust', 'tok', 'boost', 'pres', 'bed', 'jerry', 'breaks', 'cr', 'cb', 'opened'];
 const tabOf = (x) => (typeof x === 'string' ? x.slice(0, 40) : '');
 
-async function readRec(id) {
-  const raw = await kv.redis(['GET', K(id)]);
+async function readRec(id) { return parseRec(await kv.redis(['GET', K(id)])); }
+function parseRec(raw) {
   if (!raw) return null;
   try {
     const r = JSON.parse(raw);
@@ -57,14 +60,17 @@ async function memberFlag(user, rec, now) {
 /** Name shown on the board: a linked Minecraft name when there is one, otherwise the Discord name. */
 const boardName = (user) => String(user['n:' + (user.uuids[0] || '')] || user.name || user.username || 'Player').slice(0, 32);
 const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+/** The line the board shows next to a player's points: name, Minecraft id, prestige, supporter. */
+const boardMeta = (user, rec, member) => JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member ? 1 : 0 });
 
-/** Store the record. The board only moves when the points (or the name line) changed since the last write. */
+/** Store the record. The board only moves when the points (or the name line) changed since the last write; force
+ *  rewrites both (a prestige, and every time the game is opened, so a board line that went wrong mends itself). */
 async function writeRec(user, rec, member, force) {
   const ap = Core.points(rec.s), extra = [];
   if (rec.h) { if (rec.ap !== -1) { extra.push(['ZREM', BOARD, user.id]); rec.ap = -1; } }
   else {
     if (ap !== rec.ap || force) { extra.push(['ZADD', BOARD, String(ap), user.id]); rec.ap = ap; }
-    const meta = JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member ? 1 : 0 }), mh = fnv(meta);
+    const meta = boardMeta(user, rec, member), mh = fnv(meta);
     if (mh !== rec.nm || force) { extra.push(['HSET', NAMES, user.id, meta]); rec.nm = mh; }
   }
   const set = ['SET', K(user.id), JSON.stringify(rec)];
@@ -196,6 +202,65 @@ async function strikeReport() {
     cols: ['Player', 'Status', 'Logged', 'Checks that fired', 'Last strike', 'Last strike detail'], rows }, log };
 }
 
+/** One entry as the admin's scan shows it: what the save says, what the board says, and what does not add up. */
+function entryRow(id, raw, metaStr, score, userName) {
+  const rec = parseRec(raw), issues = [];
+  let m = null; if (metaStr) { try { m = JSON.parse(metaStr) || {}; } catch (e) { m = {}; } }
+  const on = score != null, ap = rec ? Core.points(rec.s) : null;
+  if (!rec) issues.push(raw ? 'save unreadable' : 'no save');
+  else {
+    if (rec.h && on) issues.push('hidden but still on the board');
+    if (!rec.h && !on) issues.push('missing from the board');
+    if (!rec.h && on && score !== ap) issues.push('board shows ' + score + ' AP');
+    if (!m) issues.push('no board name');
+    else if ((m.p || 0) !== rec.s.pres) issues.push('board shows P' + (m.p || 0));
+  }
+  // n is the same name adel asks for (see nameOf)
+  return { id, n: (m && m.n) || userName || null, save: !!rec, h: rec && rec.h ? 1 : 0, sp: rec ? rec.s.pres : null, bp: m ? m.p || 0 : null,
+    ap, board: on ? score : null, t: rec ? rec.s.t || null : null, k: rec ? (rec.k || []).length : 0, fix: !!rec && issues.length > 0, issues };
+}
+/** Every Lit Mines entry wherever it is kept: saves (found by walking the keys, since no list holds them all), the board,
+ *  the name list and the strike list. Reads every save once, so it only runs when the admin presses Scan. */
+async function scanAll() {
+  const CAP = 5000, ids = new Set();
+  let cur = '0', loops = 0, capped = false;
+  do {
+    const r = (await kv.redis(['SCAN', cur, 'MATCH', K('*'), 'COUNT', '1000'])) || ['0', []];
+    cur = String(r[0]); (r[1] || []).forEach((k) => ids.add(String(k).slice(K('').length)));
+    if (cur !== '0' && (++loops >= 400 || ids.size >= CAP)) { capped = true; break; }
+  } while (cur !== '0');
+  const meta = new Map(), score = new Map(), struck = new Set();
+  const [fn, fb, fs] = await kv.pipeline([['HGETALL', NAMES], ['ZREVRANGE', BOARD, '0', '-1', 'WITHSCORES'], ['HGETALL', SX]]);
+  for (let i = 0; i < (fn || []).length; i += 2) { ids.add(fn[i]); meta.set(fn[i], fn[i + 1]); }
+  for (let i = 0; i < (fb || []).length; i += 2) { ids.add(fb[i]); score.set(fb[i], Number(fb[i + 1])); }
+  for (let i = 0; i < (fs || []).length; i += 2) { ids.add(fs[i]); struck.add(fs[i]); }
+  const list = [...ids].slice(0, CAP), rows = [], sx = [];
+  let found = 0;
+  for (let i = 0; i < list.length; i += 100) {
+    const part = list.slice(i, i + 100), raws = await kv.pipeline(part.map((id) => ['GET', K(id)]));
+    const noName = part.filter((id) => { try { return !JSON.parse(meta.get(id) || '{}').n; } catch (e) { return true; } }), users = await S.usersById(noName), un = new Map(noName.map((id, j) => [id, users[j] ? boardName(users[j]) : null]));
+    part.forEach((id, j) => {
+      rows.push(entryRow(id, raws[j], meta.get(id), score.has(id) ? score.get(id) : null, un.get(id)));
+      // players hidden or struck before the strike list existed join it, so the strike table shows them
+      const r = parseRec(raws[j]);
+      if (r && (r.h || (r.k && r.k.length) || (r.sl && r.sl.length))) { found++; if (!struck.has(id)) sx.push(['HSET', SX, id, String((r.sl && r.sl.length && r.sl[r.sl.length - 1].t) || (r.k && r.k[r.k.length - 1]) || 1)]); }
+    });
+  }
+  if (sx.length) await kv.pipeline(sx);
+  // two entries showing the same name: the board can only tell them apart by their numbers
+  const byName = {}; rows.forEach((r) => { if (r.n) (byName[r.n.toLowerCase()] = byName[r.n.toLowerCase()] || []).push(r); });
+  Object.values(byName).forEach((g) => { if (g.length > 1) g.forEach((r) => r.issues.push('same name as ' + (g.length - 1) + ' other entr' + (g.length === 2 ? 'y' : 'ies'))); });
+  rows.sort((a, b) => (b.issues.length > 0) - (a.issues.length > 0) || b.h - a.h || (b.ap || 0) - (a.ap || 0));
+  return { rows, found, capped, scanned: list.length,
+    counts: { total: rows.length, saves: rows.filter((r) => r.save).length, board: score.size, hidden: rows.filter((r) => r.h).length, problems: rows.filter((r) => r.issues.length).length } };
+}
+/** The name an admin types to delete an entry: the board name, else the account's name, else the word "delete". */
+async function nameOf(id) {
+  let n = ''; try { n = JSON.parse((await kv.redis(['HGET', NAMES, id])) || '{}').n || ''; } catch (e) { /* none */ }
+  if (!n) { const [u] = await S.usersById([id]); if (u) n = boardName(u); }
+  return n;
+}
+
 /** Run the checks on what the page sent and record a strike when there is one. */
 function settle(rec, sent, member, soft, now, action) {
   const before = rec.s;
@@ -239,30 +304,66 @@ module.exports = async (req, res) => {
     }
 
     /* god dash: an edit counts as a save from another device, so a page that is open steps aside instead of writing over it */
-    if (action === 'afind' || action === 'aget' || action === 'aset' || action === 'areport' || action === 'ascan' || action === 'aop') {
+    if (['afind', 'aget', 'aset', 'areport', 'ascan', 'aop', 'adel', 'afix'].includes(action)) {
       if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const b = req.method === 'POST' ? body(req) : req.query;
       if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')), checks: { save: Core.hasChecker(), mod: !!ext } });
       if (action === 'ascan') {
-        // finds players hidden or struck before the index existed: reads every save once, so it only runs when you press the button
-        const flat = (await kv.redis(['HGETALL', NAMES])) || [], ids = [];
-        for (let i = 0; i < flat.length && ids.length < 2000; i += 2) ids.push(flat[i]);
-        let found = 0;
-        for (let i = 0; i < ids.length; i += 100) {
-          const part = ids.slice(i, i + 100), recs = await kv.pipeline(part.map((id) => ['GET', K(id)])), cmds = [];
-          recs.forEach((raw, j) => { try { const r = JSON.parse(raw); if (r && (r.h || (r.k && r.k.length) || (r.sl && r.sl.length))) { found++; cmds.push(['HSET', SX, part[j], String((r.sl && r.sl.length && r.sl[r.sl.length - 1].t) || (r.k && r.k[r.k.length - 1]) || 1)]); } } catch (e) { /* skip */ } });
+        // every entry, hidden ones and leftovers included: reads every save once, so it only runs when you press the button
+        if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+        return res.status(200).json({ ok: true, ...(await scanAll()) });
+      }
+      if (action === 'afix') {
+        // rebuild board lines from the saves: points, prestige and name. The saves are not touched. { id } or { ids: [...] }
+        if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+        const ids = [...new Set((Array.isArray(b.ids) ? b.ids : [b.id]).map((x) => String(x || '').slice(0, 64)).filter(Boolean))].slice(0, 300);
+        if (!ids.length) return fail(res, 400, 'No player.');
+        const fixed = [], skipped = [];
+        for (let i = 0; i < ids.length; i += 50) {
+          const part = ids.slice(i, i + 50);
+          const [raws, olds, users] = await Promise.all([kv.pipeline(part.map((id) => ['GET', K(id)])), kv.pipeline(part.map((id) => ['HGET', NAMES, id])), S.usersById(part)]);
+          const cmds = [];
+          part.forEach((id, j) => {
+            const rec = parseRec(raws[j]); if (!rec) { skipped.push(id); return; }
+            let meta = null;
+            if (users[j]) meta = boardMeta(users[j], rec, rec.m && rec.m.v);
+            else if (olds[j]) { let m = {}; try { m = JSON.parse(olds[j]) || {}; } catch (e) { /* rebuilt from the save */ } m.p = rec.s.pres; meta = JSON.stringify(m); }
+            cmds.push(rec.h ? ['ZREM', BOARD, id] : ['ZADD', BOARD, String(Core.points(rec.s)), id]);
+            if (meta) cmds.push(['HSET', NAMES, id, meta]);
+            fixed.push({ id, raw: raws[j], meta, user: users[j] });
+          });
           if (cmds.length) await kv.pipeline(cmds);
         }
-        return res.status(200).json({ ok: true, scanned: ids.length, found, capped: flat.length / 2 > ids.length });
+        const scores = fixed.length ? await kv.pipeline(fixed.map((x) => ['ZSCORE', BOARD, x.id])) : [];
+        const rows = fixed.map((x, i) => entryRow(x.id, x.raw, x.meta, scores[i] == null ? null : Number(scores[i]), x.user ? boardName(x.user) : null));
+        if (!fixed.length) return fail(res, 404, 'There is no save to rebuild from. Delete the entry instead.');
+        const one = rows.length === 1 ? rows[0] : null;
+        return res.status(200).json({ ok: true, rows, skipped,
+          msg: one ? (one.h ? 'Kept off the board (hidden). Name line set to P' + one.sp + '.' : 'Board line rebuilt: P' + one.sp + ', ' + one.ap + ' AP.') : 'Rebuilt ' + rows.length + ' board lines' + (skipped.length ? ', ' + skipped.length + ' had no save' : '') + '.' });
       }
       if (action === 'areport') {
         const m = (await hook('report', {})) || { title: '', cols: [], rows: [] };
         const sx = await strikeReport();
-        return res.status(200).json({ ...m, tables: [m.title ? m : null, sx.table].filter(Boolean), log: sx.log });
+        const dl = ((await kv.redis(['LRANGE', DELLOG, '0', '29'])) || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+        const del = { title: 'Deleted players (' + dl.length + ')', note: 'The last players you deleted, newest first. Their saves are gone; this is only a record.', cols: ['Player', 'Deleted (UTC)', 'Prestige', 'AP', 'Strikes'],
+          rows: dl.map((x) => ({ id: x.id, cells: [x.n, new Date(x.t).toISOString().slice(0, 16).replace('T', ' '), x.p == null ? '' : 'P' + x.p, x.ap == null ? '' : String(x.ap), String(x.k) + ' (' + x.sl + ' logged)'], ops: [] })) };
+        return res.status(200).json({ ...m, tables: [m.title ? m : null, sx.table, dl.length ? del : null].filter(Boolean), log: sx.log });
+      }
+      if (action === 'adel') {
+        // Delete an entry for good: the save, the board line, and every list that names them. Works on a leftover with no
+        // save too. Their name is typed as a check (an entry with no name on record: the word "delete").
+        if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+        const id = String(b.id || '').slice(0, 64); if (!id) return fail(res, 400, 'No player.');
+        const rec = await readRec(id), nm = await nameOf(id), want = nm || 'delete';
+        if (String(b.confirm || '').trim().toLowerCase() !== want.toLowerCase()) return fail(res, 400, nm ? 'Type the player name exactly to delete them.' : 'Type delete to remove this entry.');
+        await kv.pipeline([['DEL', K(id), 'ls:idle:u:' + id], ['ZREM', BOARD, id], ['HDEL', NAMES, id], ['HDEL', SX, id],
+          ['LPUSH', DELLOG, JSON.stringify({ t: Date.now(), id, n: nm || id, p: rec ? rec.s.pres : null, ap: rec ? Core.points(rec.s) : null, k: rec ? (rec.k || []).length : 0, sl: rec ? (rec.sl || []).length : 0 })], ['LTRIM', DELLOG, '0', '199']]);
+        await hook('remove', { id });
+        return res.status(200).json({ ok: true, msg: (nm || 'The entry') + ' was deleted.' });
       }
       const id = String(b.id || '').slice(0, 64), rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      if (action === 'aget') return res.status(200).json({ ...godView(id, rec), notes: (await hook('notes', { id, rec })) || [] });
+      if (action === 'aget') return res.status(200).json({ ...godView(id, rec), n: await nameOf(id), notes: (await hook('notes', { id, rec })) || [] });
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
       if (action === 'aop') {
         if (b.op === 'sclear') { rec.h = 0; rec.k = []; await godWrite(id, rec); return res.status(200).json({ ok: true, msg: 'Strikes cleared. The log is kept for your records.' }); }
@@ -293,7 +394,7 @@ module.exports = async (req, res) => {
       const gain = Core.offline(rec.s, now - (rec.s.t || now), member);
       rec.s.t = now; Core.checkAch(rec.s);
       rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = tabOf(req.query.tab) || rec.tab || ''; // this tab plays now: older tabs go stale
-      await writeRec(user, rec, member, false);
+      await writeRec(user, rec, member, true); // opening the game rewrites the board line, so it can never stay wrong
       return res.status(200).json(out(rec, member, { gain, dv: Core.DV }));
     }
 

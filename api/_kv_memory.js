@@ -17,6 +17,11 @@ function exec(cmd) {
   const [c, k, ...a] = cmd.map(String); const C = c.toUpperCase();
   switch (C) {
     case 'GET': { const v = live(k); return typeof v === 'string' ? v : null; }
+    case 'SCAN': { // SCAN cursor MATCH pattern COUNT n: everything in one step (cursor back to 0); only * wildcards
+      const mi = a.findIndex((x) => x.toUpperCase() === 'MATCH'), pat = mi >= 0 ? a[mi + 1] : '*';
+      const re = new RegExp('^' + pat.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+      return ['0', [...DB.keys()].filter((x) => live(x) !== undefined && re.test(x))];
+    }
     case 'SET': {
       const nx = a.includes('NX'), exI = a.indexOf('EX');
       if (nx && live(k) !== undefined) return null;

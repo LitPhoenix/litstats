@@ -83,6 +83,81 @@
   const preload = () => { if (soundOn() && sctx()) Object.values(SND).forEach((l) => l.forEach(sload)); };
   ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, preload, { once: true, capture: true }));
 
+  /* ---------- music: "Cipher" by Kevin MacLeod on a loop. It plays through the game's audio (so its volume works on
+     phones, which ignore an audio element's own volume), starts on the first real click or key, fades in and out, and
+     rests while the tab is hidden. Its level, 0 to 100 (0 is off), is kept in lm_music; effects use the site setting. ---------- */
+  const MUSIC_SRC = 'sounds/music/cipher.mp3', MUSIC_KEY = 'lm_music';
+  const musicLevel = () => { try { const v = localStorage.getItem(MUSIC_KEY); return v == null ? 40 : Math.max(0, Math.min(100, Math.round(Number(v)) || 0)); } catch (e) { return 40; } };
+  const musicGain = (v) => Math.pow(v / 100, 2) * 0.55;          // a gentle curve, and under the effects at the top
+  let mEl = null, mG = null, mWant = false, mStop = 0, mBack = false;
+  function musicFade(to, sec) {
+    if (mG && actx) { const t = actx.currentTime; mG.gain.cancelScheduledValues(t); mG.gain.setValueAtTime(mG.gain.value, t); mG.gain.linearRampToValueAtTime(to, t + sec); }
+    else if (mEl) mEl.volume = Math.min(1, to / 0.55);
+  }
+  function musicGo() {
+    const v = musicLevel(); if (v <= 0 || document.hidden) return;
+    const c = sctx(); if (!c) return;
+    if (!mEl) {
+      mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.src = MUSIC_SRC;
+      try { mG = c.createGain(); mG.gain.value = 0; c.createMediaElementSource(mEl).connect(mG); mG.connect(c.destination); } catch (e) { mG = null; mEl.volume = 0; }
+    }
+    clearTimeout(mStop); mWant = true;
+    musicFade(musicGain(v), 2.5);
+    const p = mEl.play(); if (p && p.catch) p.catch(() => { mWant = false; });
+  }
+  /** Fade out, then pause: the place in the track is kept for next time. */
+  function musicRest(sec) {
+    if (!mEl) return; mWant = false; musicFade(0, sec);
+    clearTimeout(mStop); mStop = setTimeout(() => { if (!mWant && mEl) mEl.pause(); }, sec * 1000 + 60);
+  }
+  function setMusic(v) {
+    try { localStorage.setItem(MUSIC_KEY, String(v)); } catch (e) { /* this visit only */ }
+    if (v <= 0) musicRest(0.4); else if (mEl && mWant) musicFade(musicGain(v), 0.15); else musicGo();
+  }
+  function musicKick(e) {
+    if (!e.isTrusted) return;                                    // only real input starts it, like everything else here
+    document.removeEventListener('pointerdown', musicKick, true); document.removeEventListener('keydown', musicKick, true);
+    musicGo();
+  }
+  document.addEventListener('pointerdown', musicKick, true); document.addEventListener('keydown', musicKick, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (mWant) { mBack = true; musicRest(0.3); } }
+    else if (mBack) { mBack = false; musicGo(); }
+  });
+
+  /* ---------- the Music and SFX sliders in the header. SFX is the site's own sound setting (the speaker in the site
+     bar changes the same thing), so the two always agree. Sliding SFX to the left end mutes; the volume is kept. ---------- */
+  const sfxLevel = () => (soundOn() && window.LitSFX ? LitSFX.volume : 0);
+  function paintSnd() {
+    for (const [id, name, v] of [['im-music', 'Music', musicLevel()], ['im-sfx', 'SFX', sfxLevel()]]) {
+      const i = $('#' + id), t = $('#' + id + '-t'); if (!i || !t) continue;
+      i.value = v; i.setAttribute('aria-valuetext', v > 0 ? v + '%' : 'Off');
+      t.textContent = name + ': ' + (v > 0 ? v + '%' : 'OFF');
+    }
+  }
+  if ($('#im-music')) {
+    let sfxT = 0;
+    $('#im-music').addEventListener('input', (e) => { setMusic(Number(e.target.value) || 0); paintSnd(); });
+    $('#im-sfx').addEventListener('input', (e) => {
+      const v = Number(e.target.value) || 0;
+      if (window.LitSFX) {
+        if (v <= 0) { if (soundOn()) LitSFX.toggle(false); }
+        else {
+          LitSFX.setVolume(v);
+          if (!soundOn()) { if (window.LitSettings) LitSettings.set('sfx', 'on'); else try { localStorage.setItem('litstats_sfx', 'on'); } catch (er) { /* ok */ } }
+          const hv = document.getElementById('sfx-volume'); if (hv) hv.value = v;
+          clearTimeout(sfxT); sfxT = setTimeout(() => snd('select'), 120);
+        }
+      }
+      paintSnd();
+    });
+    // the site bar's speaker and volume, and another tab, can change these too
+    document.addEventListener('lit:settings', (e) => { if (e.detail && e.detail.key === 'sfx') paintSnd(); });
+    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'sfx-volume') paintSnd(); });
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === MUSIC_KEY || /^litstats_sfx/.test(e.key)) paintSnd(); });
+    paintSnd();
+  }
+
   /* ---------- pixel art: CSS sprites cut from one atlas, always at whole-number scales ---------- */
   let ATLAS = null, SCENE = null;
   // an absolute URL: a relative one in a custom property would be read from the stylesheet's folder

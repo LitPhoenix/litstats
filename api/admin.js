@@ -6,6 +6,28 @@ const { resolve } = require('./_lib/players');
 const kv = require('./_kv');
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 
+/** Players with no name on record get one: from the name index the site already keeps (free), then from Mojang for a few
+ *  at a time, and the answer is remembered so each player is only ever looked up once. */
+const NAMEBOOK = 'ls:adminnames';
+async function fillNames(players) {
+  const miss = players.filter((p) => !p.name);
+  if (!miss.length) return;
+  const ids = miss.map((p) => p.uuid);
+  try {
+    const [idx, book] = await Promise.all([kv.redis(['HMGET', 'ls:nameidx', ...ids]), kv.redis(['HMGET', NAMEBOOK, ...ids])]);
+    miss.forEach((p, i) => { const m = idx && idx[i] ? String(idx[i]).split('|')[1] : ''; p.name = m || (book && book[i]) || null; });
+  } catch (e) { /* the page falls back to the start of the id */ }
+  const still = players.filter((p) => !p.name).slice(0, 20), saved = [];
+  await Promise.all(still.map(async (p) => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 3000);
+    try {
+      const r = await fetch('https://sessionserver.mojang.com/session/minecraft/profile/' + p.uuid, { signal: ctl.signal });
+      if (r.ok) { const j = await r.json(); if (j && j.name) { p.name = j.name; saved.push(p.uuid, j.name); } }
+    } catch (e) { /* tried again on the next load */ } finally { clearTimeout(timer); }
+  }));
+  if (saved.length) { try { await kv.redis(['HSET', NAMEBOOK, ...saved]); } catch (e) { /* not kept */ } }
+}
+
 module.exports = async (req, res) => {
   if (!guard(req, res, { methods: ['GET', 'POST'], rate: { perMinute: 120, burst: 40 } })) return;
   if (!process.env.ADMIN_TOKEN || !isAdmin(req)) return fail(res, 401, 'admin token required');
@@ -40,6 +62,7 @@ module.exports = async (req, res) => {
           credit: Number(rec.sup.credit || 0), lifetime: Number(rec.sup.lifetime || 0), patron: rec.sup.patron === '1', since: Number(rec.sup.since || 0) || null,
           own: [...rec.own], eq: rec.eq, look: C.resolveLook(rec, now) });
       }
+      await fillNames(players);
       return res.status(200).json({ players });
     }
     if (action === 'shop' || action === 'shopsave') {
@@ -79,7 +102,7 @@ module.exports = async (req, res) => {
     if (action === 'keys' && req.method === 'GET') return res.status(200).json(await require('./_lib/hypixelkey').status());
     if (action === 'keys') return res.status(200).json(await require('./_lib/hypixelkey').setRotate(!!b.rotate));
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });
-    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, sup: rec.sup, tier: C.tierOf(rec.sup), untils: C.untils(rec.sup), own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
+    if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, name: r.name || rec.sup.name || null, sup: rec.sup, tier: C.tierOf(rec.sup), untils: C.untils(rec.sup), own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
     if (req.method !== 'POST') return fail(res, 405, 'Use POST');
     if (action === 'grant') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.grant(r.uuid, { tier: b.tier, months: b.months, items: b.items, patron: !!b.patron, credit: Number(b.credit) || 0, name: r.name, bought: !!b.bought }) }); }
     if (action === 'equip') { const r = await who(); const out = await C.equip(r.uuid, b.loadout || {}); return res.status(200).json({ uuid: r.uuid, ...out }); }
@@ -127,3 +150,5 @@ module.exports = async (req, res) => {
     return fail(res, 400, 'unknown action');
   } catch (e) { return fail(res, e.status || 500, e.message); }
 };
+
+module.exports._fillNames = fillNames; // for the tests

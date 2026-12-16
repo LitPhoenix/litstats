@@ -330,8 +330,10 @@ window.LitIcons = LitIcons;
    LitSFX: quiet UI sounds. Files live in /sounds/. Muted when the
    "sfx" setting is off (localStorage litstats_sfx = 'off').
      LitSFX.play('pop')                     one-shot sample
-     LitSFX.play('click', { volume, rate }) (a plain number still works as volume)
+     LitSFX.play('click', { volume, rate, pan }) (a plain number still works as volume)
      LitSFX.tick(freq, ms)                  tiny synthesised tick
+     LitSFX.synth('whoosh', { gain, pan })  synthesised game sound (list in SYN below)
+     LitSFX.warm(['hit'])                   preload samples that will play without a click
    Or add data-sfx="click" to any element.
    ========================================================================== */
 const LitSFX = (() => {
@@ -370,6 +372,11 @@ const LitSFX = (() => {
       .then((buf) => (buffers[name] = buf))
       .catch(() => { broken[name] = true; return null; }));        // e.g. a browser that can't decode .ogg: <audio> below
   }
+  // { pan: -1 (left) to 1 (right) }: a node that places the sound, or the speakers when there's no pan
+  function panTo(c, pan) {
+    if (!pan || !c.createStereoPanner) return c.destination;
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(c.destination); return p;
+  }
   // Browsers only allow audio after a user gesture; unlock on the first one and warm the common sounds.
   ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => { if (enabled() && audio()) WARM.forEach(load); }, { once: true, capture: true }));
 
@@ -380,7 +387,7 @@ const LitSFX = (() => {
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buffers[name]; g.gain.value = vol;
       if (o.rate) src.playbackRate.value = o.rate;
-      src.connect(g); g.connect(ctx.destination); src.start();
+      src.connect(g); g.connect(panTo(ctx, o.pan)); src.start();
       return;
     }
     if (!broken[name]) return;
@@ -444,7 +451,9 @@ const LitSFX = (() => {
   }, { passive: true });
 
   // Small synthesised game sounds (no files): thud, crunch, plink, coin, whoosh. Same master volume as everything else.
+  // The ranking battle adds tick (opts.freq), slam, riser and draw.
   const NOISE = {};
+  let OUT = null;                                  // where burst/tone send their sound: set by synth() for a pan, else the speakers
   function noise(c, secs) {
     const k = secs.toFixed(2); if (NOISE[k]) return NOISE[k];
     const b = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * secs)), c.sampleRate), d = b.getChannelData(0);
@@ -458,31 +467,40 @@ const LitSFX = (() => {
     coin:   (c, t, g) => { tone(c, t, 'square', 988, 988, .07, .2 * g); tone(c, t + .07, 'square', 1319, 1319, .16, .2 * g); },
     whoosh: (c, t, g) => burst(c, t, .4, 'bandpass', 700, .5 * g, 280, 2200),
     sparkle: (c, t, g) => { [1568, 2093, 2637].forEach((f, i) => tone(c, t + i * .05, 'triangle', f, f, .14, .18 * g)); },
+    tick:   (c, t, g, o) => tone(c, t, 'triangle', o.freq || 1200, o.freq || 1200, .035, .12 * g),
+    slam:   (c, t, g) => { tone(c, t, 'sine', 150, 38, .45, .9 * g); burst(c, t, .22, 'lowpass', 900, .8 * g); burst(c, t, .06, 'highpass', 2500, .25 * g); },
+    riser:  (c, t, g) => { burst(c, t, .7, 'bandpass', 400, .32 * g, 300, 4200); tone(c, t, 'sawtooth', 110, 440, .7, .045 * g); },
+    draw:   (c, t, g) => { tone(c, t, 'triangle', 523, 523, .22, .16 * g); tone(c, t + .16, 'triangle', 523, 523, .3, .16 * g); },
   };
   function burst(c, t, dur, type, freq, gain, f0, f1) {
     const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     src.buffer = noise(c, dur + .02); f.type = type; f.frequency.setValueAtTime(f0 || freq, t);
     if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur + .02);
+    src.connect(f); f.connect(g); g.connect(OUT || c.destination); src.start(t); src.stop(t + dur + .02);
   }
   function tone(c, t, type, f0, f1, dur, gain) {
     const o = c.createOscillator(), g = c.createGain(); o.type = type;
     o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .02);
+    o.connect(g); g.connect(OUT || c.destination); o.start(t); o.stop(t + dur + .02);
   }
   const lastSyn = {};
+  // synth(name, { gain, pan, freq }): pan -1 (left) to 1 (right)
   function synth(name, opts) {
     if (!enabled() || !SYN[name]) return;
     const now = performance.now(); if (now - (lastSyn[name] || 0) < 30) return; lastSyn[name] = now;
     try {
       const c = audio(); if (!c || c.state !== 'running') return;
-      const o = opts || {}; SYN[name](c, c.currentTime, master() * (o.gain || 1));
-    } catch (e) {}
+      const o = opts || {};
+      OUT = o.pan ? panTo(c, o.pan) : null;
+      SYN[name](c, c.currentTime, master() * (o.gain || 1), o);
+    } catch (e) {} finally { OUT = null; }
   }
+  // Fetch and decode samples ahead of time, for sounds that play without a click (a cutscene, a reveal).
+  function warm(names) { if (enabled()) (names || []).forEach((n) => { if (FILES[n]) load(n); }); }
 
-  return { play, tick, synth, get enabled() { return enabled(); },
+  return { play, tick, synth, warm, get enabled() { return enabled(); },
     get volume() { return level(); },
     setVolume(v) { try { localStorage.setItem(VOL_KEY, String(Math.max(0, Math.min(100, Math.round(v))))); } catch (e) {} },
     toggle(v) { if (window.LitSettings) window.LitSettings.set('sfx', v ? 'on' : 'off'); else localStorage.setItem('litstats_sfx', v ? 'on' : 'off'); if (v) play('pop'); } };

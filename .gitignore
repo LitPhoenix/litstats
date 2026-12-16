@@ -24,3 +24,11 @@ __pycache__/
 
 # server-only plugins (the save check, moderation): never in the public repo, ship sends them to Vercel privately
 api/_private/
+
+# video work: never published (trailers, their music sources, the video tool's working folders)
+video/
+*.mp4
+Cipher2.mp3
+Eighties Action.mp3
+.hyperframes/
+.thumbnails/

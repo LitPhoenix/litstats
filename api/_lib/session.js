@@ -39,10 +39,18 @@ async function currentUser(req) {
   if (!sid || !kv.isConfigured()) return null;
   const id = await kv.redis(['GET', P + 'sess:' + sid]);
   if (!id) return null;
-  const f = await kv.redis(['HGETALL', P + 'user:' + id]) || [];
+  return userOf(id, await kv.redis(['HGETALL', P + 'user:' + id]) || []);
+}
+function userOf(id, f) {
   const u = { id }; for (let i = 0; i < f.length; i += 2) u[f[i]] = f[i + 1];
   u.uuids = (u.uuids || '').split(',').filter(Boolean);
   return u;
+}
+/** Users by id, in one request (the admin page): null for an id with no user on record. */
+async function usersById(ids) {
+  if (!ids.length) return [];
+  const all = await kv.pipeline(ids.map((id) => ['HGETALL', P + 'user:' + id]));
+  return ids.map((id, i) => (all[i] && all[i].length ? userOf(id, all[i]) : null));
 }
 
 async function saveUser(id, fields) {
@@ -56,4 +64,4 @@ async function linkAccount(user, uuid) {
 }
 const ownerOf = (uuid) => kv.redis(['GET', P + 'link:' + uuid]);
 
-module.exports = { seal, unseal, cookies, createSession, destroySession, currentUser, saveUser, linkAccount, ownerOf };
+module.exports = { seal, unseal, cookies, createSession, destroySession, currentUser, usersById, saveUser, linkAccount, ownerOf };
