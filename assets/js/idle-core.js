@@ -11,6 +11,7 @@
   const VERSION = 2;
   const OREIDX = {}; D.ORES.forEach((o, i) => { OREIDX[o.id] = i; });
   const byId = (list) => { const m = {}; list.forEach((x) => { m[x.id] = x; }); return m; };
+  const advById = byId(D.ADVS || []), relicById = byId(D.RELICS || []);
   const upById = byId(D.UPS), charmById = byId(D.CHARMS), skinById = byId(D.SKINS), itemById = byId(D.ITEMS), recById = byId(D.RECIPES);
   const actById = byId(D.ACTS), markById = byId(D.MARKS), gameById = byId(D.GAMES), questById = byId(D.QUESTS), eggById = byId(D.EGGS), loreById = byId(D.LORE);
   /* looked up each time: the table is small, and tests add throwaway entries to it */
@@ -47,12 +48,13 @@
       ores: {}, charms: [], skins: ['default'], skin: 'default', trail: 'none',
       exp: null, xn: 0, xw: {}, bed: 0, bif: 0,
       inv: {}, got: {}, pk: 0, sock: {}, known: [], tried: [],
-      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null, sheep: '', boost: 0,
+      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null, sheep: '', boost: 0, mega: 0,
+      av: null, adv: {}, rl: [],
       ach: [], eggs: [],
     };
   }
-  const OBJS = ['inv', 'got', 'sock', 'ores', 'ench', 'xw', 'uses', 'last', 'made', 'pok', 'sk', 'q', 'g'];
-  const ARRS = ['known', 'tried', 'ups', 'karma', 'charms', 'skins', 'ach', 'eggs', 'qd', 'lore'];
+  const OBJS = ['inv', 'got', 'sock', 'ores', 'ench', 'xw', 'uses', 'last', 'made', 'pok', 'sk', 'q', 'g', 'adv'];
+  const ARRS = ['known', 'tried', 'ups', 'karma', 'charms', 'skins', 'ach', 'eggs', 'qd', 'lore', 'rl'];
   /** Fill in anything a save is missing. Never drops an id it does not know (a later update may know it). */
   /** The sheep's name tag: plain text, at most 20 characters. */
   const sheepName = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20) : '');
@@ -62,6 +64,7 @@
     OBJS.forEach((k) => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
     ARRS.forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; });
     s.sheep = sheepName(s.sheep);
+    if (!s.av || typeof s.av !== 'object' || Array.isArray(s.av)) s.av = null;
     if (!Array.isArray(s.gens)) s.gens = [];
     while (s.gens.length < D.GENS.length) s.gens.push(0);
     D.GAMES.forEach((x) => { const g = obj(s.g[x.id]), z = gameFresh(); Object.keys(z).forEach((k) => { g[k] = num(g[k]); }); s.g[x.id] = g; });
@@ -91,7 +94,7 @@
   /** A fingerprint of every table the checks and the seeded rolls depend on. */
   function dataVersion() {
     return fnv(JSON.stringify([D.ORES, D.GENS, D.FORGE, D.UPS, D.ENCH, D.KARMA, D.CHARMS, D.SKINS, D.CRATE, D.RULES, D.SHAFT, D.GAMES, D.ACTS, D.LOOT, D.RECIPES, D.QUESTS, D.MARKS, D.ACH, D.ITEMS,
-      (SEC.S || []).map((e) => [e.id, e.k, e.ap || 0, e.q || '', e.i || 0])], (k, v) => (k[0] === '_' ? undefined : v))).toString(36);
+      (SEC.S || []).map((e) => [e.id, e.k, e.ap || 0, e.q || '', e.i || 0]), D.PRESTIGE, D.ADVS, D.RELICS, D.TRIALS, D.TRIAL_LATE], (k, v) => (k[0] === '_' ? undefined : v))).toString(36);
   }
   const DV = dataVersion();
 
@@ -127,7 +130,9 @@
     if (has(s.karma, 'k_all4')) m *= 2;
     if (has(s.karma, 'k_all5')) m *= 2.5;
     m *= 1 + 0.03 * levelOf(s, 'unb');
+    m *= relicMul(s, 'all');
     m *= 1 + Math.max(0, Math.min(9, num(s.boost))); // a boost an admin gave (events, making up for a bug): 1 is x2
+    m *= 1 + R.megaPer * Math.max(0, Math.min(1e4, num(s.mega))); // Mega Points: the season reward, not out yet
     return m;
   }
   function genRate(s, i) {
@@ -164,6 +169,7 @@
     if (has(s.karma, 'k_click3')) c *= 3;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].click) c *= charmById[id].click; });
     c *= 1 + 0.1 * levelOf(s, 'eff');
+    c *= relicMul(s, 'click');
     return c * allMult(s) * setBonus(s);
   }
   /** What an average block of a 1x click pays (the flat part on a value-1 block plus the income share). */
@@ -186,17 +192,17 @@
     if (has(s.karma, 'k_crate2')) c *= 1.3;
     if (has(s.karma, 'k_crate3')) c *= 1.3;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].crate) c *= charmById[id].crate; });
-    return c;
+    return c * relicMul(s, 'crate');
   }
-  function offlineCap(s, member) { return (member ? R.offlineCapMember : R.offlineCap) + (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0) + (has(s.karma, 'k_off3') ? 14400 : 0); }
+  function offlineCap(s, member) { return (member ? R.offlineCapMember : R.offlineCap) + (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0) + (has(s.karma, 'k_off3') ? 14400 : 0) + relicAdd(s, 'cap'); }
   /** Dust from crates, Jerry and raids, with Dust Collector. */
-  const dustGain = (s, n) => Math.floor(n * (has(s.karma, 'k_dust') ? 1.5 : 1));
+  const dustGain = (s, n) => Math.floor(n * (has(s.karma, 'k_dust') ? 1.5 : 1) * relicMul(s, 'dust'));
   /** How often a held Space or Enter swings (Haste I to III), never past the click limit. */
   const keyRepeatMs = (s) => Math.max(1000 / R.clickLimit, has(s.karma, 'k_haste3') ? 125 : has(s.karma, 'k_haste2') ? 1000 / 6 : has(s.karma, 'k_haste1') ? 200 : R.keyRepeatMs);
   function offlineMul(s, member) {
     let m = member ? R.memberOffline : 1;
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].off) m *= charmById[id].off; });
-    return m;
+    return m * relicMul(s, 'off');
   }
 
   /* ---------- breaking blocks ---------- */
@@ -586,6 +592,14 @@
     return lit;
   }
   /** Mastermind marks: right ingredient in the right slot, and right ingredient in the wrong slot. */
+  /** Wordle colours for one brewing guess: 'g' right ingredient in the right slot, 'y' in the potion but another slot,
+      'x' not in it (or already used up by the greens and earlier yellows). */
+  function brewMarks(code, guess) {
+    const left = {}, out = guess.map(() => 'x');
+    code.forEach((c, i) => { if (guess[i] === c) out[i] = 'g'; else left[c] = (left[c] || 0) + 1; });
+    guess.forEach((c, i) => { if (out[i] !== 'g' && left[c] > 0) { out[i] = 'y'; left[c]--; } });
+    return out;
+  }
   function brewScore(code, guess) {
     let right = 0; const a = {}, b = {};
     code.forEach((c, i) => { if (guess[i] === c) right++; else { a[c] = (a[c] || 0) + 1; b[guess[i]] = (b[guess[i]] || 0) + 1; } });
@@ -698,12 +712,147 @@
   }
   function refreshLore(s) { s.lore = loreAllowed(s); }
 
+  /* ---------- relics: upgrades made from every part of the game, kept forever ---------- */
+  function relicMul(s, k) { let m = 1; (s.rl || []).forEach((id) => { const r = relicById[id]; if (r && typeof r[k] === 'number') m *= r[k]; }); return m; }
+  function relicAdd(s, k) { let a = 0; (s.rl || []).forEach((id) => { const r = relicById[id]; if (r && typeof r[k] === 'number') a += r[k]; }); return a; }
+  const relicOpen = (s, r) => !!r && (s.pres | 0) >= (r.pres || 0);
+  function buyRelic(s, id) {
+    const r = relicById[id];
+    if (!r || has(s.rl, id) || !relicOpen(s, r) || !canAfford(s, r.cost)) return false;
+    pay(s, r.cost); s.rl.push(id); return true;
+  }
+
+  /* ---------- puzzles: made by the server from a seed the page never sees, checked by their rules ---------- */
+  function prng(seed) { let x = (seed >>> 0) || 0x9e3779b9; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  /* Rail pieces by rotation, as the sides they join: N 1, E 2, S 4, W 8. 0 nothing, 1 straight, 2 curve. */
+  const RAIL = [[0, 0, 0, 0], [10, 5, 10, 5], [3, 6, 12, 9]];
+  const STEP = { 1: [-1, 0, 4], 2: [0, 1, 8], 4: [1, 0, 1], 8: [0, -1, 2] }; // leave by a side: [dy, dx, side you enter by]
+  /** A rail puzzle: an n by n yard, the cart on the left edge (row r0), the chest on the right edge (row r1).
+      t = piece kinds, o = how each is turned now (scrambled). The track that was laid is not kept. */
+  function railMake(n, seed) {
+    const r = prng(seed), seen = new Set(), path = [];
+    const r0 = Math.floor(r() * n);
+    const go = (y, x) => {
+      path.push([y, x]); seen.add(y * n + x);
+      if (x === n - 1 && path.length >= n + 2 && r() < 0.6) return true;
+      const dirs = [1, 2, 4, 8];
+      for (let i = dirs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [dirs[i], dirs[j]] = [dirs[j], dirs[i]]; }
+      for (const d of dirs) { const [dy, dx] = STEP[d], ny = y + dy, nx = x + dx; if (ny >= 0 && nx >= 0 && ny < n && nx < n && !seen.has(ny * n + nx) && go(ny, nx)) return true; }
+      if (x === n - 1) return true;
+      path.pop(); return false;
+    };
+    go(r0, 0);
+    const t = [], o = [];
+    for (let i = 0; i < n * n; i++) { const q = r(); t.push(q < 0.2 ? 0 : q < 0.55 ? 1 : 2); o.push(Math.floor(r() * 4)); }
+    path.forEach(([y, x], i) => {
+      const side = (a, b) => (b[0] < a[0] ? 1 : b[1] > a[1] ? 2 : b[0] > a[0] ? 4 : 8);
+      const inn = i ? side([y, x], path[i - 1]) : 8, out = i < path.length - 1 ? side([y, x], path[i + 1]) : 2;
+      const m = inn | out, k = (m === 10 || m === 5) ? 1 : 2;
+      t[y * n + x] = k; o[y * n + x] = Math.floor(r() * 4);
+    });
+    const pz = { k: 'rail', n, r0, r1: path[path.length - 1][0], t, o };
+    if (railCheck(pz, o)) { const [y, x] = path[0]; o[y * n + x] = (o[y * n + x] + 1) % 4; }
+    return pz;
+  }
+  /** Does the cart reach the chest with the pieces turned this way? */
+  function railCheck(pz, rot) {
+    const n = pz.n; if (!Array.isArray(rot) || rot.length !== n * n) return false;
+    let y = pz.r0, x = 0, from = 8;
+    for (let step = 0; step <= n * n; step++) {
+      if (y < 0 || x < 0 || y >= n || x >= n) return false;
+      const i = y * n + x, m = RAIL[pz.t[i]][(((Math.floor(num(rot[i])) % 4) + 4) % 4)];
+      if (!(m & from)) return false;
+      const out = m & ~from;
+      if (x === n - 1 && out === 2) return y === pz.r1;
+      const st = STEP[out]; if (!st) return false;
+      y += st[0]; x += st[1]; from = st[2];
+    }
+    return false;
+  }
+  const runs = (line) => { const out = []; let k = 0; line.forEach((v) => { if (v) k++; else if (k) { out.push(k); k = 0; } }); if (k) out.push(k); return out; };
+  /** A picture puzzle: only the numbers are kept (rows and cols), never the picture. Any picture that fits them counts. */
+  function pixMake(n, seed) {
+    const r = prng(seed), g = [];
+    for (let i = 0; i < n * n; i++) g.push(r() < 0.58 ? 1 : 0);
+    return pixClues(g, n);
+  }
+  function pixClues(g, n) {
+    const rows = [], cols = [];
+    for (let y = 0; y < n; y++) rows.push(runs(g.slice(y * n, y * n + n)));
+    for (let x = 0; x < n; x++) { const c = []; for (let y = 0; y < n; y++) c.push(g[y * n + x]); cols.push(runs(c)); }
+    return { k: 'pix', n, rows, cols };
+  }
+  function pixCheck(pz, cells) {
+    const n = pz.n; if (!Array.isArray(cells) || cells.length !== n * n) return false;
+    const g = cells.map((v) => (v === 1 || v === true ? 1 : 0)), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    for (let y = 0; y < n; y++) if (!same(runs(g.slice(y * n, y * n + n)), pz.rows[y])) return false;
+    for (let x = 0; x < n; x++) { const c = []; for (let y = 0; y < n; y++) c.push(g[y * n + x]); if (!same(runs(c), pz.cols[x])) return false; }
+    return true;
+  }
+  const puzzleMake = (kind, n, seed) => (kind === 'pix' ? pixMake(n, seed) : railMake(n, seed));
+  const puzzleCheck = (pz, sol) => !!pz && (pz.k === 'pix' ? pixCheck(pz, sol) : pz.k === 'rail' ? railCheck(pz, sol) : false);
+
+  /* ---------- adventures: real time, supplies, a puzzle at the end ---------- */
+  const advTotal = (s) => Object.keys(s.adv || {}).reduce((a, k) => a + num(s.adv[k]), 0);
+  const advOpen = (s, def) => !!def && (s.pres | 0) >= def.pres && (!def.after || num(s.adv[def.after]) > 0);
+  const advMins = (s, def) => def.mins * relicMul(s, 'adv');
+  const advReadyAt = (s) => (s.av && advById[s.av.id] ? s.av.t0 + advMins(s, advById[s.av.id]) * 60000 : 0);
+  /** Set off: pays the supplies and keeps the puzzle (made from pseed, which only the server knows). */
+  function advStart(s, id, now, pseed) {
+    const def = advById[id];
+    if (s.av || !advOpen(s, def) || !canAfford(s, def.supplies)) return false;
+    pay(s, def.supplies);
+    s.av = { id, t0: now, pz: puzzleMake(def.puz, def.size, pseed) };
+    return true;
+  }
+  /** Come back: { wait } before time, { wrong } for a puzzle not solved yet, or what was found. */
+  function advClaim(s, sol, now) {
+    if (!s.av || !advById[s.av.id]) return null;
+    const def = advById[s.av.id], ready = advReadyAt(s);
+    if (now < ready - 1500) return { wait: ready - now };
+    if (!puzzleCheck(s.av.pz, sol)) return { wrong: true };
+    giveAll(s, def.reward);
+    const dust = dustGain(s, num(def.dust)); s.dust += dust;
+    s.adv[def.id] = num(s.adv[def.id]) + 1; s.av = null;
+    return { ok: true, id: def.id, items: Object.assign({}, def.reward), dust };
+  }
+  /** Turn back: the supplies are gone, nothing is found. */
+  function advQuit(s) { if (!s.av) return false; s.av = null; return true; }
+
+  /* ---------- trials: what a prestige asks for besides ore ---------- */
+  function trialList(p) {
+    const T = D.TRIALS || [];
+    if (p < T.length) return T[p] || [];
+    const L = D.TRIAL_LATE, k = p - (T.length - 1), at = (a) => Math.floor(a[0] + a[1] * k);
+    return [
+      { s: 'advs', n: at(L.advs), txt: 'Finish ' + at(L.advs) + ' adventures' },
+      { s: 'wins', n: at(L.wins), txt: 'Win ' + at(L.wins) + ' minigames' },
+      { s: 'adv:a_deep', n: at(L.deep), txt: 'Survive the Deep Dark ' + at(L.deep) + ' times' },
+      { give: 'ancient_coin', n: at(L.coin), txt: 'Hand in ' + at(L.coin) + ' Ancient Coins' },
+      { give: 'void_pearl', n: at(L.pearl), txt: 'Hand in ' + at(L.pearl) + ' Void Pearl' + (at(L.pearl) > 1 ? 's' : '') },
+    ];
+  }
+  /** Everything the next prestige asks for, with how far along you are. A goal asked for twice keeps its biggest number. */
+  function trialsFor(s) {
+    const p = (s.pres | 0) + 1, m = {};
+    for (let k = 2; k <= p; k++) {
+      trialList(k).forEach((r) => {
+        if (r.give && k !== p) return;
+        const key = r.give ? 'give:' + r.give : r.s;
+        if (!m[key] || num(r.n) > m[key].need) m[key] = { key, txt: r.txt, need: Math.max(1, num(r.n)), give: r.give || null };
+      });
+    }
+    return Object.values(m).map((x) => Object.assign(x, { have: x.give ? num(s.inv[x.give]) : stat(s, x.key) }));
+  }
+  const trialsLeft = (s) => trialsFor(s).filter((x) => x.have < x.need);
+
   /* ---------- prestige ---------- */
   const tokenGain = (s) => Math.floor(Math.pow(s.life / D.PRESTIGE.div, D.PRESTIGE.exp || 0.5) * (has(s.karma, 'k_tok') ? 1.25 : 1) * (has(s.karma, 'k_tok2') ? 1.25 : 1));
   const prestigeMin = (s) => { const P = D.PRESTIGE, n = P.need, p = s.pres | 0; return Math.pow(10, p < n.length ? n[p] : n[n.length - 1] + P.late * (p - n.length + 1)); };
-  const canPrestige = (s) => s.life >= prestigeMin(s);
+  const canPrestige = (s) => s.life >= prestigeMin(s) && trialsLeft(s).length === 0;
   function prestige(s) {
     if (!canPrestige(s)) return false;
+    trialsFor(s).forEach((x) => { if (x.give) take(s, x.give, x.need); });
     s.tok += tokenGain(s); s.pres += 1;
     s.ore = has(s.karma, 'k_head3') ? 1e12 : has(s.karma, 'k_head2') ? 1e6 : has(s.karma, 'k_head') ? 1000 : 0; s.life = 0;
     s.gens = D.GENS.map(() => 0); s.ups = []; s.sock = {}; s.hitB = 0;
@@ -751,6 +900,11 @@
       case 'shw': return num(s.g.shaft && s.g.shaft.w);
       case 'known': return (s.known || []).length;
       case 'charms': return s.charms.length;
+      case 'advs': return advTotal(s);
+      case 'rl': return s.rl.length;
+      case 'rlall': return D.RELICS.every((r) => has(s.rl, r.id)) ? 1 : 0;
+      case 'wins': return D.GAMES.reduce((a, x) => a + num(s.g[x.id] && s.g[x.id].w), 0);
+      case 'loren': return (s.lore || []).length;
       case 'ups': return s.ups.length;
       case 'syn': return synLit(s).length;
       case 'ench': return Object.keys(s.ench || {}).length;
@@ -771,6 +925,7 @@
         if (a === 'uses') return num(s.uses[b]);
         if (a === 'got') return num(s.got[b]);
         if (a === 'mark') return markReached(s, b) ? 1 : 0;
+        if (a === 'adv') return num(s.adv && s.adv[b]);
         if (a === 'g') { const [gid, f] = b.split(':'); return num(s.g[gid] && s.g[gid][f]); }
         return 0;
       }
@@ -838,7 +993,9 @@
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,
-    shaftCells, shaftCreepers, shaftMax, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore,
+    shaftCells, shaftCreepers, shaftMax, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore, brewMarks,
+    relicMul, relicOpen, buyRelic, railMake, railCheck, pixMake, pixClues, pixCheck, puzzleMake, puzzleCheck, RAIL, advTotal, advOpen, advMins, advReadyAt, advStart, advClaim, advQuit,
+    trialList, trialsFor, trialsLeft,
     questAdvance, questGive, questClaim, stepDone, loreAllowed, refreshLore, addSecret, secretList,
     stat, achDone, achievements, checkAch, addEgg, points, gate, bound, useChecker, hasChecker, offline, levelOf, oreMul,
   };

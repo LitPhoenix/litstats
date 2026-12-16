@@ -325,24 +325,31 @@ test('prestige asks for a smooth climb: no wall anywhere', () => {
   for (let p = 2; p <= 60; p++) { const st = need(p) - need(p - 1), prev = need(p - 1) - need(p - 2); assert.ok(st <= prev * 1.5 + 0.05, 'step to P' + (p + 1) + ': ' + st.toFixed(2) + ' after ' + prev.toFixed(2)); }
 });
 
-// a lazy player: one hit a second, buys with half its ore, never opens a crate or a raid, never leaves the tab
-function lazyRunHours(pres, tok, maxH) {
+// an active player: 8 hits a second, buys everything, opens every crate, catches Jerry, holds the karma and charms a
+// player has by then and the best pickaxe their realm allows; never leaves the tab (the table is tuned on this player)
+function activeRunHours(pres, tok, maxH) {
   const s = player(); s.pres = pres; s.tok = tok; s.ore = 0;
-  let sec = 0;
-  while (!C.canPrestige(s) && sec < maxH * 3600) {
-    sec++; C.tick(s, 1);
-    if (sec % 2 === 0) for (let k = 0; k < 2; k++) { s.clicks++; if (s.clicks % C.hitsFor(s, C.nextBlock(s)) === 0) { if (D.ORES[C.nextBlock(s)].timed) C.skipBlock(s); else C.breakBlock(s); } }
-    if (C.forgeReady(s)) C.forgeUp(s);
-    if (sec % 5 === 0) { for (let i = D.GENS.length - 1; i >= 0; i--) { const k = C.maxAfford(i, s.gens[i], s.ore * 0.5); if (k) { C.buyGen(s, i, k); break; } } D.UPS.forEach((u) => { if (C.upAvailable(s, u) && s.ore > u.cost * 3) C.buyUp(s, u.id); }); }
+  s.charms = D.CHARMS.map((c) => c.id); s.pk = D.FORGE.length - 1;
+  for (let more = true; more;) { more = false; const left = C.karmaEarned(s) - C.karmaSpent(s), k = D.KARMA.filter((x) => !s.karma.includes(x.id) && x.cost <= left).sort((x, y) => x.cost - y.cost)[0]; if (k && C.buyKarma(s, k.id)) more = true; }
+  C.tidy(s);
+  let sec = 0, fz = 0, hit = 0;
+  const mult = () => (sec < fz ? D.RULES.frenzyMul : 1);
+  while (s.life < C.prestigeMin(s) && sec < maxH * 3600) {
+    sec++; C.tick(s, 1, mult());
+    for (let j = 0; j < 8; j++) { const idx = C.nextBlock(s); s.clicks++; hit++; if (hit >= C.hitsFor(s, idx)) { hit = 0; if (D.ORES[idx].timed) C.skipBlock(s); else C.breakBlock(s, mult()); } }
+    while (C.unopened(s) > 0) { const rw = C.openCrate(s, sec < fz); if (rw && rw.type === 'frenzy') fz = Math.max(fz, sec) + D.RULES.frenzySecs; }
+    if (sec % 120 === 0) { const rw = C.jerryClick(s, sec < fz); if (rw && rw.type === 'frenzy') fz = Math.max(fz, sec) + D.RULES.frenzySecs; }
+    if (sec % 3 === 0) { for (let i = D.GENS.length - 1; i >= 0; i--) { const k = C.maxAfford(i, s.gens[i], s.ore); if (k) { C.buyGen(s, i, k); break; } } D.UPS.forEach((u) => { if (C.upAvailable(s, u) && s.ore >= u.cost) C.buyUp(s, u.id); }); }
   }
   return sec / 3600;
 }
 
-test('every prestige is reachable by a lazy player, even one who prestiged under the old, lower rules', () => {
-  // P2 with 19 tokens is a real stranded save from the old rules
-  [[0, 0], [1, 0], [2, 19], [3, 0], [4, 0], [5, 0], [6, 0], [12, 0]].forEach(([p, tok]) => {
-    const h = lazyRunHours(p, tok, 3 * (1 + 0.6 * p));
-    assert.ok(h < 2 * (1 + 0.6 * p), 'P' + p + ' to P' + (p + 1) + ' took ' + h.toFixed(1) + ' h');
+test('prestiges take real play: run k is about 1 + 0.5k hours for an active player, never a wall', () => {
+  // P2 with 19 tokens is a real save from the old, lower rules: it must not be stranded
+  [[1, 0], [2, 19], [5, 0], [10, 0], [20, 0]].forEach(([p, tok]) => {
+    const plan = 1 + 0.5 * p, h = activeRunHours(p, tok, 3 * plan);
+    assert.ok(h >= 0.3 * plan, 'P' + p + ' to P' + (p + 1) + ' is too quick: ' + h.toFixed(2) + ' h (plan ' + plan + ')');
+    assert.ok(h <= 2.2 * plan, 'P' + p + ' to P' + (p + 1) + ' is too slow: ' + h.toFixed(2) + ' h (plan ' + plan + ')');
   });
 });
 
@@ -362,4 +369,27 @@ test('bedrock takes real swinging even with the best gear, and is still possible
   const bed = D.ORES[BED], best = D.FORGE[D.FORGE.length - 1].bp + D.EFF_BP * 20;
   assert.ok(Math.ceil(bed.hard / best) > (1000 / D.RULES.keyRepeatMs) * bed.timed, 'the best pickaxe still beats a plain held key: ' + Math.ceil(bed.hard / best) + ' swings');
   assert.ok(C.bedrockPossible(7), 'Netherite can still do it with fast clicks');
+});
+
+test('Mega Points: none to start with, and each one adds 2% income', () => {
+  assert.strictEqual(C.fresh(1).mega, 0);
+  const s = player(); s.gens[0] = 10; const base = C.rate(s);
+  s.mega = 10; assert.ok(Math.abs(C.rate(s) - base * 1.2) < 1e-9 * base);
+});
+
+test('every charm does what its description says', () => {
+  const C = require('../assets/js/idle-core.js'), D = require('../assets/js/idle-data.js');
+  const base = C.fresh(4242); base.gens[0] = 10; base.gens[1] = 5;
+  const what = { all: (s) => C.allMult(s), click: (s) => C.clickFlat(s), crate: (s) => C.crateChance(s), off: (s) => C.offlineMul(s, false) };
+  D.CHARMS.forEach((c) => {
+    const kinds = Object.keys(what).filter((k) => typeof c[k] === 'number');
+    assert.ok(kinds.length > 0, c.id + ' has no effect at all');
+    const pct = Number((c.desc.match(/\+(\d+)%/) || [])[1]);
+    kinds.forEach((k) => {
+      const with_ = C.clone(base); with_.charms = [c.id];
+      const ratio = what[k](with_) / what[k](base);
+      assert.ok(Math.abs(ratio - c[k]) < 1e-9, c.id + ' ' + k + ': x' + ratio + ', expected x' + c[k]);
+      if (pct) assert.ok(Math.abs(ratio - (1 + pct / 100)) < 1e-9, c.id + ' says +' + pct + '% but gives x' + ratio);
+    });
+  });
 });

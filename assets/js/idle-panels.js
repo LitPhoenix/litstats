@@ -17,6 +17,7 @@
   const cfg = () => A.cfg;
   const panel = A.panel;
   const rebuild = () => A.showTab(A.tab());
+  A.ui = { btn, price, tipAttr, slot, bar, setBar, txt, htm, rebuild };
 
   /* ---------- the Minecraft tooltip: any element with data-tip ---------- */
   const tip = el('div', 'mc-tooltip im-tip'); tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
@@ -146,13 +147,14 @@
 
   /* =================== 3. Workshop =================== */
   const work = {
-    subs: [['forge', 'Forge'], ['craft', 'Crafting'], ['furnace', 'Furnace'], ['chest', 'Chest'], ['ench', 'Enchanting'], ['looks', 'Looks']],
+    subs: [['forge', 'Forge'], ['craft', 'Crafting'], ['furnace', 'Furnace'], ['chest', 'Chest'], ['ench', 'Enchanting'], ['relics', 'Relics'], ['looks', 'Looks']],
     sub: 'forge',
     build(p) { WS[this.sub].build(p); },
     upd(f) { if (WS[this.sub].upd) WS[this.sub].upd(f); },
     dot: () => C.forgeReady(A.S),
   };
   const WS = {};
+  WS.relics = { build(p) { if (A.relics) A.relics.build(p); }, upd(f) { if (A.relics) A.relics.upd(f); } }; // idle-adventure.js
   /* forge */
   WS.forge = {
     build(p) {
@@ -316,7 +318,12 @@
       D.TRAILS.forEach((t) => { const own = t.free || m; h += btn('data-trail="' + t.id + '"', esc(t.name), 'sm' + (s.trail === t.id ? ' on' : '') + (own ? '' : ' lock'), !own); });
       h += '</div><div class="im-h">Charms ' + s.charms.length + ' / ' + D.CHARMS.length + '</div><div class="im-inv">';
       D.CHARMS.forEach((c) => { const own = s.charms.includes(c.id); h += '<span class="im-slot' + (own ? '' : ' lock') + '"' + tipAttr(own ? esc(c.name) : '???', [own ? esc(c.desc) : 'Somewhere in a crate.', '<span class="c-7">' + (c.w >= 14 ? 'Common' : c.w >= 6 ? 'Uncommon' : c.w >= 2 ? 'Rare' : 'Very rare') + '</span>']) + '>' + spr(own ? 'i_charm' : 'i_q', 2) + '</span>'; });
-      h += '</div><p class="im-note">A charm you already own turns into dust.</p><div class="im-h">Helpers' + (m ? '' : ' (supporters)') + '</div><div class="im-qty">' +
+      // what the charms you own add up to, and how often a crate drops with everything counted
+      const tot = { all: 1, click: 1, crate: 1, off: 1 };
+      s.charms.forEach((id) => { const c = D.CHARMS.find((x) => x.id === id); if (c) Object.keys(tot).forEach((k) => { if (c[k]) tot[k] *= c[k]; }); });
+      const pc = (x) => '+' + Math.round((x - 1) * 100) + '%', every = Math.max(1, Math.round(1 / Math.max(1e-9, C.crateChance(s))));
+      h += '</div><p class="im-note">' + (s.charms.length ? 'Your charms together: <span class="c-g">' + pc(tot.all) + '</span> income, <span class="c-g">' + pc(tot.click) + '</span> click value, <span class="c-g">' + pc(tot.crate) +
+        '</span> crate chance, <span class="c-g">' + pc(tot.off) + '</span> offline income.' : 'No charms yet: they come from crates.') + ' With everything counted, a crate drops about once every ' + A.int(every) + ' blocks. A charm you already own turns into dust.</p><div class="im-h">Helpers' + (m ? '' : ' (supporters)') + '</div><div class="im-qty">' +
         toggle('autoOpen', 'Open crates', m) + toggle('autoRaid', 'Repeat raids', m) + toggle('autoPrestige', 'Auto prestige', m) + (m ? btn('data-ptarget="1"', 'At ' + cfg().target + ' tokens', 'sm cyc') : '') + '</div>' +
         '<p class="im-note">Helpers never touch the forge, sockets, crafting or games. Supporters also get a buy queue, a 12 hour offline limit (4 for everyone else), +10% offline income, buys of 100 and Max, and a board badge. <a href="supporter">Supporter page</a></p>';
       p.innerHTML = h;
@@ -337,15 +344,16 @@
     return null;
   }
   const journal = {
-    subs: [['quests', 'Missions'], ['lore', 'Lore'], ['map', 'Depth map']],
+    subs: [['quests', 'Missions'], ['adv', 'Adventures'], ['lore', 'Lore'], ['map', 'Depth map']],
     sub: 'quests',
     build(p) { JR[this.sub](p); },
-    upd(f) { if (this.sub === 'quests') { const sig = qSig(); if (sig !== jSig || f) { const t = panel.scrollTop; JR.quests(panel); panel.scrollTop = t; } } else if (this.sub === 'map') { const sig = A.S.breaks; if (sig !== jSig) JR.map(panel); } },
-    dot: () => D.QUESTS.some((q) => { const s = A.S, i = num(s.q[q.id]); return !s.qd.includes(q.id) && qVisible(s, q) && (i >= q.steps.length || (q.steps[i].t === 'give' && num(s.inv[q.steps[i].item]) >= q.steps[i].n)); }),
+    upd(f) { if (this.sub === 'quests') { const sig = qSig(); if (sig !== jSig || f) { const t = panel.scrollTop; JR.quests(panel); panel.scrollTop = t; } } else if (this.sub === 'map') { const sig = A.S.breaks; if (sig !== jSig) JR.map(panel); } else if (this.sub === 'adv' && A.adv) A.adv.upd(f); },
+    dot: () => (A.adv && A.adv.ready()) || D.QUESTS.some((q) => { const s = A.S, i = num(s.q[q.id]); return !s.qd.includes(q.id) && qVisible(s, q) && (i >= q.steps.length || (q.steps[i].t === 'give' && num(s.inv[q.steps[i].item]) >= q.steps[i].n)); }),
   };
   let jSig = '';
   const qSig = () => { const s = A.S; return D.QUESTS.map((q) => { const i = num(s.q[q.id]), st = q.steps[i], pg = st ? stepProg(s, st) : null; return i + ':' + (pg ? Math.min(pg[0], pg[1]) : '') + (s.qd.includes(q.id) ? 'd' : '') + (qVisible(s, q) ? 'v' : ''); }).join('|'); };
   const JR = {
+    adv(p) { if (A.adv) A.adv.build(p); }, // idle-adventure.js
     quests(p) {
       const s = A.S; jSig = qSig();
       let h = '';
@@ -455,7 +463,7 @@
     build(p) {
       const s = A.S, at = D.PRESTIGE.tierAt;
       let h = '<div class="im-forge">' + slot('i_xp') + '<div class="im-mid"><div class="im-nm">Prestige ' + s.pres + ' <span class="c-7">' + D.PRESTIGE.tiers[C.tierOf(s)] + '</span></div><div class="im-ds" id="im-pd"></div><span id="im-pb"></span></div></div>' +
-        '<div class="im-acts">' + btn('id="im-prest"', 'Prestige') + '</div>' +
+        '<div class="im-acts">' + btn('id="im-prest"', 'Prestige') + '</div><div class="im-h">Trials for Prestige ' + (s.pres + 1) + '</div><div class="im-list im-trials" id="im-tr"></div>' +
         '<p class="im-note">You keep your pickaxe, chest, crates, dust, charms, enchantments, missions and advancements. The Nether opens at Prestige ' + at[1] + ', the End at ' + at[2] + ', the Deep Dark at ' + at[3] + '. Bedrock starts showing up after your first prestige.</p>' +
         '<div class="im-h">Karma <span id="im-kl"></span></div><div class="im-list">';
       D.KARMA.forEach((k) => { h += '<div class="im-row">' + slot('i_star') + '<div class="im-mid"><div class="im-nm">' + esc(k.name) + '</div><div class="im-ds">' + esc(k.desc) + '</div></div>' + btn('data-karma="' + k.id + '"', '<span class="pr">' + k.cost + '</span><small>karma</small>', 'im-buy') + '</div>'; });
@@ -465,7 +473,8 @@
     },
     upd() {
       const s = A.S, need = C.prestigeMin(s), ok = C.canPrestige(s), gain = C.tokenGain(s), left = C.karmaEarned(s) - C.karmaSpent(s);
-      htm($('#im-pd'), 'Each token adds ' + Math.round(D.PRESTIGE.perToken * 100) + '% income. You hold <span class="c-w">' + int(C.tokens(s)) + '</span>; this run is worth <span class="c-w">' + int(gain) + '</span>. ' + (ok ? 'Ready.' : 'Earn ' + fmt(need) + ' ore this run to unlock.'));
+      htm($('#im-pd'), 'Each token adds ' + Math.round(D.PRESTIGE.perToken * 100) + '% income. You hold <span class="c-w">' + int(C.tokens(s)) + '</span>; this run is worth <span class="c-w">' + int(gain) + '</span>. ' + (ok ? 'Ready.' : s.life < need ? 'Earn ' + fmt(need) + ' ore this run to unlock.' : 'Finish the trials below to unlock.'));
+      paintTrials(s);
       const pb = $('#im-pb'); if (pb && !pb.firstChild) pb.innerHTML = bar(0); setBar(pb && pb.firstChild, s.life / need);
       const b = $('#im-prest'); if (b) b.disabled = !ok;
       txt($('#im-kl'), '(' + left + ' to spend)');
@@ -473,6 +482,14 @@
     },
     dot: () => C.canPrestige(A.S),
   };
+  /** What this prestige asks for besides ore: done ones ticked, hand-ins taken when you prestige. */
+  function paintTrials(s) {
+    const list = C.trialsFor(s), box = $('#im-tr'); if (!box) return;
+    htm(box, list.length ? list.map((x) => { const ok = x.have >= x.need;
+      return '<div class="im-row' + (ok ? ' done' : '') + '">' + slot(ok ? 'i_medal' : x.give ? itemSpr(x.give) : 'i_q') + '<div class="im-mid"><div class="im-nm">' + esc(x.txt) + '</div><div class="im-ds">' +
+        (ok ? '<span class="c-g">Done.</span>' : int(Math.min(x.have, x.need)) + ' / ' + int(x.need)) + (x.give ? ' <span class="c-7">Taken when you prestige.</span>' : '') + '</div></div></div>'; }).join('')
+      : '<p class="im-note">Nothing but ore this time.</p>');
+  }
   function doPrestige() {
     const s = A.S; if (!C.canPrestige(s)) return;
     if (A.mode === 'guest' && s.pres === 0) { A.loginModal(false); return; }
@@ -488,7 +505,8 @@
       if (A.mode === 'synced') { const r = await A.send('prestige', {}, true); if (!r || !r.ok) { if (!quiet) A.toast('Could not prestige yet.', 'warn'); return false; } }
       else { if (!C.prestige(A.S)) return false; A.dirty('prestige'); }
     } finally { presBusy = false; }
-    sfx('challenge'); A.flash('#c85cff'); // the Minecraft challenge complete sound A.shake(); A.banner('PRESTIGE ' + A.S.pres, '#d9a8ff'); A.stars(A.blockFx[0], A.blockFx[1], '#d9a8ff', 40);
+    sfx('challenge'); // the Minecraft challenge complete sound
+    A.flash('#c85cff'); A.shake(); A.banner('PRESTIGE ' + A.S.pres, '#d9a8ff'); A.stars(A.blockFx[0], A.blockFx[1], '#d9a8ff', 40);
     A.newAch(); A.newBlock(); A.showTab('mine'); A.paint(); A.paintSyn(); A.paintAP();
     return true;
   };
@@ -600,20 +618,25 @@
       '<div class="im-reel-out" id="r-out">Rolling...</div><div class="im-acts" id="r-acts"></div></div>', true);
     const strip = $('#r-strip'), win = strip.parentElement;
     const end = TARGET * W + W / 2 - win.clientWidth / 2 + A.rand(-W * 0.38, W * 0.38);
-    const T = A.reduce ? 200 : 5600, t0 = performance.now();
+    const T = A.reduce ? 200 : 5600, t0 = A.pnow();
     const ease = (x) => 1 - Math.pow(1 - x, 4.2);
     let lastCell = -1, done = false, raf = 0;
     sfx('open');
-    const step = (t) => {
-      const x = Math.min(1, (t - t0) / T), pos = end * ease(x), c = Math.floor((pos + win.clientWidth / 2) / W);
+    const step = () => {
+      const x = Math.min(1, (A.pnow() - t0) / T), pos = end * ease(x), c = Math.floor((pos + win.clientWidth / 2) / W);
       strip.style.transform = 'translate3d(' + (-pos).toFixed(1) + 'px,0,0)';
       if (c !== lastCell) { lastCell = c; snd('tick', { rate: 0.8 + (1 - x) * 0.5, gain: 0.8 }); }
-      if (x < 1) raf = requestAnimationFrame(step); else finish();
+      if (x < 1) raf = A.raf(step); else finish();
     };
-    raf = requestAnimationFrame(step);
-    const skip = () => { if (done || performance.now() - t0 < 1000) return; cancelAnimationFrame(raf); strip.style.transform = 'translate3d(' + (-end).toFixed(1) + 'px,0,0)'; finish(); };
+    raf = A.raf(step);
+    let early = 0;
+    const skip = (e) => {
+      if (done) return;
+      const at = A.pnow() - t0; if (at < 1000) { early++; return; }
+      if (A.tally) A.tally('skip', e, at - 1000, early);
+      cancelAnimationFrame(raf); strip.style.transform = 'translate3d(' + (-end).toFixed(1) + 'px,0,0)'; finish(); };
     win.addEventListener('click', skip);
-    const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!done) skip(); } };
+    const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!done) skip(e); } };
     A.layer.addEventListener('keydown', onKey);
     function finish() {
       if (done) return; done = true;

@@ -151,12 +151,12 @@
     const b = board(r), g = G.fish;
     if (!fish || fish.phase === 'idle') {
       fish = { phase: 'wait' }; snd('pluck'); render();
-      later(() => { if (!fish || fish.phase !== 'wait') return; fish.phase = 'bite'; fish.biteAt = performance.now(); const w = $('#g-water'); if (w) w.classList.add('bite'); snd('pluck', { rate: 0.6 }); sfx('splash');
+      later(() => { if (!fish || fish.phase !== 'wait') return; fish.phase = 'bite'; fish.biteAt = A.pnow(); const w = $('#g-water'); if (w) w.classList.add('bite'); snd('pluck', { rate: 0.6 }); sfx('splash');
         later(() => { if (fish && fish.phase === 'bite') landCast(false, 'It got away.'); }, g.window); }, b.casts[r.k].bite);
       return;
     }
     if (fish.phase === 'wait') { landCast(false, 'Too early. It swam off.'); return; }
-    landCast(performance.now() - fish.biteAt <= g.window, '');
+    landCast(A.pnow() - fish.biteAt <= g.window, '');
   }
   function landCast(ok, msg) {
     const r = cfg().games.fish, b = board(r), it = Object.keys(b.casts[r.k].catch)[0];
@@ -187,7 +187,9 @@
   function brewing(p, r) {
     const g = G.brew;
     let h = '<div class="im-brew">';
-    r.rows.forEach((row) => { h += '<div class="im-brow">' + row.g.map((c) => '<span class="im-slot">' + spr('ing' + c, 2) + '</span>').join('') + '<span class="im-pips">' + '<i class="gold"></i>'.repeat(row.right) + '<i class="grey"></i>'.repeat(row.close) + '</span></div>'; });
+    // like Wordle: green is the right ingredient in the right slot, yellow is in the brew but in another slot, grey is not in it
+    const code = board(r).code, SAY = { g: 'right slot', y: 'wrong slot', x: 'not in the brew' };
+    r.rows.forEach((row) => { const mk = C.brewMarks(code, row.g); h += '<div class="im-brow">' + row.g.map((c, i) => '<span class="im-slot mk-' + mk[i] + '" aria-label="' + esc(ING[c] + ': ' + SAY[mk[i]]) + '">' + spr('ing' + c, 2) + '</span>').join('') + '</div>'; });
     if (r.rows.length < g.tries) {
       h += '<div class="im-brow now">';
       for (let i = 0; i < g.pegs; i++) h += '<button type="button" class="im-slot" data-gslot="' + i + '" aria-label="Slot ' + (i + 1) + '">' + (r.guess[i] != null ? spr('ing' + r.guess[i], 2) : '') + '</button>';
@@ -196,7 +198,7 @@
     h += '</div><div class="im-inv">';
     for (let c = 0; c < g.colors; c++) h += '<button type="button" class="im-slot" data-ig="' + c + '" data-tip="' + esc('<div class="tt-name">' + ING[c] + '</div>') + '" aria-label="' + ING[c] + '">' + spr('ing' + c, 2) + '</button>';
     h += '</div><div class="im-acts"><span class="im-ds">Try ' + Math.min(g.tries, r.rows.length + 1) + ' of ' + g.tries + '</span>' + btn('data-gbrew="1"', 'Brew', '', r.guess.filter((x) => x != null).length < g.pegs) + btn('data-gleave="brew"', 'Give up', 'sm') + '</div>' +
-      '<p class="im-note">Pick four ingredients in order. A gold pip is the right ingredient in the right slot; a grey pip is right but in the wrong slot. Click a slot to empty it.</p>';
+      '<p class="im-note">Pick four ingredients in order, then Brew. <span class="c-g">Green</span> is the right ingredient in the right slot, <span class="c-y">yellow</span> is in the brew but in another slot, <span class="c-7">grey</span> is not in it. Click a slot to empty it.</p>';
     p.innerHTML = h;
   }
   function brewAdd(c) { const r = cfg().games.brew; if (!r) return; const i = [0, 1, 2, 3].find((k) => r.guess[k] == null); if (i == null || i >= G.brew.pegs) return; r.guess[i] = c; snd('tick'); A.saveCfg(); render(); }

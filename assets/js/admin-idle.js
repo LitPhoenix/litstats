@@ -39,6 +39,31 @@
     try { const r = await call('afind', { q: $('gd-q') ? $('gd-q').value : '' }); rows = r.rows || []; priv = r.checks || null; paintList(); }
     catch (e) { $('gd-list').innerHTML = '<div class="empty">Could not search: ' + esc(e.message) + '</div>'; }
   }
+  /** Reports the server's plugins offer (a table with a button or two a row). Clicking a row opens that player. */
+  async function report() {
+    const box = $('gd-rep'); let r;
+    try { r = await call('areport'); } catch (e) { box.hidden = false; box.innerHTML = '<div class="empty">Could not load the report: ' + esc(e.message) + '</div>'; return; }
+    if (!r.title) { box.hidden = true; return; }
+    let h = '<h3 style="margin:0 0 6px">' + esc(r.title) + ' (' + r.rows.length + ')</h3>' + (r.note ? '<div class="muted" style="margin-bottom:8px">' + esc(r.note) + '</div>' : '');
+    if (!r.rows.length) h += '<div class="empty">Nobody right now.</div>';
+    else {
+      h += '<table><thead><tr>' + r.cols.map((c) => '<th>' + esc(c) + '</th>').join('') + '<th></th></tr></thead><tbody>';
+      r.rows.forEach((row) => {
+        h += '<tr class="row" data-id="' + esc(row.id) + '">' + row.cells.map((c) => '<td>' + esc(c) + '</td>').join('') + '<td style="white-space:nowrap">' +
+          (row.ops || []).map((o) => '<button class="cp-btn" type="button" data-op="' + esc(o.op) + '" data-for="' + esc(row.id) + '">' + esc(o.label) + '</button>').join(' ') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    box.hidden = false; box.innerHTML = h;
+  }
+  async function doOp(b) {
+    if (b.dataset.op === 'now' && !confirm('Take this player off the board now?')) return;
+    b.disabled = true;
+    try { const r = await call('aop', null, { id: b.dataset.for, op: b.dataset.op }); toast(r.msg || 'Done.'); }
+    catch (e) { toast('Not done: ' + e.message); }
+    await report();
+    if (cur && cur.id === b.dataset.for) pick(cur.id);
+  }
   async function pick(id) {
     try { cur = await call('aget', { id }); paintList(); paintEd(); }
     catch (e) { toast('Could not load that player: ' + e.message); }
@@ -109,6 +134,7 @@
     const t = ev.target;
     if (!t.closest || !t.closest('#cp-idle')) return;
     if (t.closest('#gd-find')) return find();
+    const ob = t.closest('[data-op]'); if (ob) return doOp(ob);
     const tr = t.closest('tr[data-id]'); if (tr) return pick(tr.dataset.id);
     if (t.closest('#gd-save')) return save(t.closest('#gd-save'));
     if (t.closest('#gd-undo')) return paintEd();
@@ -120,5 +146,5 @@
   });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'gd-q') find(); });
 
-  window.CpIdle = { open() { if (!opened) { opened = true; paintList(); find(); } } };
+  window.CpIdle = { open() { if (!opened) { opened = true; paintList(); find(); } report(); } };
 })();

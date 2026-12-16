@@ -5,7 +5,11 @@
 //   POST ?action=open        the same as save (crates are opened on the page and replayed here from the seed)
 //   POST ?action=xstart      (signed in) { s, rev, tab, dv, id } -> send the crew on a raid (the server keeps the start time)
 //   POST ?action=xclaim      (signed in) { s, rev, tab, dv } -> collect a finished raid (the server rolls it from the seed)
-//   POST ?action=prestige    (signed in) { s, rev, tab, dv } -> same check, then resets for tokens
+//   POST ?action=prestige    (signed in) { s, rev, tab, dv } -> same check, then resets for tokens (only when the trials are met)
+//   POST ?action=astart      (signed in) { s, rev, tab, dv, id } -> set off on an adventure; the server makes its puzzle
+//   POST ?action=aclaim      (signed in) { s, rev, tab, dv, sol } -> come back: { adv: { wait } | { wrong } | finds }
+//   POST ?action=aquit       (signed in) { s, rev, tab, dv } -> turn back (the supplies are gone)
+//   POST ?action=relic       (signed in) { s, rev, tab, dv, id } -> buy a relic
 //   GET  ?action=board       -> top 50 by achievement points (cached)
 //   POST ?action=clear       (admin) { id } -> lets a hidden player back on the board
 // Every reply to a save carries { flags, clamps, now, rev }, plus stale (another tab saved since: nothing was written)
@@ -19,6 +23,9 @@ const Core = require('../assets/js/idle-core.js');
 const D = require('../assets/js/idle-data.js');
 const R = D.RULES;
 const { verify } = require('./_lib/idlesec');
+/** The seed an adventure's puzzle is made from: keyed by a server secret, so neither the page nor the public code can work it out. */
+const puzzleKey = () => crypto.createHash('sha256').update('lm-puzzle:' + (process.env.SESSION_SECRET || 'dev-only')).digest();
+const puzzleSeed = (uid, n, id) => crypto.createHmac('sha256', puzzleKey()).update(uid + ':' + n + ':' + id).digest().readUInt32LE(0) || 1;
 
 // v2 keys: the round 3 update started everyone again once, so the old keys are never read.
 const K = (id) => 'ls:idle:v2:' + id, BOARD = 'ls:idle:ap2', NAMES = 'ls:idle:names2';
@@ -83,11 +90,23 @@ if (PRIV.check) Core.useChecker(PRIV.check);
 else if (process.env.VERCEL) console.error('Lit Mines: the save check is not loaded, so saves wait until it is.');
 const ext = PRIV.mod;
 /* plugin hooks: visit (each signed-in request), before (ahead of the save check), extra (actions not built in here),
-   refused (an admin action without admin rights), clear (an admin clears a player), notes (lines for the admin page) */
-const hook = async (name, ctx) => { if (!ext || typeof ext[name] !== 'function') return null; try { return await ext[name](ctx); } catch (e) { return null; } };
+   refused (an admin action without admin rights), clear (an admin clears a player), notes (lines for the admin page),
+   report (a table for the admin page), op (a button in that table). Each gets the store and the game rules too. */
+const hook = async (name, ctx) => {
+  if (!ext || typeof ext[name] !== 'function') return null;
+  try { return await ext[name]({ ...ctx, redis: kv.redis, rules: R, keys: { names: NAMES, board: BOARD } }); } catch (e) { return null; }
+};
 const store = (id, rec) => kv.redis(['SET', K(id), JSON.stringify(rec)]);
 
 /* ---- god dash (the admin page): find a player, read their save, change it ---- */
+/** Store an admin change: the save, their place on the board, and the prestige shown next to their name. */
+async function godWrite(id, rec) {
+  rec.ap = rec.h ? -1 : Core.points(rec.s);
+  const cmds = [['SET', K(id), JSON.stringify(rec)], rec.h ? ['ZREM', BOARD, id] : ['ZADD', BOARD, String(rec.ap), id]];
+  const meta = await kv.redis(['HGET', NAMES, id]);
+  if (meta) { let m = {}; try { m = JSON.parse(meta); } catch (e) { /* rebuilt on their next save */ } m.p = rec.s.pres; cmds.push(['HSET', NAMES, id, JSON.stringify(m)]); }
+  await kv.pipeline(cmds);
+}
 async function godFind(q) {
   q = q.trim().toLowerCase();
   let ids = [], metas = [];
@@ -169,31 +188,34 @@ module.exports = async (req, res) => {
       if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const id = String(body(req).id || ''); const rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      rec.h = 0; rec.k = []; await hook('clear', { rec }); rec.ap = Core.points(rec.s);
+      rec.h = 0; rec.k = []; await hook('clear', { id, rec }); rec.ap = Core.points(rec.s);
       await kv.pipeline([['SET', K(id), JSON.stringify(rec)], ['ZADD', BOARD, String(rec.ap), id]]);
       return res.status(200).json({ ok: true });
     }
 
     /* god dash: an edit counts as a save from another device, so a page that is open steps aside instead of writing over it */
-    if (action === 'afind' || action === 'aget' || action === 'aset') {
+    if (action === 'afind' || action === 'aget' || action === 'aset' || action === 'areport' || action === 'aop') {
       if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const b = req.method === 'POST' ? body(req) : req.query;
       if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')), checks: { save: Core.hasChecker(), mod: !!ext } });
+      if (action === 'areport') return res.status(200).json((await hook('report', {})) || { title: '', cols: [], rows: [] });
       const id = String(b.id || '').slice(0, 64), rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
-      if (action === 'aget') return res.status(200).json({ ...godView(id, rec), notes: (await hook('notes', { rec })) || [] });
+      if (action === 'aget') return res.status(200).json({ ...godView(id, rec), notes: (await hook('notes', { id, rec })) || [] });
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
+      if (action === 'aop') {
+        const x = await hook('op', { id, op: String(b.op || '').slice(0, 20), rec });
+        if (!x) return fail(res, 400, 'Unknown button.');
+        await godWrite(id, rec);
+        return res.status(200).json({ ok: !!x.ok, msg: String(x.msg || '') });
+      }
       const err = godEdit(rec.s, b.s && typeof b.s === 'object' ? b.s : {});
       if (err) return fail(res, 400, err);
-      if (b.unflag) { rec.h = 0; rec.k = []; await hook('clear', { rec }); }
+      if (b.unflag) { rec.h = 0; rec.k = []; await hook('clear', { id, rec }); }
       Core.checkAch(rec.s);
       rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = 'admin';
       rec.adm = [...(rec.adm || []), { t: Date.now(), f: Object.keys(b.s || {}).slice(0, 20).concat(b.unflag ? ['unflag'] : []) }].slice(-10);
-      rec.ap = rec.h ? -1 : Core.points(rec.s);
-      const cmds = [['SET', K(id), JSON.stringify(rec)], rec.h ? ['ZREM', BOARD, id] : ['ZADD', BOARD, String(rec.ap), id]];
-      const meta = await kv.redis(['HGET', NAMES, id]);
-      if (meta) { let m = {}; try { m = JSON.parse(meta); } catch (e) { /* rebuilt on their next save */ } m.p = rec.s.pres; cmds.push(['HSET', NAMES, id, JSON.stringify(m)]); }
-      await kv.pipeline(cmds);
+      await godWrite(id, rec);
       return res.status(200).json(godView(id, rec));
     }
 
@@ -201,7 +223,7 @@ module.exports = async (req, res) => {
     if (!user) return fail(res, 401, 'Sign in with Discord first.');
     const rec = await readRec(user.id);
     const now = Date.now();
-    if (rec && await hook('visit', { rec, now, req, action })) await store(user.id, rec); // a plugin changed the record
+    if (rec && await hook('visit', { id: user.id, rec, now, req, action })) await store(user.id, rec); // a plugin changed the record
 
     if (action === 'load') {
       if (!rec) return res.status(200).json({ none: true });
@@ -231,7 +253,7 @@ module.exports = async (req, res) => {
     }
 
     if (!rec) return fail(res, 409, 'Start a run first.');
-    if (!['save', 'open', 'xstart', 'xclaim', 'prestige'].includes(action)) {
+    if (!['save', 'open', 'xstart', 'xclaim', 'prestige', 'astart', 'aclaim', 'aquit', 'relic'].includes(action)) {
       const x = await hook('extra', { action, req, body: b, rec, user, now, member: () => memberFlag(user, rec, now), save: (m) => writeRec(user, rec, m, false), out });
       if (x) return res.status(x.status || 200).json(x.body);
       return fail(res, 400, 'Unknown action.');
@@ -246,7 +268,7 @@ module.exports = async (req, res) => {
       soft = true; // this tab, with an answer it never got (a keepalive on the way out): check it gently
     }
     const member = await memberFlag(user, rec, now), prevPres = rec.s.pres;
-    const touched = await hook('before', { action, body: b, sent, prev: rec.s, rec, now, rev, cur, soft });
+    const touched = await hook('before', { id: user.id, action, body: b, sent, prev: rec.s, rec, now, rev, cur, soft });
     if (!Core.hasChecker()) { if (touched) await store(user.id, rec); res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment. Your progress is kept on this device.'); }
     const r = settle(rec, sent, member, soft, now);
     const extra = { flags: r.flags, clamps: r.clamps };
@@ -260,6 +282,18 @@ module.exports = async (req, res) => {
     } else if (action === 'prestige') {
       const gain = Core.tokenGain(rec.s), ok = Core.prestige(rec.s);
       Core.checkAch(rec.s); extra.ok = ok; extra.gained = ok ? gain : 0;
+    } else if (action === 'astart') {
+      const id = String(b.id || '').slice(0, 40);
+      extra.ok = Core.advStart(rec.s, id, now, puzzleSeed(user.id, Core.advTotal(rec.s), id));
+    } else if (action === 'aclaim') {
+      const sol = Array.isArray(b.sol) && b.sol.length <= 400 ? b.sol.map((v) => Math.floor(Number(v)) || 0) : null;
+      const x = Core.advClaim(rec.s, sol, now); extra.adv = x; extra.ok = !!(x && x.ok);
+      Core.checkAch(rec.s);
+    } else if (action === 'aquit') {
+      extra.ok = Core.advQuit(rec.s);
+    } else if (action === 'relic') {
+      extra.ok = Core.buyRelic(rec.s, String(b.id || '').slice(0, 40));
+      Core.checkAch(rec.s);
     }
 
     rec.s.t = now; rec.s.rev = cur + 1; if (tab) rec.tab = tab;

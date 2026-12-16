@@ -5,7 +5,9 @@ const seen = [];
 module.exports = {
   seen,
   visit({ rec }) { seen.push('visit'); if (rec.hideMe) rec.h = 1; },
-  before({ action }) { seen.push('before:' + action); return false; },
+  before({ action, id, body, redis, rules }) { seen.push('before:' + action); if (body && body.pace) seen.push('pace:' + id + ':' + body.pace.n); if (typeof redis === 'function' && rules) seen.push('tools'); return false; },
+  report() { return { title: 'Stub report', cols: ['Player', 'Why'], rows: [{ id: 'dx', cells: ['Someone', 'because'], ops: [{ op: 'hide', label: 'Hide now' }] }] }; },
+  op({ id, op, rec }) { if (op !== 'hide') return null; rec.h = 1; return { ok: true, msg: 'hid ' + id }; },
   extra({ action }) { seen.push('extra:' + action); return action === 'zzz' ? { status: 200, body: { ok: 'stub' } } : null; },
   refused({ action }) { seen.push('refused:' + action); },
   clear({ rec }) { seen.push('clear'); delete rec.hideMe; },
@@ -70,4 +72,28 @@ test('the admin page can see whether the private checks are on', async (t) => {
   const r = await call(handler, { method: 'POST', query: { action: 'afind' }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: { q: '' } });
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(r.body.checks, { save: Core.hasChecker(), mod: true });
+});
+
+test('the input tally and the player id reach plugins with each save', async () => {
+  const me = await login();
+  const s = (await act(me, 'claim', 'POST', { guest: null, tab: 'tabA' })).body.state;
+  await act(me, 'save', 'POST', { s, rev: s.rev, tab: 'tabA', dv: Core.DV, pace: { sid: 'p1', n: 7 } });
+  assert.ok(handler._ext.seen.includes('pace:' + me.id + ':7'), 'pace and id passed on');
+  assert.ok(handler._ext.seen.includes('tools'), 'plugins get the store and the rules');
+});
+
+test('admin: plugin reports list, a report button acts on the player, and players cannot ask for either', async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const rep = await god('areport', 'GET');
+  assert.strictEqual(rep.status, 200); assert.strictEqual(rep.body.title, 'Stub report'); assert.strictEqual(rep.body.rows[0].ops[0].op, 'hide');
+  const me = await login(); const s = (await act(me, 'claim', 'POST', { guest: null, tab: 'tabA' })).body.state;
+  await act(me, 'save', 'POST', { s, rev: s.rev, tab: 'tabA', dv: Core.DV });
+  const r = await god('aop', 'POST', { id: me.id, op: 'hide' });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.body.msg, 'hid ' + me.id);
+  assert.strictEqual(JSON.parse(await kv.redis(['GET', KEY(me.id)])).h, 1);
+  assert.strictEqual(await kv.redis(['ZSCORE', 'ls:idle:ap2', me.id]), null, 'off the board at once');
+  assert.strictEqual((await god('aop', 'POST', { id: me.id, op: 'nope' })).status, 400, 'an unknown button is refused');
+  assert.strictEqual((await act(me, 'areport', 'GET')).status, 403);
+  assert.ok(handler._ext.seen.includes('refused:areport'));
 });

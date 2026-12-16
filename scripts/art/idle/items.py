@@ -282,6 +282,64 @@ def make(K, from_map):
         "................",
     ]
     out["it_page"] = from_map(PAGE, {"k": K, "W": "#f0e6c8", "w": "#c8b48a", "N": "#8a7450"})
+    # adventure finds: a torn map corner, a worn gold coin, a pearl from the void
+    MAP_SCRAP = [
+        "................",
+        "..kkkkkkkk......",
+        "..kWWWWWWWkk....",
+        "..kWwNNwWWWWk...",
+        "..kWWWWNwWWWWk..",
+        "..kWWWWWNWWWwk..",
+        "..kWwWWWWNWWWk..",
+        "..kWWWRWRWNWkk..",
+        "..kWWWWRWWWWk...",
+        "..kWwWRWRWWWWk..",
+        "..kWWWWWWWwWWk..",
+        "..kWWWWWWWWWwk..",
+        "..kwwkkWWWwwk...",
+        "..kkk..kwwkk....",
+        "........kk......",
+        "................",
+    ]
+    out["it_map_scrap"] = from_map(MAP_SCRAP, {"k": K, "W": "#e8dcb0", "w": "#b8a478", "N": "#8a7450", "R": "#c02a2a"})
+    COIN = [
+        "................",
+        "................",
+        ".....kkkkkk.....",
+        "....kYYYYyyk....",
+        "...kYyyyyyyOk...",
+        "..kYyyOOOOyyOk..",
+        "..kYyOyyyyOyOk..",
+        "..kYyOyYYyOyOk..",
+        "..kYyOyYyyOyOk..",
+        "..kyyOyyyyOyOk..",
+        "..kyyyOOOOyyOk..",
+        "...kyyyyyyyOk...",
+        "....kOOyyOOk....",
+        ".....kkkkkk.....",
+        "................",
+        "................",
+    ]
+    out["it_ancient_coin"] = from_map(COIN, {"k": K, "Y": "#fff3a0", "y": "#d8a830", "O": "#8a6418"})
+    PEARL = [
+        "................",
+        "................",
+        "................",
+        "......kkkk......",
+        "....kkPPppkk....",
+        "...kPWPpppppk...",
+        "...kPPpppVppk...",
+        "..kPpppVVVpppk..",
+        "..kppppVNVpppk..",
+        "..kpppVVVppppk..",
+        "...kpppVpppDk...",
+        "...kpppppppDk...",
+        "....kkpDDDkk....",
+        "......kkkk......",
+        "................",
+        "................",
+    ]
+    out["it_void_pearl"] = from_map(PEARL, {"k": K, "W": "#f4e8ff", "P": "#9a62d8", "p": "#5a2a8a", "V": "#2a1046", "N": "#0a0612", "D": "#3a1a5a"})
     # Something you have not found yet: a stone-grey question mark with the game's drop shadow.
     QMARK = [
         "................",

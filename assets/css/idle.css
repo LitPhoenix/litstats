@@ -75,6 +75,12 @@ button.im-slot:disabled { cursor: default; }
 .im-slot.on { box-shadow: 0 0 0 2px #fff; z-index: 1; }
 .im-slot.match { background: #3f6f3a; }
 .im-slot.tried { background: #4a3434; }
+/* brewing marks, like Wordle; the corner notch shape keeps them apart without colour too */
+.im-slot.mk-g { background: #3f8f32; }
+.im-slot.mk-y { background: #b8901a; }
+.im-slot.mk-x { background: #3a3a3a; }
+.im-slot.mk-g::before, .im-slot.mk-y::before { content: ''; position: absolute; left: 2px; top: 2px; width: 6px; height: 6px; background: #fff; pointer-events: none; }
+.im-slot.mk-y::before { width: 6px; height: 2px; }
 .im-slot.lock { opacity: .45; }
 .im-dur { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 2px; background: #000; }
 .im-dur i { display: block; height: 100%; background: #55ff55; }
@@ -162,6 +168,15 @@ button.im-slot:disabled { cursor: default; }
 .im-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; background: var(--g-row); }
 .im-row.gen { grid-template-columns: 36px minmax(0, 1fr) 36px auto; }
 .im-row.off { opacity: .55; }
+/* adventures and relics: what to pack, what you find, and the puzzle board */
+.im-bag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+.im-bag .c-7 { margin: 0 2px 0 4px; }
+.im-bag .c-7:first-child { margin-left: 0; }
+.im-slot.short { box-shadow: inset 0 0 0 2px #c02a2a; }
+.im-pzbox { display: flex; justify-content: center; margin: 10px 0 6px; overflow-x: auto; }
+.im-pz { display: block; max-width: 100%; image-rendering: pixelated; cursor: pointer; touch-action: none; border: 2px solid #000; box-shadow: inset 0 0 0 2px #8b8b8b; }
+.im-pz:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.im-trials .im-row.done { opacity: .75; }
 button.im-row { border: 0; width: 100%; text-align: left; color: inherit; font: inherit; }
 button.im-row:hover { background: var(--g-row2); }
 .im-row.secret .im-slot { background: #3b2a4a; }
@@ -247,9 +262,6 @@ button.im-row:hover { background: var(--g-row2); }
 .im-brew { display: flex; flex-direction: column; gap: 3px; align-items: center; margin-bottom: 8px; }
 .im-brow { display: flex; align-items: center; gap: 0; }
 .im-brow.now { margin-top: 4px; }
-.im-pips { display: grid; grid-template-columns: repeat(2, 8px); gap: 2px; margin-left: 8px; width: 18px; }
-.im-pips i { width: 8px; height: 8px; border: 1px solid #000; box-sizing: border-box; }
-.im-pips .gold { background: #ffd24a; } .im-pips .grey { background: #aaaaaa; }
 .im-notes { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin: 6px 0; }
 .im-nb { width: 56px; height: 56px; border: 2px solid #000; padding: 0; display: grid; place-items: center; background: var(--nb, #4a2e1c); transition: transform .08s; }
 .im-nb.lit { transform: translateY(-4px); filter: brightness(1.7); }

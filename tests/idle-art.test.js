@@ -72,7 +72,7 @@ test('every sprite name the page files spell out is in the atlas', () => {
   const PREFIX = /^(i_|it_|mk_|fr_|ore_|fk_|pick_|bg_|lamp_|moon\d|ing\d|crack\d|miner\d)/;
   const SOLO = new Set(['pick', 'jerry', 'chest', 'creeper', 'sheep', 'bed', 'bedx', 'cave', 'sel', 'missing', 'cloud', 'bobber', 'tnt']);
   const missing = [];
-  ['idle.js', 'idle-panels.js', 'idle-games.js'].forEach((f) => {
+  ['idle.js', 'idle-panels.js', 'idle-games.js', 'idle-adventure.js'].forEach((f) => {
     const src = fs.readFileSync(path.join(ROOT, 'assets', 'js', f), 'utf8');
     for (const m of src.matchAll(/'([a-z][a-z0-9_]*)'/g)) {
       const k = m[1];

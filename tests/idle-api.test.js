@@ -270,3 +270,90 @@ test('god dash: lowering prestige moves the save the game way, and the next save
   }
   assert.strictEqual(((await stored(me)).k || []).length, 0, 'no strikes');
 });
+
+/* ---------- adventures, relics and trials (the server makes the puzzle and checks the answer) ---------- */
+function solveRail(pz) {
+  const n = pz.n, rot = pz.o.slice(), used = new Set();
+  const STEP = { 1: [-1, 0, 4], 2: [0, 1, 8], 4: [1, 0, 1], 8: [0, -1, 2] };
+  const go = (y, x, from) => {
+    if (y < 0 || x < 0 || y >= n || x >= n || used.has(y * n + x)) return false;
+    const i = y * n + x; used.add(i);
+    for (let r = 0; r < 4; r++) {
+      const m = Core.RAIL[pz.t[i]][r]; if (!(m & from)) continue;
+      const out = m & ~from; rot[i] = r;
+      if (x === n - 1 && out === 2) { if (y === pz.r1) return true; continue; }
+      const st = STEP[out]; if (st && go(y + st[0], x + st[1], st[2])) return true;
+    }
+    used.delete(i); return false;
+  };
+  return go(pz.r0, 0, 8) ? rot : null;
+}
+/** Give the stored run some prestige and items, then load it the way the page does. */
+async function setUp(me, pres, bag) {
+  const r = await stored(me); r.s.pres = pres; Object.keys(bag || {}).forEach((k) => { r.s.inv[k] = (r.s.inv[k] || 0) + bag[k]; });
+  await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]);
+  return Core.clone((await act(me, 'load', 'GET', undefined, { tab: 'tabA' })).body.state);
+}
+
+test('an adventure: set off, wait, solve the server\'s puzzle, come back with the finds', NEEDS_CHECK, async () => {
+  const me = await login(); await start(me); let s = await setUp(me, 1, { torch: 4, cod: 2 });
+  let r = await send(me, 'astart', s, { id: 'a_well' }); s = Core.clone(r.body.state);
+  assert.strictEqual(r.body.ok, true);
+  assert.ok(s.av && s.av.id === 'a_well' && s.av.pz.k === 'rail' && s.av.pz.n === 4, JSON.stringify(s.av));
+  assert.ok(!(s.inv.torch > 0) && !(s.inv.cod > 0), 'the supplies are packed');
+  r = await send(me, 'aclaim', s, { sol: s.av.pz.o }); s = Core.clone(r.body.state);
+  assert.ok(r.body.adv && r.body.adv.wait > 0 && s.av, 'still on the way');
+  const rec = await stored(me); rec.s.av.t0 -= 21 * 60000; await kv.redis(['SET', KEY(me.id), JSON.stringify(rec)]);
+  s = Core.clone((await act(me, 'load', 'GET', undefined, { tab: 'tabA' })).body.state);
+  r = await send(me, 'aclaim', s, { sol: s.av.pz.o }); s = Core.clone(r.body.state);
+  assert.ok(r.body.adv && r.body.adv.wrong && s.av, 'the scrambled track does not reach the chest');
+  r = await send(me, 'aclaim', s, { sol: solveRail(s.av.pz) }); s = Core.clone(r.body.state);
+  assert.ok(r.body.ok && r.body.adv.ok, JSON.stringify(r.body.adv));
+  assert.strictEqual(s.av, null); assert.strictEqual(s.adv.a_well, 1);
+  assert.ok(s.inv.map_scrap >= 1 && s.inv.string >= 2, 'the finds are kept');
+  assert.ok(s.ach.includes('av1'), 'first adventure advancement');
+});
+
+test('the puzzle comes from the server: players differ, and a page cannot write its own', NEEDS_CHECK, async () => {
+  const pz = [];
+  for (const name of ['Ada', 'Bo']) {
+    const me = await login(name); await start(me); let s = await setUp(me, 1, { torch: 4, cod: 2 });
+    s = Core.clone((await send(me, 'astart', s, { id: 'a_well' })).body.state); pz.push(JSON.stringify(s.av.pz));
+    if (name === 'Bo') {
+      const fake = { id: 'a_well', t0: s.av.t0 - 3600000, pz: { k: 'rail', n: 1, r0: 0, r1: 0, t: [1], o: [1] } };
+      await age(me, 20); const r = await send(me, 'save', { ...s, av: fake, adv: { a_deep: 9 }, rl: ['r_ear'] });
+      const kept = (await stored(me)).s;
+      assert.strictEqual(JSON.stringify(kept.av.pz), pz[1], 'the stored puzzle stays');
+      assert.ok(kept.av.t0 === s.av.t0 && !kept.adv.a_deep && !kept.rl.length, 'the page cannot move the clock, add adventures or relics: ' + JSON.stringify(r.body.flags));
+    }
+  }
+  assert.notStrictEqual(pz[0], pz[1]);
+});
+
+test('turning back loses the supplies and finds nothing; locked adventures will not start', NEEDS_CHECK, async () => {
+  const me = await login(); await start(me); let s = await setUp(me, 1, { torch: 20, cod: 9, salmon: 9, potion: 3 });
+  let r = await send(me, 'astart', s, { id: 'a_ravine' }); assert.strictEqual(r.body.ok, false, 'needs Prestige 2 and the well first');
+  s = Core.clone((await send(me, 'astart', Core.clone(r.body.state), { id: 'a_well' })).body.state);
+  r = await send(me, 'aquit', s); s = Core.clone(r.body.state);
+  assert.ok(r.body.ok && s.av === null && !s.adv.a_well && s.inv.torch === 16);
+});
+
+test('relics are bought with items from all over the game and kept for good', NEEDS_CHECK, async () => {
+  const me = await login(); await start(me); let s = await setUp(me, 2, { torch: 32, iron_ingot: 8 });
+  let r = await send(me, 'relic', s, { id: 'r_lantern' }); assert.strictEqual(r.body.ok, false, 'no map scrap yet');
+  s = await setUp(me, 2, { map_scrap: 1 });
+  r = await send(me, 'relic', s, { id: 'r_lantern' }); s = Core.clone(r.body.state);
+  assert.ok(r.body.ok && s.rl.includes('r_lantern') && !(s.inv.torch > 0) && !(s.inv.map_scrap > 0));
+  assert.ok(s.ach.includes('rl1'));
+  r = await send(me, 'relic', s, { id: 'r_lantern' }); assert.strictEqual(r.body.ok, false, 'only once');
+  r = await send(me, 'relic', Core.clone(r.body.state), { id: 'r_crown' }); assert.strictEqual(r.body.ok, false, 'Prestige 8');
+});
+
+test('a prestige the trials do not allow yet is refused, whatever the ore', NEEDS_CHECK, async () => {
+  const me = await login(); await start(me);
+  const rec = await stored(me); rec.s.pres = 1; rec.s.life = rec.s.ore = Core.prestigeMin(rec.s) * 3; await kv.redis(['SET', KEY(me.id), JSON.stringify(rec)]);
+  const s = Core.clone((await act(me, 'load', 'GET', undefined, { tab: 'tabA' })).body.state);
+  assert.ok(Core.trialsLeft(s).length > 0, 'P2 asks for more than ore');
+  const r = await send(me, 'prestige', s);
+  assert.strictEqual(r.body.ok, false); assert.strictEqual(r.body.state.pres, 1);
+});

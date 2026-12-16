@@ -54,7 +54,14 @@ function sort(files) {
 // The game's private server checks (api/_private/check.js and mod.js) live only on this computer. They reach Vercel
 // as one private setting, LM_EXT, sent whenever they change. .sent remembers what was last sent.
 const PRIV = 'api/_private', PRIV_FILES = ['check.js', 'mod.js'], PRIV_SENT = PRIV + '/.sent';
-const vercel = (args, input) => spawnSync('vercel', args, { input, encoding: 'utf8', shell: process.platform === 'win32', timeout: 180000 });
+// On Windows vercel is a .cmd, so it runs through the shell as one line (an args list there makes Node warn).
+// Every word is plain letters, digits and URL marks, so nothing needs quoting.
+function vercel(args, input) {
+  const opts = { input, encoding: 'utf8', timeout: 180000 };
+  if (process.platform !== 'win32') return spawnSync('vercel', args, opts);
+  if (!args.every((a) => /^[\w.:/=-]+$/.test(a))) throw new Error('Unexpected vercel argument: ' + args.join(' '));
+  return spawnSync('vercel ' + args.join(' '), { ...opts, shell: true });
+}
 function privBundle() {
   if (!PRIV_FILES.every((f) => fs.existsSync(PRIV + '/' + f))) return null;
   const files = {}; PRIV_FILES.forEach((f) => { files[f] = fs.readFileSync(PRIV + '/' + f, 'utf8'); });

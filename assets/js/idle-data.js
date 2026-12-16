@@ -132,7 +132,7 @@
     { id: 'glass',  name: 'Hourglass',       off: 1.2, w: 8, dd: 6, desc: '+20% offline income.' },
     { id: 'eye',    name: 'Eye of Ender',    all: 1.1, w: 6, dd: 8, desc: '+10% income.' },
     { id: 'totem',  name: 'Totem of Undying', all: 1.12, w: 2, dd: 12, desc: '+12% income.' },
-    { id: 'trident', name: 'Trident',        crate: 1.25, w: 0.8, dd: 20, desc: '+25% crate chance.' },
+    { id: 'trident', name: 'Trident',        crate: 1.4, w: 0.8, dd: 20, desc: '+40% crate chance.' },
     { id: 'heart',  name: 'Heart of the Sea', click: 1.5, w: 0.25, dd: 40, desc: '+50% click value.' },
   ];
 
@@ -203,16 +203,27 @@
 
   /* Prestige */
   /* need[k]: lifetime ore this run must reach to go from Prestige k to k+1, as a power of ten (11 means 1e11).
-     Past the end of the list each prestige asks for `late` more powers of ten. Tuned on the real engine with a lazy
-     player (two hits a second, no crates, raids or time away, holding only the tokens this table guarantees), who
-     needs about 1 + 0.6k hours of play for run k. Real play with time away, raids and crates is faster.
+     Past the end of the list each prestige asks for `late` more powers of ten. Tuned (Dec 2026) on the real engine
+     with an active player: 8 hits a second, buys everything, opens every crate, catches Jerry, buys karma, keeps
+     charms, but never leaves the tab and holds only the tokens this table guarantees. Run k takes them about
+     1 + 0.5k hours (the first one about an hour), so Prestige 20 is about 115 hours of play and Prestige 40 about
+     430, before the trials below. The old table let real players reach Prestige 40 in one day. The steps are then
+     evened out so no prestige asks for a bigger jump than the one before it.
      Lower numbers make prestiges easier. min and growth are the old rule, kept for old pages. */
   const PRESTIGE = { min: 1e6, growth: 40, div: 1e3, exp: 0.25, perToken: 0.25, importCap: 5, tierAt: [0, 4, 8, 13], tiers: ['Overworld', 'Nether', 'The End', 'Deep Dark'],
-    need: [8, 11.35, 14.25, 16.7, 18.85, 20.9, 22.15, 22.8, 23.25, 23.7, 24, 24.3, 24.7, 25, 25.2, 25.4, 25.55, 25.7, 25.8, 25.9,
-      26, 26.1, 26.2, 26.3, 26.4, 26.45, 26.55, 26.65, 26.7, 26.8, 26.9, 26.95, 27.05, 27.1, 27.15, 27.2, 27.25, 27.35, 27.4, 27.5], late: 0.1 };
+    need: [9.8, 16, 21.2, 23.55, 24.95, 25.7, 26.15, 26.5, 26.85, 27.2, 27.55, 27.8, 28.05, 28.23, 28.4,
+      28.58, 28.76, 28.93, 29.11, 29.29, 29.46, 29.64, 29.81, 29.99, 30.17, 30.34, 30.52, 30.7, 30.87, 31.05,
+      31.18, 31.32, 31.45, 31.58, 31.72, 31.85, 31.98, 32.12, 32.25, 32.35, 32.42, 32.48, 32.55, 32.6, 32.65], late: 0.1 };
+
+  /* Dev notes (take these out before release):
+     - LM.dev.unlock('gamemode1') opens the creative inventory on test servers.
+     - Mega Points: LM.dev.mega(n) sets them for testing. They come with the season pass later (RULES.megaPer each).
+     - LM.dev.render(false) turns drawing off, for speed runs and for bots testing the economy.
+     TODO: the server does not check a staff flag for these yet. */
 
   /* Server and rules constants */
   const RULES = {
+    megaPer: 0.02,           // Mega Points: income each (season reward, not out yet)
     clicksPerSec: 15,        // the server's ceiling for swings a second
     clickLimit: 12,          // the page never sends more than this many a second
     keyRepeatMs: 250,        // holding Space or Enter mines at most once per this many ms
@@ -260,6 +271,10 @@
     { id: 'salmon',         name: 'Raw Salmon',         kind: 'trophy', desc: 'A pink fish.' },
     { id: 'pufferfish',     name: 'Pufferfish',         kind: 'trophy', desc: 'Do not eat.' },
     { id: 'tropical',       name: 'Tropical Fish',      kind: 'trophy', desc: 'Very far from home.' },
+    { id: 'torch',          name: 'Torch',              kind: 'mat',   desc: 'Coal on a stick. Adventures eat these.' },
+    { id: 'map_scrap',      name: 'Map Scrap',          kind: 'mat',   desc: 'A corner of somebody\'s map. Brought back from adventures.' },
+    { id: 'ancient_coin',   name: 'Ancient Coin',       kind: 'mat',   desc: 'Nobody has minted these in a thousand years.' },
+    { id: 'void_pearl',     name: 'Void Pearl',         kind: 'mat',   desc: 'Cold, heavy, and it hums. From the far adventures.' },
   ];
 
   /* Crafting. grid rows use single letters from key, _ is an empty cell.
@@ -276,6 +291,7 @@
     { id: 'compass',        grid: ['_I_', 'IRI', '_I_'], key: { I: 'iron_ingot', R: 'redstone' },   out: { compass: 1 } },
     { id: 'clock',          grid: ['_G_', 'GRG', '_G_'], key: { G: 'gold_ingot', R: 'redstone' },   out: { clock: 1 } },
     { id: 'golden_apple',   grid: ['GGG', 'GAG', 'GGG'], key: { G: 'gold_ingot', A: 'apple' },      out: { golden_apple: 1 } },
+    { id: 'torch',          grid: ['C', 'S'],            key: { C: 'coal', S: 'stick' },            out: { torch: 4 }, small: true },
     { id: 'smelt_iron',     station: 'furnace', in: { iron: 8, coal: 1 },                           out: { iron_ingot: 8 } },
     { id: 'smelt_gold',     station: 'furnace', in: { gold: 8, coal: 1 },                           out: { gold_ingot: 8 } },
   ];
@@ -335,6 +351,91 @@
     { id: 'brew',  name: 'Brewing',     every: 1800, icon: 'i_potion',  mark: 'hut', pegs: 4, colors: 6, tries: 8, desc: 'Guess the four ingredients. The stand tells you how close you are.' },
     { id: 'notes', name: 'Note Blocks', every: 900,  icon: 'i_note',    mark: 'geode', len: 16, desc: 'The crystals play a tune. Play it back, one note longer each time.' },
   ];
+
+  /* Adventures: one at a time, in real time (closing the game does not stop the clock, nothing speeds it up but the
+     Lodestone Compass). pres = the prestige that opens it, after = the adventure you must have finished first.
+     Supplies are used up when you set off. At the end there is a puzzle (rail: turn the track so the cart reaches
+     the chest; pix: fill the picture from the numbers) made fresh by the server, and the reward waits until it is
+     solved. size = how big the puzzle is. */
+  const ADVS = [
+    { id: 'a_well',     name: 'The Old Well',         pres: 1,  mins: 20,  icon: 'mk_lake',    puz: 'rail', size: 4,
+      supplies: { torch: 4, cod: 2 },                                     reward: { map_scrap: 1, string: 2 },              dust: 10,
+      go: 'A rope goes down the old well. Something glints at the bottom.', end: 'A cart and a chest, and the track between them in pieces.' },
+    { id: 'a_ravine',   name: 'Ravine Crossing',      pres: 2,  mins: 40,  after: 'a_well',   icon: 'cave',     puz: 'rail', size: 5,
+      supplies: { torch: 6, string: 4, apple: 2 },                        reward: { map_scrap: 2, ancient_coin: 1 },        dust: 15,
+      go: 'Your scrap of map shows a way across the ravine. Bring rope.', end: 'An old minecart line spans the gap. Most of it.' },
+    { id: 'a_ruins',    name: 'Sunken Ruins',         pres: 3,  mins: 75,  after: 'a_ravine', icon: 'mk_temple', puz: 'pix', size: 5,
+      supplies: { salmon: 2, potion: 1, torch: 8 },                       reward: { ancient_coin: 2, map_scrap: 1, name_tag: 1 }, dust: 25,
+      go: 'Ruins under the lake. Hold your breath and take a potion.', end: 'A stone door with a picture lock. The numbers tell you which tiles.' },
+    { id: 'a_mansion',  name: 'Woodland Mansion',     pres: 5,  mins: 120, after: 'a_ruins',  icon: 'mk_dungeon', puz: 'rail', size: 6,
+      supplies: { wool: 8, iron_ingot: 16, golden_apple: 1, map_scrap: 3 }, reward: { ancient_coin: 3, map_scrap: 2 },       dust: 40,
+      go: 'Three map scraps make one map, and it points into the dark forest.', end: 'The vault is behind a rail maze in the basement.' },
+    { id: 'a_fortress', name: 'Nether Fortress',      pres: 6,  mins: 180, after: 'a_mansion', icon: 'bg_nether', puz: 'pix', size: 7,
+      supplies: { gold_ingot: 16, potion: 2, torch: 12, quartz: 64 },     reward: { void_pearl: 1, ancient_coin: 2 },       dust: 60,
+      go: 'Through the portal, across the lava, past the blazes. Gold keeps the piglins calm.', end: 'A sealed chest with a picture lock, warm to the touch.' },
+    { id: 'a_bastion',  name: 'Bastion Remnant',      pres: 7,  mins: 240, after: 'a_fortress', icon: 'ore_debris', puz: 'rail', size: 7,
+      supplies: { gold_ingot: 32, leather: 4, ancient_coin: 2, debris: 4 }, reward: { void_pearl: 1, ancient_coin: 4 },    dust: 80,
+      go: 'The piglins took the treasure room. Pay them, or sneak.', end: 'The treasure room cart track, shaken apart by a hoglin.' },
+    { id: 'a_endcity',  name: 'End City',             pres: 9,  mins: 360, after: 'a_bastion', icon: 'bg_end',  puz: 'pix', size: 8,
+      supplies: { void_pearl: 2, golden_apple: 2, chorus: 32, torch: 16 },  reward: { void_pearl: 2, ancient_coin: 5, dragon: 1 }, dust: 120,
+      go: 'Two pearls open the gateway. Eat a golden apple before the shulkers find you.', end: 'The ship\'s vault answers only to the right picture.' },
+    { id: 'a_deep',     name: 'Deep Dark Expedition', pres: 14, mins: 480, after: 'a_endcity', icon: 'bg_deep', puz: 'pix', size: 10,
+      supplies: { wool: 32, potion: 3, void_pearl: 3, sculk: 16 },        reward: { echo: 2, void_pearl: 3, ancient_coin: 8 }, dust: 200,
+      go: 'Wool on your boots so the sculk never hears you. Eight hours down, and back.', end: 'An ancient door. A picture lock, larger than any before it.' },
+  ];
+
+  /* Relics: legit upgrades made from every part of the game. Bought once, kept forever (prestige does not take them).
+     Effects: all (income), click, crate (crate chance), off (offline income), cap (extra offline seconds),
+     adv (adventure time), dust. pres = the prestige you need to make it. */
+  const RELICS = [
+    { id: 'r_lantern',   name: 'Miner\'s Lantern',  pres: 2,  icon: 'i_torch',         all: 1.1,    desc: '+10% income.',
+      cost: { torch: 32, iron_ingot: 8, map_scrap: 1 } },
+    { id: 'r_net',       name: 'Fisher\'s Net',     pres: 3,  icon: 'it_string',       crate: 1.1,  desc: '+10% crate chance.',
+      cost: { string: 12, cod: 10, salmon: 6, pufferfish: 1 } },
+    { id: 'r_bedroll',   name: 'Woolen Bedroll',    pres: 3,  icon: 'it_wool',         cap: 3600,   desc: '+1 hour of offline time.',
+      cost: { wool: 24, leather: 4 } },
+    { id: 'r_still',     name: 'Alchemist\'s Still', pres: 4, icon: 'it_potion',       off: 1.2,    desc: '+20% offline income.',
+      cost: { potion: 3, gold_ingot: 16, redstone: 64 } },
+    { id: 'r_lodestone', name: 'Lodestone Compass', pres: 5,  icon: 'i_compass',       adv: 0.85,   desc: 'Adventures take 15% less time.',
+      cost: { compass: 1, ancient_coin: 2, map_scrap: 4 } },
+    { id: 'r_beacon',    name: 'Redstone Beacon',   pres: 6,  icon: 'lamp_on',         click: 1.3,  desc: '+30% click value.',
+      cost: { redstone: 256, iron_ingot: 32, ancient_coin: 3 } },
+    { id: 'r_crown',     name: 'Ancient Crown',     pres: 8,  icon: 'it_ancient_coin', all: 1.2,    desc: '+20% income.',
+      cost: { ancient_coin: 10, gold_ingot: 64, golden_apple: 2 } },
+    { id: 'r_lens',      name: 'Void Lens',         pres: 10, icon: 'it_void_pearl',   dust: 1.25,  desc: '+25% dust.',
+      cost: { void_pearl: 4, ancient_coin: 6, quartz: 128 } },
+    { id: 'r_ear',       name: 'Warden\'s Ear',     pres: 15, icon: 'ore_sculk',       all: 1.25,   desc: '+25% income.',
+      cost: { echo: 3, void_pearl: 5, wool: 32 } },
+  ];
+
+  /* Trials: what each prestige asks for besides ore. TRIALS[p] is the list for reaching Prestige p.
+     s = a progress number (the same names achievements use), n = how much; give = items handed over when you prestige.
+     Everything up to the next prestige must be done (so a player who skipped ahead catches up), but hand-ins are only
+     asked for the prestige they belong to. Past the end of the list, TRIAL_LATE adds more each prestige. */
+  const TRIALS = [
+    [], [],
+    /* 2 */ [{ s: 'pk', n: 2, txt: 'Forge an Iron Pickaxe' }, { s: 'made:furnace', n: 1, txt: 'Craft a Furnace' }, { s: 'advs', n: 1, txt: 'Finish an adventure' }],
+    /* 3 */ [{ s: 'g:fish:w', n: 2, txt: 'Win Fishing twice' }, { s: 'adv:a_ravine', n: 1, txt: 'Cross the ravine' }, { give: 'cod', n: 5, txt: 'Hand in 5 Raw Cod' }],
+    /* 4 */ [{ s: 'mark:temple', n: 1, txt: 'Find the Jungle Temple' }, { s: 'g:lamps:w', n: 1, txt: 'Solve the Redstone lamps' }, { s: 'rl', n: 1, txt: 'Make a relic' }, { s: 'advs', n: 3, txt: 'Finish 3 adventures' }],
+    /* 5 */ [{ s: 'adv:a_ruins', n: 1, txt: 'Explore the Sunken Ruins' }, { s: 'g:shaft:w', n: 3, txt: 'Clear 3 mineshafts' }, { s: 'pk', n: 4, txt: 'Forge a Diamond Pickaxe' }, { give: 'wool', n: 16, txt: 'Hand in 16 White Wool' }],
+    /* 6 */ [{ s: 'mark:hut', n: 1, txt: 'Find the Swamp Hut Cellar' }, { s: 'g:brew:w', n: 1, txt: 'Brew a potion' }, { s: 'advs', n: 5, txt: 'Finish 5 adventures' }, { s: 'rl', n: 2, txt: 'Make 2 relics' }],
+    /* 7 */ [{ s: 'adv:a_mansion', n: 1, txt: 'Raid the Woodland Mansion' }, { s: 'pk', n: 5, txt: 'Forge a Netherite Pickaxe' }, { s: 'g:notes:w', n: 1, txt: 'Play back a Note Block tune' }, { give: 'golden_apple', n: 1, txt: 'Hand in a Golden Apple' }],
+    /* 8 */ [{ s: 'adv:a_fortress', n: 1, txt: 'Survive the Nether Fortress' }, { s: 'advs', n: 8, txt: 'Finish 8 adventures' }, { s: 'rl', n: 3, txt: 'Make 3 relics' }],
+    /* 9 */ [{ s: 'adv:a_bastion', n: 1, txt: 'Loot the Bastion Remnant' }, { s: 'wins', n: 20, txt: 'Win 20 minigames' }, { give: 'ancient_coin', n: 3, txt: 'Hand in 3 Ancient Coins' }],
+    /* 10 */ [{ s: 'mark:city', n: 1, txt: 'Find the Ancient City' }, { s: 'advs', n: 12, txt: 'Finish 12 adventures' }, { s: 'rl', n: 4, txt: 'Make 4 relics' }, { s: 'loren', n: 6, txt: 'Find 6 lore pages' }],
+    /* 11 */ [{ s: 'adv:a_endcity', n: 1, txt: 'Reach the End City' }, { s: 'pk', n: 6, txt: 'Forge a Titanium Drill' }, { give: 'void_pearl', n: 1, txt: 'Hand in a Void Pearl' }],
+    /* 12 */ [{ s: 'advs', n: 16, txt: 'Finish 16 adventures' }, { s: 'wins', n: 35, txt: 'Win 35 minigames' }, { s: 'rl', n: 5, txt: 'Make 5 relics' }],
+    /* 13 */ [{ s: 'adv:a_endcity', n: 2, txt: 'Reach the End City twice' }, { s: 'g:lamps:w', n: 5, txt: 'Solve the Redstone lamps 5 times' }, { give: 'potion', n: 3, txt: 'Hand in 3 Potions of Haste' }],
+    /* 14 */ [{ s: 'mark:hold', n: 1, txt: 'Find the Stronghold' }, { s: 'advs', n: 20, txt: 'Finish 20 adventures' }, { s: 'rl', n: 6, txt: 'Make 6 relics' }],
+    /* 15 */ [{ s: 'adv:a_deep', n: 1, txt: 'Survive the Deep Dark Expedition' }, { s: 'wins', n: 50, txt: 'Win 50 minigames' }, { give: 'ancient_coin', n: 6, txt: 'Hand in 6 Ancient Coins' }],
+    /* 16 */ [{ s: 'advs', n: 25, txt: 'Finish 25 adventures' }, { s: 'rl', n: 7, txt: 'Make 7 relics' }, { s: 'g:brew:w', n: 5, txt: 'Brew 5 potions' }],
+    /* 17 */ [{ s: 'adv:a_deep', n: 2, txt: 'Survive the Deep Dark twice' }, { s: 'pk', n: 7, txt: 'Forge Divan\'s Drill' }, { give: 'void_pearl', n: 3, txt: 'Hand in 3 Void Pearls' }],
+    /* 18 */ [{ s: 'advs', n: 30, txt: 'Finish 30 adventures' }, { s: 'wins', n: 70, txt: 'Win 70 minigames' }, { s: 'g:notes:w', n: 5, txt: 'Play back 5 Note Block tunes' }],
+    /* 19 */ [{ s: 'rl', n: 8, txt: 'Make 8 relics' }, { s: 'adv:a_deep', n: 3, txt: 'Survive the Deep Dark 3 times' }, { give: 'echo', n: 2, txt: 'Hand in 2 Echo Shards' }],
+    /* 20 */ [{ s: 'advs', n: 36, txt: 'Finish 36 adventures' }, { s: 'rl', n: 9, txt: 'Make every relic' }, { s: 'wins', n: 90, txt: 'Win 90 minigames' }, { give: 'ancient_coin', n: 8, txt: 'Hand in 8 Ancient Coins' }],
+  ];
+  /* Each prestige past the list: 4 more adventures, 6 more minigame wins, a Deep Dark trip every 3, coins and pearls to hand in. */
+  const TRIAL_LATE = { advs: [36, 4], wins: [90, 6], deep: [3, 1 / 3], coin: [8, 0.5], pearl: [1, 0.2] };
 
   /* Missions. Steps: made (crafted), act (world action used), stat, mark, game (wins), give (hand over items),
      secret (found by a hidden trigger; its text stays hidden until then). */
@@ -419,6 +520,13 @@
     A('xr2', 'Raid Boss', 'Complete 150 raids.', 20, 'xn', 150, 'g', 'i_compass'),
     A('xrush', 'Survive the Rush', 'Win the two hour Bed Wars Rush.', 20, 'xw:rush', 1, 'c', 'bed'),
     A('xrush10', 'Bed Wars Legend', 'Win the Bed Wars Rush 10 times.', 40, 'xw:rush', 10, 'c', 'bed'),
+    A('av1', 'Adventure Time', 'Finish an adventure.', 5, 'advs', 1, 't', 'mk_lake'),
+    A('av10', 'Seasoned Explorer', 'Finish 10 adventures.', 15, 'advs', 10, 'g', 'mk_dungeon'),
+    A('av50', 'Cartographer', 'Finish 50 adventures.', 40, 'advs', 50, 'c', 'it_map_scrap'),
+    A('avdeep', 'Into the Deep Dark', 'Come back from the Deep Dark Expedition.', 30, 'adv:a_deep', 1, 'c', 'bg_deep'),
+    A('rl1', 'Relic Hunter', 'Make a relic.', 5, 'rl', 1, 't', 'it_ancient_coin'),
+    A('rl5', 'Collector', 'Make 5 relics.', 15, 'rl', 5, 'g', 'it_ancient_coin'),
+    A('rlall', 'Museum Curator', 'Make every relic.', 40, 'rlall', 1, 'c', 'it_void_pearl'),
     A('xdragon', 'Free the End', 'Win the eight hour Ender Dragon Hunt.', 25, 'xw:dragon', 1, 'c', 'ore_dragon'),
     A('bif1', 'Overcharged', 'Get an Ore Burst while a Frenzy is running.', 15, 'bif', 1, 'g', 'i_burst'),
     A('ju0', 'Hi Jerry', 'Catch Golden Jerry.', 5, 'jerry', 1, 't', 'jerry', 1),
@@ -553,5 +661,5 @@
   ];
 
   return { ORES, BEDROCK_MUL, BEDROCK_BLOCKS, RAID_FLAT, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
-    ITEMS, RECIPES, ACTS, LOOT, FISH, MARKS, GAMES, QUESTS, LORE, ACH, RETIRED, ALIAS, EGGS, JERRY, EZ, SPLASH };
+    ITEMS, RECIPES, ACTS, LOOT, FISH, MARKS, GAMES, ADVS, RELICS, TRIALS, TRIAL_LATE, QUESTS, LORE, ACH, RETIRED, ALIAS, EGGS, JERRY, EZ, SPLASH };
 });

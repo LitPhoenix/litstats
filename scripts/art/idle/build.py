@@ -783,6 +783,29 @@ for _k, (_h, _hh, _w, _ww, _hd) in TIERS.items():
     SPRITES["fk_" + _k] = make_pick(_h, _hh, _w, _ww, _hd)
 SPRITES["pick"] = SPRITES["fk_wood"]
 
+# the pickaxe the miner carries in the world: 8x8, drawn by hand (a halved 16px pick turns to mush), one per forge tier and skin
+HELD = [
+    ".kkkkk..",
+    "kHhhhHk.",
+    "kk.kWHHk",
+    "..kWk.Hk",
+    ".kWk..kk",
+    "kWk.....",
+    "wk......",
+    "k.......",
+]
+
+
+def make_held(h, hh, w, ww, hd=None):
+    return from_map(HELD, {"k": K, "H": hd or h, "h": hh, "W": w, "w": ww}, 8, 8)
+
+
+for _k, (_h, _hh, _w, _ww, _hd) in TIERS.items():
+    SPRITES["held_" + _k] = make_held(_h, _hh, _w, _ww, _hd)
+for _sid, _p in SKINS.items():
+    if _sid != "default":
+        SPRITES["held_" + _sid] = make_held(*_p)
+
 
 def bedrock_tile():
     s = Sprite(16, 16)
@@ -867,7 +890,7 @@ SPRITES.update(_items.frames(K))
 # other names for the same picture (one copy in the atlas)
 ALIAS = {"i_rod": "it_fishing_rod", "i_potion": "it_potion", "i_gapple": "it_golden_apple", "i_wool": "it_wool", "i_fish": "it_cod",
          "i_page": "it_page", "i_shears": "it_shears", "i_table": "it_crafting_table", "i_furnace": "it_furnace", "i_lamp": "lamp_on",
-         "it_compass": "i_compass", "it_diamond": "ore_diamond"}
+         "it_compass": "i_compass", "it_diamond": "ore_diamond", "it_torch": "i_torch"}
 
 
 def build_scene():

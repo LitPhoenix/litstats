@@ -3,21 +3,26 @@
 (function () {
   'use strict';
   const C = window.IdleCore, D = window.IdleData, R = D.RULES, ART = window.IdleArt, SEC = window.IdleSecrets || { S: [] };
-  const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';
+  const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const API = LOCAL ? 'http://localhost:3000' : '';
   const $ = (s, el) => (el || document).querySelector(s);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const rand = (a, b) => a + Math.random() * (b - a);
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const now = () => Date.now();
+  // The game keeps its own copies of the clocks it reads, taken as the page loads: a script that swaps
+  // performance.now, Date.now or requestAnimationFrame later changes nothing in here.
+  const CLOCK = { pn: performance.now, dn: Date.now, raf: window.requestAnimationFrame };
+  const pnow = CLOCK.pn.bind(performance), raf = CLOCK.raf.bind(window);
+  const now = () => CLOCK.dn.call(Date);
   let srvOff = 0; // the server's clock minus ours: cooldowns and frenzies are kept in server time
-  const srvNow = () => Date.now() + srvOff;
+  const srvNow = () => now() + srvOff;
   const oreById = {}; D.ORES.forEach((o, i) => { oreById[o.id] = Object.assign({ i }, o); });
   const itemById = {}; D.ITEMS.forEach((x) => { itemById[x.id] = x; });
 
   /* ---------- numbers ---------- */
-  const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'sx', 'sp', 'Oc', 'No', 'Dc']; // lower case s: a capital S reads as 5 in the pixel font
+  const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'sx', 'sp', 'Oc', 'No', 'Dc', 'UDc', 'DDc', 'TDc', 'QaDc', 'QiDc', 'sxDc', 'spDc', 'OcDc', 'NoDc', 'Vg']; // lower case s: a capital S reads as 5 in the pixel font
   function fmt(n) {
     if (!isFinite(n) || n <= 0) return '0';
     if (n < 10) return (Math.floor(n * 10) / 10).toString();
@@ -57,7 +62,7 @@
   }
   function snd(name, o) {
     if (!soundOn() || !SND[name]) return;
-    const t = performance.now(); if (t - (slast[name] || 0) < 45) return; slast[name] = t;
+    const t = pnow(); if (t - (slast[name] || 0) < 45) return; slast[name] = t;
     const list = SND[name], f = list[Math.floor(Math.random() * list.length)], c = sctx(); if (!c) return;
     const go = () => {
       const b = sbuf[f]; if (!b || c.state !== 'running') return;
@@ -66,7 +71,7 @@
       g.gain.value = b.norm * (GAIN[name] || .5) * master() * ((o && o.gain) || 1);
       src.connect(g); g.connect(c.destination); src.start();
     };
-    if (sbuf[f]) go(); else sload(f).then(() => { if (performance.now() - t < 250) go(); });
+    if (sbuf[f]) go(); else sload(f).then(() => { if (pnow() - t < 250) go(); });
   }
   /** A short square-wave note, for the note blocks and the lamps. n: 0..7 on a major scale. */
   function note(n, ms) {
@@ -109,7 +114,7 @@
   let cfg = { buyQ: null, autoOpen: false, autoPrestige: false, autoRaid: false, lastRaid: 'dungeon', target: 10, qty: 1, moon: 0, moons: [], bedAt: null, games: {}, flagMode: false, scroll: {}, ach: 'all' };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG) || '{}')); } catch (e) { /* defaults */ }
   const saveCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) { /* storage blocked */ } };
-  let hitCount = 0, special = null, lastAct = now(), bedDown = 0;
+  let hitCount = 0, special = null, lastAct = now(), bedDown = 0, noRender = false;
   const TAB = Math.random().toString(36).slice(2, 10);
   const seedNew = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
   const inFrenzy = () => srvNow() < (S.fzU || 0);
@@ -134,12 +139,14 @@
   }
 
   /* ---------- the app object the other files plug into ---------- */
-  const A = window.LM = {
-    C, D, R, ART, $, el, esc, fmt, int, mmss, rand, pickOne, reduce, now, srvNow, snd, sfx, note, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey,
+  const A = {
+    C, D, R, ART, $, el, esc, fmt, int, mmss, rand, pickOne, reduce, now, pnow, raf, srvNow, snd, sfx, note, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey,
     get S() { return S; }, get cfg() { return cfg; }, get member() { return member; }, get mode() { return mode; }, get user() { return user; },
     saveCfg, toast, banner, shake, flash, stars, emit, fxAt, newAch, dirty, event: fire, egg, achToast, held: setHeld, frenzy, inFrenzy, mult, api: API, secrets: SEC.S || [],
     tabs: {}, games: {}, showTab: null, upd: null, layer: null, openLayer: null, closeLayer: null, blockFx: [192, 160], paint: () => paint(true), status, send: null, refreshAll: null,
   };
+  // Only a local test build hands the whole game to the page (the smoke tests drive it through LM; ?live=1 shows what the site gets).
+  window.LM = LOCAL && !/[?&]live=1(&|$)/.test(location.search) ? A : { get dev() { return A.dev; }, get qa() { return A.qa; } };
 
   /* ---------- toasts, banners, effects ---------- */
   function toast(msg, cls, icon) {
@@ -219,7 +226,7 @@
   let trailT = 0;
   $('#im-scene').addEventListener('pointermove', (e) => {
     if (!S || S.trail === 'none' || !TRAIL_FX[S.trail] || reduce) return;
-    const t = performance.now(); if (t - trailT < 40) return; trailT = t;
+    const t = pnow(); if (t - trailT < 40) return; trailT = t;
     const f = TRAIL_FX[S.trail], [x, y] = fxAt(e);
     emit(x - 6, y - 6, { n: 2, colors: f.colors, speed: 0.9, size: f.size, life: [22, 40], g: f.g, glow: f.glow, jit: 3, drag: 0.96 });
   }, { passive: true });
@@ -381,7 +388,7 @@
   const TREES = [[131, 35], [157, 35], [179, 35]];
   const sheared = {}; // tree index -> until (the leaves grow back)
   function drawWorld() {
-    if (!ATLAS || !S) return;
+    if (!ATLAS || !S || noRender) return;
     const t = C.tierOf(S), g = wx;
     if (t !== worldTier) { worldTier = t; Object.keys(groupSeen).forEach((k) => { if (k.indexOf('wall-') >= 0) delete groupSeen[k]; }); groupFired.clear(); }
     g.clearRect(0, 0, 192, 160);
@@ -416,7 +423,10 @@
     });
     if (C.markReached(S, 'hut')) { tileOf('it_rtorch', g, TORCH[0] * 16, 64 + TORCH[1] * 16); const k = ores.indexOf(TORCH.join(',')); if (k >= 0) ores.splice(k, 1); }
     wallOres = ores;
-    tileOf((frameN >> 2) % 2 ? 'miner1' : 'miner0', g, 112 + Math.abs(((frameN / 2) % 40) - 20), 31);
+    const mx = 112 + Math.abs(((frameN / 2) % 40) - 20);
+    tileOf((frameN >> 2) % 2 ? 'miner1' : 'miner0', g, mx, 31);
+    const hk = S.skin && S.skin !== 'default' && ART.map['held_' + S.skin] ? 'held_' + S.skin : 'held_' + D.FORGE[S.pk || 0].id;
+    if (ART.map[hk]) tileOf(hk, g, mx + 10, 34); // the pickaxe in his hand: the forge's, or the skin you wear
     g.globalAlpha = 0.8;
     for (let i = 1; i <= 3; i++) { const o = D.ORES[C.oreAt(S.seed, S.breaks + i, t, S.pres)]; tileOf(oreSpr(o.id), g, 72 + (i - 1) * 16, 108, 16); }
     g.globalAlpha = 1;
@@ -515,9 +525,58 @@
   }
   function nightCheck() { const h = new Date().getHours(); if (h < 5 && !S.eggs.includes('night')) egg('night'); }
   /* the click limiter: at most R.clickLimit swings in any second, whatever does the clicking */
+  /* ---------- how play feels: a running tally of input, sent with each save to tune timings ---------- */
+  const PACE = { sid: Math.random().toString(36).slice(2, 10), n: 0, k: 0, u: 0, z: 0, zk: '', iv: [0, 0, 0], same: 0, hn: 0, sh: 0, js: 0, jc: 0, jr: [0, 0, 0, 0, 0], bt: 0, bq: 0, sk: 0, sq: 0, brk: 0, cw: 0 };
+  const real = (e) => e instanceof Event && e.isTrusted;
+  /* Only real input plays. Browsers mark mouse, touch, keyboard and screen reader input as trusted; clicks and keys a page
+     script makes up (el.click(), dispatchEvent) are dropped here, before anything in the game sees them, and only counted. */
+  const FAKE_IN = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu', 'touchstart', 'touchend', 'keydown', 'keyup', 'keypress'];
+  const inGame = (t) => t === window || t === document || t === document.body || t === document.documentElement || (t instanceof Element && !!t.closest('#im, #im-layer'));
+  const keysSeen = []; // the last ten real keys, for the Konami code below
+  FAKE_IN.forEach((type) => window.addEventListener(type, (e) => {
+    if (e.isTrusted) { if (type === 'keydown' && typeof e.key === 'string') { keysSeen.push(e.key.toLowerCase()); if (keysSeen.length > 10) keysSeen.shift(); } return; }
+    const t = e.target;
+    if (t instanceof Element && t.closest('.im-x')) return;
+    if (!inGame(t) && type.slice(0, 3) !== 'key') return;
+    e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); PACE.u++;
+  }, { capture: true }));
+  // whether the page's clocks were swapped after the game settled in (the game keeps its own, so a swap changes nothing)
+  let clockBase = null;
+  function clockCheck() {
+    const c = { pn: performance.now, dn: Date.now, raf: window.requestAnimationFrame };
+    if (!clockBase) { if (started && pnow() - startedAt > 10000) clockBase = c; return; }
+    if (c.raf !== clockBase.raf) PACE.cw |= 1;
+    if (c.pn !== clockBase.pn) PACE.cw |= 2;
+    if (c.dn !== clockBase.dn) PACE.cw |= 4;
+  }
+  let paceT = 0, paceXY = null, paceMoved = true, paceDown = null;
+  window.addEventListener('pointermove', () => { paceMoved = true; }, { passive: true, capture: true });
+  // how long a swing holds the button down
+  window.addEventListener('pointerup', (e) => {
+    if (paceDown && e.pointerId === paceDown[0] && real(e)) { PACE.hn++; if (e.timeStamp - paceDown[1] < 15) PACE.sh++; }
+    paceDown = null;
+  }, { passive: true, capture: true });
+  const paceBin = (ms) => (ms < 300 ? 0 : ms < 600 ? 1 : ms < 1000 ? 2 : ms < 2000 ? 3 : 4);
+  /** A swing at the block: from a real mouse, finger or key or not, how long since the last, and whether the pointer moved between. */
+  function paceHit(e, key) {
+    if (!real(e)) { PACE.u++; return; }
+    if (key) { PACE.k++; return; }
+    PACE.n++;
+    const t = e.timeStamp;
+    if (paceT && t - paceT < 1000) { const d = t - paceT; PACE.iv[0]++; PACE.iv[1] += d; PACE.iv[2] += d * d; }
+    paceT = t;
+    if (paceXY && !paceMoved && e.clientX === paceXY[0] && e.clientY === paceXY[1]) PACE.same++;
+    paceXY = [e.clientX, e.clientY]; paceMoved = false; paceDown = [e.pointerId, t];
+  }
+  /** Other timed moments (the crate reel uses this): ms since it could first be done, and how many tries came before. */
+  A.tally = (kind, e, ms, early) => {
+    if (!real(e)) { PACE.u++; return; }
+    if (kind === 'skip') { PACE.sk++; if (!early && ms < 60) PACE.sq++; }
+  };
+  document.querySelectorAll('.im-x [data-k]').forEach((b) => ['pointerdown', 'click'].forEach((ev) => b.addEventListener(ev, () => { PACE.z++; if (!PACE.zk.split(',').includes(b.dataset.k)) PACE.zk += (PACE.zk ? ',' : '') + b.dataset.k; })));
   const hitTimes = [];
   function canHit() {
-    const t = performance.now();
+    const t = pnow();
     while (hitTimes.length && t - hitTimes[0] > 1000) hitTimes.shift();
     if (hitTimes.length >= R.clickLimit) return false;
     hitTimes.push(t); return true;
@@ -551,14 +610,14 @@
     newAch(); newBlock(); paint(true);
     if (C.marks(S).length > before) { const m = D.MARKS[C.marks(S).length - 1]; banner('FOUND: ' + m.name.toUpperCase(), '#fff3a0'); snd('j2'); toast('<span class="c-y">' + esc(m.name) + '</span><br>' + esc(m.desc) + ' It is in the wall now. Click it.', 'ach', 'mk_' + m.id); dirty('mark'); }
   }
-  $('#im-block').addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') hit(e); });
+  $('#im-block').addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') { paceHit(e); hit(e); } });
   let keyHitAt = 0;
   $('#im-block').addEventListener('keydown', (e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
-    const t = performance.now();
+    const t = pnow();
     if (e.repeat && t - keyHitAt < C.keyRepeatMs(S)) return; // holding the key mines at a walking pace, not a machine gun
-    keyHitAt = t; hit(null);
+    keyHitAt = t; paceHit(e, true); hit(null);
   });
 
   /* ---------- actors: Jerry, sheep, apple, creeper, ghost ---------- */
@@ -591,13 +650,14 @@
     const j = el('button', 'im-jerry'); j.type = 'button'; j.setAttribute('aria-label', 'Golden Jerry'); j.appendChild(sprEl('jerry', 3));
     const y = rand(sc.clientHeight * 0.12, sc.clientHeight * 0.4), line = pickOne(D.JERRY);
     j.style.top = y + 'px'; j.style.left = '-60px'; j.style.transition = 'left 11s linear';
-    box.appendChild(j); requestAnimationFrame(() => requestAnimationFrame(() => { j.style.left = (W + 10) + 'px'; }));
+    box.appendChild(j); raf(() => raf(() => { j.style.left = (W + 10) + 'px'; }));
     bubble(line, 30, y, 3200); snd('pluck'); fire('say:' + line.toLowerCase());
-    let gone = false;
+    let gone = false; const born = pnow(); PACE.js++;
     j.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); if (gone) return;
       poke('jerry');
       if (S.held === 'shears') { snd('error'); bubble('Do not even think about it.', 30, y, 1800); return; }
+      if (real(e)) { PACE.jc++; PACE.jr[paceBin(e.timeStamp - born)]++; } else PACE.u++;
       gone = true; j.remove();
       const wasFz = inFrenzy(), rw = C.jerryClick(S, wasFz);
       stars(...fxAt(e), '#ffd24a', 18);
@@ -618,7 +678,7 @@
   function walker(key, cls, secs, onClick) {
     const box = $('#im-actors'), W = $('#im-scene').clientWidth, a = el('button', cls); a.type = 'button';
     a.appendChild(sprEl(key, 3)); a.style.left = '-60px'; a.style.transition = 'left ' + secs + 's linear';
-    box.appendChild(a); requestAnimationFrame(() => requestAnimationFrame(() => { a.style.left = (W + 10) + 'px'; }));
+    box.appendChild(a); raf(() => raf(() => { a.style.left = (W + 10) + 'px'; }));
     a.addEventListener('pointerdown', (e) => { e.stopPropagation(); onClick(a, e); });
     setTimeout(() => a.remove(), secs * 1000 + 300); return a;
   }
@@ -695,7 +755,7 @@
     const target = S.ore; shownOre += (target - shownOre) * (force ? 1 : 0.35); if (Math.abs(target - shownOre) < 0.5) shownOre = target;
     txt($('#im-ore'), fmt(shownOre));
     const m = mult();
-    txt($('#im-per'), fmt(C.rate(S) * m) + ' ore per second' + (m > 1 ? ' (frenzy)' : '') + (S.boost > 0 ? ' (x' + (1 + S.boost) + ' boost)' : ''));
+    txt($('#im-per'), fmt(C.rate(S) * m) + ' ore per second' + (m > 1 ? ' (frenzy)' : '') + (S.boost > 0 ? ' (x' + (1 + S.boost) + ' boost)' : '') + (S.mega > 0 ? ' (+' + Math.round(S.mega * R.megaPer * 100) + '% Mega Points)' : ''));
     const g = goal();
     txt($('#im-goal-n'), g.cost != null ? 'Cheapest: ' + g.name + ' (' + fmt(g.cost) + ')' : g.name);
     txt($('#im-goal-p'), g.left); const gb = $('#im-goal'); if (gb._can !== !!g.can) { gb._can = !!g.can; gb.classList.toggle('can', !!g.can); }
@@ -814,11 +874,15 @@
     } catch (e) { backoff(); return null; }
   }
   function backoff() { const steps = [30, 60, 120, 300]; Q.nextAt = now() + steps[Math.min(Q.fails, steps.length - 1)] * 1000; Q.fails++; status('Could not reach the server. Your progress is kept here and saves when it can.'); }
-  const body = (extra) => { S.hitB = hitCount; if (S.mult == null) S.mult = 1; return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV }, extra || {}); };
+  const body = (extra) => {
+    S.hitB = hitCount; if (S.mult == null) S.mult = 1;
+    const pace = { ...PACE, iv: PACE.iv.slice(), jr: PACE.jr.slice(), idle: Math.round(now() - lastAct) };
+    return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV, pace }, extra || {});
+  };
   /** Take the server's answer. Returns false when this page should stop. */
   function absorb(r, whole) {
     if (!r || !r.state) return false;
-    if (r.now) srvOff = r.now - Date.now();
+    if (r.now) srvOff = r.now - now();
     member = !!r.member;
     if (r.stale) { pauseHere('Your save moved on in another tab or device.'); return false; }
     if (r.reload && !Q.reloaded) {
@@ -873,7 +937,7 @@
 
   /* ---------- one tab at a time ---------- */
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('litmines') : null;
-  let started = false, otherTab = false;
+  let started = false, startedAt = 0, otherTab = false;
   if (bc) bc.onmessage = (e) => {
     const m = e.data || {}; if (m.id === TAB) return;
     if (m.t === 'hello' && started && !paused) bc.postMessage({ t: 'here', id: TAB });
@@ -926,11 +990,11 @@
   }
 
   /* ---------- main loop: logic in 0.1 s steps, the world at 8 frames a second ---------- */
-  let last = performance.now(), acc = 0, slow = 0, worldT = 0, hiddenAt = 0, fpsN = 0, fps = 60, fpsT = 0;
+  let last = pnow(), acc = 0, slow = 0, worldT = 0, hiddenAt = 0, fpsN = 0, fps = 60, fpsT = 0;
   const IDLE_MARKS = [1, 2, 3, 5, 10];
   let idleFired = 0;
-  function frame(t) {
-    const dt = Math.min(1, (t - last) / 1000); last = t;
+  function frame() {
+    const t = pnow(), dt = Math.min(1, Math.max(0, t - last) / 1000); last = t;
     if (!document.hidden && !paused) {
       acc += dt;
       while (acc >= 0.1) { C.tick(S, 0.1, mult()); acc -= 0.1; }
@@ -940,21 +1004,21 @@
       fpsN++; if (t - fpsT > 1000) { fps = fpsN; fpsN = 0; fpsT = t; }
       slow += dt; if (slow >= 0.5) { slow = 0; tickSlow(); }
     }
-    requestAnimationFrame(frame);
+    raf(frame);
   }
   function tickSlow() {
-    upd(); paintStatus(); paintHotbar(); paintF3(); paintAP();
+    upd(); paintStatus(); paintHotbar(); paintF3(); paintAP(); clockCheck();
     newAch(); paintSyn(); autos(); syncTick();
     if (mode !== 'synced' && now() - localAt > 5000) saveLocal();
     const idleMin = (now() - lastAct) / 60000;
     while (idleFired < IDLE_MARKS.length && idleMin >= IDLE_MARKS[idleFired]) { fire('idle:' + IDLE_MARKS[idleFired]); idleFired++; }
   }
-  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { lastAct = now(); idleFired = 0; }, { passive: true, capture: true }));
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (now() - lastAct >= 300000) PACE.brk++; lastAct = now(); idleFired = 0; }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => {
     if (!S || paused) return;
     if (document.hidden) { hiddenAt = now(); saveLocal(); keepalive(); }
     else {
-      last = performance.now();
+      last = pnow();
       if (Q.keep) { const p = Q.keep; Q.keep = null; p.then((r) => { if (r) absorb(r, false); }); }
       const away = hiddenAt ? now() - hiddenAt : 0; hiddenAt = 0;
       if (away > 2000) { if (away < 30000) C.tick(S, away / 1000, 1); else { const g = C.offline(S, away, member); if (g > 0) toast('While you were away: +' + fmt(g) + ' ore'); } paint(true); }
@@ -979,15 +1043,20 @@
     if (typed.endsWith('gg')) { typed = ''; toast('GG! +5 Karma (Jerry is keeping it)'); egg('gg'); }
     else if (typed.endsWith('ez')) { typed = ''; toast('<b>You:</b> ' + esc(pickOne(D.EZ))); egg('ez'); }
   });
-  document.addEventListener('lit:konami', () => { fire('key:' + 'konami'); flash('#000'); sfx('portal'); });
+  const KONAMI = 'arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a';
+  document.addEventListener('lit:konami', () => { if (keysSeen.join(',') !== KONAMI) return; keysSeen.length = 0; fire('key:' + 'konami'); flash('#000'); sfx('portal'); });
   const MOONS = ['Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent', 'New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous'];
   $('#im-moon').addEventListener('click', () => {
     cfg.moon = ((cfg.moon || 0) + 1) % 8; if (!cfg.moons.includes(cfg.moon)) cfg.moons.push(cfg.moon); saveCfg();
     toast(MOONS[cfg.moon]); snd('tick', { rate: 0.8 + cfg.moon * 0.05 }); drawWorld(); egg('moon'); poke('moon');
     if (cfg.moons.length >= 8) egg('lunar');
   });
+  let bedEarly = false;
   $('#im-bed').addEventListener('click', (e) => {
-    if (bedDown > now() || paused) return;
+    if (!real(e)) PACE.u++;
+    if (bedDown > now() || paused) { bedEarly = true; return; }
+    if (real(e) && bedDown) { PACE.bt++; if (!bedEarly && now() - bedDown < 150) PACE.bq++; }
+    bedEarly = false;
     poke('bed'); bedDown = now() + R.bedEvery * 1000; S.bed = (S.bed || 0) + 1; sfx('break'); drawWorld();
     chips(...fxAt(e), { c: ['#c02a2a', '#f4f0ea', '#e8483e'] }, 14, true);
     const [x, y] = sceneXY(e); popNum('Bed ' + S.bed, x, y - 6, false, '#ff9a9a');
@@ -1011,7 +1080,7 @@
     buildHotbar(); newSplash(); setHeld(S.held); showTab('mine'); newBlock(); paint(true); paintSyn(); paintAP(); paintStatus();
     if (cfg.bedAt && cfg.bedAt.n === S.breaks && now() > cfg.bedAt.until) bedrockGone();
     C.refreshLore(S); C.questAdvance(S);
-    started = true; last = performance.now(); requestAnimationFrame(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep(); qaTools();
+    started = true; startedAt = last = pnow(); raf(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep(); qaTools();
     window.addEventListener('pagehide', () => { saveLocal(); keepalive(); });
   }
   async function claimFlow() {
@@ -1026,6 +1095,18 @@
       $('#m-skip').onclick = () => { closeLayer(); try { localStorage.removeItem('litmines_claim'); } catch (e) { /* ok */ } res(null); };
     });
   }
+  /* Dev build helpers (see the dev notes in idle-data.js). */
+  async function devCall(op, args) {
+    if (mode !== 'synced') { toast('Dev helpers need a signed-in save.', 'warn'); return false; }
+    const r = await send('dev', { op, args: args == null ? null : args }, true);
+    if (r && r.msg) toast(esc(r.msg)); else if (r && r.error) toast(esc(r.error), 'warn');
+    return !!(r && r.ok);
+  }
+  A.dev = {
+    unlock: (code) => devCall('unlock', String(code || '')),
+    render: async (on) => { const ok = await devCall('render', on !== false); if (ok) noRender = on === false; return ok; },
+    mega: async (n) => { const v = Math.max(0, Number(n) || 0); const ok = await devCall('mega', v); if (ok) { S.mega = v; dirty('mega'); paint(true); } return ok; },
+  };
   /* QA helpers for test builds: ?qa=1 (or localStorage lm_qa = 1) puts them on LM.qa. The server only honours them on test accounts. */
   function qaTools() {
     let on = /[?&]qa=1(&|$)/.test(location.search);
@@ -1053,7 +1134,7 @@
       } else loaded = r;
       if (loaded && loaded.state) {
         S = C.migrate(loaded.state); mode = 'synced'; member = !!loaded.member; Q.lastSave = now();
-        if (loaded.now) srvOff = loaded.now - Date.now();
+        if (loaded.now) srvOff = loaded.now - now();
         if (loaded.gain > 0) setTimeout(() => toast('While you were away: +' + fmt(loaded.gain) + ' ore'), 800);
         status('Saved to your account.'); txt($('#im-acct-n'), user.name || 'Account');
       }
