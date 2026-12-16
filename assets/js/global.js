@@ -542,8 +542,8 @@ window.LitSFX = LitSFX;
       if (pos >= 4) toast(SEQ.slice(0, pos).map((k) => GLYPH[k]).join(' '));
       if (pos === SEQ.length) {
         pos = 0;
-        if (/\/idle(\.html)?$/.test(location.pathname)) { document.dispatchEvent(new CustomEvent('lit:konami')); return; }
-        LitSFX.play('levelup'); setTimeout(() => { location.href = 'idle'; }, 350);
+        if (/\/(limbo|idle)(\.html)?$/.test(location.pathname)) { document.dispatchEvent(new CustomEvent('lit:konami')); return; }
+        LitSFX.play('levelup'); setTimeout(() => { location.href = 'limbo'; }, 350);
       }
     } else {
       pos = key === SEQ[0] ? 1 : 0;

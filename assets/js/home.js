@@ -3,7 +3,7 @@
     // Edit routes here. {p} is replaced with the URL-encoded username.
     const PLATFORMS = [
       { id: 'ap',    label: 'AP Tracker',     icon: 'img/diamond.png',                 url: '/ap?player={p}' },
-      { id: 'quest', label: 'Quest Tracker',  icon: 'img/xp.png',                      url: '/quest?name={p}' },
+      { id: 'quest', label: 'Quest Tracker',  icon: 'img/book.png',                      url: '/quest?name={p}' },
       { id: 'rank',  label: 'Ranking',        icon: 'img/mm/iron_sword.png',           url: '/ranking?player={p}' },
       { id: 'blitz', label: 'Blitz',          icon: 'img/games/SG-64.png', game: 'Blitz',             url: '/blitz?player={p}' },
       { id: 'bw',    label: 'Bed Wars',       icon: 'img/games/BedWars-64.png', game: 'Bed Wars',        url: '/bedwars?player={p}' },
@@ -334,4 +334,19 @@
     loadQuestLb();
     loadApLb();
     loadMaxGamesLb();
+
+    // The ??? tile: three clicks in a row (each one shatters glass) open the hidden page.
+    (() => {
+      const tile = document.getElementById('shadowTile');
+      if (!tile) return;
+      let n = 0, timer = 0;
+      tile.addEventListener('click', (e) => {
+        e.preventDefault();
+        n++; clearTimeout(timer);
+        if (window.LitSFX) LitSFX.play('glass', { volume: .35 });
+        tile.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 160 });
+        if (n >= 3) { n = 0; setTimeout(() => { location.href = 'limbo'; }, 450); return; }
+        timer = setTimeout(() => { n = 0; }, 2500);
+      });
+    })();
   

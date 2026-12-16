@@ -113,6 +113,36 @@ test('three strikes hide a player from the board until an admin clears them', NE
   assert.ok(rows.some((r) => r.n === 'Fair'));
 });
 
+test('strikes leave a log the admin can read: checks, what was claimed, a table and a CSV-ready list', NEEDS_CHECK, async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const me = await login('Logged');
+  let a = await start(me);
+  for (let i = 0; i < 3; i++) { const x = Core.clone(a); x.ore = 1e18; x.life = 1e18; a = Core.clone((await send(me, 'save', x)).body.state); }
+  const rec = await stored(me);
+  assert.ok(rec.sl && rec.sl.length >= 1 && rec.sl.length <= 12, 'a strike log is kept, capped');
+  assert.ok(rec.sl[0].f.length && rec.sl[0].d.ore, 'it names the checks and what the page claimed');
+  const rep = (await god('areport', 'GET')).body;
+  const tbl = rep.tables.find((x) => /Strikes/.test(x.title)), row = tbl.rows.find((r) => r.id === me.id);
+  assert.ok(row, 'the player is in the strike table'); assert.strictEqual(row.cells[1], 'Hidden');
+  assert.ok(rep.log.some((l) => l.id === me.id && l.flags && l.fields.includes('ore')), 'the flat log has the line');
+  assert.strictEqual((await god('aget', 'GET', null, { id: me.id })).body.sl.length, rec.sl.length);
+  const cl = await god('aop', 'POST', { id: me.id, op: 'sclear' }); assert.strictEqual(cl.body.ok, true);
+  const after = await stored(me); assert.strictEqual(after.h, 0); assert.strictEqual(after.k.length, 0); assert.ok(after.sl.length, 'the log is kept');
+});
+
+test('the admin scan finds a player hidden before the strike list existed', NEEDS_CHECK, async (t) => {
+  process.env.ADMIN_TOKEN = 'admin-secret'; t.after(() => { delete process.env.ADMIN_TOKEN; });
+  const god = (action, method, b, q) => call(handler, { method, query: { action, ...(q || {}) }, headers: { 'x-admin-token': 'admin-secret', ...ip() }, body: b });
+  const me = await login('OldBan'); await start(me);
+  const r = await stored(me); r.h = 1; r.k = [Date.now()]; await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]);
+  await kv.redis(['HSET', 'ls:idle:names2', me.id, JSON.stringify({ n: 'OldBan', p: 0 })]);
+  assert.ok(!(await god('areport', 'GET')).body.tables.some((x) => x.rows.some((w) => w.id === me.id)), 'not listed before the scan');
+  assert.ok((await god('ascan', 'POST', {})).body.found >= 1);
+  const row = (await god('areport', 'GET')).body.tables.flatMap((x) => x.rows).find((w) => w.id === me.id);
+  assert.ok(row && row.cells[1] === 'Hidden');
+});
+
 test('a save from another tab is stale: nothing is written and nothing is counted', NEEDS_CHECK, async () => {
   const me = await login();
   const s = await start(me);

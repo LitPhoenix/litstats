@@ -93,7 +93,7 @@
   const NAV = [
     { label: 'Trackers', items: [
       { href: 'ap.html', icon: 'img/diamond.png', label: 'AP Tracker', player: true },
-      { href: 'quest.html', icon: 'img/xp.png', label: 'Quest Tracker', player: true },
+      { href: 'quest.html', icon: 'img/book.png', label: 'Quest Tracker', player: true },
       { href: 'megawalls.html', icon: 'img/games/MegaWalls-64.png', label: 'Mega Walls', player: true },
       { href: 'skywars.html', icon: 'img/games/Skywars-64.png', label: 'SkyWars', player: true },
       { href: 'bedwars.html', icon: 'img/games/BedWars-64.png', label: 'Bed Wars', player: true },

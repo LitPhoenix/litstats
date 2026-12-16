@@ -31,6 +31,9 @@ const puzzleSeed = (uid, n, id) => crypto.createHmac('sha256', puzzleKey()).upda
 const K = (id) => 'ls:idle:v2:' + id, BOARD = 'ls:idle:ap2', NAMES = 'ls:idle:names2';
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 const STRIKES = 3, WINDOW = 86400000;
+const SX = 'ls:idle:sx'; // everyone with a strike on record: player id -> time of the last one
+const LOGCAP = 12; // strike log lines kept in a record (a repeat of the same cause only adds to the last line)
+const WATCH = ['clicks', 'ore', 'life', 'all', 'dust', 'tok', 'boost', 'pres', 'bed', 'jerry', 'breaks', 'cr', 'cb', 'opened'];
 const tabOf = (x) => (typeof x === 'string' ? x.slice(0, 40) : '');
 
 async function readRec(id) {
@@ -125,7 +128,7 @@ const GOD_CAT = () => ({
 });
 function godView(id, rec) {
   const s = rec.s;
-  return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).length, edits: rec.adm || [],
+  return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).length, sl: rec.sl || [], edits: rec.adm || [],
     s: { pres: s.pres, tok: s.tok, boost: s.boost || 0, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
     cat: GOD_CAT() };
 }
@@ -153,11 +156,53 @@ function godEdit(s, e) {
   return null;
 }
 
+/** One line of evidence per strike for the admin page: what was flagged, and what the page claimed against what the server held. */
+function strikeLog(rec, prev, sent, r, now, member, action) {
+  rec.sl = rec.sl || [];
+  const last = rec.sl[rec.sl.length - 1], f = (r.flags || []).slice(0, 8).sort();
+  if (last && last.f.join() === f.join() && now - last.t < R.strikeGapMs) { last.c = (last.c || 1) + 1; last.t2 = now; return; }
+  const d = {};
+  if (sent && typeof sent === 'object') WATCH.forEach((k) => { if (typeof sent[k] === 'number' && typeof prev[k] === 'number' && sent[k] !== prev[k]) d[k] = [prev[k], sent[k]]; });
+  rec.sl.push({ t: now, f, g: r.gross ? 1 : 0, c: 1, gap: Math.round((now - (prev.t || now)) / 1000), a: String(action || '').slice(0, 12), m: member ? 1 : 0,
+    p: prev.pres | 0, cl: (r.clamps || []).slice(0, 8), d });
+  if (rec.sl.length > LOGCAP) rec.sl = rec.sl.slice(-LOGCAP);
+}
+
+/** The admin's strike table: everyone with a strike on record, newest first, plus every log line flat for a CSV. */
+async function strikeReport() {
+  const flat = (await kv.redis(['HGETALL', SX])) || [];
+  const ids = []; for (let i = 0; i < flat.length; i += 2) ids.push([flat[i], Number(flat[i + 1]) || 0]);
+  ids.sort((a, b) => b[1] - a[1]); ids.length = Math.min(ids.length, 150);
+  const none = { table: { title: 'Strikes from the save check', note: 'Nobody has a strike on record yet.', cols: [], rows: [] }, log: [] };
+  if (!ids.length) return none;
+  const recs = await kv.pipeline(ids.map(([id]) => ['GET', K(id)]));
+  const names = (await kv.redis(['HMGET', NAMES, ...ids.map(([id]) => id)])) || [];
+  const now = Date.now(), rows = [], log = [];
+  ids.forEach(([id], i) => {
+    let rec = null, n = id; try { rec = JSON.parse(recs[i]); } catch (e) { /* gone */ } try { n = JSON.parse(names[i]).n || n; } catch (e) { /* keep the id */ }
+    if (!rec) return;
+    const sl = rec.sl || [], live = (rec.k || []).filter((x) => now - x < WINDOW).length, tally = {};
+    sl.forEach((e) => (e.f || []).forEach((f) => { tally[f] = (tally[f] || 0) + (e.c || 1); }));
+    const lastE = sl[sl.length - 1];
+    const fld = lastE ? Object.keys(lastE.d || {}).slice(0, 4).map((k) => k + ' ' + lastE.d[k][0] + '>' + lastE.d[k][1]).join(', ') : '';
+    rows.push({ id, cells: [n, rec.h ? 'Hidden' : live ? live + ' of ' + STRIKES + ' (24h)' : 'Past', sl.reduce((a, e) => a + (e.c || 1), 0) + ' saves, ' + sl.length + ' lines',
+      Object.keys(tally).map((k) => k + ' x' + tally[k]).join(', '), lastE ? new Date(lastE.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '',
+      lastE ? (lastE.g ? 'gross; ' : '') + 'gap ' + lastE.gap + 's; P' + lastE.p + '; ' + fld : ''],
+      ops: rec.h || live || sl.length ? [{ op: 'sclear', label: 'Clear strikes' }] : [] });
+    sl.forEach((e) => log.push({ id, name: n, time: new Date(e.t).toISOString(), flags: (e.f || []).join('|'), saves: e.c || 1, gross: e.g ? 1 : 0, gap_s: e.gap, action: e.a, member: e.m,
+      prestige: e.p, clamps: (e.cl || []).join('|'), hidden_now: rec.h ? 1 : 0, fields: JSON.stringify(e.d || {}) }));
+  });
+  return { table: { title: 'Strikes from the save check (' + rows.length + ')', note: 'Three strikes in 24 hours hides a player from the board. The columns: status, how many saves were flagged, which checks fired, the last strike, and what that save claimed (field prev>sent). Download the CSV for every line.',
+    cols: ['Player', 'Status', 'Logged', 'Checks that fired', 'Last strike', 'Last strike detail'], rows }, log };
+}
+
 /** Run the checks on what the page sent and record a strike when there is one. */
-function settle(rec, sent, member, soft, now) {
+function settle(rec, sent, member, soft, now, action) {
+  const before = rec.s;
   const r = Core.bound(rec.s, sent, { now, member, soft, verify });
   rec.s = r.state;
   if (r.strikes) {
+    strikeLog(rec, before, sent, r, now, member, action);
     rec.k = (rec.k || []).filter((x) => now - x < WINDOW);
     const last = rec.k.length ? rec.k[rec.k.length - 1] : 0;
     if (r.gross || now - last >= R.strikeGapMs) rec.k.push(now); // one cause, saved again and again, is one strike
@@ -194,16 +239,33 @@ module.exports = async (req, res) => {
     }
 
     /* god dash: an edit counts as a save from another device, so a page that is open steps aside instead of writing over it */
-    if (action === 'afind' || action === 'aget' || action === 'aset' || action === 'areport' || action === 'aop') {
+    if (action === 'afind' || action === 'aget' || action === 'aset' || action === 'areport' || action === 'ascan' || action === 'aop') {
       if (!isAdmin(req)) { await hook('refused', { req, action, user: () => S.currentUser(req), readRec, store }); return fail(res, 403, 'Forbidden'); }
       const b = req.method === 'POST' ? body(req) : req.query;
       if (action === 'afind') return res.status(200).json({ rows: await godFind(String(b.q || '')), checks: { save: Core.hasChecker(), mod: !!ext } });
-      if (action === 'areport') return res.status(200).json((await hook('report', {})) || { title: '', cols: [], rows: [] });
+      if (action === 'ascan') {
+        // finds players hidden or struck before the index existed: reads every save once, so it only runs when you press the button
+        const flat = (await kv.redis(['HGETALL', NAMES])) || [], ids = [];
+        for (let i = 0; i < flat.length && ids.length < 2000; i += 2) ids.push(flat[i]);
+        let found = 0;
+        for (let i = 0; i < ids.length; i += 100) {
+          const part = ids.slice(i, i + 100), recs = await kv.pipeline(part.map((id) => ['GET', K(id)])), cmds = [];
+          recs.forEach((raw, j) => { try { const r = JSON.parse(raw); if (r && (r.h || (r.k && r.k.length) || (r.sl && r.sl.length))) { found++; cmds.push(['HSET', SX, part[j], String((r.sl && r.sl.length && r.sl[r.sl.length - 1].t) || (r.k && r.k[r.k.length - 1]) || 1)]); } } catch (e) { /* skip */ } });
+          if (cmds.length) await kv.pipeline(cmds);
+        }
+        return res.status(200).json({ ok: true, scanned: ids.length, found, capped: flat.length / 2 > ids.length });
+      }
+      if (action === 'areport') {
+        const m = (await hook('report', {})) || { title: '', cols: [], rows: [] };
+        const sx = await strikeReport();
+        return res.status(200).json({ ...m, tables: [m.title ? m : null, sx.table].filter(Boolean), log: sx.log });
+      }
       const id = String(b.id || '').slice(0, 64), rec = await readRec(id);
       if (!rec) return fail(res, 404, 'No such player.');
       if (action === 'aget') return res.status(200).json({ ...godView(id, rec), notes: (await hook('notes', { id, rec })) || [] });
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
       if (action === 'aop') {
+        if (b.op === 'sclear') { rec.h = 0; rec.k = []; await godWrite(id, rec); return res.status(200).json({ ok: true, msg: 'Strikes cleared. The log is kept for your records.' }); }
         const x = await hook('op', { id, op: String(b.op || '').slice(0, 20), rec });
         if (!x) return fail(res, 400, 'Unknown button.');
         await godWrite(id, rec);
@@ -270,7 +332,8 @@ module.exports = async (req, res) => {
     const member = await memberFlag(user, rec, now), prevPres = rec.s.pres;
     const touched = await hook('before', { id: user.id, action, body: b, sent, prev: rec.s, rec, now, rev, cur, soft });
     if (!Core.hasChecker()) { if (touched) await store(user.id, rec); res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment. Your progress is kept on this device.'); }
-    const r = settle(rec, sent, member, soft, now);
+    const r = settle(rec, sent, member, soft, now, action);
+    if (r.strikes) { try { await kv.redis(['HSET', SX, user.id, String(now)]); } catch (e) { /* the log is in the record anyway */ } }
     const extra = { flags: r.flags, clamps: r.clamps };
     if (reload) extra.reload = true;
 

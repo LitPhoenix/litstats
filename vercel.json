@@ -2,6 +2,16 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/idle",
+      "destination": "/limbo",
+      "permanent": true
+    },
+    {
+      "source": "/idle.html",
+      "destination": "/limbo",
+      "permanent": true
+    },
+    {
       "source": "/maxgames",
       "destination": "/aplb?tab=maxgames",
       "permanent": true
