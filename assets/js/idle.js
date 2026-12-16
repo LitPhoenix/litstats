@@ -189,6 +189,9 @@
   let cfg = { buyQ: null, autoOpen: false, autoPrestige: false, autoRaid: false, lastRaid: 'dungeon', target: 10, qty: 1, moon: 0, moons: [], bedAt: null, games: {}, flagMode: false, scroll: {}, ach: 'all' };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG) || '{}')); } catch (e) { /* defaults */ }
   const saveCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) { /* storage blocked */ } };
+  /* Supporter perks are on unless the supporter switched one off (Looks > Supporter perks): pOpenAll, pQueue, pBulk,
+     pOff (longer offline time and income), pBadge (board badge), pAlerts (tab title alerts). skipReel is opt-in. */
+  const perk = (k) => member && cfg[k] !== false;
   let hitCount = 0, special = null, lastAct = now(), bedDown = 0, noRender = false;
   const TAB = Math.random().toString(36).slice(2, 10);
   const seedNew = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
@@ -216,7 +219,7 @@
   /* ---------- the app object the other files plug into ---------- */
   const A = {
     C, D, R, ART, $, el, esc, fmt, int, mmss, rand, pickOne, reduce, now, pnow, raf, srvNow, snd, sfx, note, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey,
-    get S() { return S; }, get cfg() { return cfg; }, get member() { return member; }, get mode() { return mode; }, get user() { return user; },
+    get S() { return S; }, get cfg() { return cfg; }, get member() { return member; }, perk, get mode() { return mode; }, get user() { return user; },
     saveCfg, toast, banner, shake, flash, stars, emit, fxAt, newAch, dirty, event: fire, egg, achToast, held: setHeld, frenzy, inFrenzy, mult, api: API, secrets: SEC.S || [],
     tabs: {}, games: {}, showTab: null, upd: null, layer: null, openLayer: null, closeLayer: null, blockFx: [192, 160], paint: () => paint(true), status, send: null, refreshAll: null,
   };
@@ -656,6 +659,24 @@
     if (hitTimes.length >= R.clickLimit) return false;
     hitTimes.push(t); return true;
   }
+  /* ---------- the combo: quick swings in a row. Looks and sound only: it pays nothing, so the server never hears of it ---------- */
+  let combo = 0, comboT = 0, comboHide = 0;
+  const COMBO_MARKS = [25, 50, 100, 200, 500];
+  function comboUp(x, y) {
+    const t = pnow(); combo = t - comboT < 750 ? combo + 1 : 1; comboT = t;
+    const c = $('#im-combo'); if (!c) return;
+    if (combo >= 5) {
+      c.hidden = false; c.textContent = 'x' + combo;
+      c.className = 'im-combo' + (combo >= 100 ? ' t3' : combo >= 50 ? ' t2' : combo >= 25 ? ' t1' : '');
+      void c.offsetWidth; c.classList.add('pop');
+    }
+    if (COMBO_MARKS.includes(combo)) { banner('COMBO x' + combo + '!', combo >= 100 ? '#55ffff' : '#ffd24a'); snd(combo >= 100 ? 'j2' : 'j1'); stars(BLOCK_FX[0], BLOCK_FX[1], combo >= 100 ? '#55ffff' : '#ffd24a', 10 + Math.min(30, combo / 5)); if (combo >= 100) shake(); }
+    clearTimeout(comboHide);
+    comboHide = setTimeout(() => {
+      if (combo >= 20 && combo > (cfg.bestCombo || 0)) { const first = !cfg.bestCombo; cfg.bestCombo = combo; saveCfg(); if (!first) toast('New best combo: x' + combo + '!', 'ach', 'i_star'); }
+      c.hidden = true; combo = 0;
+    }, 800);
+  }
   function hit(ev) {
     if (paused || !canHit()) return;
     lastAct = now();
@@ -665,7 +686,8 @@
     const b = $('#im-block'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 70);
     const [x, y] = ev && ev.clientX != null ? sceneXY(ev) : blockXY();
     const [fx, fy] = ev && ev.clientX != null ? fxAt(ev) : BLOCK_FX;
-    snd('mine', { rate: 0.85 + Math.random() * 0.3 });
+    comboUp(x, y);
+    snd('mine', { rate: 0.85 + Math.random() * 0.3 + Math.min(combo, 60) * 0.006 });
     chips(fx, fy, o, 3, false);
     if (hitCount < need) { drawBlock(); paintTimer(); return; }
     const sp = special;
@@ -805,9 +827,9 @@
     if (f.hidden === on) { f.hidden = !on; document.body.classList.toggle('frenzy', on); }
     if (on) txt(f, 'FRENZY x' + R.frenzyMul + ' ' + Math.ceil(left / 1000) + 's');
   }
-  const qtyFor = (i) => { let q = cfg.qty; if (!member && (q === 100 || q === -1)) q = 10; if (q === -1) return Math.max(1, C.maxAfford(i, S.gens[i], S.ore)); return q; };
+  const qtyFor = (i) => { let q = cfg.qty; if (!perk('pBulk') && (q === 100 || q === -1)) q = 10; if (q === -1) return Math.max(1, C.maxAfford(i, S.gens[i], S.ore)); return q; };
   A.qtyFor = qtyFor;
-  const qtyMode = () => { const q = cfg.qty; return !member && (q === 100 || q === -1) ? 10 : q; };
+  const qtyMode = () => { const q = cfg.qty; return !perk('pBulk') && (q === 100 || q === -1) ? 10 : q; };
   function goal() {
     if (C.canPrestige(S)) return { name: 'Prestige is ready', p: 1, left: 'Open Prestige', act: 'pres', can: true };
     if (C.forgeReady(S)) return { name: 'Forge ready: ' + C.forgeNext(S).name, p: 1, left: 'Open the Forge', act: 'forge', can: true };
@@ -937,7 +959,8 @@
   $('#im-ap').addEventListener('click', () => { snd('select'); showTab('ach'); });
 
   /* ---------- saving to the server: one request at a time, backing off when it fails ---------- */
-  const Q = { busy: null, fails: 0, nextAt: 0, lastSave: 0, want: 0, keep: null, reloaded: false };
+  // snap: when (game clock) the state the server last answered for was taken; the next save says how long ago that was
+  const Q = { busy: null, fails: 0, nextAt: 0, lastSave: 0, want: 0, keep: null, keepAt: 0, snap: 0, reloaded: false };
   function status(t) { txt($('#im-status'), t); }
   async function remote(action, body, query) {
     try {
@@ -951,15 +974,19 @@
   function backoff() { const steps = [30, 60, 120, 300]; Q.nextAt = now() + steps[Math.min(Q.fails, steps.length - 1)] * 1000; Q.fails++; status('Could not reach the server. Your progress is kept here and saves when it can.'); }
   const body = (extra) => {
     S.hitB = hitCount; if (S.mult == null) S.mult = 1;
+    S.nb = member && cfg.pBadge === false ? 1 : 0;
     const pace = { ...PACE, iv: PACE.iv.slice(), jr: PACE.jr.slice(), idle: Math.round(now() - lastAct) };
-    return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV, pace }, extra || {});
+    return Object.assign({ s: S, rev: S.rev || 0, tab: TAB, dv: C.DV, pace, el: Q.snap ? Math.round(pnow() - Q.snap) : null }, extra || {});
   };
   /** Take the server's answer. Returns false when this page should stop. */
-  function absorb(r, whole) {
+  function absorb(r, whole, at) {
     if (!r || !r.state) return false;
     if (r.now) srvOff = r.now - now();
     member = !!r.member;
     if (r.stale) { pauseHere('Your save moved on in another tab or device.'); return false; }
+    // the page now plays on from the server's copy (taken just now) or from its own snapshot (taken at `at`)
+    const fixedNow = whole || (r.flags && r.flags.length) || (r.clamps && r.clamps.length);
+    Q.snap = fixedNow ? pnow() : at || Q.snap;
     if (r.reload && !Q.reloaded) {
       Q.reloaded = true; let done = false; try { done = sessionStorage.getItem('litmines_dv') === C.DV; sessionStorage.setItem('litmines_dv', C.DV); } catch (e) { /* ok */ }
       if (!done) { toast('Lit Mines was updated. Reloading with your save.'); setTimeout(() => location.reload(), 1800); }
@@ -980,9 +1007,9 @@
   function send(action, extra, whole) {
     const run = async () => {
       if (mode !== 'synced' || paused) return null;
-      const r = await remote(action, body(extra));
+      const at = pnow(), r = await remote(action, body(extra));
       Q.lastSave = now(); Q.want = 0;
-      if (r) absorb(r, whole || action !== 'save');
+      if (r) absorb(r, whole || action !== 'save', at);
       return r;
     };
     Q.busy = (Q.busy || Promise.resolve()).then(run, run);
@@ -1004,6 +1031,7 @@
   function keepalive() {
     if (mode !== 'synced' || paused || !S) return;
     try {
+      Q.keepAt = pnow();
       Q.keep = fetch(API + '/api/idle?action=save', { method: 'POST', credentials: 'include', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       Q.lastSave = now();
@@ -1040,7 +1068,7 @@
   let qAt = 0, openAt = 0;
   function autos() {
     if (!member || paused || document.hidden) return;
-    const q = cfg.buyQ;
+    const q = perk('pQueue') ? cfg.buyQ : null;
     if (q && D.GENS[q.gen]) {
       if (S.gens[q.gen] >= q.to) { toast('Buy queue done: ' + q.to + ' ' + esc(D.GENS[q.gen].name) + '.', 'ach', GENSPR[q.gen]); cfg.buyQ = null; saveCfg(); upd(true); }
       else if (now() - qAt >= 30000 && C.buyGen(S, q.gen, 1)) { qAt = now(); afterBuy(); }
@@ -1094,9 +1122,9 @@
     if (document.hidden) { hiddenAt = now(); saveLocal(); keepalive(); }
     else {
       last = pnow();
-      if (Q.keep) { const p = Q.keep; Q.keep = null; p.then((r) => { if (r) absorb(r, false); }); }
+      if (Q.keep) { const p = Q.keep, at = Q.keepAt; Q.keep = null; p.then((r) => { if (r) absorb(r, false, at); }); }
       const away = hiddenAt ? now() - hiddenAt : 0; hiddenAt = 0;
-      if (away > 2000) { if (away < 30000) C.tick(S, away / 1000, 1); else { const g = C.offline(S, away, member); if (g > 0) toast('While you were away: +' + fmt(g) + ' ore'); } paint(true); }
+      if (away > 2000) { if (away < 30000) C.tick(S, away / 1000, 1); else { const g = C.offline(S, away, perk('pOff')); if (g > 0) toast('While you were away: +' + fmt(g) + ' ore'); } paint(true); }
     }
   });
 
@@ -1142,6 +1170,66 @@
   function newSplash() { txt($('#im-splash'), pickOne(D.SPLASH)); }
   $('#im-splash').addEventListener('click', () => { newSplash(); snd('tick'); splashN++; poke('splash'); });
 
+  /* ---------- the daily reward: a 7 day track (D.DAILY), on the server for an account, on this device for a guest ---------- */
+  const dailyNow = () => C.daily(S, srvNow(), perk('dailyKeep'));
+  function paintDaily() {
+    const b = $('#im-daily'); if (!b || !S) return;
+    const st = dailyNow(); b.classList.toggle('ready', st.ready);
+    txt($('#im-dailyt'), st.ready ? 'Day ' + st.cycle + '!' : mmss(st.opens - srvNow()));
+  }
+  function dailyModal() {
+    const st = dailyNow(), L = D.DAILY.length;
+    const at = st.ready ? st.cycle : (st.streak % L) + 1; // the day the next claim lands on
+    const done = st.ready ? (st.lost ? 0 : at - 1) : ((st.streak - 1) % L) + 1;
+    const track = D.DAILY.map((d, i) => {
+      const k = i + 1, cls = k <= done && !(st.ready && k === at) ? ' got' : k === at ? (st.ready ? ' now' : ' next') : '';
+      return '<div class="im-day' + cls + (k === L ? ' big' : '') + '"><small>Day ' + k + '</small>' + spr(k === L ? 'ender' : 'chest', 2) +
+        '<span class="dc">' + d.crates + ' crate' + (d.crates > 1 ? 's' : '') + '</span><span class="c-lp">' + d.dust + ' dust</span></div>';
+    }).join('');
+    const line = st.ready ? (st.lost ? '<p class="c-r">You missed a day, so the streak starts again.</p>' : st.kept ? '<p class="c-g">You missed a day, and the Streak saver kept your streak.</p>' : '')
+      + '<p>Today makes a <span class="c-y">' + st.next + ' day</span> streak.</p>'
+      : '<p>Streak: <span class="c-y">' + st.streak + ' day' + (st.streak === 1 ? '' : 's') + '</span>. The next reward opens in <span id="m-dwait">' + mmss(st.opens - srvNow()) + '</span>.</p>';
+    openLayer('<div class="im-modal mc-screen im-dailyw" role="dialog" aria-modal="true" aria-label="Daily reward"><h2>Daily reward</h2>' + line + '<div class="im-days">' + track + '</div>' +
+      '<p class="im-note">' + (member ? (perk('dailyKeep') ? 'Your Streak saver keeps the streak through one missed day.' : 'Your Streak saver is switched off.') : 'A new day starts at midnight UTC. Supporters keep their streak through a missed day.') + '</p>' +
+      '<div class="im-acts">' + (st.ready ? '<button type="button" class="im-btn" id="m-dclaim">Claim day ' + at + '</button>' : '') + '<button type="button" class="im-btn" id="m-dclose">' + (st.ready ? 'Later' : 'Done') + '</button></div></div>');
+    $('#m-dclose').onclick = closeLayer;
+    if ($('#m-dclaim')) $('#m-dclaim').onclick = claimDaily;
+    snd('book');
+  }
+  let dailyBusy = false;
+  async function claimDaily() {
+    if (dailyBusy) return; dailyBusy = true;
+    try {
+      let res = null;
+      if (mode === 'synced') {
+        const r = await send('daily', { keep: cfg.dailyKeep !== false }, true);
+        if (!r || !r.ok) { toast('Could not claim it right now. Try again in a moment.', 'warn'); return; }
+        res = r.daily;
+      } else { res = C.dailyClaim(S, srvNow(), perk('dailyKeep')); saveLocal(); }
+      closeLayer(); if (!res) return;
+      banner('DAY ' + res.n + ' STREAK!', res.day === D.DAILY.length ? '#55ffff' : '#ffd24a'); flash('#ffd24a'); snd(res.day === D.DAILY.length ? 'j3' : 'j2');
+      stars(BLOCK_FX[0], BLOCK_FX[1], '#ffd24a', res.day === D.DAILY.length ? 36 : 18);
+      toast('Daily reward: +' + res.crates + ' crate' + (res.crates > 1 ? 's' : '') + ' and ' + res.dust + ' dust.', 'ach', res.day === D.DAILY.length ? 'ender' : 'chest');
+      fire('daily:' + res.n); newAch(); paint(true); paintStatus(); paintDaily();
+    } finally { dailyBusy = false; }
+  }
+  $('#im-daily').addEventListener('click', () => { $('#im-daily').blur(); dailyModal(); });
+  /** Once a visit, a moment after the mine opens: today's reward, if it is waiting and nothing else is on screen. */
+  function dailyPrompt() { setTimeout(() => { if (S && !paused && layer.hidden && dailyNow().ready && !document.hidden) dailyModal(); }, 2500); }
+
+  /* ---------- tab alerts (a supporter perk): the tab title says what is waiting while you are in another tab ---------- */
+  const TITLE = document.title;
+  function alertTitle() {
+    let t = TITLE;
+    if (S && document.hidden && perk('pAlerts')) {
+      const m = raidReady() ? 'Raid is back' : dailyNow().ready ? 'Daily reward' : C.canPrestige(S) ? 'Prestige ready' : '';
+      if (m) t = '(!) ' + m + ' | ' + TITLE;
+    }
+    if (document.title !== t) document.title = t;
+  }
+  setInterval(() => { alertTitle(); if (S && !document.hidden) { paintDaily(); const w = $('#m-dwait'); if (w) { const st = dailyNow(); txt(w, mmss(st.opens - srvNow())); } } }, 1000);
+  document.addEventListener('visibilitychange', alertTitle);
+
   /* ---------- boot ---------- */
   function waitAuth() { return new Promise((res) => { let n = 0; const t = setInterval(() => { if (window.LitAuth || ++n > 60) { clearInterval(t); res(window.LitAuth || null); } }, 100); }); }
   function loadArt() {
@@ -1156,6 +1244,7 @@
     if (cfg.bedAt && cfg.bedAt.n === S.breaks && now() > cfg.bedAt.until) bedrockGone();
     C.refreshLore(S); C.questAdvance(S);
     started = true; startedAt = last = pnow(); raf(frame); jerrySoon(true); sheepSoon(true); openKnown(); restoreSheep(); qaTools();
+    paintDaily(); dailyPrompt();
     window.addEventListener('pagehide', () => { saveLocal(); keepalive(); });
   }
   async function claimFlow() {
@@ -1202,13 +1291,13 @@
     let loaded = null;
     if (auth) user = await auth.getUser();
     if (user) {
-      const r = await remote('load', null, '&tab=' + TAB);
+      const r = await remote('load', null, '&tab=' + TAB + (cfg.pOff === false ? '&lean=1' : ''));
       if (r && r.none) {
         const wantsClaim = (() => { try { return localStorage.getItem('litmines_claim') === '1'; } catch (e) { return false; } })();
         loaded = wantsClaim ? await claimFlow() : await remote('claim', { guest: null, tab: TAB });
       } else loaded = r;
       if (loaded && loaded.state) {
-        S = C.migrate(loaded.state); mode = 'synced'; member = !!loaded.member; Q.lastSave = now();
+        S = C.migrate(loaded.state); mode = 'synced'; member = !!loaded.member; Q.lastSave = now(); Q.snap = pnow();
         if (loaded.now) srvOff = loaded.now - now();
         if (loaded.gain > 0) setTimeout(() => toast('While you were away: +' + fmt(loaded.gain) + ' ore'), 800);
         status('Saved to your account.'); txt($('#im-acct-n'), user.name || 'Account');

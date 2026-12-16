@@ -157,7 +157,7 @@ button.im-slot:disabled { cursor: default; }
 .im-xpbar { display: block; height: 10px; background: #1b1b1b; border: 2px solid #000; box-shadow: inset 0 0 0 1px #3a3a3a; }
 .im-xpbar i { display: block; height: 100%; width: 0; background: linear-gradient(#b8ff60, var(--xp) 50%, #4caa10); }
 
-.im-status { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.im-status { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
 .im-st { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 2px 0; color: var(--g-tx2); min-width: 0; }
 .im-st small { font-size: 11px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .im-st:hover:not(:disabled) .im-slot::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .3); }
@@ -342,9 +342,47 @@ button.im-row:hover { background: var(--g-row2); }
 }
 @media (max-width: 520px) {
   .im { padding: 12px 8px 32px; }
-  .im-status { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; }
+  .im-status { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
   .im-row.gen { grid-template-columns: 36px minmax(0, 1fr) 36px auto; gap: 6px; }
   .im-buy { min-width: 84px; padding: 4px 6px; }
   .im-qbox { grid-template-columns: 36px minmax(0, 1fr); }
   .im-advs { grid-template-columns: 1fr; }
 }
+
+/* ---------- the combo counter: quick swings in a row (looks only) ---------- */
+.im-combo { position: absolute; right: 8%; top: 46%; z-index: 6; pointer-events: none; font-size: 22px; line-height: 1; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; transform-origin: center; }
+.im-combo::before { content: 'COMBO'; display: block; font-size: 10px; letter-spacing: 1px; color: #c8c8c8; margin-bottom: 2px; }
+.im-combo.t1 { color: #ffff55; text-shadow: 2px 2px 0 #3f3f15; }
+.im-combo.t2 { color: #ffaa00; text-shadow: 2px 2px 0 #3f2a00; font-size: 26px; }
+.im-combo.t3 { color: #55ffff; text-shadow: 2px 2px 0 #153f3f; font-size: 30px; }
+.im-combo.pop { animation: im-combo .18s ease-out; }
+@keyframes im-combo { 0% { transform: scale(1.35) rotate(-4deg); } 100% { transform: scale(1) rotate(0); } }
+
+/* ---------- supporter perks: one row each, the switch on the left ---------- */
+.im-perks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.im-perk { display: flex; align-items: center; gap: 10px; padding: 5px 6px; background: var(--g-row); }
+.im-perk .im-btn { flex: none; min-width: 52px; }
+.im-perk .im-nm { font-size: 13px; color: var(--g-tx); }
+.im-perk .im-ds { font-size: 11px; line-height: 1.45; color: var(--g-tx2); }
+.im-perk.sub { margin-left: 30px; background: none; padding-top: 0; }
+.im-perk.lock .im-nm { color: var(--g-tx2); }
+
+/* ---------- crates: a reel that plays to the end, and the batch wait ---------- */
+.im-reel-win.noskip { cursor: default; }
+.im-reel-note { text-align: center; margin: 8px 0 0; font-size: 12px; color: var(--g-tx2); }
+
+/* ---------- the daily reward: seven days, the last one big ---------- */
+.im-dailyw { width: min(560px, 100%); }
+.im-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 10px 0; }
+.im-day { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; background: var(--g-slot); box-shadow: inset 2px 2px 0 var(--g-slot-lo), inset -2px -2px 0 var(--g-slot-hi); font-size: 10px; text-align: center; color: var(--g-tx2); min-width: 0; }
+.im-day small { font-size: 10px; color: var(--g-tx2); }
+.im-day span { overflow-wrap: anywhere; }
+.im-day.got { opacity: .45; }
+.im-day.got small::after { content: ' \2713'; color: var(--c-g); }
+.im-day.now { box-shadow: 0 0 0 2px #ffd24a, inset 2px 2px 0 var(--g-slot-lo); color: var(--g-tx); animation: im-pulse 1.6s ease-in-out infinite; }
+.im-day.next { box-shadow: 0 0 0 2px var(--g-tx2); }
+.im-day.big .dc { color: var(--c-aqua); }
+#im-daily.ready .im-slot { box-shadow: 0 0 0 2px #ffd24a; animation: im-pulse 1.6s ease-in-out infinite; }
+#im-daily.ready small { color: #ffd24a; }
+@media (max-width: 520px) { .im-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .im-combo { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .im-combo.pop, .im-day.now, #im-daily.ready .im-slot { animation: none; } }

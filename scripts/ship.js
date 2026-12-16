@@ -37,7 +37,7 @@ function changed() {
   for (let i = 0; i < out.length; i++) {
     const code = out[i].slice(0, 2), file = out[i].slice(3);
     if (code[0] === 'R' || code[0] === 'C') i++;   // a rename has its old name next; skip it
-    files.push({ file, gone: code.includes('D') });
+    files.push({ file, gone: code.includes('D'), isNew: code === '??' || code[0] === 'A' });
   }
   return files;
 }
@@ -109,7 +109,8 @@ function run(label, cmd, args) {
 
 (async () => {
   const yes = process.argv.includes('--yes');
-  let msg = process.argv.slice(2).filter((a) => a !== '--yes').join(' ').trim();
+  // on Windows npm passes the message through cmd.exe, which cuts it at a line break: type \\n for one instead
+  let msg = process.argv.slice(2).filter((a) => a !== '--yes').join(' ').replace(/\\n/g, '\n').trim();
 
   if (git('rev-parse', '--is-inside-work-tree').status !== 0) stop('This folder is not the LitStats repository.');
   const branch = gitOk('rev-parse', '--abbrev-ref', 'HEAD').trim();
@@ -145,8 +146,19 @@ function run(label, cmd, args) {
   run('Version stamps', process.execPath, ['scripts/stamp.js']);
   ({ keep } = sort(changed()));   // the stamp may have updated some pages
 
+  // a file that is new to GitHub is asked about one by one (with --yes they all go, as listed)
+  const fresh = new Set(changed().filter((f) => f.isNew).map((f) => f.file));
+  if (!yes && keep.some((f) => fresh.has(f))) {
+    say('\nNew files (not on GitHub yet):');
+    const skip = [];
+    for (const f of keep.filter((x) => fresh.has(x))) if (!/^y(es)?$/i.test(await ask('  Send ' + f + '? (y/n) '))) skip.push(f);
+    keep = keep.filter((f) => !skip.includes(f));
+    if (skip.length) say('Left out (stays on this computer): ' + skip.join(', '));
+    if (!keep.length) stop('Nothing left to save.');
+  }
+
   say('\nThese files will be saved and pushed:');
-  keep.forEach((f) => say('  ' + f));
+  keep.forEach((f) => say('  ' + f + (fresh.has(f) ? '  (new)' : '')));
   if (!msg) msg = await ask('\nDescribe the change in a few words: ');
   if (!msg) stop('A short description is needed, for example: npm run ship -- "tweaked the tips"');
   if (!yes && !/^y(es)?$/i.test(await ask(`\nSave and push these ${keep.length} file(s) as "${msg}"? (y/n) `))) stop('Cancelled. Nothing was saved.');

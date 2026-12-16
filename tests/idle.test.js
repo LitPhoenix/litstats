@@ -393,3 +393,19 @@ test('every charm does what its description says', () => {
     });
   });
 });
+
+test('the prestige shop offline hours count in full for supporters and half for everyone else', () => {
+  const s = C.fresh(3); s.karma = ['k_off', 'k_off2', 'k_off3'];
+  const shop = 2 * 3600 + 4 * 3600 + 4 * 3600;
+  assert.strictEqual(C.offlineCap(s, true), D.RULES.offlineCapMember + shop);
+  assert.strictEqual(C.offlineCap(s, false), D.RULES.offlineCap + shop * D.RULES.offlineShopFree);
+});
+
+test('the daily track: seven days that grow, the last one the biggest, then round again', () => {
+  assert.strictEqual(D.DAILY.length, 7);
+  for (let i = 1; i < 7; i++) assert.ok(D.DAILY[i].crates >= D.DAILY[i - 1].crates && D.DAILY[i].dust >= D.DAILY[i - 1].dust);
+  const s = C.fresh(4), day = 86400000, t0 = Date.UTC(2026, 11, 1, 12);
+  const got = []; for (let d = 0; d < 9; d++) got.push(C.dailyClaim(s, t0 + d * day, false).day);
+  assert.deepStrictEqual(got, [1, 2, 3, 4, 5, 6, 7, 1, 2]);
+  assert.strictEqual(C.dailyClaim(s, t0 + 8 * day + 3600000, false), null, 'one a day');
+});

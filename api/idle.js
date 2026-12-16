@@ -1,7 +1,8 @@
 // /api/idle: saves, raids, prestige and the board for the Lit Mines mini-game.
-//   GET  ?action=load&tab=   (signed in) -> { state, member, ap, gain, now, rev, dv } or { none: true }
+//   GET  ?action=load&tab=[&lean=1] (signed in; lean: a supporter's offline perk is off) -> { state, member, ap, gain, now, rev, dv } or { none: true }
 //   POST ?action=claim       (signed in) { guest, tab } -> start an account run (a guest's early progress is clamped)
-//   POST ?action=save        (signed in) { s, rev, tab, dv } -> checks the page's state against the last one, returns what is kept
+//   POST ?action=save        (signed in) { s, rev, tab, dv, el } -> checks the page's state against the last one, returns what is kept
+//                            (el: ms the page played since its last answered save; every action below takes it too)
 //   POST ?action=open        the same as save (crates are opened on the page and replayed here from the seed)
 //   POST ?action=xstart      (signed in) { s, rev, tab, dv, id } -> send the crew on a raid (the server keeps the start time)
 //   POST ?action=xclaim      (signed in) { s, rev, tab, dv } -> collect a finished raid (the server rolls it from the seed)
@@ -10,6 +11,7 @@
 //   POST ?action=aclaim      (signed in) { s, rev, tab, dv, sol } -> come back: { adv: { wait } | { wrong } | finds }
 //   POST ?action=aquit       (signed in) { s, rev, tab, dv } -> turn back (the supplies are gone)
 //   POST ?action=relic       (signed in) { s, rev, tab, dv, id } -> buy a relic
+//   POST ?action=daily       (signed in) { s, rev, tab, dv, keep } -> today's reward: { daily: { n, day, crates, dust } } or { ok: false }
 //   GET  ?action=board       -> top 50 by achievement points (cached)
 //   POST ?action=clear       (admin) { id } -> lets a hidden player back on the board
 //   admin page (god dash): afind, aget, aset, areport, aop, ascan (every entry and what is wrong with it),
@@ -61,7 +63,8 @@ async function memberFlag(user, rec, now) {
 const boardName = (user) => String(user['n:' + (user.uuids[0] || '')] || user.name || user.username || 'Player').slice(0, 32);
 const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 /** The line the board shows next to a player's points: name, Minecraft id, prestige, supporter. */
-const boardMeta = (user, rec, member) => JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member ? 1 : 0 });
+// b: the supporter badge, unless the supporter switched it off in the game (nb)
+const boardMeta = (user, rec, member) => JSON.stringify({ n: boardName(user), u: user.uuids[0] || null, p: rec.s.pres, b: member && !rec.s.nb ? 1 : 0 });
 
 /** Store the record. The board only moves when the points (or the name line) changed since the last write; force
  *  rewrites both (a prestige, and every time the game is opened, so a board line that went wrong mends itself). */
@@ -170,10 +173,16 @@ function strikeLog(rec, prev, sent, r, now, member, action) {
   const d = {};
   if (sent && typeof sent === 'object') WATCH.forEach((k) => { if (typeof sent[k] === 'number' && typeof prev[k] === 'number' && sent[k] !== prev[k]) d[k] = [prev[k], sent[k]]; });
   rec.sl.push({ t: now, f, g: r.gross ? 1 : 0, c: 1, gap: Math.round((now - (prev.t || now)) / 1000), a: String(action || '').slice(0, 12), m: member ? 1 : 0,
-    p: prev.pres | 0, cl: (r.clamps || []).slice(0, 8), d });
+    p: prev.pres | 0, cl: (r.clamps || []).slice(0, 8), d, x: r.info || undefined });
   if (rec.sl.length > LOGCAP) rec.sl = rec.sl.slice(-LOGCAP);
 }
 
+/** What the check allowed against what the page claimed, for a strike line written since the check began keeping it. */
+function checkNote(x) {
+  if (!x || typeof x !== 'object') return '';
+  const g = (v) => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(3)).toString() : '?');
+  return '; allowed ' + g(x.max) + ' ore, claimed ' + g(x.got) + (x.el != null ? ', page played ' + x.el + 's' : '') + (x.lag ? ' (+' + x.lag + 's lag)' : '');
+}
 /** The admin's strike table: everyone with a strike on record, newest first, plus every log line flat for a CSV. */
 async function strikeReport() {
   const flat = (await kv.redis(['HGETALL', SX])) || [];
@@ -193,10 +202,10 @@ async function strikeReport() {
     const fld = lastE ? Object.keys(lastE.d || {}).slice(0, 4).map((k) => k + ' ' + lastE.d[k][0] + '>' + lastE.d[k][1]).join(', ') : '';
     rows.push({ id, cells: [n, rec.h ? 'Hidden' : live ? live + ' of ' + STRIKES + ' (24h)' : 'Past', sl.reduce((a, e) => a + (e.c || 1), 0) + ' saves, ' + sl.length + ' lines',
       Object.keys(tally).map((k) => k + ' x' + tally[k]).join(', '), lastE ? new Date(lastE.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '',
-      lastE ? (lastE.g ? 'gross; ' : '') + 'gap ' + lastE.gap + 's; P' + lastE.p + '; ' + fld : ''],
+      lastE ? (lastE.g ? 'gross; ' : '') + 'gap ' + lastE.gap + 's; P' + lastE.p + '; ' + fld + checkNote(lastE.x) : ''],
       ops: rec.h || live || sl.length ? [{ op: 'sclear', label: 'Clear strikes' }] : [] });
     sl.forEach((e) => log.push({ id, name: n, time: new Date(e.t).toISOString(), flags: (e.f || []).join('|'), saves: e.c || 1, gross: e.g ? 1 : 0, gap_s: e.gap, action: e.a, member: e.m,
-      prestige: e.p, clamps: (e.cl || []).join('|'), hidden_now: rec.h ? 1 : 0, fields: JSON.stringify(e.d || {}) }));
+      prestige: e.p, clamps: (e.cl || []).join('|'), hidden_now: rec.h ? 1 : 0, fields: JSON.stringify(e.d || {}), check: e.x ? JSON.stringify(e.x) : '' }));
   });
   return { table: { title: 'Strikes from the save check (' + rows.length + ')', note: 'Three strikes in 24 hours hides a player from the board. The columns: status, how many saves were flagged, which checks fired, the last strike, and what that save claimed (field prev>sent). Download the CSV for every line.',
     cols: ['Player', 'Status', 'Logged', 'Checks that fired', 'Last strike', 'Last strike detail'], rows }, log };
@@ -262,9 +271,10 @@ async function nameOf(id) {
 }
 
 /** Run the checks on what the page sent and record a strike when there is one. */
-function settle(rec, sent, member, soft, now, action) {
+function settle(rec, sent, member, soft, now, action, el) {
   const before = rec.s;
-  const r = Core.bound(rec.s, sent, { now, member, soft, verify });
+  // el: how long the page says it played since its last answered save (its own clock), for a server that answers late
+  const r = Core.bound(rec.s, sent, { now, member, soft, verify, el: Number.isFinite(el) && el >= 0 ? el : null });
   rec.s = r.state;
   if (r.strikes) {
     strikeLog(rec, before, sent, r, now, member, action);
@@ -391,7 +401,8 @@ module.exports = async (req, res) => {
     if (action === 'load') {
       if (!rec) return res.status(200).json({ none: true });
       const member = await memberFlag(user, rec, now);
-      const gain = Core.offline(rec.s, now - (rec.s.t || now), member);
+      // lean=1: a supporter switched the longer offline time off, so it counts like everyone else's
+      const gain = Core.offline(rec.s, now - (rec.s.t || now), member && req.query.lean !== '1');
       rec.s.t = now; Core.checkAch(rec.s);
       rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = tabOf(req.query.tab) || rec.tab || ''; // this tab plays now: older tabs go stale
       await writeRec(user, rec, member, true); // opening the game rewrites the board line, so it can never stay wrong
@@ -416,7 +427,7 @@ module.exports = async (req, res) => {
     }
 
     if (!rec) return fail(res, 409, 'Start a run first.');
-    if (!['save', 'open', 'xstart', 'xclaim', 'prestige', 'astart', 'aclaim', 'aquit', 'relic'].includes(action)) {
+    if (!['save', 'open', 'xstart', 'xclaim', 'prestige', 'astart', 'aclaim', 'aquit', 'relic', 'daily'].includes(action)) {
       const x = await hook('extra', { action, req, body: b, rec, user, now, member: () => memberFlag(user, rec, now), save: (m) => writeRec(user, rec, m, false), out });
       if (x) return res.status(x.status || 200).json(x.body);
       return fail(res, 400, 'Unknown action.');
@@ -433,7 +444,7 @@ module.exports = async (req, res) => {
     const member = await memberFlag(user, rec, now), prevPres = rec.s.pres;
     const touched = await hook('before', { id: user.id, action, body: b, sent, prev: rec.s, rec, now, rev, cur, soft });
     if (!Core.hasChecker()) { if (touched) await store(user.id, rec); res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment. Your progress is kept on this device.'); }
-    const r = settle(rec, sent, member, soft, now, action);
+    const r = settle(rec, sent, member, soft, now, action, Number(b.el));
     if (r.strikes) { try { await kv.redis(['HSET', SX, user.id, String(now)]); } catch (e) { /* the log is in the record anyway */ } }
     const extra = { flags: r.flags, clamps: r.clamps };
     if (reload) extra.reload = true;
@@ -455,6 +466,10 @@ module.exports = async (req, res) => {
       Core.checkAch(rec.s);
     } else if (action === 'aquit') {
       extra.ok = Core.advQuit(rec.s);
+    } else if (action === 'daily') {
+      // keep: false when a supporter switched the streak saver off
+      const x = Core.dailyClaim(rec.s, now, member && b.keep !== false); extra.daily = x; extra.ok = !!x;
+      Core.checkAch(rec.s);
     } else if (action === 'relic') {
       extra.ok = Core.buyRelic(rec.s, String(b.id || '').slice(0, 40));
       Core.checkAch(rec.s);

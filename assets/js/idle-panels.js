@@ -41,13 +41,14 @@
   function qtyBar() {
     const qs = [['1', 1], ['10', 10], ['100', 100], ['Max', -1]];
     return '<div class="im-qty" role="group" aria-label="Buy amount">' + qs.map(([l, v]) => {
-      const lock = !A.member && (v === 100 || v === -1);
+      const lock = !A.perk('pBulk') && (v === 100 || v === -1);
       return '<button type="button" data-qty="' + v + '" class="im-btn sm' + (cfg().qty === v && !lock ? ' on' : '') + (lock ? ' lock' : '') + '"' + (lock ? tipAttr('x' + l, ['<span class="c-gold">Supporter perk</span>']) : '') + '>x' + l + '</button>';
     }).join('') + '</div>';
   }
   function queueBox() {
     const s = A.S, q = cfg().buyQ;
     if (!A.member) return '<p class="im-note">Supporters can queue a generator: it buys one every 30 seconds while this tab is open, up to the count you set.</p>';
+    if (!A.perk('pQueue')) return '';
     if (q && D.GENS[q.gen]) return '<div class="im-qbox">' + slot(GENSPR[q.gen]) + '<div class="im-mid"><div class="im-nm">Buy queue</div><div class="im-ds" id="im-qd"></div></div>' + btn('data-qstop="1"', 'Stop') + '</div>';
     const own = D.GENS.map((g, i) => i).filter((i) => unlocked(s, i));
     if (!own.includes(qPick.gen)) qPick.gen = own[own.length - 1] || 0;
@@ -323,13 +324,36 @@
       s.charms.forEach((id) => { const c = D.CHARMS.find((x) => x.id === id); if (c) Object.keys(tot).forEach((k) => { if (c[k]) tot[k] *= c[k]; }); });
       const pc = (x) => '+' + Math.round((x - 1) * 100) + '%', every = Math.max(1, Math.round(1 / Math.max(1e-9, C.crateChance(s))));
       h += '</div><p class="im-note">' + (s.charms.length ? 'Your charms together: <span class="c-g">' + pc(tot.all) + '</span> income, <span class="c-g">' + pc(tot.click) + '</span> click value, <span class="c-g">' + pc(tot.crate) +
-        '</span> crate chance, <span class="c-g">' + pc(tot.off) + '</span> offline income.' : 'No charms yet: they come from crates.') + ' With everything counted, a crate drops about once every ' + A.int(every) + ' blocks. A charm you already own turns into dust.</p><div class="im-h">Helpers' + (m ? '' : ' (supporters)') + '</div><div class="im-qty">' +
-        toggle('autoOpen', 'Open crates', m) + toggle('autoRaid', 'Repeat raids', m) + toggle('autoPrestige', 'Auto prestige', m) + (m ? btn('data-ptarget="1"', 'At ' + cfg().target + ' tokens', 'sm cyc') : '') + '</div>' +
-        '<p class="im-note">Helpers never touch the forge, sockets, crafting or games. Supporters also get a buy queue, a 12 hour offline limit (4 for everyone else), +10% offline income, buys of 100 and Max, and a board badge. <a href="supporter">Supporter page</a></p>';
+        '</span> crate chance, <span class="c-g">' + pc(tot.off) + '</span> offline income.' : 'No charms yet: they come from crates.') + ' With everything counted, a crate drops about once every ' + A.int(every) + ' blocks. A charm you already own turns into dust.</p>' + perksHTML(m);
       p.innerHTML = h;
     },
   };
   const toggle = (k, label, ok) => btn('data-tog="' + k + '"', label + ': ' + (cfg()[k] ? 'ON' : 'OFF'), 'sm' + (cfg()[k] ? ' on' : ''), !ok);
+  /* Supporter perks: every one can be switched off. Perks are on unless switched off (data-perk); the helpers and
+     skipping reels are off until switched on (data-tog). Free players see the list locked, with what each one does. */
+  const PERKS = [
+    ['pOpenAll', 'Open all crates', 'Every crate at once, no wait. Without it: ' + A.R.crateBatch + ' at a time, a batch a minute.'],
+    ['skipReel', 'Skip crate reels', 'Crates show what they gave at once. Without it the reel plays; you can still click it to the end.', true],
+    ['autoOpen', 'Open crates by themselves', 'One every two seconds while the tab is open.', true],
+    ['autoRaid', 'Repeat raids', 'Collects a raid that is back and sends the same one again.', true],
+    ['autoPrestige', 'Auto prestige', 'Prestiges when the next one pays the token count you pick.', true],
+    ['pQueue', 'Buy queue', 'Buys one of a generator every 30 seconds, up to the count you set.'],
+    ['pBulk', 'Buys of 100 and Max', 'The x100 and xMax buttons on the Mine tab.'],
+    ['pOff', 'Longer offline time', Math.round(A.R.offlineCapMember / 3600) + ' hours instead of ' + Math.round(A.R.offlineCap / 3600) + ', +' + Math.round((A.R.memberOffline - 1) * 100) + '% offline income, and prestige shop hours count in full.'],
+    ['pBadge', 'Board badge', 'The supporter mark next to your name on the Leaderboard.'],
+    ['pAlerts', 'Tab alerts', 'The tab title tells you when a raid is back or a daily reward waits, while you are in another tab.'],
+    ['dailyKeep', 'Streak saver', 'Your daily streak survives one missed day.'],
+  ];
+  function perksHTML(m) {
+    let h = '<div class="im-h">Supporter perks' + (m ? '' : ' (supporters)') + '</div><div class="im-perks">';
+    PERKS.forEach(([k, name, what, optIn]) => {
+      const on = optIn ? !!cfg()[k] : cfg()[k] !== false;
+      const b = btn(optIn ? 'data-tog="' + k + '"' : 'data-perk="' + k + '"', on && m ? 'ON' : 'OFF', 'sm' + (on && m ? ' on' : ''), !m);
+      h += '<div class="im-perk' + (m ? '' : ' lock') + '">' + b + '<div><div class="im-nm">' + esc(name) + '</div><div class="im-ds">' + esc(what) + '</div></div></div>';
+      if (k === 'autoPrestige' && m && cfg().autoPrestige) h += '<div class="im-perk sub">' + btn('data-ptarget="1"', 'At ' + cfg().target + ' tokens', 'sm cyc') + '<div class="im-ds">Click to change the count.</div></div>';
+    });
+    return h + '</div><p class="im-note">Helpers never touch the forge, sockets, crafting or games. ' + (m ? 'Thank you for supporting LitStats.' : '<a href="supporter">Supporter page</a>') + '</p>';
+  }
 
   /* =================== 5. Journal: missions, lore, the depth map =================== */
   const SHOWQ = { q_tools: () => true, q_wool: (s) => s.qd.includes('q_tools'), q_fish: (s) => C.markReached(s, 'lake'), q_sign: (s) => C.markReached(s, 'dungeon'), q_jerry: (s) => s.jerry >= 5, q_deep: (s) => C.markReached(s, 'city') };
@@ -591,12 +615,19 @@
   const cellIcon = (c) => (c.type === 'skin' ? 'pick_' + (c.id || 'amethyst') : c.type === 'charm' ? 'i_charm' : c.type === 'burst' ? 'i_burst' : c.type === 'frenzy' ? 'i_frenzy' : 'i_dust');
   const cellHTML = (c) => '<div class="im-cell ' + RC[c.rarity] + '">' + spr(cellIcon(c), 3) + '<span>' + esc(c.label) + '</span></div>';
   let crateBusy = false;
+  /* Crates. With the supporter perk: every crate at once, and reels that can be clicked to the end (or skipped outright
+     with Skip crate reels). Without it: at most R.crateBatch at a time, a batch at most once every R.crateBatchCd
+     seconds, and every reel plays to the end. A single crate can always be opened, reel and all. */
+  const allAtOnce = () => A.perk('pOpenAll');
+  const batchWait = () => (allAtOnce() ? 0 : Math.max(0, num(cfg().batchAt) - A.srvNow()));
+  const RANKS = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+  const jingle = (rarity) => snd(rarity === 'legendary' ? 'j3' : rarity === 'epic' ? 'j2' : rarity === 'rare' ? 'j1' : 'confirm');
   /** Show what a crate gave (the engine has applied it already). */
   function landed(rw, wasFz, quiet, reeled) {
     if (reeled && rw.type === 'frenzy') A.S.fzP = Math.max(0, (A.S.fzP || 0) - 1);
     A.reward(rw, wasFz);
     if (rw.dup) A.toast('A repeat: +' + rw.dup + ' dust instead.', '', 'i_dust');
-    if (!quiet) snd(rw.rarity === 'legendary' ? 'j3' : rw.rarity === 'epic' ? 'j2' : rw.rarity === 'rare' ? 'j1' : 'confirm');
+    if (!quiet) jingle(rw.rarity);
     A.newAch(); A.paint(); A.paintStatus(); A.dirty('crate');
   }
   A.openCrate = () => {
@@ -605,20 +636,47 @@
     const wasFz = A.inFrenzy(), rw = C.openCrate(s, wasFz);
     if (!rw) { crateBusy = false; return; }
     if (rw.type === 'frenzy') s.fzP = (s.fzP || 0) + 1; // the server waits for this frenzy until the reel lands
-    reel(rw, wasFz);
+    spin(rw, 'Crate', 'Opening a crate', (out, acts) => {
+      htm(out, '<span class="' + RC[rw.rarity] + '-t">' + esc(label(rw)) + '</span> <span class="c-7">' + rw.rarity.toUpperCase() + '</span>');
+      if (rw.rarity === 'legendary') A.flash('#ffd24a');
+      landed(rw, wasFz, false, true);
+      crateActs(acts);
+    });
   };
-  /** The reel: a fast spin, then a long slow creep past the cell next to yours. Skippable after a second. */
-  function reel(rw, wasFz) {
+  /** The buttons under a landed reel: done, another one, and a batch (all of them with the perk). */
+  function crateActs(acts) {
+    const more = C.unopened(A.S), all = allAtOnce(), n = all ? more : Math.min(more, A.R.crateBatch);
+    htm(acts, btn('id="r-ok"', 'Done') + (more ? btn('id="r-again"', 'Open another') : '') + (more > 1 ? btn('id="r-ten"', (all ? 'Open all ' : 'Open ') + n) : ''));
+    let tick = 0;
+    const paintTen = () => {
+      const b = $('#r-ten'); if (!b) { clearInterval(tick); return; }
+      const w = batchWait(); b.disabled = w > 0;
+      txt(b, w > 0 ? 'Next ' + n + ' in ' + mmss(w) : (all ? 'Open all ' : 'Open ') + n);
+      if (!w) clearInterval(tick);
+    };
+    if (more > 1) { paintTen(); if (batchWait() > 0) tick = setInterval(paintTen, 250); }
+    if (!all && more > A.R.crateBatch && !A.member) acts.insertAdjacentHTML('afterend', '<p class="im-note im-reel-note">Supporters open every crate at once.</p>');
+    const close = () => { clearInterval(tick); crateBusy = false; A.closeLayer(); };
+    $('#r-ok').onclick = close;
+    if ($('#r-again')) $('#r-again').onclick = () => { close(); A.openCrate(); };
+    if ($('#r-ten')) $('#r-ten').onclick = () => { if (batchWait() > 0) return; close(); openMany(n); };
+    setTimeout(() => { const ok = $('#r-ok'); if (ok) ok.focus(); }, 350); // a held Enter must not close it at once
+  }
+  /** The reel: a fast spin, then a long slow creep past the cell next to yours. A supporter can click it to the end
+      after a second (or skip it outright with Skip crate reels); without the perk it always plays to the end.
+      onLand(out, acts) fills in the result and the buttons. */
+  function spin(rw, title, aria, onLand) {
     const TARGET = 34, NC = 40, W = 96, cells = [];
     for (let i = 0; i < NC; i++) cells.push(fakeCell());
     cells[TARGET] = { rarity: rw.rarity, type: rw.type, id: rw.id, label: label(rw) };
     const tease = rw.rarity === 'legendary' ? null : A.pickOne(crateSkins);
     if (tease) cells[TARGET + (Math.random() < 0.6 ? -1 : 1)] = { rarity: 'legendary', type: 'skin', id: tease.id, label: tease.name };
-    A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="Opening a crate"><h2>Crate</h2><div class="im-reel-win"><div class="im-reel-strip" id="r-strip">' + cells.map(cellHTML).join('') + '</div><i class="im-reel-mark"></i></div>' +
+    const canSkip = A.member, instant = A.member && cfg().skipReel === true;
+    A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="' + esc(aria) + '"><h2>' + esc(title) + '</h2><div class="im-reel-win' + (canSkip ? '' : ' noskip') + '"><div class="im-reel-strip" id="r-strip">' + cells.map(cellHTML).join('') + '</div><i class="im-reel-mark"></i></div>' +
       '<div class="im-reel-out" id="r-out">Rolling...</div><div class="im-acts" id="r-acts"></div></div>', true);
     const strip = $('#r-strip'), win = strip.parentElement;
     const end = TARGET * W + W / 2 - win.clientWidth / 2 + A.rand(-W * 0.38, W * 0.38);
-    const T = A.reduce ? 200 : 5600, t0 = A.pnow();
+    const T = A.reduce || instant ? 200 : 5600, t0 = A.pnow();
     const ease = (x) => 1 - Math.pow(1 - x, 4.2);
     let lastCell = -1, done = false, raf = 0;
     sfx('open');
@@ -632,50 +690,56 @@
     let early = 0;
     const skip = (e) => {
       if (done) return;
-      const at = A.pnow() - t0; if (at < 1000) { early++; return; }
+      const at = A.pnow() - t0; if (!canSkip || at < 1000) { early++; return; }
       if (A.tally) A.tally('skip', e, at - 1000, early);
       cancelAnimationFrame(raf); strip.style.transform = 'translate3d(' + (-end).toFixed(1) + 'px,0,0)'; finish(); };
     win.addEventListener('click', skip);
-    const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!done) skip(e); } };
+    const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skip(e); } };
     A.layer.addEventListener('keydown', onKey);
     function finish() {
       if (done) return; done = true;
-      htm($('#r-out'), '<span class="' + RC[rw.rarity] + '-t">' + esc(label(rw)) + '</span> <span class="c-7">' + rw.rarity.toUpperCase() + '</span>');
-      if (rw.rarity === 'legendary') A.flash('#ffd24a');
-      landed(rw, wasFz, false, true);
-      const more = C.unopened(A.S);
-      htm($('#r-acts'), btn('id="r-ok"', 'Done') + (more ? btn('id="r-again"', 'Open another') : '') + (more > 1 ? btn('id="r-ten"', 'Open all ' + more) : ''));
-      const close = () => { A.layer.removeEventListener('keydown', onKey); crateBusy = false; A.closeLayer(); };
-      $('#r-ok').onclick = close;
-      if ($('#r-again')) $('#r-again').onclick = () => { close(); A.openCrate(); };
-      if ($('#r-ten')) $('#r-ten').onclick = () => { close(); openMany(Infinity); };
-      setTimeout(() => { const ok = $('#r-ok'); if (ok) ok.focus(); }, 350); // a held Enter must not close it at once
+      A.layer.removeEventListener('keydown', onKey); // from here Enter and Space work the buttons again
+      onLand($('#r-out'), $('#r-acts'));
     }
   }
+  /** Open up to n crates: a reel for the best of them, then everything on one screen. */
   function openMany(n) {
     const s = A.S; if (crateBusy) return; crateBusy = true;
     const got = [], wasFz = A.inFrenzy();
     for (let i = 0; i < n && C.unopened(s) > 0; i++) { const rw = C.openCrate(s, wasFz || A.inFrenzy()); if (!rw) break; got.push(rw); }
+    if (!got.length) { crateBusy = false; return; }
+    if (!allAtOnce()) { cfg().batchAt = A.srvNow() + A.R.crateBatchCd * 1000; A.saveCfg(); }
     let fz = 0; got.forEach((rw) => { if (rw.type === 'frenzy') fz++; });
     if (fz) A.frenzy(fz);
-    // the summary shows everything; only something new gets its own toast
-    got.forEach((rw) => { if ((rw.type === 'charm' || rw.type === 'skin') && !rw.dup) A.reward(rw, wasFz); });
-    if (fz) { A.banner('FRENZY x' + A.R.frenzyMul + (fz > 1 ? ' for ' + fz * A.R.frenzySecs + 's' : '') + '!', '#ffd24a'); snd('power'); }
-    const best = got.reduce((b, r) => (['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(r.rarity) > ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(b) ? r.rarity : b), 'common');
-    snd(best === 'legendary' ? 'j3' : best === 'epic' ? 'j2' : 'j1');
-    // one cell per kind of reward, with a count, so a hundred crates still fit on one screen
-    const RK = ['common', 'uncommon', 'rare', 'epic', 'legendary'], groups = new Map();
-    got.forEach((rw) => {
-      const key = rw.type === 'dust' ? 'dust' : rw.type + ':' + (rw.id || '') + (rw.dup ? ':dup' : ''), g = groups.get(key);
-      if (g) { g.n++; g.dust += (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0); } else groups.set(key, { rw, n: 1, dust: (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0) });
-    });
-    const cells = [...groups.values()].sort((a, b) => RK.indexOf(b.rw.rarity) - RK.indexOf(a.rw.rarity)).map((g) => {
-      const rw = g.rw, name = rw.type === 'dust' ? g.dust + ' Dust' : label(rw) + (g.n > 1 ? ' x' + g.n : '') + (rw.dup ? ' (repeat, +' + g.dust + ' dust)' : '');
-      return '<div class="im-cell ' + RC[rw.rarity] + '">' + spr(cellIcon({ type: rw.type, id: rw.id }), 3) + '<span>' + esc(name) + '</span></div>';
-    }).join('');
-    A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="Crates opened"><h2>' + got.length + ' crates</h2><div class="im-many">' + cells + '</div><div class="im-acts">' + btn('id="r-ok"', 'Done') + '</div></div>', true);
-    $('#r-ok').onclick = () => { crateBusy = false; A.closeLayer(); };
     A.newAch(); A.paint(); A.paintStatus(); A.dirty('crate');
+    const best = got.reduce((b, r) => (RANKS.indexOf(r.rarity) > RANKS.indexOf(b) ? r.rarity : b), 'common');
+    const top = got.find((r) => r.rarity === best) || got[0];
+    const showAll = () => {
+      // the summary shows everything; only something new gets its own toast
+      got.forEach((rw) => { if ((rw.type === 'charm' || rw.type === 'skin') && !rw.dup) A.reward(rw, wasFz); });
+      if (fz) { A.banner('FRENZY x' + A.R.frenzyMul + (fz > 1 ? ' for ' + fz * A.R.frenzySecs + 's' : '') + '!', '#ffd24a'); snd('power'); }
+      // one cell per kind of reward, with a count, so a hundred crates still fit on one screen
+      const groups = new Map();
+      got.forEach((rw) => {
+        const key = rw.type === 'dust' ? 'dust' : rw.type + ':' + (rw.id || '') + (rw.dup ? ':dup' : ''), g = groups.get(key);
+        if (g) { g.n++; g.dust += (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0); } else groups.set(key, { rw, n: 1, dust: (rw.type === 'dust' ? rw.n : 0) + (rw.dup || 0) });
+      });
+      const cells = [...groups.values()].sort((a, b) => RANKS.indexOf(b.rw.rarity) - RANKS.indexOf(a.rw.rarity)).map((g) => {
+        const rw = g.rw, name = rw.type === 'dust' ? g.dust + ' Dust' : label(rw) + (g.n > 1 ? ' x' + g.n : '') + (rw.dup ? ' (repeat, +' + g.dust + ' dust)' : '');
+        return '<div class="im-cell ' + RC[rw.rarity] + '">' + spr(cellIcon({ type: rw.type, id: rw.id }), 3) + '<span>' + esc(name) + '</span></div>';
+      }).join('');
+      A.openLayer('<div class="im-reel mc-screen" role="dialog" aria-modal="true" aria-label="Crates opened"><h2>' + got.length + ' crates</h2><div class="im-many">' + cells + '</div><div class="im-acts" id="r-acts"></div></div>', true);
+      crateActs($('#r-acts'));
+    };
+    if (got.length === 1) { spin(top, 'Crate', 'Opening a crate', (out, acts) => { htm(out, esc(label(top))); jingle(best); showAll(); }); return; }
+    spin(top, got.length + ' crates', 'Opening ' + got.length + ' crates', (out, acts) => {
+      htm(out, '<span class="' + RC[top.rarity] + '-t">' + esc(label(top)) + '</span> <span class="c-7">BEST OF ' + got.length + '</span>');
+      if (best === 'legendary') A.flash('#ffd24a');
+      jingle(best);
+      htm(acts, btn('id="r-all"', 'See all ' + got.length));
+      $('#r-all').onclick = showAll;
+      setTimeout(() => { const b = $('#r-all'); if (b) b.focus(); }, 350);
+    });
   }
   /** Auto-open (supporters): one crate, no reel, a toast. */
   A.quickOpen = () => {
@@ -711,6 +775,7 @@
     else if (d.skin) { s.skin = d.skin; A.held(s.held); snd('tick'); if (d.skin !== 'default') A.egg('dressed'); rebuild(); }
     else if (d.trail) { s.trail = d.trail; snd('tick'); rebuild(); }
     else if (d.tog) { cfg()[d.tog] = !cfg()[d.tog]; A.saveCfg(); snd('tick'); rebuild(); }
+    else if (d.perk) { cfg()[d.perk] = cfg()[d.perk] === false; A.saveCfg(); snd(cfg()[d.perk] === false ? 'tick' : 'select'); if (d.perk === 'pBadge') A.dirty('badge'); rebuild(); }
     else if (d.ptarget) { const L = [1, 2, 5, 10, 25, 50, 100, 250, 1000]; cfg().target = L[(L.indexOf(cfg().target) + 1) % L.length] || 10; A.saveCfg(); snd('tick'); rebuild(); }
     else if (d.give) { if (C.questGive(s, d.give)) { snd('confirm'); A.toast('Handed over.'); A.newAch(); A.dirty('quest'); journal.upd(true); } else snd('error'); }
     else if (d.claim) { const q = D.QUESTS.find((x) => x.id === d.claim); if (C.questClaim(s, d.claim)) { snd('j2'); A.achToast(q.name, 'i_book', 'g', 0, 'Mission Complete!'); if (q.reward.lore) setTimeout(() => A.lorePage(q.reward.lore), 600); A.newAch(); A.dirty('quest'); journal.upd(true); } }

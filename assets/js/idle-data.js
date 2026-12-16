@@ -227,7 +227,9 @@
     clicksPerSec: 15,        // the server's ceiling for swings a second
     clickLimit: 12,          // the page never sends more than this many a second
     keyRepeatMs: 250,        // holding Space or Enter mines at most once per this many ms
-    offlineCap: 4 * 3600, offlineCapMember: 12 * 3600, memberOffline: 1.1,
+    offlineCap: 4 * 3600, offlineCapMember: 12 * 3600, memberOffline: 1.25,
+    offlineShopFree: 0.5,    // the prestige shop's offline hours count half for everyone but supporters
+    crateBatch: 10, crateBatchCd: 60, // without the supporter perk: at most this many crates at once, a batch a minute
     crateBase: 0.012, jerryEvery: 30, frenzyMul: 7, frenzySecs: 30, burstSecs: 60, slack: 1.05,
     maxDerive: 60000,
     bedEvery: 15,            // a broken bed grows back after this many seconds
@@ -241,6 +243,13 @@
     strikeGapMs: 600000,     // one cause gives one strike: strikes closer than this are merged
     memberTtl: 600000,
   };
+
+  /* The daily reward: one claim a day (UTC), a 7 day cycle that ends on a big chest. Missing a day starts it again;
+     supporters keep their streak through one missed day. */
+  const DAILY = [
+    { crates: 1, dust: 10 }, { crates: 1, dust: 25 }, { crates: 2, dust: 25 }, { crates: 2, dust: 50 },
+    { crates: 3, dust: 50 }, { crates: 3, dust: 100 }, { crates: 5, dust: 200 },
+  ];
 
   /* ---------- the world: items, recipes, things you can click ---------- */
   /* kind: mat (crafting material), tool (dur = uses before it breaks), food/potion (used up), trophy. */
@@ -660,6 +669,6 @@
     'Butterfly clicking not required!', 'Now with minesweeper!', '100% Herobrine free!', '/killdante', 'Now with fishing!', 'Ask the Hermit!',
   ];
 
-  return { ORES, BEDROCK_MUL, BEDROCK_BLOCKS, RAID_FLAT, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
+  return { DAILY, ORES, BEDROCK_MUL, BEDROCK_BLOCKS, RAID_FLAT, GENS, GROWTH, MILESTONES, FORGE, EFF_BP, SOCK, SHAFT, UPS, SYN, SET, EXPS, ENCH, ENCH_GROWTH, CRATE, CHARMS, SKINS, TRAILS, KARMA, PRESTIGE, RULES,
     ITEMS, RECIPES, ACTS, LOOT, FISH, MARKS, GAMES, ADVS, RELICS, TRIALS, TRIAL_LATE, QUESTS, LORE, ACH, RETIRED, ALIAS, EGGS, JERRY, EZ, SPLASH };
 });

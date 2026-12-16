@@ -462,3 +462,78 @@ test('a prestige the trials do not allow yet is refused, whatever the ore', NEED
   const r = await send(me, 'prestige', s);
   assert.strictEqual(r.body.ok, false); assert.strictEqual(r.body.state.pres, 1);
 });
+
+/* ---------- the daily reward, the supporter perks that reach the server ---------- */
+const today = () => Math.floor(Date.now() / 86400000);
+async function setRec(me, fn) { const r = await stored(me); fn(r); await kv.redis(['SET', KEY(me.id), JSON.stringify(r)]); return Core.clone(r.s); }
+const supporter = (r) => { r.m = { v: true, t: Date.now() }; };
+
+test('daily reward: one claim a day, crates and dust from the server, a missed day starts the streak again', NEEDS_CHECK, async () => {
+  const me = await login();
+  let s = await start(me);
+  const r1 = await send(me, 'daily', s);
+  assert.strictEqual(r1.body.ok, true); assert.strictEqual(r1.body.daily.n, 1); assert.strictEqual(r1.body.daily.crates, D.DAILY[0].crates);
+  const a = await stored(me);
+  assert.deepStrictEqual(a.s.dy, { d: today(), n: 1 }); assert.strictEqual(Core.unopened(a.s), D.DAILY[0].crates); assert.ok(a.s.dust >= D.DAILY[0].dust);
+  s = Core.clone(r1.body.state);
+  const again = await send(me, 'daily', s);
+  assert.strictEqual(again.body.ok, false); assert.strictEqual((await stored(me)).s.dy.n, 1);
+  s = await setRec(me, (r) => { r.s.dy.d = today() - 1; });
+  assert.strictEqual((await send(me, 'daily', s)).body.daily.n, 2);
+  s = await setRec(me, (r) => { r.s.dy = { d: today() - 2, n: 5 }; });
+  const lost = (await send(me, 'daily', s)).body.daily;
+  assert.strictEqual(lost.n, 1); assert.strictEqual(lost.lost, true);
+});
+
+test('a page cannot write its own streak or daily crates', NEEDS_CHECK, async () => {
+  const me = await login();
+  let s = await start(me);
+  s = Core.clone((await send(me, 'daily', s)).body.state);
+  await age(me, 5);
+  s.dy = { d: 0, n: 99 }; s.cb += 50;
+  await send(me, 'save', s);
+  const r = await stored(me);
+  assert.deepStrictEqual(r.s.dy, { d: today(), n: 1 }); assert.strictEqual(Core.unopened(r.s), D.DAILY[0].crates);
+});
+
+test('a supporter keeps the streak through one missed day, unless they switch the streak saver off', NEEDS_CHECK, async () => {
+  const me = await login();
+  let s = await start(me);
+  s = await setRec(me, (r) => { supporter(r); r.s.dy = { d: today() - 2, n: 4 }; });
+  const kept = (await send(me, 'daily', s)).body.daily;
+  assert.strictEqual(kept.n, 5); assert.strictEqual(kept.kept, true); assert.strictEqual(kept.crates, D.DAILY[4].crates);
+  s = await setRec(me, (r) => { supporter(r); r.s.dy = { d: today() - 2, n: 4 }; });
+  assert.strictEqual((await send(me, 'daily', s, { keep: false })).body.daily.n, 1);
+  // two missed days is too many even for a supporter
+  s = await setRec(me, (r) => { supporter(r); r.s.dy = { d: today() - 3, n: 4 }; });
+  assert.strictEqual((await send(me, 'daily', s)).body.daily.n, 1);
+});
+
+test('a supporter can take the badge off their board line, and put it back', NEEDS_CHECK, async () => {
+  const me = await login('Badger');
+  let s = await start(me);
+  s = await setRec(me, supporter);
+  await age(me, 5);
+  const meta = async () => JSON.parse(await kv.redis(['HGET', 'ls:idle:names2', me.id]));
+  s = Core.clone((await send(me, 'save', s)).body.state);
+  assert.strictEqual((await meta()).b, 1);
+  await age(me, 5); s.nb = 1;
+  s = Core.clone((await send(me, 'save', s)).body.state);
+  assert.strictEqual((await meta()).b, 0);
+  await age(me, 5); s.nb = 0;
+  await send(me, 'save', s);
+  assert.strictEqual((await meta()).b, 1);
+});
+
+test('a supporter who switches the longer offline time off gets the free offline time at load', async () => {
+  const me = await login();
+  await start(me);
+  const gen = async (lean) => {
+    await setRec(me, (r) => { supporter(r); r.s.gens[0] = 50; r.s.ore = 0; r.s.t = Date.now() - 10 * 3600000; });
+    return (await act(me, 'load', 'GET', undefined, { tab: 'tabA', ...(lean ? { lean: '1' } : {}) })).body.gain;
+  };
+  const full = await gen(false), lean = await gen(true);
+  assert.ok(full > 0 && lean > 0);
+  // 10 hours away: a supporter is paid for all 10 at x1.25, the free rules pay 4 at x1
+  assert.ok(Math.abs(full / lean - (10 * D.RULES.memberOffline) / 4) < 0.01, full / lean);
+});

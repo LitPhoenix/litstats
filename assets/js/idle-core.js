@@ -194,7 +194,10 @@
     s.charms.forEach((id) => { if (charmById[id] && charmById[id].crate) c *= charmById[id].crate; });
     return c * relicMul(s, 'crate');
   }
-  function offlineCap(s, member) { return (member ? R.offlineCapMember : R.offlineCap) + (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0) + (has(s.karma, 'k_off3') ? 14400 : 0) + relicAdd(s, 'cap'); }
+  function offlineCap(s, member) {
+    const shop = (has(s.karma, 'k_off') ? 7200 : 0) + (has(s.karma, 'k_off2') ? 14400 : 0) + (has(s.karma, 'k_off3') ? 14400 : 0);
+    return (member ? R.offlineCapMember : R.offlineCap) + shop * (member ? 1 : R.offlineShopFree) + relicAdd(s, 'cap');
+  }
   /** Dust from crates, Jerry and raids, with Dust Collector. */
   const dustGain = (s, n) => Math.floor(n * (has(s.karma, 'k_dust') ? 1.5 : 1) * relicMul(s, 'dust'));
   /** How often a held Space or Enter swings (Haste I to III), never past the click limit. */
@@ -987,11 +990,28 @@
     return g;
   }
 
+  /* ---------- the daily reward (D.DAILY): server-owned on accounts (dy), claimed through the server ---------- */
+  const DAY_MS = 86400000;
+  /** Where the streak stands at `now`: ready (a claim is waiting), the streak a claim would make, and when the next one opens. */
+  function daily(s, now, member) {
+    const d = s.dy && typeof s.dy === 'object' ? s.dy : { d: 0, n: 0 }, today = Math.floor(now / DAY_MS), last = Math.floor(num(d.d)), n = Math.floor(num(d.n));
+    const gap = today - last, ready = gap >= 1, keep = n > 0 && (gap <= 1 || (member && gap <= 2));
+    const next = ready ? (keep ? n + 1 : 1) : n;
+    return { ready, streak: n, next, day: today, lost: ready && !keep && n > 1, kept: ready && keep && gap === 2, opens: (today + 1) * DAY_MS, cycle: ((Math.max(1, next) - 1) % D.DAILY.length) + 1 };
+  }
+  /** Claim today's reward. Returns what it gave, or null when today's is taken already. */
+  function dailyClaim(s, now, member) {
+    const st = daily(s, now, member); if (!st.ready) return null;
+    const rw = D.DAILY[st.cycle - 1], dust = dustGain(s, rw.dust);
+    s.dy = { d: st.day, n: st.next }; s.cb = num(s.cb) + rw.crates; s.dust = num(s.dust) + dust;
+    return { n: st.next, day: st.cycle, crates: rw.crates, dust, lost: st.lost, kept: st.kept };
+  }
+
   return {
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
     crateChance, offlineCap, offlineMul, sheepName, tidy, movePrestige, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
-    expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
+    daily, dailyClaim, expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,
     shaftCells, shaftCreepers, shaftMax, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore, brewMarks,
     relicMul, relicOpen, buyRelic, railMake, railCheck, pixMake, pixClues, pixCheck, puzzleMake, puzzleCheck, RAIL, advTotal, advOpen, advMins, advReadyAt, advStart, advClaim, advQuit,
