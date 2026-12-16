@@ -382,8 +382,11 @@
     sub: 'quests',
     build(p) { JR[this.sub](p); },
     upd(f) { if (this.sub === 'quests') { const sig = qSig(); if (sig !== jSig || f) { const t = panel.scrollTop; JR.quests(panel); panel.scrollTop = t; } } else if (this.sub === 'map') { const sig = A.S.breaks; if (sig !== jSig) JR.map(panel); } else if (this.sub === 'adv' && A.adv) A.adv.upd(f); },
-    dot: () => (A.adv && A.adv.ready()) || D.QUESTS.some((q) => { const s = A.S, i = num(s.q[q.id]); return !s.qd.includes(q.id) && qVisible(s, q) && (i >= q.steps.length || (q.steps[i].t === 'give' && num(s.inv[q.steps[i].item]) >= q.steps[i].n)); }),
+    /* the dot on the Journal tab, and the same dot on the page inside it where the claim waits */
+    subDot(k) { return k === 'adv' ? !!(A.adv && A.adv.ready()) : k === 'quests' ? questDot() : false; },
+    dot() { return this.subDot('adv') || this.subDot('quests'); },
   };
+  const questDot = () => D.QUESTS.some((q) => { const s = A.S, i = num(s.q[q.id]); return !s.qd.includes(q.id) && qVisible(s, q) && (i >= q.steps.length || (q.steps[i].t === 'give' && num(s.inv[q.steps[i].item]) >= q.steps[i].n)); });
   let jSig = '';
   const qSig = () => { const s = A.S; return D.QUESTS.map((q) => { const i = num(s.q[q.id]), st = q.steps[i], pg = st ? stepProg(s, st) : null; return i + ':' + (pg ? Math.min(pg[0], pg[1]) : '') + (s.qd.includes(q.id) ? 'd' : '') + (qVisible(s, q) ? 'v' : ''); }).join('|'); };
   const JR = {

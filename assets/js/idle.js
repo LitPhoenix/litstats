@@ -996,6 +996,12 @@
       const t = A.tabs[b.dataset.tab], dot = t && t.dot ? !!t.dot() : false;
       b.classList.toggle('on', b.dataset.tab === tab); b.classList.toggle('dot', dot); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
     });
+    paintSubDots();
+  }
+  /** The same yellow dot on the page inside a menu (Missions, Adventures...) where the thing to claim is. */
+  function paintSubDots() {
+    const t = A.tabs[tab]; if (!t || !t.subDot) return;
+    $('#im-subs').querySelectorAll('[data-sub]').forEach((b) => b.classList.toggle('dot', !!t.subDot(b.dataset.sub)));
   }
   /** Open a menu. sub picks a page inside it (Workshop and Journal have several). */
   function showTab(id, sub) {
