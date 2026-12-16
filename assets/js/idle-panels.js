@@ -2,7 +2,7 @@
    Plugs into the page through window.LMParts; A is the app object idle.js builds. */
 (window.LMParts = window.LMParts || []).push(function (A) {
   'use strict';
-  const { C, D, $, el, esc, fmt, int, mmss, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey, snd, sfx } = A;
+  const { C, D, $, el, esc, fmt, int, cnt, mmss, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey, snd, sfx } = A;
   const num = (x) => (typeof x === 'number' && isFinite(x) ? x : 0);
   const txt = (e, v) => { if (e && e._t !== v) { e._t = v; e.textContent = v; } };
   const htm = (e, v) => { if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
@@ -10,10 +10,10 @@
   const btn = (attrs, label, cls, off) => '<button type="button" class="im-btn' + (cls ? ' ' + cls : '') + '" ' + attrs + (off ? ' disabled' : '') + '>' + label + '</button>';
   const price = (v, can, unit) => '<span class="pr' + (can ? '' : ' no') + '">' + v + (unit ? ' ' + unit : '') + '</span>';
   const tipAttr = (name, lines) => ' data-tip="' + esc('<div class="tt-name">' + name + '</div>' + (lines || []).map((l) => '<div class="tt-line">' + l + '</div>').join('')) + '"';
-  const slot = (key, n, extra) => '<span class="im-slot"' + (extra || '') + '>' + spr(key, 2) + (n != null ? '<span class="n">' + n + '</span>' : '') + '</span>';
+  const nlen = (n) => { const l = cnt(n).length; return l >= 5 ? ' l5' : l >= 4 ? ' l4' : ''; };
+  const slot = (key, n, extra) => '<span class="im-slot"' + (extra || '') + '>' + spr(key, 2) + (n != null ? '<span class="n' + nlen(n) + '">' + cnt(n) + '</span>' : '') + '</span>';
   const bar = (p) => '<span class="im-bar"><i style="width:' + (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%"></i></span>';
   const setBar = (b, p) => { const w = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'; const i = b && b.firstChild; if (i && i._w !== w) { i._w = w; i.style.width = w; } };
-  const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
   const cfg = () => A.cfg;
   const panel = A.panel;
   const rebuild = () => A.showTab(A.tab());
@@ -78,7 +78,7 @@
         const r = gref[i]; if (!r) return;
         const n = s.gens[i], k = A.qtyFor(i), cost = C.genRun(i, n, k), open = unlocked(s, i), can = s.ore >= cost;
         if (r.row._open !== open) { r.row._open = open; r.row.classList.toggle('off', !open); r.b.disabled = !open; setSpr(r.sl, open ? GENSPR[i] : 'i_q'); }
-        txt(r.cnt, n ? String(n) : '');
+        txt(r.cnt, n ? cnt(n) : ''); r.cnt.className = 'n' + nlen(n);
         txt(r.nm, open ? g.name : '???');
         const rt = C.genRate(s, i) * C.allMult(s) * C.setBonus(s);
         htm(r.ds, open ? (n ? '<span class="c-w">' + fmt(rt) + '/s</span> ' : '') + esc(g.flavor) : 'Own a ' + esc(D.GENS[i - 1].name) + ' first.');
@@ -148,7 +148,7 @@
 
   /* =================== 3. Workshop =================== */
   const work = {
-    subs: [['forge', 'Forge'], ['craft', 'Crafting'], ['furnace', 'Furnace'], ['chest', 'Chest'], ['ench', 'Enchanting'], ['relics', 'Relics'], ['looks', 'Looks']],
+    subs: [['forge', 'Forge'], ['craft', 'Crafting'], ['furnace', 'Furnace'], ['chest', 'Chest'], ['ench', 'Enchanting'], ['relics', 'Relics']],
     sub: 'forge',
     build(p) { WS[this.sub].build(p); },
     upd(f) { if (WS[this.sub].upd) WS[this.sub].upd(f); },
@@ -223,7 +223,7 @@
     },
     upd() { paintResult(); },
   };
-  const countTxt = (n) => (n >= 1e4 ? fmt(n) : String(Math.floor(n)));
+  const countTxt = (n) => cnt(n);
   function invKeys(s) {
     const items = D.ITEMS.map((x) => x.id).filter((k) => num(s.inv[k]) > 0);
     const ores = D.ORES.map((o) => o.id).filter((k) => num(s.inv[k]) > 0);
@@ -247,7 +247,7 @@
     const s = A.S;
     if (!hit) { htm(r, ''); r.disabled = true; panel.querySelectorAll('[data-craft]').forEach((b) => { b.disabled = true; }); return; }
     const o = Object.keys(hit.rec.out)[0], st = C.stationFor(hit.rec), cost = C.recCost(hit.rec), k = maxTimes(s, cost), stOk = !st || num(s.inv[st]) > 0;
-    htm(r, spr(itemSpr(o), 3) + (hit.rec.out[o] > 1 ? '<span class="n">' + hit.rec.out[o] + '</span>' : ''));
+    htm(r, spr(itemSpr(o), 3) + (hit.rec.out[o] > 1 ? '<span class="n' + nlen(hit.rec.out[o]) + '">' + cnt(hit.rec.out[o]) + '</span>' : ''));
     r.dataset.tip = '<div class="tt-name' + (hit.secret ? ' c-lp' : '') + '">' + esc(itemName(o)) + '</div><div class="tt-line">' + Object.entries(cost).map(([a, b]) => b + ' ' + esc(itemName(a))).join(', ') + '</div>' + (stOk ? '' : '<div class="tt-line c-r">Needs a ' + esc(itemName(st)) + '.</div>') + (k ? '' : '<div class="tt-line c-r">Not enough items.</div>');
     r.disabled = !(k > 0 && stOk); panel.querySelectorAll('[data-craft]').forEach((b) => { b.disabled = r.disabled; });
   }
@@ -286,7 +286,7 @@
       let h = '<div class="im-forge">' + slot(s.held ? itemSpr(s.held) : skinKey(s.skin)) + '<div class="im-mid"><div class="im-nm">In your hand: ' + (s.held ? esc(itemName(s.held)) : 'your pickaxe') + '</div><div class="im-ds">Click an item to hold it, then click something in the mine. Esc or a right click puts it away. Food and potions: click the hand slot to use them.</div></div>' + (s.held ? btn('data-hold=""', 'Put away', 'sm') : '') + '</div><div class="im-inv">';
       keys.forEach((k) => {
         const it = itemById[k], dur = it && it.dur ? it.dur - (C.toolUses(s, k) % it.dur) : 0;
-        h += '<button type="button" class="im-slot' + (s.held === k ? ' on' : '') + '" data-hold="' + (it ? k : '') + '"' + tipAttr(esc(itemName(k)), [it ? esc(it.desc) : 'Ore. Used by the forge, sockets and recipes.', dur ? 'Durability ' + dur + ' / ' + it.dur : '', it ? '<span class="c-7">Click to hold</span>' : '']) + '>' + spr(itemSpr(k), 2) + '<span class="n">' + countTxt(s.inv[k]) + '</span>' + (dur && dur < it.dur ? '<span class="im-dur"><i style="width:' + Math.round(dur / it.dur * 100) + '%"></i></span>' : '') + '</button>';
+        h += '<button type="button" class="im-slot' + (s.held === k ? ' on' : '') + '" data-hold="' + (it ? k : '') + '"' + tipAttr(esc(itemName(k)), [it ? esc(it.desc) : 'Ore. Used by the forge, sockets and recipes.', dur ? 'Durability ' + dur + ' / ' + it.dur : '', it ? '<span class="c-7">Click to hold</span>' : '']) + '>' + spr(itemSpr(k), 2) + '<span class="n' + nlen(s.inv[k]) + '">' + countTxt(s.inv[k]) + '</span>' + (dur && dur < it.dur ? '<span class="im-dur"><i style="width:' + Math.round(dur / it.dur * 100) + '%"></i></span>' : '') + '</button>';
       });
       p.innerHTML = h + '</div>' + (keys.length ? '' : '<p class="im-note">Empty. Mine some ore.</p>');
     },
@@ -303,7 +303,7 @@
       txt($('#im-dustn'), int(s.dust));
       D.ENCH.forEach((e) => {
         const lv = C.levelOf(s, e.id), max = lv >= e.max, c = C.enchCost(e, lv);
-        txt(panel.querySelector('[data-el="' + e.id + '"]'), lv ? (lv <= 10 ? roman(lv) : String(lv)) + ' / ' + e.max : '');
+        txt(panel.querySelector('[data-el="' + e.id + '"]'), lv ? String(lv) + ' / ' + e.max : '');
         const pr = panel.querySelector('[data-ec="' + e.id + '"]'); htm(pr, max ? 'Max' : int(c)); if (pr) pr.classList.toggle('no', !max && s.dust < c);
         const b = panel.querySelector('[data-ench="' + e.id + '"]'); if (b) b.disabled = max;
       });
@@ -486,8 +486,8 @@
   const pres = {
     build(p) {
       const s = A.S, at = D.PRESTIGE.tierAt;
-      let h = '<div class="im-forge">' + slot('i_xp') + '<div class="im-mid"><div class="im-nm">Prestige ' + s.pres + ' <span class="c-7">' + D.PRESTIGE.tiers[C.tierOf(s)] + '</span></div><div class="im-ds" id="im-pd"></div><span id="im-pb"></span></div></div>' +
-        '<div class="im-acts">' + btn('id="im-prest"', 'Prestige') + '</div><div class="im-h">Trials for Prestige ' + (s.pres + 1) + '</div><div class="im-list im-trials" id="im-tr"></div>' +
+      let h = '<div class="im-stick"><div class="im-forge">' + slot('i_xp') + '<div class="im-mid"><div class="im-nm">Prestige ' + s.pres + ' <span class="c-7">' + D.PRESTIGE.tiers[C.tierOf(s)] + '</span></div><div class="im-ds" id="im-pd"></div><span id="im-pb"></span></div></div>' +
+        '<div class="im-acts">' + btn('id="im-prest"', 'Prestige') + '</div></div><div class="im-h">Trials for Prestige ' + (s.pres + 1) + '</div><div class="im-list im-trials" id="im-tr"></div>' +
         '<p class="im-note">You keep your pickaxe, chest, crates, dust, charms, enchantments, missions and advancements. The Nether opens at Prestige ' + at[1] + ', the End at ' + at[2] + ', the Deep Dark at ' + at[3] + '. Bedrock starts showing up after your first prestige.</p>' +
         '<div class="im-h">Karma <span id="im-kl"></span></div><div class="im-list">';
       D.KARMA.forEach((k) => { h += '<div class="im-row">' + slot('i_star') + '<div class="im-mid"><div class="im-nm">' + esc(k.name) + '</div><div class="im-ds">' + esc(k.desc) + '</div></div>' + btn('data-karma="' + k.id + '"', '<span class="pr">' + k.cost + '</span><small>karma</small>', 'im-buy') + '</div>'; });
@@ -787,7 +787,9 @@
   });
   panel.addEventListener('contextmenu', (e) => { const c = e.target.closest('[data-cell]'); if (c) { e.preventDefault(); grid[Number(c.dataset.cell)] = null; c.innerHTML = ''; snd('tick'); craftResult(); } });
 
-  Object.assign(A.tabs, { mine, ups, work, journal, raid, pres, ach, board });
+  /* Looks: skins, trails, charms and the supporter perks. Its own hotbar tab, after the Leaderboard, so it is easy to find. */
+  const looks = { build(p) { WS.looks.build(p); }, upd() {} };
+  Object.assign(A.tabs, { mine, ups, work, journal, raid, pres, ach, board, looks });
   /* the advancements tab keeps one scroll position per filter */
   Object.defineProperty(ach, 'sub', { get: () => cfg().ach || 'all' });
 });

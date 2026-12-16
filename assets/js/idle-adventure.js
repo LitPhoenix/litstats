@@ -4,7 +4,7 @@
    Plugs into the page through window.LMParts; A is the app object idle.js builds, A.ui the builders idle-panels.js shares. */
 (window.LMParts = window.LMParts || []).push(function (A) {
   'use strict';
-  const { C, D, $, esc, int, mmss, spr, snd, sfx, itemSpr, itemName } = A;
+  const { C, D, $, esc, int, cnt, mmss, spr, snd, sfx, itemSpr, itemName } = A;
   const { btn, tipAttr, bar, setBar, txt, rebuild } = A.ui;
   const num = (x) => (typeof x === 'number' && isFinite(x) ? x : 0);
   const cfg = () => A.cfg;
@@ -19,7 +19,7 @@
     return Object.keys(bag || {}).map((id) => {
       const have = num(s.inv[id]), short = need && have < bag[id];
       return '<span class="im-slot' + (short ? ' short' : '') + '"' + tipAttr(esc(itemName(id)), need ? [(short ? '<span class="c-r">' : '<span class="c-g">') + int(have) + ' / ' + int(bag[id]) + '</span>'] : []) + '>' +
-        spr(itemSpr(id), 2) + '<span class="n">' + bag[id] + '</span></span>';
+        spr(itemSpr(id), 2) + '<span class="n' + (cnt(bag[id]).length >= 5 ? ' l5' : cnt(bag[id]).length >= 4 ? ' l4' : '') + '">' + cnt(bag[id]) + '</span></span>';
     }).join('');
   }
   const canPack = (s, bag) => Object.keys(bag || {}).every((id) => num(s.inv[id]) >= bag[id]);

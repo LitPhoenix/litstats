@@ -200,7 +200,7 @@
   }
   /** Dust from crates, Jerry and raids, with Dust Collector. */
   const dustGain = (s, n) => Math.floor(n * (has(s.karma, 'k_dust') ? 1.5 : 1) * relicMul(s, 'dust'));
-  /** How often a held Space or Enter swings (Haste I to III), never past the click limit. */
+  /** How often a held Space or Enter swings (Haste 1 to 3), never past the click limit. */
   const keyRepeatMs = (s) => Math.max(1000 / R.clickLimit, has(s.karma, 'k_haste3') ? 125 : has(s.karma, 'k_haste2') ? 1000 / 6 : has(s.karma, 'k_haste1') ? 200 : R.keyRepeatMs);
   function offlineMul(s, member) {
     let m = member ? R.memberOffline : 1;

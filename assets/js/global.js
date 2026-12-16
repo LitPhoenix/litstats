@@ -568,3 +568,60 @@ window.LitSFX = LitSFX;
     }
   });
 })();
+
+/* ==========================================================================
+   LitMusic: the site's background music ("Cipher", credited in the made-by tooltip).
+     Settings > Music: Off (default) or Cipher on every page. The volume slider sits under the sound slider in the
+     speaker pop-out. A page can take over with LitMusic.force(true): Lit Mines plays it whenever the volume is above 0.
+   It starts on the first real click or key, fades in and out, and rests while the tab is hidden.
+   ========================================================================== */
+const LitMusic = (() => {
+  const SRC = '/sounds/music/cipher.mp3', KEY = 'litstats_music', VOL = 'litstats_music_vol', MAXG = 0.55;
+  let el = null, ctx = null, gain = null, want = false, stopT = 0, back = false, forced = false, kicked = false;
+  const mode = () => { try { return localStorage.getItem(KEY) === 'cipher' ? 'cipher' : 'off'; } catch (e) { return 'off'; } };
+  const level = () => {
+    try {
+      const v = localStorage.getItem(VOL) != null ? localStorage.getItem(VOL) : localStorage.getItem('lm_music');   // lm_music: Lit Mines' old own setting
+      return v == null ? 40 : Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
+    } catch (e) { return 40; }
+  };
+  const wanted = () => (forced || mode() === 'cipher') && level() > 0 && !document.hidden;
+  const g = (v) => Math.pow(v / 100, 2) * MAXG;
+  function fade(to, sec) {
+    if (gain && ctx) { const t = ctx.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(to, t + sec); }
+    else if (el) el.volume = Math.min(1, to / MAXG);
+  }
+  function go() {
+    if (!kicked || !wanted()) return;
+    if (!el) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      el = new Audio(); el.loop = true; el.preload = 'auto'; el.src = SRC;
+      try { ctx = new AC(); gain = ctx.createGain(); gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain); gain.connect(ctx.destination); } catch (e) { ctx = gain = null; el.volume = 0; }
+    }
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    clearTimeout(stopT); want = true; fade(g(level()), 2.5);
+    const p = el.play(); if (p && p.catch) p.catch(() => { want = false; });
+  }
+  function rest(sec) {
+    if (!el) return; want = false; fade(0, sec);
+    clearTimeout(stopT); stopT = setTimeout(() => { if (!want && el) el.pause(); }, sec * 1000 + 60);
+  }
+  function sync() { if (wanted()) { if (el && want) fade(g(level()), 0.15); else go(); } else rest(0.4); }
+  function kick(e) {
+    if (!e.isTrusted) return;                     // only real input starts it
+    kicked = true; document.removeEventListener('pointerdown', kick, true); document.removeEventListener('keydown', kick, true);
+    go();
+  }
+  document.addEventListener('pointerdown', kick, true); document.addEventListener('keydown', kick, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (want) { back = true; rest(0.3); } } else if (back) { back = false; go(); }
+  });
+  document.addEventListener('lit:settings', (e) => { if (e.detail && e.detail.key === 'music') sync(); });
+  window.addEventListener('storage', (e) => { if (!e.key || e.key === KEY || e.key === VOL) sync(); });
+  return {
+    get mode() { return mode(); }, get volume() { return level(); },
+    setVolume(v) { try { localStorage.setItem(VOL, String(Math.max(0, Math.min(100, Math.round(v))))); } catch (e) { /* this visit only */ } sync(); },
+    force(on) { forced = !!on; sync(); },
+  };
+})();
+window.LitMusic = LitMusic;

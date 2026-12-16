@@ -23,8 +23,8 @@
 
   /* ---------------- settings store ---------------- */
   const LIGHT_THEMES = ['light', 'cherry'];
-  const DEFAULTS = { theme: 'dark', a11y: 'default', contrast: 'off', font: 'default', icons: 'theme', sfx: 'on', shortcuts: 'on' };
-  const KEYS = { theme: 'litstats_theme', a11y: 'site-a11y', contrast: 'site-a11y-contrast', font: 'litstats_font_mode', icons: 'litstats_icon_mode', sfx: 'litstats_sfx', shortcuts: 'litstats_shortcuts' };
+  const DEFAULTS = { theme: 'dark', a11y: 'default', contrast: 'off', font: 'default', icons: 'theme', sfx: 'on', shortcuts: 'on', music: 'off' };
+  const KEYS = { theme: 'litstats_theme', a11y: 'site-a11y', contrast: 'site-a11y-contrast', font: 'litstats_font_mode', icons: 'litstats_icon_mode', sfx: 'litstats_sfx', shortcuts: 'litstats_shortcuts', music: 'litstats_music' };
 
   function read(key) {
     try {
@@ -168,6 +168,7 @@
               ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
               ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
               ${toggle('sfx-toggle', 'Sound Effects')}
+              ${select('music-selector', 'Music', [['off', 'Off'], ['cipher', 'Cipher (all of LitStats)']])}
               ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
               ${toggle('a11y-contrast-toggle', 'High Contrast')}
             </div>
@@ -175,7 +176,7 @@
           <div class="sfx-wrap" id="sfxWrap">
             <button class="theme-toggle sfx-toggle${sfxOn ? '' : ' is-muted'}" id="sfxBtn" type="button"
               aria-pressed="${!sfxOn}" aria-label="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}" title="${sfxOn ? 'Mute sounds' : 'Unmute sounds'}">${sfxOn ? ICON.soundOn : ICON.soundOff}</button>
-            <div class="sfx-pop" role="group" aria-label="Volume"><input type="range" id="sfx-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume"></div>
+            <div class="sfx-pop" role="group" aria-label="Volume"><label class="sfx-row"><span>Sound</span><input type="range" id="sfx-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume"></label><label class="sfx-row"><span>Music</span><input type="range" id="music-volume" min="0" max="100" step="5" value="40" aria-label="Music volume"></label></div>
           </div>
           <button class="theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle light/dark theme">${light ? ICON.moon : ICON.sun}</button>
           <button class="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" onclick="toggleMobileNav(event)">☰</button>
@@ -211,7 +212,9 @@
     ['Brooke', 'Life advice'], ['Stuffy', 'Maxed games logic'], ['Mo', 'Life advice & icon design'], ['tobias49', 'Feature ideas'],
     ['Melongan', "Angel's Descent & MM trees"], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
     ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'],
+    ['Kevin MacLeod', '"Cipher" music, CC BY 4.0', 'https://incompetech.com'], ['Kenney', 'Sound effects, CC0', 'https://kenney.nl'],
   ];
+  /* RULE: every credit on the site (art, music, sound, data, people) lives in this list and its tooltip, never in a page's own HTML. */
   function creditHTML() {
     return `
     <div class="made-by-tag">
@@ -219,7 +222,7 @@
       <span>made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" rel="noopener" aria-describedby="lit-credits">litphoenix</a></span>
       <div class="credits-tooltip" id="lit-credits" role="tooltip">
         <p class="credits-title">LitStats credits</p>
-        <ul>${CREDITS.map(([n, r]) => `<li><strong>${n}</strong><span>${r}</span></li>`).join('')}</ul>
+        <ul>${CREDITS.map((c) => `<li><strong>${c[2] ? `<a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a>` : c[0]}</strong><span>${c[1]}</span></li>`).join('')}</ul>
       </div>
     </div>`;
   }
@@ -344,6 +347,8 @@
     }
     if ($('sfx-toggle')) $('sfx-toggle').checked = read('sfx') !== 'off';
     if ($('sfx-volume') && window.LitSFX) $('sfx-volume').value = window.LitSFX.volume;
+    if ($('music-selector')) $('music-selector').value = read('music');
+    if ($('music-volume') && window.LitMusic) $('music-volume').value = window.LitMusic.volume;
     if ($('shortcuts-toggle')) $('shortcuts-toggle').checked = read('shortcuts') !== 'off';
     if ($('a11y-contrast-toggle')) $('a11y-contrast-toggle').checked = read('contrast') === 'high';
 
@@ -384,6 +389,9 @@
       let t = 0;
       vol.addEventListener('input', () => { if (window.LitSFX) { window.LitSFX.setVolume(Number(vol.value)); clearTimeout(t); t = setTimeout(() => window.LitSFX.play('pop'), 120); } });
     }
+    on('music-selector', (e) => LitSettings.set('music', e.target.value));
+    const mvol = document.getElementById('music-volume');
+    if (mvol) mvol.addEventListener('input', () => { if (window.LitMusic) window.LitMusic.setVolume(Number(mvol.value)); });
     on('shortcuts-toggle', (e) => LitSettings.set('shortcuts', e.target.checked ? 'on' : 'off'));
     on('a11y-contrast-toggle', (e) => LitSettings.set('contrast', e.target.checked ? 'high' : 'off'));
     syncControls();
@@ -396,7 +404,9 @@
 
   function injectLayout() {
     if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML());
-    if (!document.querySelector('.site-footer')) document.body.insertAdjacentHTML('beforeend', (document.querySelector('.made-by-tag') ? '' : creditHTML()) + footerHTML());
+    if (!document.querySelector('.made-by-tag')) document.body.insertAdjacentHTML('beforeend', creditHTML());
+    // a page with its own compact footer (data-mini-footer, Lit Mines) skips the full one
+    if (!document.querySelector('.site-footer') && !document.body.hasAttribute('data-mini-footer')) document.body.insertAdjacentHTML('beforeend', footerHTML());
     initLoader();
     wireControls();
     // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.

@@ -670,7 +670,7 @@
     const played = d.groups.filter(g => g.points && g.earned > 0).length;
     const tile = (k, v, sub, cls = '') => `<div class="rk-tile ${cls}"><span class="rk-k">${k}</span><b>${v}</b>${sub ? `<span class="rk-muted">${sub}</span>` : ''}</div>`;
     $('pl-tiles').innerHTML =
-      (d.position ? tile('Ranking', `#${d.position.toLocaleString()}`, `of ${d.poolN.toLocaleString()} tracked · top ${top < 1 ? top.toFixed(1) : Math.round(top)}%`, d.position <= 10 ? 'gold' : d.position <= 100 ? 'hi' : '')
+      (d.position ? tile('Ranking', `#${d.position.toLocaleString()}`, `top ${top < 1 ? top.toFixed(1) : Math.round(top)}%`, d.position <= 10 ? 'gold' : d.position <= 100 ? 'hi' : '')
         : !POOL.loaded && !POOL.off ? tile('Ranking', '<span class="rk-dots" aria-label="loading">…</span>', 'working out your place') : '') +
       (best && best.points ? tile('Best game', `${ico(groupIcon(best.id))}${esc(best.name)}`, `${Math.round((best.earned / best.points) * 100)}% of its 1,000`) : '') +
       tile('Games scoring', `${played}`, `of ${d.groups.filter(g => g.points).length}`) + customBadge();
@@ -770,7 +770,7 @@
       const col = typeof getRankBaseColourHex === 'function' ? getRankBaseColourHex(d.rank, d.monthlyRankColor) : '';
       const tag = d.rank && d.rank !== 'NON' && typeof formatRankText === 'function' ? `<span class="mc-rank" style="font-size:18px">${formatRankText(d.rank, d.rankPlusColor, d.monthlyRankColor)}</span>` : '';
       return `<div class="rk-cmp-card ${side} ${win ? 'win' : ''}" data-cos-row>${win ? '<span class="rk-crown">Winner</span>' : ''}${avatarHTML(d, 'player-avatar')}
-        <div><div class="player-name-row" style="gap:6px">${tag}<h2${cosAttr(d)} style="${isRankColour(col) ? `color:${col}` : ''}">${esc(d.username)}</h2>${guildHTML(d.guildTag, d.guildColor)}</div><div class="rk-muted" style="margin-top:6px">${d.duo ? 'Duo: stats added together' : d.position ? `#${d.position.toLocaleString()} of ${d.poolN.toLocaleString()}` : ''} ${customBadge()}</div></div>
+        <div><div class="player-name-row" style="gap:6px">${tag}<h2${cosAttr(d)} style="${isRankColour(col) ? `color:${col}` : ''}">${esc(d.username)}</h2>${guildHTML(d.guildTag, d.guildColor)}</div><div class="rk-muted" style="margin-top:6px">${d.duo ? 'Duo: stats added together' : d.position ? `#${d.position.toLocaleString()}` : ''} ${customBadge()}</div></div>
         <div class="rk-bigscore"><b>${p2(d.score)}</b><span>score</span></div>${contribBar(d, side)}</div>`;
     };
     $('cmp-head').innerHTML = card(A, A.score > B.score, 'a') + card(B, B.score > A.score, 'b');

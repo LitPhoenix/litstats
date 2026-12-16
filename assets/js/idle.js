@@ -32,6 +32,13 @@
     return (Math.floor(n / Math.pow(1000, e) * 1000) / 1000).toFixed(3) + SUF[e];
   }
   const int = (n) => Math.floor(n || 0).toLocaleString('en-US');
+  /** A short count for an item slot: 999, 1K, 12.5K, 3M, 1B, 1T, 1Qa (one decimal at most, rounded down). */
+  const CNT = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'sx', 'sp', 'Oc', 'No', 'Dc'];
+  function cnt(n) {
+    n = Math.floor(Number(n) || 0); if (!isFinite(n)) return '0'; if (n < 1000) return String(Math.max(0, n));
+    const e = Math.min(CNT.length - 1, Math.floor(Math.log10(n) / 3)), v = Math.floor(n / Math.pow(1000, e) * 10) / 10;
+    return (v >= 100 ? String(Math.floor(v)) : String(v)) + CNT[e];
+  }
   const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 
   /* ---------- sound: the site's samples plus a CC0 pack for the game ---------- */
@@ -83,47 +90,11 @@
   const preload = () => { if (soundOn() && sctx()) Object.values(SND).forEach((l) => l.forEach(sload)); };
   ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, preload, { once: true, capture: true }));
 
-  /* ---------- music: "Cipher" by Kevin MacLeod on a loop. It plays through the game's audio (so its volume works on
-     phones, which ignore an audio element's own volume), starts on the first real click or key, fades in and out, and
-     rests while the tab is hidden. Its level, 0 to 100 (0 is off), is kept in lm_music; effects use the site setting. ---------- */
-  const MUSIC_SRC = 'sounds/music/cipher.mp3', MUSIC_KEY = 'lm_music';
-  const musicLevel = () => { try { const v = localStorage.getItem(MUSIC_KEY); return v == null ? 40 : Math.max(0, Math.min(100, Math.round(Number(v)) || 0)); } catch (e) { return 40; } };
-  const musicGain = (v) => Math.pow(v / 100, 2) * 0.55;          // a gentle curve, and under the effects at the top
-  let mEl = null, mG = null, mWant = false, mStop = 0, mBack = false;
-  function musicFade(to, sec) {
-    if (mG && actx) { const t = actx.currentTime; mG.gain.cancelScheduledValues(t); mG.gain.setValueAtTime(mG.gain.value, t); mG.gain.linearRampToValueAtTime(to, t + sec); }
-    else if (mEl) mEl.volume = Math.min(1, to / 0.55);
-  }
-  function musicGo() {
-    const v = musicLevel(); if (v <= 0 || document.hidden) return;
-    const c = sctx(); if (!c) return;
-    if (!mEl) {
-      mEl = new Audio(); mEl.loop = true; mEl.preload = 'auto'; mEl.src = MUSIC_SRC;
-      try { mG = c.createGain(); mG.gain.value = 0; c.createMediaElementSource(mEl).connect(mG); mG.connect(c.destination); } catch (e) { mG = null; mEl.volume = 0; }
-    }
-    clearTimeout(mStop); mWant = true;
-    musicFade(musicGain(v), 2.5);
-    const p = mEl.play(); if (p && p.catch) p.catch(() => { mWant = false; });
-  }
-  /** Fade out, then pause: the place in the track is kept for next time. */
-  function musicRest(sec) {
-    if (!mEl) return; mWant = false; musicFade(0, sec);
-    clearTimeout(mStop); mStop = setTimeout(() => { if (!mWant && mEl) mEl.pause(); }, sec * 1000 + 60);
-  }
-  function setMusic(v) {
-    try { localStorage.setItem(MUSIC_KEY, String(v)); } catch (e) { /* this visit only */ }
-    if (v <= 0) musicRest(0.4); else if (mEl && mWant) musicFade(musicGain(v), 0.15); else musicGo();
-  }
-  function musicKick(e) {
-    if (!e.isTrusted) return;                                    // only real input starts it, like everything else here
-    document.removeEventListener('pointerdown', musicKick, true); document.removeEventListener('keydown', musicKick, true);
-    musicGo();
-  }
-  document.addEventListener('pointerdown', musicKick, true); document.addEventListener('keydown', musicKick, true);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (mWant) { mBack = true; musicRest(0.3); } }
-    else if (mBack) { mBack = false; musicGo(); }
-  });
+  /* ---------- music: the site's LitMusic ("Cipher", credited in the made-by tooltip). Here it plays whenever its volume is
+     above 0, whatever the site's Music setting says; the slider below is the same volume as the one in the site bar. ---------- */
+  const musicLevel = () => { try { return window.LitMusic ? LitMusic.volume : 40; } catch (e) { return 40; } };
+  const setMusic = (v) => { try { if (window.LitMusic) LitMusic.setVolume(v); } catch (e) { /* music is optional */ } };
+  try { if (window.LitMusic) LitMusic.force(true); } catch (e) { /* music is optional */ }
 
   /* ---------- the Music and SFX sliders in the header. SFX is the site's own sound setting (the speaker in the site
      bar changes the same thing), so the two always agree. Sliding SFX to the left end mutes; the volume is kept. ---------- */
@@ -137,7 +108,7 @@
   }
   if ($('#im-music')) {
     let sfxT = 0;
-    $('#im-music').addEventListener('input', (e) => { setMusic(Number(e.target.value) || 0); paintSnd(); });
+    $('#im-music').addEventListener('input', (e) => { setMusic(Number(e.target.value) || 0); paintSnd(); const mv = document.getElementById('music-volume'); if (mv) mv.value = e.target.value; });
     $('#im-sfx').addEventListener('input', (e) => {
       const v = Number(e.target.value) || 0;
       if (window.LitSFX) {
@@ -153,8 +124,8 @@
     });
     // the site bar's speaker and volume, and another tab, can change these too
     document.addEventListener('lit:settings', (e) => { if (e.detail && e.detail.key === 'sfx') paintSnd(); });
-    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'sfx-volume') paintSnd(); });
-    window.addEventListener('storage', (e) => { if (!e.key || e.key === MUSIC_KEY || /^litstats_sfx/.test(e.key)) paintSnd(); });
+    document.addEventListener('input', (e) => { if (e.target && (e.target.id === 'sfx-volume' || e.target.id === 'music-volume')) paintSnd(); });
+    window.addEventListener('storage', (e) => { if (!e.key || /^litstats_(sfx|music)/.test(e.key)) paintSnd(); });
     paintSnd();
   }
 
@@ -218,7 +189,7 @@
 
   /* ---------- the app object the other files plug into ---------- */
   const A = {
-    C, D, R, ART, $, el, esc, fmt, int, mmss, rand, pickOne, reduce, now, pnow, raf, srvNow, snd, sfx, note, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey,
+    C, D, R, ART, $, el, esc, fmt, int, cnt, mmss, rand, pickOne, reduce, now, pnow, raf, srvNow, snd, sfx, note, spr, sprEl, setSpr, oreSpr, itemSpr, itemName, oreById, itemById, skinKey,
     get S() { return S; }, get cfg() { return cfg; }, get member() { return member; }, perk, get mode() { return mode; }, get user() { return user; },
     saveCfg, toast, banner, shake, flash, stars, emit, fxAt, newAch, dirty, event: fire, egg, achToast, held: setHeld, frenzy, inFrenzy, mult, api: API, secrets: SEC.S || [],
     tabs: {}, games: {}, showTab: null, upd: null, layer: null, openLayer: null, closeLayer: null, blockFx: [192, 160], paint: () => paint(true), status, send: null, refreshAll: null,
@@ -234,13 +205,27 @@
     while (box.children.length > 4) box.firstChild.remove();
   }
   /** The Minecraft "Advancement Made!" toast: the item in its frame, the name in yellow. */
-  function achToast(name, icon, frame, ap, head) {
+  function achToast(name, icon, frame, ap, head, id) {
     const fr = 'fr_' + (frame === 'c' ? 'challenge' : frame === 'g' ? 'goal' : 'task') + '_on';
     toast('<span class="c-y">' + esc(head || (frame === 'c' ? 'Challenge Complete!' : frame === 'g' ? 'Goal Reached!' : 'Advancement Made!')) + '</span><br>' + esc(name) + (ap ? ' <span class="c-a">+' + ap + ' AP</span>' : ''),
       'ach' + (frame === 'c' ? ' ch' : ''), null);
     const box = $('#im-toasts'), t = box && box.lastChild;
-    if (t) { const f = el('span', 'im-frame'); f.innerHTML = spr(fr, 2) + spr(icon || 'i_star', 2, 'in'); t.insertBefore(f, t.firstChild); }
+    if (t) {
+      const f = el('span', 'im-frame'); f.innerHTML = spr(fr, 2) + spr(icon || 'i_star', 2, 'in'); t.insertBefore(f, t.firstChild);
+      // click it to open the Advancements menu and land on this one
+      t.classList.add('go'); t.title = 'Show in Advancements'; t.addEventListener('click', () => { snd('select'); showAdvancement(id); t.remove(); });
+    }
     sfx(frame === 'c' ? 'levelup' : 'xp'); paintAP();
+  }
+  /** Open the Advancements menu with the filter off if it would hide this one, scroll to it and flash it. */
+  function showAdvancement(id) {
+    if (cfg.ach && cfg.ach !== 'all') { cfg.ach = 'all'; saveCfg(); }
+    if (layer && !layer.hidden && !layer.dataset.lock) closeLayer();
+    if (tab === 'ach') { panel.innerHTML = ''; A.tabs.ach.build(panel); } else showTab('ach');
+    const r = id && panel.querySelector('.im-adv[data-a="' + id + '"]'); if (!r) return;
+    const pr = panel.getBoundingClientRect(), rr = r.getBoundingClientRect();
+    panel.scrollTop += rr.top - pr.top - (panel.clientHeight - rr.height) / 2;
+    r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
   }
   function banner(text, color) {
     const sc = $('#im-scene'); sc.querySelectorAll('.im-banner').forEach((x) => x.remove());
@@ -251,7 +236,7 @@
   function flash(color) { if (reduce) return; const s = $('#im-scene'); s.style.setProperty('--flash', color || '#fff'); s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); }
   function newAch() {
     const got = C.checkAch(S);
-    got.forEach((a) => achToast(a.name, a.i, a.f, a.ap));
+    got.forEach((a) => achToast(a.name, a.i, a.f, a.ap, null, a.id));
     if (got.length) { dirty('ach'); if (A.tabs.ach && tab === 'ach') A.tabs.ach.upd(true); }
     return got.length;
   }
@@ -347,7 +332,7 @@
       const got = await openWith(e, Uint8Array.from(k.match(/../g), (h) => parseInt(h, 16)));
       if (got) FOUND[id] = got.pay;
     }
-    if (A.tabs[tab] && (tab === 'ach' || tab === 'work')) showTab(tab);
+    if (A.tabs[tab] && (tab === 'ach' || tab === 'work' || tab === 'looks')) showTab(tab);
   }
   const FOUND = {}; // payloads opened this visit (recipes the crafting grid can now make)
   A.found = FOUND;
@@ -575,7 +560,7 @@
     b.classList.toggle('rare', o.v >= 120 && !special && !o.timed);
     b.classList.toggle('bedrock', !!o.timed);
     b.style.setProperty('--rare', o.c[1]);
-    b.setAttribute('aria-label', 'Mine the ' + o.name + ' (' + need + ' swings)');
+    b.setAttribute('aria-label', o.timed && !C.bedrockPossible(C.bp(S)) ? 'The ' + o.name + ' (your pickaxe cannot break it)' : 'Mine the ' + o.name + ' (' + need + ' swings)');
   }
   function newBlock() {
     const o = curOre();
@@ -592,7 +577,9 @@
     if (!o.timed || !cfg.bedAt) { box.hidden = true; return; }
     const left = Math.max(0, cfg.bedAt.until - now()), need = C.hitsFor(S, C.nextBlock(S));
     box.hidden = false;
-    $('#im-timer-t').textContent = (need - hitCount) + ' swings left, ' + (left / 1000).toFixed(1) + 's' + (C.bedrockPossible(C.bp(S)) ? '' : ' (your pickaxe cannot do it)');
+    $('#im-timer-t').textContent = C.bedrockPossible(C.bp(S))
+      ? Math.max(1, need - hitCount) + ' swings left, ' + (left / 1000).toFixed(1) + 's'
+      : 'Your pickaxe cannot break this, ' + (left / 1000).toFixed(1) + 's';
     $('#im-timer-i').style.width = (left / (o.timed * 1000) * 100).toFixed(1) + '%';
   }
   function bedrockGone() {
@@ -682,6 +669,11 @@
     lastAct = now();
     const idx = C.nextBlock(S), o = D.ORES[idx], need = C.hitsFor(S, idx);
     if (o.timed && cfg.bedAt && now() > cfg.bedAt.until) { bedrockGone(); return; }
+    // a pickaxe that cannot break bedrock only bounces off it: no progress, so it can never reach 0 swings and break
+    if (o.timed && !C.bedrockPossible(C.bp(S))) {
+      const bb = $('#im-block'); bb.classList.add('hit'); setTimeout(() => bb.classList.remove('hit'), 70);
+      snd('error'); paintTimer(); return;
+    }
     S.clicks++; hitCount++;
     const b = $('#im-block'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 70);
     const [x, y] = ev && ev.clientX != null ? sceneXY(ev) : blockXY();
@@ -753,7 +745,6 @@
     j.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); if (gone) return;
       poke('jerry');
-      if (S.held === 'shears') { snd('error'); bubble('Do not even think about it.', 30, y, 1800); return; }
       if (real(e)) { PACE.jc++; PACE.jr[paceBin(e.timeStamp - born)]++; } else PACE.u++;
       gone = true; j.remove();
       const wasFz = inFrenzy(), rw = C.jerryClick(S, wasFz);
@@ -864,8 +855,8 @@
   function gamesReady() { return D.GAMES.filter((g) => C.gameReady(S, g.id, srvNow())).length; }
   function paintStatus() {
     const un = C.unopened(S), cb = $('#im-crate');
-    cb.disabled = un < 1; txt($('#im-crate-n'), int(un)); cb.classList.toggle('ready', un > 0);
-    txt($('#im-dust'), int(S.dust));
+    cb.disabled = un < 1; txt($('#im-crate-n'), cnt(un)); cb.classList.toggle('ready', un > 0);
+    txt($('#im-dust'), cnt(S.dust));
     txt($('#im-bp'), String(Math.round(C.bp(S) * 100) / 100)); setSpr($('#im-bpicon'), pickKey());
     const rc = $('#im-raidchip');
     if (!S.exp) { txt($('#im-raidt'), 'Send'); rc.classList.remove('ready'); } else if (raidReady()) { txt($('#im-raidt'), 'Back!'); rc.classList.add('ready'); } else { txt($('#im-raidt'), mmss(C.expReadyAt(S) - srvNow())); rc.classList.remove('ready'); }
@@ -883,7 +874,7 @@
 
   /* ---------- the hotbar and the menu window ---------- */
   const TABS = [['mine', 'Mine', 'pick'], ['ups', 'Upgrades', 'i_anvil'], ['work', 'Workshop', 'i_table'], ['games', 'Game Menu', 'i_compass'], ['journal', 'Journal', 'i_book'],
-    ['raid', 'Raids', 'bed'], ['pres', 'Prestige', 'i_xp'], ['ach', 'Advancements', 'i_star'], ['board', 'Leaderboard', 'i_banner']];
+    ['raid', 'Raids', 'bed'], ['pres', 'Prestige', 'i_xp'], ['ach', 'Advancements', 'i_star'], ['board', 'Leaderboard', 'i_banner'], ['looks', 'Looks', 'i_charm']];
   A.TABS = TABS;
   let tab = 'mine';
   const panel = $('#im-panel');

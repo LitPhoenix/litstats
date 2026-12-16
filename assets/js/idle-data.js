@@ -85,7 +85,7 @@
      price of that unit, so the late ones cost what the generators around them cost. Ids are permanent; tiers e, f, g
      came later, so they sort by need rather than by letter. */
   const UPS = [], UP_PRICE = 3;
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  const ROMAN = ['1', '2', '3', '4', '5', '6', '7'];   // plain numbers, not Roman numerals
   GENS.forEach((g, i) => {
     [['a', 5, 2], ['b', 25, 3], ['e', 50, 2], ['c', 100, 4], ['f', 150, 2], ['d', 200, 5], ['g', 250, 3]].forEach(([t, need, mul], k) => {
       UPS.push({ id: 'g' + i + t, name: g.name + ' ' + ROMAN[k], cost: Math.round(g.cost * Math.pow(GROWTH, need) * UP_PRICE), gen: i, mul, need, desc: g.name + ' makes ' + (mul === 2 ? 'double' : mul === 3 ? 'triple' : mul + 'x') + '.' });
@@ -171,15 +171,15 @@
     { id: 'k_raid',  name: 'War Chest',     cost: 12, desc: 'Raids pay 30% more.' },
     { id: 'k_off2',  name: 'Double Shift',  cost: 16, desc: '+4 hours of offline time.' },
     /* the long road: something to save up for all the way to Prestige 40 */
-    { id: 'k_haste1', name: 'Haste I',        cost: 8,   desc: 'Holding Space or Enter swings 5 times a second instead of 4.' },
+    { id: 'k_haste1', name: 'Haste 1',        cost: 8,   desc: 'Holding Space or Enter swings 5 times a second instead of 4.' },
     { id: 'k_raid2', name: 'Veteran Crew',    cost: 10,  desc: 'Raids are won 15% more often.' },
     { id: 'k_dust',  name: 'Dust Collector',  cost: 15,  desc: '+50% dust from crates, Jerry and raids.' },
-    { id: 'k_haste2', name: 'Haste II',       cost: 20,  desc: 'A held key swings 6 times a second.' },
+    { id: 'k_haste2', name: 'Haste 2',        cost: 20,  desc: 'A held key swings 6 times a second.' },
     { id: 'k_tok',   name: 'Token Magnet',    cost: 25,  desc: '+25% tokens when you prestige.' },
     { id: 'k_all3',  name: 'Beacon Power',    cost: 30,  desc: 'Income x1.5.' },
     { id: 'k_off3',  name: 'Overtime',        cost: 35,  desc: '+4 hours of offline time.' },
     { id: 'k_raid3', name: 'Ender Pearls',    cost: 40,  desc: 'Raids come back 25% sooner.' },
-    { id: 'k_haste3', name: 'Haste III',      cost: 45,  desc: 'A held key swings 8 times a second.' },
+    { id: 'k_haste3', name: 'Haste 3',      cost: 45,  desc: 'A held key swings 8 times a second.' },
     { id: 'k_click3', name: 'Diamond Grip',   cost: 50,  desc: 'Click value x3.' },
     { id: 'k_all4',  name: 'Conduit Power',   cost: 60,  desc: 'Income x2.' },
     { id: 'k_crate3', name: 'Treasure Map',   cost: 60,  desc: '+30% crate chance.' },

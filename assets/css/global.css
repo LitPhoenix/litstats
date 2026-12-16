@@ -1460,3 +1460,10 @@ select option { background-image: none !important; }
 .sfx-wrap:hover .sfx-pop, .sfx-wrap:has(:focus-visible) .sfx-pop, .sfx-wrap.open .sfx-pop { opacity: 1; visibility: visible; }
 .sfx-pop input[type="range"] { width: 130px; accent-color: var(--accent); cursor: pointer; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .sfx-wrap .sfx-pop { transition: none; } }
+
+/* Speaker pop-out: the sound and music sliders, one under the other */
+.sfx-pop { gap: 8px; }
+.sfx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-3); }
+.sfx-row span { min-width: 40px; }
+.credits-tooltip li strong a { color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 2px; }
+.credits-tooltip li strong a:hover, .credits-tooltip li strong a:focus-visible { color: var(--accent); }
