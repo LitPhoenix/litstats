@@ -32,11 +32,15 @@ const puzzleKey = () => crypto.createHash('sha256').update('lm-puzzle:' + (proce
 const puzzleSeed = (uid, n, id) => crypto.createHmac('sha256', puzzleKey()).update(uid + ':' + n + ':' + id).digest().readUInt32LE(0) || 1;
 
 // v2 keys: the round 3 update started everyone again once, so the old keys are never read.
-const K = (id) => 'ls:idle:v2:' + id, BOARD = 'ls:idle:ap2', NAMES = 'ls:idle:names2';
+/* Local play (vercel dev on the owner's computer) reaches the same database as the live site, but runs the local copy
+   of the game rules. One save played from both would be checked by two different rule books and flagged, so a local
+   server keeps its own saves, board and lists under ls:idle:dev: and never touches a live one. */
+const NS = require('./_lib/localenv').isLocal() ? 'ls:idle:dev:' : 'ls:idle:';
+const K = (id) => NS + 'v2:' + id, BOARD = NS + 'ap2', NAMES = NS + 'names2';
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 const STRIKES = 3, WINDOW = 86400000;
-const DELLOG = 'ls:idle:adel'; // the last 200 players an admin deleted: when, who, how far they were
-const SX = 'ls:idle:sx'; // everyone with a strike on record: player id -> time of the last one
+const DELLOG = NS + 'adel'; // the last 200 players an admin deleted: when, who, how far they were
+const SX = NS + 'sx'; // everyone with a strike on record: player id -> time of the last one
 const LOGCAP = 12; // strike log lines kept in a record (a repeat of the same cause only adds to the last line)
 const WATCH = ['clicks', 'ore', 'life', 'all', 'dust', 'tok', 'boost', 'pres', 'bed', 'jerry', 'breaks', 'cr', 'cb', 'opened'];
 const tabOf = (x) => (typeof x === 'string' ? x.slice(0, 40) : '');
@@ -106,7 +110,7 @@ const ext = PRIV.mod;
    report (a table for the admin page), op (a button in that table). Each gets the store and the game rules too. */
 const hook = async (name, ctx) => {
   if (!ext || typeof ext[name] !== 'function') return null;
-  try { return await ext[name]({ ...ctx, redis: kv.redis, rules: R, keys: { names: NAMES, board: BOARD } }); } catch (e) { return null; }
+  try { return await ext[name]({ ...ctx, redis: kv.redis, rules: R, keys: { names: NAMES, board: BOARD, ns: NS } }); } catch (e) { return null; }
 };
 const store = (id, rec) => kv.redis(['SET', K(id), JSON.stringify(rec)]);
 
@@ -366,7 +370,7 @@ module.exports = async (req, res) => {
         const id = String(b.id || '').slice(0, 64); if (!id) return fail(res, 400, 'No player.');
         const rec = await readRec(id), nm = await nameOf(id), want = nm || 'delete';
         if (String(b.confirm || '').trim().toLowerCase() !== want.toLowerCase()) return fail(res, 400, nm ? 'Type the player name exactly to delete them.' : 'Type delete to remove this entry.');
-        await kv.pipeline([['DEL', K(id), 'ls:idle:u:' + id], ['ZREM', BOARD, id], ['HDEL', NAMES, id], ['HDEL', SX, id],
+        await kv.pipeline([['DEL', K(id), NS + 'u:' + id], ['ZREM', BOARD, id], ['HDEL', NAMES, id], ['HDEL', SX, id],
           ['LPUSH', DELLOG, JSON.stringify({ t: Date.now(), id, n: nm || id, p: rec ? rec.s.pres : null, ap: rec ? Core.points(rec.s) : null, k: rec ? (rec.k || []).length : 0, sl: rec ? (rec.sl || []).length : 0 })], ['LTRIM', DELLOG, '0', '199']]);
         await hook('remove', { id });
         return res.status(200).json({ ok: true, msg: (nm || 'The entry') + ' was deleted.' });

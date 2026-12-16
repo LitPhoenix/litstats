@@ -78,8 +78,14 @@
     cost: { stone: 64, coal: 40, iron: 20, gold: 12, redstone: 10, lapis: 8, diamond: 3, emerald: 2, quartz: 20, debris: 2, chorus: 3, dragon: 1, sculk: 4, echo: 1, star: 1, bedrock: 1 },
   };
 
-  /* The mineshaft: a minesweeper board. Dig the safe cells for ore, flag the creepers. */
-  const SHAFT = { size: 7, creepers: 8, clearBonus: 0.5, flat: 0.55 };
+  /* The mineshaft: a minesweeper board. Dig the safe cells for ore, flag the creepers. ups: bought once each (Game Menu,
+     kept through prestige), each from its prestige, every one a bigger board with more creepers, so more cells and more loot. */
+  const SHAFT = { size: 7, creepers: 8, clearBonus: 0.5, flat: 0.55,
+    ups: [
+      { size: 8,  creepers: 10, name: 'Wider Shaft',   pres: 1, cost: { torch: 16, iron_ingot: 8 } },
+      { size: 9,  creepers: 13, name: 'Deep Shaft',    pres: 2, cost: { torch: 32, gold_ingot: 16, redstone: 32 } },
+      { size: 10, creepers: 16, name: 'Grand Shaft',   pres: 3, cost: { torch: 64, diamond: 8, ancient_coin: 1 } },
+    ] };
 
   /* Upgrades: one-time buys, paid in ore. Each needs a number of that generator owned and costs UP_PRICE times the
      price of that unit, so the late ones cost what the generators around them cost. Ids are permanent; tiers e, f, g
@@ -330,6 +336,14 @@
     { id: 'enc_geode',    mark: 'geode',   once: true, loot: {}, dust: 15, lore: 'l_geode', name: 'Ring the crystals' },
     { id: 'enc_city',     mark: 'city',    once: true, loot: { echo: 1 }, dust: 25, lore: 'l_city', name: 'Walk the ancient halls' },
     { id: 'enc_hold',     mark: 'hold',    once: true, loot: {}, dust: 50, lore: 'l_hold', name: 'Step up to the portal' },
+    { id: 'enc_ruin',     mark: 'ruin',    once: true, loot: { gold_ingot: 6, flint: 3, golden_apple: 1 }, dust: 8, lore: 'l_ruin', name: 'Open the portal chest' },
+    { id: 'enc_fortress', mark: 'fortress', once: true, loot: { quartz: 48, gold_ingot: 8, potion: 1 }, dust: 20, lore: 'l_fortress', name: 'Cross the fortress bridge' },
+    { id: 'enc_endship',  mark: 'endship', once: true, loot: { void_pearl: 1, chorus: 12, golden_apple: 1 }, dust: 30, lore: 'l_endship', name: 'Board the End Ship' },
+    { id: 'enc_shrieker', mark: 'shrieker', once: true, loot: { echo: 1, sculk: 12, wool: 8 }, dust: 40, lore: 'l_shrieker', name: 'Sneak past the shrieker' },
+    /* after the first visit, each realm landmark gives something again and again: click it holding what it asks for */
+    { id: 'barter',       target: 'fortress', mark: 'fortress', every: 20,  consume: { gold_ingot: 1 }, loot: 'barter',  name: 'Barter with the piglin' },
+    { id: 'shulker',      target: 'endship',  mark: 'endship',  every: 120, loot: 'shulker', name: 'Open a shulker box' },
+    { id: 'muffle',       target: 'shrieker', mark: 'shrieker', every: 300, consume: { wool: 4 }, loot: 'sculk', name: 'Muffle the shrieker' },
   ];
   /* Loot tables: [weight, item ('dust' and 'page' are special), min, max]. A string loot on an act names one of these. */
   const LOOT = {
@@ -340,6 +354,10 @@
              [4, 'flint', 1, 1], [3, 'name_tag', 1, 1], [3, 'page', 1, 1], [3, 'dust', 3, 6]],
   };
   const FISH = ['cod', 'salmon', 'pufferfish', 'tropical'];
+  /* the realm landmarks' repeat finds (items only: dust from a world action is its fixed `dust`, never a loot roll) */
+  LOOT.barter = [[30, 'quartz', 4, 12], [16, 'string', 2, 6], [12, 'leather', 1, 3], [12, 'flint', 2, 5], [10, 'potion', 1, 1], [8, 'gold_ingot', 2, 6], [6, 'debris', 1, 1], [4, 'ancient_coin', 1, 1]];
+  LOOT.shulker = [[30, 'chorus', 2, 6], [18, 'string', 3, 8], [14, 'potion', 1, 2], [12, 'map_scrap', 1, 1], [10, 'golden_apple', 1, 1], [8, 'void_pearl', 1, 1], [4, 'dragon', 1, 1]];
+  LOOT.sculk = [[34, 'sculk', 2, 5], [18, 'wool', 2, 6], [14, 'ancient_coin', 1, 2], [12, 'void_pearl', 1, 1], [10, 'echo', 1, 1], [6, 'notch_apple', 1, 1]];
 
   /* Landmarks: found as your lifetime blocks broken goes up. Each one has a one-time encounter and some open a game. */
   const MARKS = [
@@ -350,6 +368,11 @@
     { id: 'geode',   name: 'Amethyst Geode',    at: 80000,  desc: 'Purple crystals that ring when you touch them. Each one a note.' },
     { id: 'city',    name: 'Ancient City',      at: 150000, desc: 'Deepslate halls built by nobody you have met. Do not make a sound.' },
     { id: 'hold',    name: 'Stronghold',        at: 300000, desc: 'Twelve frames around a hole in the world.' },
+    /* one landmark for each realm: the first in the Overworld, then one that only shows up once you mine in that realm */
+    { id: 'ruin',     name: 'Ruined Portal',     at: 10000,           desc: 'Crying obsidian in a broken frame, and a chest someone forgot.' },
+    { id: 'fortress', name: 'Nether Fortress',   at: 60000,  tier: 1, desc: 'Dark brick bridges over the lava. A piglin trades gold for whatever it has on it.' },
+    { id: 'endship',  name: 'End Ship',          at: 120000, tier: 2, desc: 'A ship floating in the void, its hold full of shulker boxes.' },
+    { id: 'shrieker', name: 'Sculk Shrieker',    at: 200000, tier: 3, desc: 'It screams at every sound. Wool on the floor keeps it quiet long enough to loot.' },
   ];
 
   /* The game menu. every = seconds between rounds. mark = the landmark that opens it, tool = needed to play. */
@@ -359,6 +382,10 @@
     { id: 'lamps', name: 'Redstone',    every: 900,  icon: 'i_lamp',    mark: 'temple', size: 5, desc: 'Every lever flips its lamp and the four next to it. Turn them all off.' },
     { id: 'brew',  name: 'Brewing',     every: 1800, icon: 'i_potion',  mark: 'hut', pegs: 4, colors: 6, tries: 8, desc: 'Guess the four ingredients. The stand tells you how close you are.' },
     { id: 'notes', name: 'Note Blocks', every: 900,  icon: 'i_note',    mark: 'geode', len: 16, desc: 'The crystals play a tune. Play it back, one note longer each time.' },
+    /* silver: whack the silverfish as they pop out of the stone (gold ones count 3); len = the best score kept */
+    { id: 'silver', name: 'Silverfish', every: 600, icon: 'silverfish', mark: 'dungeon', pres: 1, secs: 20, holes: 9, pops: 28, len: 99, unit: 'points', desc: 'Silverfish pop out of the stone. Smack them before they hide again.' },
+    /* pairs: turn two cards at a time and find the eight matching ores, in as few turns as you can */
+    { id: 'pairs', name: 'Ore Memory', every: 900, icon: 'mk_ruin', mark: 'ruin', pres: 2, pairs: 8, par: 12, desc: 'Sixteen blocks, eight matching ores under them. Find every pair in as few turns as you can.' },
   ];
 
   /* Adventures: one at a time, in real time (closing the game does not stop the clock, nothing speeds it up but the
@@ -465,6 +492,27 @@
     { id: 'q_jerry', name: 'Jerry\'s Secret', giver: 'Golden Jerry',
       steps: [{ t: 'stat', id: 'jerry', n: 50, txt: 'Catch Golden Jerry 50 times.' }, { t: 'give', item: 'golden_apple', n: 1, txt: 'Give Jerry a Golden Apple.' }, { t: 'secret', txt: 'Hear his favourite line.' }],
       reward: { dust: 30, lore: 'l_jerry' } },
+    { id: 'q_pest', name: 'Pest Control', giver: 'The Hermit',
+      steps: [{ t: 'mark', id: 'dungeon', txt: 'Find the dungeon.' }, { t: 'game', id: 'silver', n: 5, txt: 'Play Silverfish five times.' }, { t: 'stat', id: 'g:silver:best', n: 20, txt: 'Score 20 in one round of Silverfish.' }],
+      reward: { dust: 20, items: { name_tag: 1, torch: 8 } } },
+    { id: 'q_ruin', name: 'A Way Out', giver: 'A note in the portal chest',
+      steps: [{ t: 'mark', id: 'ruin', txt: 'Find the Ruined Portal.' }, { t: 'act', id: 'enc_ruin', n: 1, txt: 'Open the portal chest.' }, { t: 'game', id: 'pairs', n: 3, txt: 'Play Ore Memory three times.' }, { t: 'give', item: 'gold_ingot', n: 4, txt: 'Leave 4 gold ingots in the frame.' }],
+      reward: { dust: 15, items: { golden_apple: 1 } } },
+    { id: 'q_dig', name: 'Room to Dig', giver: 'The Hermit',
+      steps: [{ t: 'stat', id: 'shL', n: 1, txt: 'Widen the mineshaft (Game Menu).' }, { t: 'stat', id: 'shw', n: 10, txt: 'Clear 10 mineshafts.' }, { t: 'give', item: 'torch', n: 16, txt: 'Bring 16 torches to light the new tunnels.' }],
+      reward: { dust: 25, items: { ancient_coin: 1 } } },
+    { id: 'q_collect', name: 'The Collector', giver: 'The Hermit',
+      steps: [{ t: 'stat', id: 'fishtypes', n: 4, txt: 'Catch all four kinds of fish.' }, { t: 'stat', id: 'loren', n: 12, txt: 'Collect 12 lore pages.' }, { t: 'stat', id: 'charms', n: 5, txt: 'Collect 5 charms.' }, { t: 'stat', id: 'wins', n: 40, txt: 'Win 40 minigames.' }],
+      reward: { dust: 40, items: { notch_apple: 1 } } },
+    { id: 'q_piglin', name: 'Gold for Grunts', giver: 'A piglin',
+      steps: [{ t: 'mark', id: 'fortress', txt: 'Find the Nether Fortress.' }, { t: 'act', id: 'barter', n: 10, txt: 'Barter 10 times.' }, { t: 'give', item: 'quartz', n: 64, txt: 'Bring the piglin 64 quartz.' }],
+      reward: { dust: 30, items: { debris: 1 } } },
+    { id: 'q_ship', name: 'Shipwright', giver: 'The End Ship',
+      steps: [{ t: 'mark', id: 'endship', txt: 'Find the End Ship.' }, { t: 'act', id: 'shulker', n: 5, txt: 'Open 5 shulker boxes.' }, { t: 'give', item: 'chorus', n: 32, txt: 'Stock the hold with 32 chorus fruit.' }],
+      reward: { dust: 40, items: { void_pearl: 1 } } },
+    { id: 'q_hush', name: 'Silent Steps', giver: 'The Hermit',
+      steps: [{ t: 'mark', id: 'shrieker', txt: 'Find the Sculk Shrieker.' }, { t: 'act', id: 'muffle', n: 3, txt: 'Muffle the shrieker 3 times.' }, { t: 'give', item: 'sculk', n: 32, txt: 'Bring back 32 sculk.' }],
+      reward: { dust: 50, items: { echo: 1 } } },
     { id: 'q_deep', name: 'Into the Deep Dark', giver: 'The Hermit',
       steps: [{ t: 'mark', id: 'city', txt: 'Reach the Ancient City.' }, { t: 'stat', id: 'g:notes:best', n: 12, txt: 'Play a 12 note melody back.' }, { t: 'stat', id: 'g:lamps:w', n: 10, txt: 'Solve 10 redstone boards.' }],
       reward: { dust: 40, lore: 'l_deep' } },
@@ -487,6 +535,10 @@
     { id: 'l_city',    title: 'The Quiet Halls',       src: 'act:enc_city',    text: 'Wool on the floors, so nobody makes a sound. Something here was built to be listened to, not looked at.' },
     { id: 'l_deep',    title: 'Below the Warden',      src: 'quest:q_deep',    text: 'The hermit stops at the city gate. "This is as far as I went," he says. "You keep going. Tell me what is down there."' },
     { id: 'l_hold',    title: 'Twelve Eyes',           src: 'act:enc_hold',    text: 'The frames are full. The portal is open. The hermit\'s torches lead right up to it, and then they stop.' },
+    { id: 'l_ruin',     title: 'Half a Portal',         src: 'act:enc_ruin',     text: 'Somebody built a way out and never finished it. Their chest still has the gold they meant to bring.' },
+    { id: 'l_fortress', title: 'The Piglin\'s Price',   src: 'act:enc_fortress', text: 'It will not talk, it will not fight, but hold up a gold ingot and it will always trade. Never the same thing twice.' },
+    { id: 'l_endship',  title: 'Captain\'s Log',        src: 'act:enc_endship',  text: 'The ship never sailed. It was built here, in the void, by something that wanted visitors. The boxes refill.' },
+    { id: 'l_shrieker', title: 'Quiet Feet',            src: 'act:enc_shrieker', text: 'Four wool on the floor and it sleeps. The hermit\'s note: "It is not guarding the treasure. It is guarding you from it."' },
   ];
 
   /* Achievements. s = stat, n = threshold, f = frame (t task, g goal, c challenge), i = icon,
@@ -598,6 +650,22 @@
     A('mk_geode', 'Hidden Gem', 'Find the Amethyst Geode.', 15, 'mark:geode', 1, 'g', 'i_note'),
     A('mk_city', 'Shh', 'Reach the Ancient City.', 25, 'mark:city', 1, 'c', 'ore_sculk'),
     A('mk_hold', 'Eye Spy', 'Reach the Stronghold.', 30, 'mark:hold', 1, 'c', 'i_eye'),
+    A('mk_ruin', 'Half Built', 'Find the Ruined Portal.', 10, 'mark:ruin', 1, 't', 'mk_ruin'),
+    A('mk_fortress', 'A Terrible Fortress', 'Find the Nether Fortress.', 15, 'mark:fortress', 1, 'g', 'mk_fortress'),
+    A('mk_endship', 'Ship Ahoy', 'Find the End Ship.', 20, 'mark:endship', 1, 'g', 'mk_endship'),
+    A('mk_shrieker', 'Hush', 'Find the Sculk Shrieker.', 25, 'mark:shrieker', 1, 'c', 'mk_shrieker'),
+    A('barter25', 'Oh Shiny', 'Barter with the piglin 25 times.', 15, 'uses:barter', 25, 'g', 'it_gold_ingot'),
+    A('shulker10', 'Box Hoarder', 'Open 10 shulker boxes on the End Ship.', 15, 'uses:shulker', 10, 'g', 'mk_endship'),
+    A('muffle5', 'Sneaky', 'Muffle the shrieker 5 times.', 20, 'uses:muffle', 5, 'c', 'it_wool'),
+    A('shL1', 'Room to Dig', 'Widen the mineshaft.', 5, 'shL', 1, 't', 'tnt'),
+    A('sil1', 'Whack', 'Play a round of Silverfish.', 5, 'g:silver:b', 1, 't', 'silverfish'),
+    A('sil25', 'Exterminator', 'Score 25 in one round of Silverfish.', 15, 'g:silver:best', 25, 'g', 'silverfish'),
+    A('silx5', 'Not One Got Away', 'Hit 85% of the silverfish in a round, 5 times.', 25, 'g:silver:x', 5, 'c', 'silverfish'),
+    A('om1', 'Good Memory', 'Finish a round of Ore Memory.', 5, 'g:pairs:w', 1, 't', 'mk_ruin'),
+    A('omx', 'Photographic', 'Finish Ore Memory in 10 turns or fewer.', 15, 'g:pairs:x', 1, 'g', 'mk_ruin'),
+    A('omx10', 'Never Forget', 'Finish Ore Memory in 10 turns or fewer, 10 times.', 25, 'g:pairs:x', 10, 'c', 'mk_ruin'),
+    A('q10', 'Odd Jobs', 'Finish 10 missions.', 20, 'quests', 10, 'g', 'i_book'),
+    A('shL3', 'Grand Excavation', 'Build the Grand Shaft.', 20, 'shL', 3, 'g', 'tnt'),
     A('cf0', 'Benchmarking', 'Craft a Crafting Table.', 5, 'made:crafting_table', 1, 't', 'i_table', 1),
     A('cf1', 'Hot Topic', 'Build a Furnace.', 5, 'made:furnace', 1, 't', 'i_furnace', 1),
     A('cf2', 'Shear Genius', 'Craft a pair of Shears.', 5, 'made:shears', 1, 't', 'i_shears', 1),
@@ -628,7 +696,8 @@
   /* Renamed ids: old id -> new id, by list. */
   const ALIAS = { ach: {}, ups: {}, charms: {}, skins: {}, items: {}, eggs: {}, karma: {} };
 
-  /* Fun achievements in plain sight. The hidden ones live, encrypted, in idle-secrets.js. */
+  /* Fun achievements in plain sight. The hidden ones live, encrypted, in idle-secrets.js. pres: the village gains
+     something new at that prestige (the campfire, bats, the cat, fireflies), so the egg waits for it. */
   const EGGS = [
     { id: 'moon',      name: 'Moon Watcher',       desc: 'Click the moon.',               ap: 5, easy: true },
     { id: 'lunar',     name: 'Lunar Cycle',        desc: 'Click through all 8 moon phases.', ap: 5, easy: true },
@@ -645,6 +714,11 @@
     { id: 'night',     name: 'Night Owl',          desc: 'Mine between midnight and 5 AM.', ap: 5, easy: true },
     { id: 'soclose',   name: 'So Close',           desc: 'Let a bedrock block sink back into the void.', ap: 5, easy: true },
     { id: 'boom',      name: 'Creeper? Aw Man',    desc: 'Set off a creeper in the mineshaft.', ap: 5, easy: true },
+    { id: 'cat',       name: 'Here, Kitty',        desc: 'Pet the cat by the campfire.',   ap: 5, easy: true, pres: 3 },
+    { id: 'chicken',   name: 'Why Did It Cross',   desc: 'Click the chicken.',            ap: 5, easy: true },
+    { id: 'bat',       name: 'Batty',              desc: 'Click a bat in the mine.',      ap: 5, easy: true, pres: 2 },
+    { id: 'campfire',  name: 'Campfire Stories',   desc: 'Sit by the campfire.',          ap: 5, easy: true, pres: 1 },
+    { id: 'firefly',   name: 'Glow Catcher',       desc: 'Catch a firefly at night.',     ap: 5, easy: true, pres: 5 },
   ];
 
   const JERRY = [

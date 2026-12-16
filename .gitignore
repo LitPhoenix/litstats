@@ -12,8 +12,9 @@ HANDOFF.md
 .vscode/
 *.bak
 
-# private notes, never publish
+# private notes, never publish (the game cheat sheet too, wherever it is moved)
 docs/
+*cheatsheet*
 
 # private plain-text source of the Lit Mines secrets (only the encrypted build is published)
 secrets/

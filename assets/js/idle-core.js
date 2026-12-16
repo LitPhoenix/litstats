@@ -48,7 +48,7 @@
       ores: {}, charms: [], skins: ['default'], skin: 'default', trail: 'none',
       exp: null, xn: 0, xw: {}, bed: 0, bif: 0,
       inv: {}, got: {}, pk: 0, sock: {}, known: [], tried: [],
-      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null, sheep: '', boost: 0, mega: 0,
+      g, uses: {}, last: {}, made: {}, pok: {}, sk: {}, q: {}, qd: [], lore: [], held: null, sheep: '', boost: 0, mega: 0, shL: 0,
       av: null, adv: {}, rl: [],
       ach: [], eggs: [],
     };
@@ -458,8 +458,10 @@
   }
 
   /* ---------- the world: landmarks, things you click, tools ---------- */
-  const markReached = (s, id) => !!markById[id] && s.breaks >= markById[id].at;
-  const marks = (s) => D.MARKS.filter((m) => s.breaks >= m.at).map((m) => m.id);
+  /** A landmark is found by digging deep enough, and the realm ones only once you have reached their realm. */
+  const markOk = (s, m) => s.breaks >= m.at && tierOf(s) >= (m.tier || 0);
+  const markReached = (s, id) => !!markById[id] && markOk(s, markById[id]);
+  const marks = (s) => D.MARKS.filter((m) => markOk(s, m)).map((m) => m.id);
   function toolUses(s, tool) {
     let n = 0;
     D.ACTS.forEach((a) => { if (a.tool === tool) n += num(s.uses[a.id]); });
@@ -492,67 +494,88 @@
   }
 
   /* ---------- the game menu ---------- */
-  const N7 = D.SHAFT.size;
-  /** The ore under every cell of shaft n (creepers are placed around the first dig). */
-  function shaftCells(seed, n, tier) {
+  /* The mineshaft grows with its upgrades (D.SHAFT.ups, bought with items, kept through prestige): level 0 is the
+     7 by 7 board, each level after it is bigger and hides more creepers. */
+  const shaftUps = () => D.SHAFT.ups || [];
+  const shaftLevel = (s) => Math.max(0, Math.min(shaftUps().length, Math.floor(num(s && s.shL))));
+  const shaftLv = (L) => { const k = Math.max(0, Math.min(shaftUps().length, Math.floor(num(L)))); return k ? shaftUps()[k - 1] : D.SHAFT; };
+  const shaftSize = (L) => shaftLv(L).size;
+  /** The ore under every cell of shaft n at level L (creepers are placed around the first dig).
+      The 7 by 7 board keeps its old rolls; bigger boards roll from their own stream. */
+  function shaftCells(seed, n, tier, L) {
+    const N = shaftSize(L), big = N !== D.SHAFT.size, st = big ? streamOf('shaft:z' + N) : S_SHAFT, stride = big ? 256 : 64;
     const pl = D.ORES.filter((o) => !o.timed && o.tier <= tier), w = pl.map((o) => Math.pow(o.w, D.SHAFT.flat));
     const tot = w.reduce((a, x) => a + x, 0), out = [];
-    for (let k = 0; k < N7 * N7; k++) {
-      let r = rnd(seed, n * 64 + k, S_SHAFT) * tot, pick = pl[0].id;
+    for (let k = 0; k < N * N; k++) {
+      let r = rnd(seed, n * stride + k, st) * tot, pick = pl[0].id;
       for (let j = 0; j < pl.length; j++) { r -= w[j]; if (r < 0) { pick = pl[j].id; break; } }
       out.push(pick);
     }
     return out;
   }
-  const near7 = (k) => { const x = k % N7, y = Math.floor(k / N7), o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < N7 && ny < N7) o.push(ny * N7 + nx); } return o; };
-  /** Can a careful player clear this layout from `first` by logic alone (no coin flips)? */
-  function shaftClears(creepers, first) {
-    const total = N7 * N7, M = creepers.length, bad = new Set(creepers), open = new Set(), known = new Set();
-    const dig = (k) => { const st = [k]; while (st.length) { const q = st.pop(); if (open.has(q)) continue; open.add(q); if (!near7(q).some((z) => bad.has(z))) near7(q).forEach((z) => { if (!open.has(z)) st.push(z); }); } };
+  const nearN = (k, N) => { const x = k % N, y = Math.floor(k / N), o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < N && ny < N) o.push(ny * N + nx); } return o; };
+  /** Can a careful player clear this layout from `first` by logic alone (no coin flips)? Reads every number, compares
+      numbers that share cells, and counts the creepers left over the whole board. */
+  function shaftClears(creepers, first, N) {
+    N = N || D.SHAFT.size;
+    const total = N * N, M = creepers.length, bad = new Set(creepers), open = new Set(), known = new Set();
+    const dig = (k) => { const st = [k]; while (st.length) { const q = st.pop(); if (open.has(q)) continue; open.add(q); if (!nearN(q, N).some((z) => bad.has(z))) nearN(q, N).forEach((z) => { if (!open.has(z)) st.push(z); }); } };
     dig(first);
-    for (let guard = 0; guard < 200 && open.size < total - M; guard++) {
+    for (let guard = 0; guard < 400 && open.size < total - M; guard++) {
       const cons = [];
       open.forEach((k) => {
-        const nb = near7(k), cl = nb.filter((z) => !open.has(z) && !known.has(z));
+        const nb = nearN(k, N), cl = nb.filter((z) => !open.has(z) && !known.has(z));
         if (cl.length) cons.push({ cells: cl, n: nb.filter((z) => bad.has(z)).length - nb.filter((z) => known.has(z)).length });
       });
+      // the whole board: every cell not dug and not marked holds the creepers not yet found
+      const rest = []; for (let k = 0; k < total; k++) if (!open.has(k) && !known.has(k)) rest.push(k);
+      cons.push({ cells: rest, n: M - known.size });
       const safe = new Set(), mines = new Set();
       cons.forEach((c) => { if (c.n === 0) c.cells.forEach((z) => safe.add(z)); else if (c.n === c.cells.length) c.cells.forEach((z) => mines.add(z)); });
       // one number's cells inside another's: the cells left over hold the difference
       if (!safe.size && !mines.size) cons.forEach((a) => cons.forEach((b) => {
         if (a === b || a.cells.length >= b.cells.length || !a.cells.every((z) => b.cells.includes(z))) return;
-        const rest = b.cells.filter((z) => !a.cells.includes(z)), d = b.n - a.n;
-        if (d === 0) rest.forEach((z) => safe.add(z)); else if (d === rest.length) rest.forEach((z) => mines.add(z));
+        const left = b.cells.filter((z) => !a.cells.includes(z)), d = b.n - a.n;
+        if (d === 0) left.forEach((z) => safe.add(z)); else if (d === left.length) left.forEach((z) => mines.add(z));
       }));
-      if (!safe.size && !mines.size && known.size === M) for (let k = 0; k < total; k++) if (!open.has(k) && !known.has(k)) safe.add(k);
       if (!safe.size && !mines.size) return false;
-      mines.forEach((z) => known.add(z)); safe.forEach((z) => dig(z));
+      mines.forEach((z) => known.add(z)); safe.forEach((z) => { if (!bad.has(z)) dig(z); });
     }
     return open.size >= total - M;
   }
   /** Where the creepers sit, once the first cell is known (that cell and its neighbours are always safe).
-      A layout that would end in a coin flip is thrown away and the next one tried, so every board can be read. */
-  function shaftCreepers(seed, n, first) {
-    const fx = first % N7, fy = Math.floor(first / N7);
+      A layout that would end in a coin flip is thrown away and the next one tried. If none of the tries can be read,
+      the first one loses creepers until it can, so every board is always solvable by logic. */
+  function shaftCreepers(seed, n, first, L) {
+    const lv = shaftLv(L), N = lv.size, M = lv.creepers, big = N !== D.SHAFT.size, stride = big ? 256 : 64;
+    const fx = first % N, fy = Math.floor(first / N);
     let firstTry = null;
-    for (let a = 0; a < 400; a++) {
-      const st = a ? streamOf('shaft:try') + a : S_SHAFT + 1, cand = [];
-      for (let k = 0; k < N7 * N7; k++) { const x = k % N7, y = Math.floor(k / N7); if (Math.abs(x - fx) <= 1 && Math.abs(y - fy) <= 1) continue; cand.push([rnd(seed, n * 64 + k, st), k]); }
+    for (let a = 0; a < 300; a++) {
+      const st = big ? streamOf('shaft:c' + N) + a : a ? streamOf('shaft:try') + a : S_SHAFT + 1, cand = [];
+      for (let k = 0; k < N * N; k++) { const x = k % N, y = Math.floor(k / N); if (Math.abs(x - fx) <= 1 && Math.abs(y - fy) <= 1) continue; cand.push([rnd(seed, n * stride + k, st), k]); }
       cand.sort((p, q) => p[0] - q[0]);
-      const cr = cand.slice(0, D.SHAFT.creepers).map((c) => c[1]);
+      const cr = cand.slice(0, M).map((c) => c[1]);
       if (!firstTry) firstTry = cr;
-      if (shaftClears(cr, first)) return cr;
+      if (shaftClears(cr, first, N)) return cr;
     }
-    return firstTry;
+    const cr = firstTry.slice();
+    while (cr.length && !shaftClears(cr, first, N)) cr.pop();
+    return cr;
   }
-  /** The most a shaft can pay: every cell, plus the clear bonus. */
-  function shaftMax(seed, n, tier) {
-    const m = {}; shaftCells(seed, n, tier).forEach((id) => { m[id] = (m[id] || 0) + 1; });
+  /** The most a shaft at level L can pay: every cell, plus the clear bonus. */
+  function shaftMax(seed, n, tier, L) {
+    const m = {}; shaftCells(seed, n, tier, L).forEach((id) => { m[id] = (m[id] || 0) + 1; });
     Object.keys(m).forEach((k) => { m[k] = Math.ceil(m[k] * (1 + D.SHAFT.clearBonus)); });
     return m;
   }
+  /** Buy the next mineshaft upgrade. */
+  function shaftUp(s) {
+    const L = shaftLevel(s), u = shaftUps()[L]; if (!u || num(s.pres) < num(u.pres) || !canAfford(s, u.cost)) return false;
+    pay(s, u.cost); s.shL = L + 1; return true;
+  }
   function gameOpen(s, id) {
     const g = gameById[id]; if (!g) return false;
+    if (num(s.pres) < num(g.pres)) return false;
     if (g.mark && !markReached(s, g.mark)) return false;
     return !g.tool || num(s.inv[g.tool]) >= 1;
   }
@@ -569,9 +592,9 @@
     return st.n - 1;
   }
   /** Everything a round holds, from the seed. */
-  function gameBoard(seed, id, n, tier) {
+  function gameBoard(seed, id, n, tier, L) {
     const S = streamOf(id);
-    if (id === 'shaft') return { cells: shaftCells(seed, n, tier) };
+    if (id === 'shaft') return { cells: shaftCells(seed, n, tier, L), size: shaftSize(L) };
     if (id === 'fish') {
       const casts = [];
       for (let k = 0; k < gameById.fish.casts; k++) casts.push({ bite: 2000 + Math.floor(rnd(seed, n * 16 + k, S) * 6001), catch: lootRoll('fish', seed, n * 16 + k, S + 2) });
@@ -587,6 +610,22 @@
     }
     if (id === 'brew') { const g = gameById.brew, code = []; for (let k = 0; k < g.pegs; k++) code.push(Math.floor(rnd(seed, n * 8 + k, S) * g.colors)); return { code }; }
     if (id === 'notes') { const seq = []; for (let k = 0; k < gameById.notes.len; k++) seq.push(Math.floor(rnd(seed, n * 32 + k, S) * 8)); return { seq }; }
+    if (id === 'silver') {
+      // pops: which hole, when (ms after the start), how long it stays up, and whether it is a gold one (worth 3)
+      const g = gameById.silver, span = g.secs * 1000 - 1200, pops = []; let max = 0;
+      for (let k = 0; k < g.pops; k++) {
+        const at = Math.floor(400 + (span * k) / g.pops + rnd(seed, n * 128 + k * 4, S) * 300), gold = rnd(seed, n * 128 + k * 4 + 1, S) < 0.12;
+        let c = Math.floor(rnd(seed, n * 128 + k * 4 + 2, S) * g.holes); if (pops.length && pops[pops.length - 1].c === c) c = (c + 1) % g.holes;
+        pops.push({ c, at, up: 900 - Math.floor((k / g.pops) * 300), v: gold ? 3 : 1 }); max += gold ? 3 : 1;
+      }
+      return { pops, max };
+    }
+    if (id === 'pairs') {
+      const g = gameById.pairs, cards = [];
+      for (let k = 0; k < g.pairs; k++) cards.push(k, k);
+      for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rnd(seed, n * 64 + i, S) * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+      return { cards };
+    }
     return {};
   }
   function lampPress(lit, c, N) {
@@ -610,8 +649,13 @@
     return { right, close };
   }
   /** The most a round can pay: what the server lets a bank add. { loot, dust } (loot may hold 'page'). */
-  function gameMax(seed, id, n, tier) {
-    if (id === 'shaft') return { loot: shaftMax(seed, n, tier), dust: 0 };
+  /** L: the highest mineshaft level the round could have been played at (any level up to it counts). */
+  function gameMax(seed, id, n, tier, L) {
+    if (id === 'shaft') {
+      const m = {};
+      for (let l = 0; l <= Math.max(0, Math.floor(num(L))); l++) { const x = shaftMax(seed, n, tier, l); Object.keys(x).forEach((k) => { m[k] = Math.max(m[k] || 0, x[k]); }); }
+      return { loot: m, dust: 0 };
+    }
     if (id === 'fish') {
       const loot = {}; let dust = 0;
       gameBoard(seed, 'fish', n, tier).casts.forEach((c) => Object.keys(c.catch).forEach((k) => { if (k === 'dust') dust += c.catch[k]; else loot[k] = (loot[k] || 0) + c.catch[k]; }));
@@ -620,6 +664,8 @@
     if (id === 'lamps') return { loot: { redstone: 6 }, dust: 8 };
     if (id === 'brew') return { loot: { potion: 1 }, dust: 6 };
     if (id === 'notes') return { loot: {}, dust: 8 };
+    if (id === 'silver') { const m = gameBoard(seed, 'silver', n, tier).max; return { loot: { iron: Math.ceil(m / 2), coal: m }, dust: 6 }; }
+    if (id === 'pairs') return { loot: { lapis: 8, gold_ingot: 2 }, dust: 8 };
     return { loot: {}, dust: 0 };
   }
   /**
@@ -655,12 +701,21 @@
       const len = Math.min(gameById.notes.len, perfect ? gameById.notes.len : half ? 6 : Math.floor(num(res.len)));
       return { loot: {}, dust: Math.min(8, Math.floor(len / 2)), win: len >= 4, x: 0, best: len };
     }
+    if (id === 'silver') {
+      const m = board.max, sc = Math.max(0, Math.min(m, Math.floor(perfect ? m : half ? m / 2 : num(res.score))));
+      return { loot: sc ? { iron: Math.floor(sc / 2), coal: sc } : {}, dust: Math.min(6, Math.floor(sc / 8)), win: sc >= m * 0.5, x: sc >= m * 0.85 ? 1 : 0, best: sc };
+    }
+    if (id === 'pairs') {
+      const done = perfect || half || !!res.solved, turns = perfect ? 8 : half ? 16 : Math.max(8, Math.floor(num(res.turns, 99))), par = gameById.pairs.par;
+      if (!done) return { loot: {}, dust: 1, win: false, x: 0, best: 0 };
+      return { loot: { lapis: turns <= par ? 8 : 4, gold_ingot: turns <= 10 ? 2 : 0 }, dust: turns <= 10 ? 8 : turns <= par ? 6 : 3, win: true, x: turns <= 10 ? 1 : 0, best: 0 };
+    }
     return { loot: {}, dust: 0, win: false, x: 0, best: 0 };
   }
   /** Bank a finished round, clamped to what that round could ever pay. */
   function gameBank(s, id, rw) {
     const st = s.g[id]; if (!st || st.b >= st.n) return false;
-    const cap = gameMax(s.seed, id, st.b, tierOf(s));
+    const cap = gameMax(s.seed, id, st.b, tierOf(s), shaftLevel(s));
     Object.keys(obj(rw && rw.loot)).forEach((k) => { const c = Math.min(Math.floor(num(rw.loot[k])), cap.loot[k] || 0); if (c > 0) give(s, k, c); });
     s.dust += Math.min(Math.floor(num(rw && rw.dust)), cap.dust);
     st.b += 1;
@@ -899,7 +954,7 @@
   /* ---------- achievements and points ---------- */
   function stat(s, k) {
     switch (k) {
-      case 'breaks': case 'clicks': case 'life': case 'all': case 'pres': case 'jerry': case 'opened': case 'xn': case 'bed': case 'pk': case 'bif': return num(s[k]);
+      case 'breaks': case 'clicks': case 'life': case 'all': case 'pres': case 'jerry': case 'opened': case 'xn': case 'bed': case 'pk': case 'bif': case 'shL': return num(s[k]);
       case 'shw': return num(s.g.shaft && s.g.shaft.w);
       case 'known': return (s.known || []).length;
       case 'charms': return s.charms.length;
@@ -976,7 +1031,7 @@
   /* ---------- the server's check ----------
      The save check runs on the server only and is not in this file. The server plugs it in with useChecker. */
   let checker = null;
-  const INNER = { D, R, OREIDX, upById, BEDROCK, S_CRATE, recById, questById, rnd, clone, num, has, obj, sheepName, normalize, applyAlias, tierOf, genRun, levelOf, rate, clickFrac, bpOf, hitsBy, bedrockPossible, oreValue, clickFlat, relValue, oreMul, crateChance, offlineCap, dustGain, offlineMul, oreAt, isItem, pay, give, jerryReward, crateReward, applyCrate, enchCost, karmaEarned, karmaSpent, sockCost, recCost, stationFor, craft, markReached, broken, actLoot, act, gameMax, stepDone, refreshLore, checkAch, addEgg, addSecret, gate };
+  const INNER = { shaftLevel, D, R, OREIDX, upById, BEDROCK, S_CRATE, recById, questById, rnd, clone, num, has, obj, sheepName, normalize, applyAlias, tierOf, genRun, levelOf, rate, clickFrac, bpOf, hitsBy, bedrockPossible, oreValue, clickFlat, relValue, oreMul, crateChance, offlineCap, dustGain, offlineMul, oreAt, isItem, pay, give, jerryReward, crateReward, applyCrate, enchCost, karmaEarned, karmaSpent, sockCost, recCost, stationFor, craft, markReached, broken, actLoot, act, gameMax, stepDone, refreshLore, checkAch, addEgg, addSecret, gate };
   function useChecker(make) { checker = typeof make === 'function' ? make(INNER) : null; return !!checker; }
   const hasChecker = () => !!checker;
   function bound(prev, sent, opts) { if (!checker) throw new Error('The save check is not loaded.'); return checker(prev, sent, opts); }
@@ -1013,7 +1068,7 @@
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
     daily, dailyClaim, expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,
-    shaftCells, shaftCreepers, shaftMax, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore, brewMarks,
+    shaftCells, shaftCreepers, shaftMax, shaftClears, shaftLevel, shaftLv, shaftSize, shaftUp, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore, brewMarks,
     relicMul, relicOpen, buyRelic, railMake, railCheck, pixMake, pixClues, pixCheck, puzzleMake, puzzleCheck, RAIL, advTotal, advOpen, advMins, advReadyAt, advStart, advClaim, advQuit,
     trialList, trialsFor, trialsLeft,
     questAdvance, questGive, questClaim, stepDone, loreAllowed, refreshLore, addSecret, secretList,

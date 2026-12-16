@@ -94,16 +94,17 @@
   };
   function openSock(i) {
     const s = A.S, g = D.GENS[i];
-    const ids = Object.keys(D.SOCK.cost).filter((id) => oreById[id] && (num(s.inv[id]) > 0 || num(s.ores[id]) > 0));
+    // every ore that fits a socket in this realm and below; the ones you cannot pay for yet are greyed out
+    const ids = Object.keys(D.SOCK.cost).filter((id) => oreById[id] && (num(oreById[id].tier) <= C.tierOf(s) || num(s.inv[id]) > 0));
     let h = '<div class="im-modal mc-screen" role="dialog" aria-modal="true" aria-label="Socket"><h2>' + esc(g.name) + ': socket</h2><p class="im-ds">' + esc(g.flavor) + '</p><div class="im-inv">';
     ids.forEach((id) => {
       const have = num(s.inv[id]), need = D.SOCK.cost[id], can = have >= need && s.sock[i] !== id, key = i + ':' + id;
       const known = s.known.includes(key), tried = s.tried.includes(key);
-      h += '<button type="button" class="im-slot' + (known ? ' match' : tried ? ' tried' : '') + '" data-sk="' + id + '"' + (can ? '' : ' disabled') +
-        tipAttr(esc(oreById[id].name), ['Costs ' + need + ', you have ' + int(have) + '.', known ? '<span class="c-g">A perfect fit.</span>' : tried ? '<span class="c-7">Tried here before.</span>' : '']) + '>' + spr(oreSpr(id), 2) + '<span class="n">' + need + '</span></button>';
+      h += '<button type="button" class="im-slot' + (known ? ' match' : tried ? ' tried' : '') + (can ? ' can' : s.sock[i] === id ? ' on' : ' no') + '" data-sk="' + id + '"' + (can ? '' : ' disabled') +
+        tipAttr(esc(oreById[id].name), [s.sock[i] === id ? '<span class="c-g">In the socket now.</span>' : have >= need ? '<span class="c-g">Costs ' + need + ', you have ' + int(have) + '.</span>' : '<span class="c-r">Needs ' + need + ', you have ' + int(have) + '.</span>', known ? '<span class="c-g">A perfect fit.</span>' : tried ? '<span class="c-7">Tried here before.</span>' : '']) + '>' + spr(oreSpr(id), 2) + '<span class="n">' + need + '</span></button>';
     });
     if (!ids.length) h += '<p class="im-note">Mine some ore first.</p>';
-    h += '</div><p class="im-note">The stack is used up. A perfect fit shows a green slot next time.</p><div class="im-acts">' + btn('id="m-x"', 'Done') + '</div></div>';
+    h += '</div><p class="im-note">The stack is used up. Bright slots you can afford; grey ones need more ore. A perfect fit shows a green slot next time.</p><div class="im-acts">' + btn('id="m-x"', 'Done') + '</div></div>';
     A.openLayer(h);
     A.layer.querySelectorAll('[data-sk]').forEach((b) => { b.onclick = () => {
       const id = b.dataset.sk, r = C.socket(A.S, i, id); if (!r) { snd('error'); return; }
@@ -200,6 +201,13 @@
     if (!big && (rows.length > 2 || rows.some((r) => r.length > 2))) { A.toast('That needs a Crafting Table.'); snd('error'); return; }
     grid = Array(9).fill(null); rows.forEach((r, y) => r.forEach((c, x) => { grid[y * 3 + x] = c; })); snd('tick'); rebuild();
   }
+  /* what can go in the crafting grid: every ingredient of a grid recipe (and two that a hidden recipe needs) */
+  const GRIDDY = new Set(['golden_apple', 'diamond']);
+  D.RECIPES.forEach((r) => { if (r.grid) Object.values(r.key).forEach((k) => GRIDDY.add(k)); });
+  /* what does something when held: tools and food the world reacts to */
+  const HANDY = new Set(['compass', 'clock']);
+  D.ACTS.forEach((a) => { if (a.tool) HANDY.add(a.tool); Object.keys(a.consume || {}).forEach((k) => HANDY.add(k)); });
+  D.GAMES.forEach((g) => { if (g.tool) HANDY.add(g.tool); });
   function maxTimes(s, cost) { let m = Infinity; Object.keys(cost).forEach((k) => { m = Math.min(m, Math.floor(num(s.inv[k]) / cost[k])); }); return m === Infinity ? 0 : m; }
   WS.craft = {
     build(p) {
@@ -211,11 +219,11 @@
         '<p class="im-note" id="im-cnote">' + (big ? 'Pick an item below, then click the grid. Right click a cell to empty it.' : 'Your 2 by 2 grid. Four planks make a Crafting Table, which opens the 3 by 3 grid.') + '</p>' +
         '<div class="im-h">Your items' + (brush ? ': ' + esc(itemName(brush)) : '') + '</div><div class="im-inv" id="im-pal">';
       const keys = invKeys(s);
-      keys.forEach((k) => { h += '<button type="button" class="im-slot' + (brush === k ? ' on' : '') + '" data-brush="' + k + '"' + tipAttr(esc(itemName(k)), ['Click, then click the grid.']) + '>' + spr(itemSpr(k), 2) + '<span class="n">' + countTxt(s.inv[k]) + '</span></button>'; });
+      keys.forEach((k) => { const ok = GRIDDY.has(k); h += '<button type="button" class="im-slot' + (brush === k ? ' on' : '') + (ok ? '' : ' no') + '" data-brush="' + k + '"' + (ok ? '' : ' disabled') + tipAttr(esc(itemName(k)), [ok ? 'Click, then click the grid.' : '<span class="c-7">Not used in crafting.</span>']) + '>' + spr(itemSpr(k), 2) + '<span class="n">' + countTxt(s.inv[k]) + '</span></button>'; });
       if (!keys.length) h += '<p class="im-note">Nothing yet. Punch a tree in the village for logs.</p>';
       h += '</div><div class="im-h">Recipe book</div><div class="im-list">';
       const book = D.RECIPES.filter((r) => r.grid && (num(s.made[r.id]) > 0 || Object.values(r.key).some((k) => seen(s, k))));
-      book.forEach((r) => { const o = Object.keys(r.out)[0]; h += '<button type="button" class="im-row im-rec" data-rec="' + r.id + '">' + slot(itemSpr(o), r.out[o] > 1 ? r.out[o] : null) + '<span class="im-mid"><span class="im-nm">' + esc(itemName(o)) + '</span><span class="im-ds">' + Object.entries(C.recCost(r)).map(([k, v]) => v + ' ' + esc(itemName(k))).join(', ') + (r.small ? '' : '. Crafting Table.') + '</span></span></button>'; });
+      book.forEach((r) => { const o = Object.keys(r.out)[0], can = maxTimes(s, C.recCost(r)) > 0 && (big || r.small); h += '<button type="button" class="im-row im-rec ' + (can ? 'can' : 'no') + '" data-rec="' + r.id + '">' + slot(itemSpr(o), r.out[o] > 1 ? r.out[o] : null) + '<span class="im-mid"><span class="im-nm">' + esc(itemName(o)) + '</span><span class="im-ds">' + Object.entries(C.recCost(r)).map(([k, v]) => v + ' ' + esc(itemName(k))).join(', ') + (r.small ? '' : '. Crafting Table.') + '</span></span></button>'; });
       Object.keys(A.found).forEach((id) => { const pay = A.found[id]; if (!pay || !pay.out) return; const o = Object.keys(pay.out)[0]; h += '<button type="button" class="im-row im-rec secret" data-srec="' + id + '">' + slot(itemSpr(o)) + '<span class="im-mid"><span class="im-nm c-lp">' + esc(itemName(o)) + '</span><span class="im-ds">A recipe you found. ' + Object.entries(pay.in || {}).map(([k, v]) => v + ' ' + esc(itemName(k))).join(', ') + '.</span></span></button>'; });
       if (!book.length) h += '<p class="im-note">Recipes show up here once you have held one of their ingredients.</p>';
       p.innerHTML = h + '</div>';
@@ -286,7 +294,7 @@
       let h = '<div class="im-forge">' + slot(s.held ? itemSpr(s.held) : skinKey(s.skin)) + '<div class="im-mid"><div class="im-nm">In your hand: ' + (s.held ? esc(itemName(s.held)) : 'your pickaxe') + '</div><div class="im-ds">Click an item to hold it, then click something in the mine. Esc or a right click puts it away. Food and potions: click the hand slot to use them.</div></div>' + (s.held ? btn('data-hold=""', 'Put away', 'sm') : '') + '</div><div class="im-inv">';
       keys.forEach((k) => {
         const it = itemById[k], dur = it && it.dur ? it.dur - (C.toolUses(s, k) % it.dur) : 0;
-        h += '<button type="button" class="im-slot' + (s.held === k ? ' on' : '') + '" data-hold="' + (it ? k : '') + '"' + tipAttr(esc(itemName(k)), [it ? esc(it.desc) : 'Ore. Used by the forge, sockets and recipes.', dur ? 'Durability ' + dur + ' / ' + it.dur : '', it ? '<span class="c-7">Click to hold</span>' : '']) + '>' + spr(itemSpr(k), 2) + '<span class="n' + nlen(s.inv[k]) + '">' + countTxt(s.inv[k]) + '</span>' + (dur && dur < it.dur ? '<span class="im-dur"><i style="width:' + Math.round(dur / it.dur * 100) + '%"></i></span>' : '') + '</button>';
+        h += '<button type="button" class="im-slot' + (s.held === k ? ' on' : '') + (it ? (HANDY.has(k) ? ' use' : '') : ' no') + '" data-hold="' + (it ? k : '') + '"' + tipAttr(esc(itemName(k)), [it ? esc(it.desc) : '<span class="c-7">Ore: it cannot be held. Used by the forge, sockets and the furnace.</span>', dur ? 'Durability ' + dur + ' / ' + it.dur : '', it ? '<span class="c-7">Click to hold</span>' : '']) + '>' + spr(itemSpr(k), 2) + '<span class="n' + nlen(s.inv[k]) + '">' + countTxt(s.inv[k]) + '</span>' + (dur && dur < it.dur ? '<span class="im-dur"><i style="width:' + Math.round(dur / it.dur * 100) + '%"></i></span>' : '') + '</button>';
       });
       p.innerHTML = h + '</div>' + (keys.length ? '' : '<p class="im-note">Empty. Mine some ore.</p>');
     },
@@ -356,7 +364,9 @@
   }
 
   /* =================== 5. Journal: missions, lore, the depth map =================== */
-  const SHOWQ = { q_tools: () => true, q_wool: (s) => s.qd.includes('q_tools'), q_fish: (s) => C.markReached(s, 'lake'), q_sign: (s) => C.markReached(s, 'dungeon'), q_jerry: (s) => s.jerry >= 5, q_deep: (s) => C.markReached(s, 'city') };
+  const SHOWQ = { q_tools: () => true, q_wool: (s) => s.qd.includes('q_tools'), q_fish: (s) => C.markReached(s, 'lake'), q_sign: (s) => C.markReached(s, 'dungeon'), q_jerry: (s) => s.jerry >= 5, q_deep: (s) => C.markReached(s, 'city'),
+    q_pest: (s) => s.pres >= 1 && C.markReached(s, 'dungeon'), q_ruin: (s) => s.pres >= 2 && C.markReached(s, 'ruin'), q_dig: (s) => s.pres >= 1 && s.qd.includes('q_tools') && num(s.g.shaft && s.g.shaft.b) >= 3,
+    q_collect: (s) => s.qd.length >= 3, q_piglin: (s) => C.markReached(s, 'fortress'), q_ship: (s) => C.markReached(s, 'endship'), q_hush: (s) => C.markReached(s, 'shrieker') };
   const qVisible = (s, q) => num(s.q[q.id]) > 0 || s.qd.includes(q.id) || (SHOWQ[q.id] ? SHOWQ[q.id](s) : false);
   function stepProg(s, st) {
     if (st.t === 'made') return [num(s.made[st.id]), st.n];
@@ -383,7 +393,7 @@
       let h = '';
       D.QUESTS.filter((q) => qVisible(s, q)).forEach((q) => {
         const i = num(s.q[q.id]), done = s.qd.includes(q.id), ready = !done && i >= q.steps.length;
-        h += '<div class="im-quest' + (done ? ' done' : '') + '"><div class="im-nm">' + esc(q.name) + ' <span class="c-7">from ' + esc(q.giver) + '</span></div><ol>';
+        h += '<div class="im-quest' + (done ? ' done' : '') + '" data-q="' + q.id + '"><div class="im-nm">' + esc(q.name) + ' <span class="c-7">from ' + esc(q.giver) + '</span></div><ol>';
         q.steps.forEach((st, k) => {
           if (k > i) { h += '<li class="later">...</li>'; return; }
           const pg = k === i && !done ? stepProg(s, st) : null;
@@ -403,10 +413,12 @@
     map(p) {
       const s = A.S; jSig = s.breaks;
       let h = '<p class="im-note">Depth: ' + int(s.breaks) + ' blocks dug.</p><div class="im-list">';
-      D.MARKS.forEach((m) => {
-        const ok = s.breaks >= m.at, enc = D.ACTS.find((a) => a.mark === m.id && a.once), seen = enc && num(s.uses[enc.id]) > 0;
+      D.MARKS.slice().sort((a, b) => (a.tier || 0) - (b.tier || 0) || a.at - b.at).forEach((m) => {
+        const ok = C.markReached(s, m.id), deep = s.breaks >= m.at, enc = D.ACTS.find((a) => a.mark === m.id && a.once), seen = enc && num(s.uses[enc.id]) > 0;
+        const rep = D.ACTS.find((a) => a.target === m.id && !a.once), realm = m.tier ? D.PRESTIGE.tiers[m.tier] : '';
         h += '<div class="im-row' + (ok ? '' : ' off') + '">' + slot(ok ? 'mk_' + m.id : 'i_q') + '<div class="im-mid"><div class="im-nm">' + (ok ? esc(m.name) : '???') + ' <span class="c-7">' + int(m.at) + ' blocks</span></div><div class="im-ds">' +
-          (ok ? esc(m.desc) + (enc ? (seen ? ' <span class="c-g">Explored.</span>' : ' <span class="c-y">Click it in the wall.</span>') : '') : int(m.at - s.breaks) + ' more blocks.' + (s.held === 'compass' ? ' The needle points down.' : '')) + '</div>' + (ok ? '' : bar(s.breaks / m.at)) + '</div></div>';
+          (ok ? esc(m.desc) + (enc ? (seen ? ' <span class="c-g">Explored.</span>' : ' <span class="c-y">Click it in the wall.</span>') : '') + (rep && seen ? ' <span class="c-7">' + esc(rep.name) + ': click it' + (rep.consume ? ' holding ' + Object.keys(rep.consume).map((k) => rep.consume[k] + ' ' + esc(itemName(k))).join(', ') : '') + '.</span>' : '')
+            : (deep ? '' : int(m.at - s.breaks) + ' more blocks. ') + (realm ? '<span class="c-gold">Only in ' + esc(realm) + ' (Prestige ' + D.PRESTIGE.tierAt[m.tier] + ').</span>' : '') + (s.held === 'compass' ? ' The needle points down.' : '')) + '</div>' + (ok || deep ? '' : bar(s.breaks / m.at)) + '</div></div>';
       });
       p.innerHTML = h + '</div>';
     },
@@ -558,12 +570,12 @@
         h += '</div>';
       });
       const eggs = D.EGGS.filter((e) => want(s.eggs.includes(e.id)));
-      if (eggs.length) { h += '<div class="im-h">Just for fun</div><div class="im-advs">'; eggs.forEach((e) => { const ok = s.eggs.includes(e.id); h += '<div class="im-adv' + (ok ? ' done' : '') + '"><span class="im-frame">' + spr('fr_task' + (ok ? '_on' : '_off'), 2) + spr('i_star', 2, 'in') + '</span><div class="im-mid"><div class="im-nm"><span class="c-g">' + esc(e.name) + '</span> <span class="ap">' + e.ap + ' AP</span></div><div class="im-ds">' + esc(e.desc || e.hint || '') + '</div></div></div>'; }); h += '</div>'; }
+      if (eggs.length) { h += '<div class="im-h">Just for fun</div><div class="im-advs">'; eggs.forEach((e) => { const ok = s.eggs.includes(e.id); h += '<div class="im-adv' + (ok ? ' done' : '') + '" data-a="egg:' + e.id + '"><span class="im-frame">' + spr('fr_task' + (ok ? '_on' : '_off'), 2) + spr('i_star', 2, 'in') + '</span><div class="im-mid"><div class="im-nm"><span class="c-g">' + esc(e.name) + '</span> <span class="ap">' + e.ap + ' AP</span></div><div class="im-ds">' + esc(e.desc || e.hint || '') + (!ok && num(s.pres) < num(e.pres) ? ' <span class="c-gold">Shows up at Prestige ' + e.pres + '.</span>' : '') + '</div></div></div>'; }); h += '</div>'; }
       const found = Object.keys(s.sk || {}).filter((id) => A.found[id]);
-      if (f !== 'todo' && found.length) { h += '<div class="im-h">Secrets</div><div class="im-advs">'; found.forEach((id) => { const p2 = A.found[id], e = (A.secrets || []).find((x) => x.id === id) || {}; h += '<div class="im-adv done"><span class="im-frame">' + spr('fr_challenge_on', 2) + spr('i_eye', 2, 'in') + '</span><div class="im-mid"><div class="im-nm"><span class="c-lp">' + esc(p2.n || 'Secret') + '</span> <span class="ap">' + (e.ap || 0) + ' AP</span></div><div class="im-ds">' + esc(p2.d || '') + '</div></div></div>'; }); h += '</div>'; }
+      if (f !== 'todo' && found.length) { h += '<div class="im-h">Secrets</div><div class="im-advs">'; found.forEach((id) => { const p2 = A.found[id], e = (A.secrets || []).find((x) => x.id === id) || {}; h += '<div class="im-adv done" data-a="sec:' + esc(id) + '"><span class="im-frame">' + spr('fr_challenge_on', 2) + spr('i_eye', 2, 'in') + '</span><div class="im-mid"><div class="im-nm"><span class="c-lp">' + esc(p2.n || 'Secret') + '</span> <span class="ap">' + (e.ap || 0) + ' AP</span></div><div class="im-ds">' + esc(p2.d || '') + '</div></div></div>'; }); h += '</div>'; }
       if (f !== 'done' && sec > secFound) h += '<p class="im-note">' + (sec - secFound) + ' secrets are still hidden somewhere in the mine. Nobody wrote them down.</p>';
       p.innerHTML = h;
-      p.querySelectorAll('.im-adv[data-a]').forEach((r) => { const a = D.ACH.find((x) => x.id === r.dataset.a); aref.push({ a, r, b: $('.im-bar', r), t: $('.im-pg small', r) }); });
+      p.querySelectorAll('.im-adv[data-a]').forEach((r) => { const a = D.ACH.find((x) => x.id === r.dataset.a); if (!a) return; aref.push({ a, r, b: $('.im-bar', r), t: $('.im-pg small', r) }); });
       aSig = s.ach.length + ':' + s.eggs.length + ':' + Object.keys(s.sk || {}).length;
       this.upd();
     },
@@ -578,7 +590,9 @@
   let boardAt = 0, boardRows = null;
   const board = {
     build(p) {
-      p.innerHTML = '<div class="im-tablist" id="im-tl"><div class="im-tl-h">Loading...</div></div>';
+      // the board on top, and under it (scroll down) the Looks: skins, trails, charms and the supporter perks
+      p.innerHTML = '<div class="im-tablist" id="im-tl"><div class="im-tl-h">Loading...</div></div><div class="im-h im-looks-h" id="im-looks-h">Looks</div><div id="im-looks"></div>';
+      WS.looks.build($('#im-looks', p));
       if (boardRows && Date.now() - boardAt < 60000) { paintBoard(); return; }
       fetch(A.api + '/api/idle?action=board').then((r) => r.json()).then((d) => { boardRows = d.rows || []; boardAt = Date.now(); if (A.tab() === 'board') paintBoard(); })
         .catch(() => { if (A.tab() === 'board') htm($('#im-tl'), '<div class="im-tl-h">The board is not reachable right now.</div>'); });
@@ -778,7 +792,7 @@
     else if (d.perk) { cfg()[d.perk] = cfg()[d.perk] === false; A.saveCfg(); snd(cfg()[d.perk] === false ? 'tick' : 'select'); if (d.perk === 'pBadge') A.dirty('badge'); rebuild(); }
     else if (d.ptarget) { const L = [1, 2, 5, 10, 25, 50, 100, 250, 1000]; cfg().target = L[(L.indexOf(cfg().target) + 1) % L.length] || 10; A.saveCfg(); snd('tick'); rebuild(); }
     else if (d.give) { if (C.questGive(s, d.give)) { snd('confirm'); A.toast('Handed over.'); A.newAch(); A.dirty('quest'); journal.upd(true); } else snd('error'); }
-    else if (d.claim) { const q = D.QUESTS.find((x) => x.id === d.claim); if (C.questClaim(s, d.claim)) { snd('j2'); A.achToast(q.name, 'i_book', 'g', 0, 'Mission Complete!'); if (q.reward.lore) setTimeout(() => A.lorePage(q.reward.lore), 600); A.newAch(); A.dirty('quest'); journal.upd(true); } }
+    else if (d.claim) { const q = D.QUESTS.find((x) => x.id === d.claim); if (C.questClaim(s, d.claim)) { snd('j2'); A.achToast(q.name, 'i_book', 'g', 0, 'Mission Complete!', 'quest:' + q.id); if (q.reward.lore) setTimeout(() => A.lorePage(q.reward.lore), 600); A.newAch(); A.dirty('quest'); journal.upd(true); } }
     else if (d.lore) A.lorePage(d.lore);
     else if (d.karma) { if (C.buyKarma(s, d.karma)) { snd('confirm'); A.dirty('karma'); pres.upd(); } else snd('error'); }
     else if (t.id === 'im-prest') doPrestige();
@@ -787,9 +801,8 @@
   });
   panel.addEventListener('contextmenu', (e) => { const c = e.target.closest('[data-cell]'); if (c) { e.preventDefault(); grid[Number(c.dataset.cell)] = null; c.innerHTML = ''; snd('tick'); craftResult(); } });
 
-  /* Looks: skins, trails, charms and the supporter perks. Its own hotbar tab, after the Leaderboard, so it is easy to find. */
-  const looks = { build(p) { WS.looks.build(p); }, upd() {} };
-  Object.assign(A.tabs, { mine, ups, work, journal, raid, pres, ach, board, looks });
+  /* Looks (skins, trails, charms and the supporter perks) sit under the Leaderboard, so the hotbar has 9 slots like Minecraft's. */
+  Object.assign(A.tabs, { mine, ups, work, journal, raid, pres, ach, board });
   /* the advancements tab keeps one scroll position per filter */
   Object.defineProperty(ach, 'sub', { get: () => cfg().ach || 'all' });
 });

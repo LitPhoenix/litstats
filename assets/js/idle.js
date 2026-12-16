@@ -218,11 +218,15 @@
     sfx(frame === 'c' ? 'levelup' : 'xp'); paintAP();
   }
   /** Open the Advancements menu with the filter off if it would hide this one, scroll to it and flash it. */
+  /** id: an achievement id, 'egg:<id>', 'sec:<id>' or 'quest:<id>' (a mission opens the Journal instead). */
   function showAdvancement(id) {
-    if (cfg.ach && cfg.ach !== 'all') { cfg.ach = 'all'; saveCfg(); }
     if (layer && !layer.hidden && !layer.dataset.lock) closeLayer();
-    if (tab === 'ach') { panel.innerHTML = ''; A.tabs.ach.build(panel); } else showTab('ach');
-    const r = id && panel.querySelector('.im-adv[data-a="' + id + '"]'); if (!r) return;
+    const q = /^quest:/.test(id || '');
+    if (!q && cfg.ach && cfg.ach !== 'all') { cfg.ach = 'all'; saveCfg(); }
+    if (q) showTab('journal', 'quests');
+    else if (tab === 'ach') { panel.innerHTML = ''; A.tabs.ach.build(panel); } else showTab('ach');
+    const sel = q ? '.im-quest[data-q="' + id.slice(6) + '"]' : '.im-adv[data-a="' + id + '"]';
+    const r = id && panel.querySelector(sel); if (!r) return;
     const pr = panel.getBoundingClientRect(), rr = r.getBoundingClientRect();
     panel.scrollTop += rr.top - pr.top - (panel.clientHeight - rr.height) / 2;
     r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
@@ -243,7 +247,7 @@
   function egg(id) {
     if (!C.addEgg(S, id)) return false;
     const e = D.EGGS.find((x) => x.id === id);
-    achToast(e.name, 'i_star', 't', e.ap); dirty('egg');
+    achToast(e.name, 'i_star', 't', e.ap, null, 'egg:' + id); dirty('egg');
     return true;
   }
 
@@ -332,7 +336,7 @@
       const got = await openWith(e, Uint8Array.from(k.match(/../g), (h) => parseInt(h, 16)));
       if (got) FOUND[id] = got.pay;
     }
-    if (A.tabs[tab] && (tab === 'ach' || tab === 'work' || tab === 'looks')) showTab(tab);
+    if (A.tabs[tab] && (tab === 'ach' || tab === 'work' || tab === 'board')) showTab(tab);
   }
   const FOUND = {}; // payloads opened this visit (recipes the crafting grid can now make)
   A.found = FOUND;
@@ -350,14 +354,14 @@
       FOUND[id] = got.pay;
       if (S.sk[id]) return { id, pay: got.pay }; // already found: still opens the recipe
       S.sk[id] = got.key;
-      secretFx(got.pay, e); dirty('secret');
+      secretFx(got.pay, e, id); dirty('secret');
       C.questAdvance(S); newAch();
       return { id, pay: got.pay };
     }
     return null;
   }
-  function secretFx(p, e) {
-    achToast(p.n || 'Secret', e.k === 'recipe' ? itemSpr(Object.keys(p.out || {})[0] || 'i_book') : 'i_eye', 'c', e.ap, 'Secret Found!');
+  function secretFx(p, e, id) {
+    achToast(p.n || 'Secret', e.k === 'recipe' ? itemSpr(Object.keys(p.out || {})[0] || 'i_book') : 'i_eye', 'c', e.ap, 'Secret Found!', id ? 'sec:' + id : null);
     if (p.msg) setTimeout(() => toast(esc(p.msg)), 700);
     const fx = p.fx, sc = $('#im-scene');
     if (fx === 'ghost') ghost();
@@ -442,7 +446,31 @@
   ];
   const wallKey = (t, r) => { const f = FILL[t], tot = f.reduce((a, x) => a + x[1], 0); let v = r * tot; for (const x of f) { if ((v -= x[1]) < 0) return x[0] === 'bg' || x[0] === 'stone' ? BG[t] : oreSpr(x[0]); } return BG[t]; };
   /* where the landmarks show in the wall once you have dug that far (tile column, row) */
-  const MARKPOS = { lake: [1, 3], dungeon: [10, 3], temple: [2, 0], hut: [9, 0], geode: [0, 5], city: [11, 5], hold: [5, 5] };
+  const MARKPOS = { lake: [1, 3], dungeon: [10, 3], temple: [2, 0], hut: [9, 0], geode: [0, 5], city: [11, 5], hold: [5, 5], ruin: [0, 1], fortress: [11, 1], endship: [3, 4], shrieker: [8, 4] };
+  /* The village grass and leaves take the colours of the realm you mine in: green, crimson nylium, chorus purple, sculk. */
+  const GRASS_FROM = ['#b6ee78', '#78c84a', '#4aa23c', '#2f7a35', '#1f4a2a'];
+  const GRASS_TO = [null,
+    ['#f0707a', '#c0303e', '#8a1a2a', '#5e1020', '#3a0a14'],
+    ['#ecdcff', '#b48ad8', '#8a5fa8', '#6a4088', '#3e2458'],
+    ['#6ff6e6', '#22a0a0', '#0f6a72', '#0b4450', '#062a32']];
+  const SCENES = [];
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  /** The village backdrop for realm t (made once from the scene picture, by swapping the grass colours). */
+  function sceneFor(t) {
+    if (!t || !SCENE || !SCENE.width || !GRASS_TO[t]) return SCENE;
+    if (SCENES[t]) return SCENES[t];
+    const c = document.createElement('canvas'); c.width = SCENE.width; c.height = SCENE.height;
+    const g = c.getContext('2d'); g.drawImage(SCENE, 0, 0);
+    try {
+      const im = g.getImageData(0, 0, c.width, c.height), d = im.data, map = new Map();
+      GRASS_FROM.forEach((f, i) => map.set(hexRgb(f).join(','), hexRgb(GRASS_TO[t][i])));
+      for (let i = 0; i < d.length; i += 4) { const to = map.get(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); if (to) { d[i] = to[0]; d[i + 1] = to[1]; d[i + 2] = to[2]; } }
+      g.putImageData(im, 0, 0);
+    } catch (e) { return SCENE; }
+    return (SCENES[t] = c);
+  }
+  /** The repeat find at a realm landmark, if it has one. */
+  const markAct = (id) => D.ACTS.find((a) => a.target === id && !a.once) || null;
   const TORCH = [8, 1];
   const covered = (c, r) => (c >= 4 && c <= 7 && r <= 3) || (r === 2);
   let frameN = 0, wallOres = [], worldTier = -1;
@@ -455,7 +483,7 @@
     const t = C.tierOf(S), g = wx;
     if (t !== worldTier) { worldTier = t; Object.keys(groupSeen).forEach((k) => { if (k.indexOf('wall-') >= 0) delete groupSeen[k]; }); groupFired.clear(); }
     g.clearRect(0, 0, 192, 160);
-    if (SCENE && SCENE.width) g.drawImage(SCENE, 0, 0);
+    const sc = sceneFor(t); if (sc && sc.width) g.drawImage(sc, 0, 0);
     TREES.forEach(([x, y], i) => { if (sheared[i] > now()) { g.fillStyle = '#0c1030'; g.globalAlpha = 0.55; g.fillRect(x - 6, y - 12, 13, 10); g.globalAlpha = 1; } });
     g.drawImage(ATLAS, ART.map.cloud[0], ART.map.cloud[1], 32, 12, cloudX(), 7, 32, 12);
     tileOf('moon' + (cfg.moon || 0), g, 164, 4);
@@ -478,14 +506,17 @@
     }
     // landmarks you have reached sit in the wall; the ones you have not visited glint
     D.MARKS.forEach((m) => {
-      if (S.breaks < m.at) return; const [c, r] = MARKPOS[m.id];
+      if (!C.markReached(S, m.id) || !MARKPOS[m.id]) return; const [c, r] = MARKPOS[m.id];
       tileOf('mk_' + m.id, g, c * 16, 64 + r * 16);
       const k = ores.indexOf(c + ',' + r); if (k >= 0) ores.splice(k, 1);
-      const enc = D.ACTS.find((a) => a.mark === m.id && a.once);
-      if (enc && !S.uses[enc.id] && (frameN >> 2) % 2) { g.fillStyle = '#fff3a0'; g.fillRect(c * 16 + 13, 64 + r * 16 + 1, 2, 2); }
+      const enc = D.ACTS.find((a) => a.mark === m.id && a.once), rep = markAct(m.id);
+      // a glint: a first visit waiting, or a repeat find that is ready again
+      const glint = (enc && !S.uses[enc.id]) || (rep && enc && S.uses[enc.id] && !(S.last[rep.id] && srvNow() - S.last[rep.id] < rep.every * 1000));
+      if (glint && (frameN >> 2) % 2) { g.fillStyle = '#fff3a0'; g.fillRect(c * 16 + 13, 64 + r * 16 + 1, 2, 2); }
     });
     if (C.markReached(S, 'hut')) { tileOf('it_rtorch', g, TORCH[0] * 16, 64 + TORCH[1] * 16); const k = ores.indexOf(TORCH.join(',')); if (k >= 0) ores.splice(k, 1); }
     wallOres = ores;
+    drawLife(g);
     const mx = 112 + Math.abs(((frameN / 2) % 40) - 20);
     tileOf((frameN >> 2) % 2 ? 'miner1' : 'miner0', g, mx, 31);
     const hk = S.skin && S.skin !== 'default' && ART.map['held_' + S.skin] ? 'held_' + S.skin : 'held_' + D.FORGE[S.pk || 0].id;
@@ -501,9 +532,10 @@
     if (paused) return;
     const r = wc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 192, y = (e.clientY - r.top) / r.height * 160, [fx, fy] = fxAt(e);
     lastAct = now();
+    if (lifeClick(x, y, e, fx, fy)) return;
     // landmarks and the torch
     for (const m of D.MARKS) {
-      if (S.breaks < m.at) continue; const [c, rr] = MARKPOS[m.id];
+      if (!C.markReached(S, m.id) || !MARKPOS[m.id]) continue; const [c, rr] = MARKPOS[m.id];
       if (x >= c * 16 && x < c * 16 + 16 && y >= 64 + rr * 16 && y < 80 + rr * 16) { landmark(m, e); touch('mark', m.id, C.marks(S)); return; }
     }
     if (C.markReached(S, 'hut') && x >= TORCH[0] * 16 && x < TORCH[0] * 16 + 16 && y >= 64 + TORCH[1] * 16 && y < 80 + TORCH[1] * 16) { poke('redstone_torch'); snd('latch'); emit(fx, fy, { n: 8, colors: ['#ff2a1a', '#ff8a74'], speed: 2, size: [2, 3], life: [20, 40], g: -0.05, glow: true }); return; }
@@ -537,11 +569,71 @@
     if (x >= 7 && x <= 39 && y >= 20 && y <= 46) { poke('cabin'); snd('punch', { gain: 0.5 }); bubble('Nobody is home. Probably mining.', e.clientX - $('#im-scene').getBoundingClientRect().left, y / 160 * $('#im-scene').clientHeight, 2200); egg('cabin'); return; }
     const cx0 = cloudX(); if (x >= cx0 && x <= cx0 + 32 && y >= 6 && y <= 19) { poke('cloud'); emit(fx, fy, { n: 10, colors: ['#a898d0', '#ffffff'], speed: 2, size: [2, 4], life: [30, 50], g: 0 }); egg('cloud'); }
   });
+  /* ---------- village life: a cat on the roof, a chicken, a campfire, bats in the mine, fireflies at night ---------- */
+  // the cat sits warming itself by the campfire, between the bed and the shaft (feet on the grass line, row 47)
+  const CAT = [72, 33], FIRE = [60, 32];
+  /* the village grows with you: each of these shows up at the prestige its egg names (P0 chicken, P1 campfire,
+     P2 bats, P3 the cat, P5 fireflies) */
+  const lifeOn = (id) => { const e = D.EGGS.find((x) => x.id === id); return !!S && (S.pres || 0) >= ((e && e.pres) || 0); };
+  const chickX = () => { const p = (frameN / 3) % 80; return 140 + (p < 40 ? p : 80 - p); };
+  const chickFlip = () => (frameN / 3) % 80 >= 40;
+  // a bat crosses the mine every 40 seconds or so, for 5 seconds; its path is the same for everyone at that moment
+  function batAt() {
+    const t = now() / 1000, cyc = Math.floor(t / 40), ph = t - cyc * 40; if (ph > 5) return null;
+    const dir = cyc % 2 ? 1 : -1, x = dir > 0 ? -16 + ph * 42 : 192 - ph * 42, y = 54 + Math.sin(ph * 5) * 6 + (cyc % 3) * 14;
+    return [x, y];
+  }
+  const nightNow = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
+  const FLIES = [[120, 30], [146, 26], [170, 30], [60, 26], [186, 22]];
+  const flyAt = (i) => { const [bx, by] = FLIES[i], t = frameN / 8 + i * 2; return [bx + Math.sin(t) * 5, by + Math.cos(t * 1.3) * 4]; };
+  let flyGone = {};
+  function drawLife(g) {
+    if (lifeOn('cat')) tileOf('cat', g, CAT[0], CAT[1]);
+    if (lifeOn('campfire')) tileOf((frameN >> 1) % 2 ? 'fire0' : 'fire1', g, FIRE[0], FIRE[1]);
+    if (lifeOn('campfire') && !reduce && frameN % 3 === 0) { g.fillStyle = 'rgba(200,200,210,.35)'; g.fillRect(FIRE[0] + 7 + ((frameN >> 2) % 3), FIRE[1] - ((frameN >> 1) % 8), 2, 2); }
+    const cx = chickX();
+    if (chickFlip()) { g.save(); g.translate(cx * 2 + 16, 0); g.scale(-1, 1); tileOf('chicken', g, cx, 33); g.restore(); } else tileOf('chicken', g, cx, 33);
+    const b = lifeOn('bat') && batAt(); if (b) tileOf((frameN >> 1) % 2 ? 'bat0' : 'bat1', g, Math.round(b[0]), Math.round(b[1]));
+    if (lifeOn('firefly') && nightNow()) FLIES.forEach((f, i) => { if (flyGone[i] > now()) return; const [x, y] = flyAt(i); g.fillStyle = (frameN + i * 3) % 6 < 4 ? '#f6ff8a' : '#8a9a30'; g.fillRect(Math.round(x), Math.round(y), 1, 1); });
+  }
+  const STORIES = ['The hermit says the first miner never came back up. He also says that about Tuesdays.', 'Somebody carved "never dig straight down" into the log. Then dug straight down.',
+    'They say Jerry was a villager once. He says he was a mayor.', 'The cat turned up one night and sat by the fire. Nobody knows who feeds it.', 'Listen. The creepers are quiet tonight.',
+    'A miner once found a diamond in the campfire ashes. Probably a lie. Keep looking.', 'If the bed explodes, you are in the Nether. Or you are playing Bed Wars.'];
+  /** Village life clicks. Returns true when something was hit. */
+  function lifeClick(x, y, e, fx, fy) {
+    const sc = $('#im-scene'), bx = (px) => px / 192 * sc.clientWidth, by = (py) => py / 160 * sc.clientHeight;
+    if (lifeOn('firefly') && nightNow()) for (let i = 0; i < FLIES.length; i++) {
+      if (flyGone[i] > now()) continue; const [fxp, fyp] = flyAt(i);
+      if (Math.hypot(x - fxp, y - fyp) < 5) { flyGone[i] = now() + 30000; poke('firefly'); stars(fx, fy, '#f6ff8a', 8); snd('tick', { rate: 1.6 }); egg('firefly'); return true; }
+    }
+    const b = lifeOn('bat') && batAt();
+    if (b && x >= b[0] && x < b[0] + 16 && y >= b[1] + 4 && y < b[1] + 12) { poke('bat'); snd('tick', { rate: 2 }); emit(fx, fy, { n: 6, colors: ['#4a3a2a', '#ff4040'], speed: 3, size: [2, 2], life: [14, 24], g: 0 }); egg('bat'); return true; }
+    if (lifeOn('cat') && x >= CAT[0] + 1 && x < CAT[0] + 15 && y >= CAT[1] + 6 && y < CAT[1] + 15) {
+      poke('cat'); egg('cat'); snd('pluck', { rate: 1.5 });
+      bubble(S.held === 'cod' || S.held === 'salmon' ? 'The cat stares at the fish. Then at you.' : ['Meow.', 'Mrrp?', 'Purrrr.', 'The cat ignores you.', '*slow blink*'][S.pok.cat % 5], bx(CAT[0] + 8), by(CAT[1] + 4), 2000);
+      return true;
+    }
+    const cx = chickX();
+    if (x >= cx + 4 && x < cx + 15 && y >= 37 && y < 48) { poke('chicken'); egg('chicken'); snd('pluck', { rate: 1.8 }); emit(fx, fy, { n: 6, colors: ['#ffffff', '#f4f4f4'], speed: 2, size: [2, 2], life: [20, 34], g: 0.1 }); bubble('Bawk!', bx(cx + 8), by(36), 1200); return true; }
+    if (lifeOn('campfire') && x >= FIRE[0] + 2 && x < FIRE[0] + 14 && y >= FIRE[1] + 5 && y < FIRE[1] + 16) {
+      poke('campfire'); egg('campfire'); snd('tick', { rate: 0.7 }); emit(fx, fy, { n: 8, colors: ['#ffe060', '#ff9a2a', '#ff4a1a'], speed: 2, size: [1, 2], life: [20, 40], g: -0.05 });
+      bubble(S.held === 'flint_steel' ? 'It is already lit.' : STORIES[S.pok.campfire % STORIES.length], bx(FIRE[0] + 8), by(FIRE[1] + 2), 3600);
+      return true;
+    }
+    return false;
+  }
   function landmark(m, e) {
     poke(m.id); const enc = D.ACTS.find((a) => a.mark === m.id && a.once);
     if (enc && !S.uses[enc.id]) {
       const r = doAct(enc.id, e);
-      if (r) { banner(m.name.toUpperCase(), '#fff3a0'); snd('j1'); stars(...fxAt(e), '#fff3a0', 18); }
+      if (r) { banner(m.name.toUpperCase(), '#fff3a0'); snd('j1'); stars(...fxAt(e), '#fff3a0', 18); const rep = markAct(m.id); if (rep) setTimeout(() => toast(esc(rep.name) + ': click the ' + esc(m.name) + ' again' + (rep.consume ? ' while holding ' + esc(Object.keys(rep.consume).map((k) => rep.consume[k] + ' ' + itemName(k)).join(', ')) : '') + '. It works again every ' + (rep.every >= 60 ? Math.round(rep.every / 60) + ' minutes' : rep.every + ' seconds') + '.', 'ach', 'mk_' + m.id), 1200); }
+      return;
+    }
+    const rep = markAct(m.id);
+    if (rep) {
+      const need = rep.consume ? Object.keys(rep.consume)[0] : null;
+      if (need && S.held !== need) { toast(esc(rep.name) + ': hold ' + (rep.consume[need] > 1 ? rep.consume[need] + ' ' : 'a ') + esc(itemName(need)) + ' (Workshop, Chest) and click it.', '', itemSpr(need)); snd('tick'); return; }
+      if (doAct(rep.id, e)) { snd('confirm'); stars(...fxAt(e), '#fff3a0', 10); }
       return;
     }
     snd('select'); A.showTab && showTab('journal', 'map');
@@ -695,9 +787,18 @@
     if (sp || o.timed) fire('break:' + (sp || o.id));
     nightCheck();
     if (Math.random() < 0.0015) spawnApple();
-    const before = C.marks(S).length;
-    newAch(); newBlock(); paint(true);
-    if (C.marks(S).length > before) { const m = D.MARKS[C.marks(S).length - 1]; banner('FOUND: ' + m.name.toUpperCase(), '#fff3a0'); snd('j2'); toast('<span class="c-y">' + esc(m.name) + '</span><br>' + esc(m.desc) + ' It is in the wall now. Click it.', 'ach', 'mk_' + m.id); dirty('mark'); }
+    newAch(); newBlock(); paint(true); markWatch();
+  }
+  /* New landmarks: found by digging, and the realm ones by reaching their realm too (a prestige can open one). */
+  let marksKnown = null;
+  function markWatch() {
+    const now = C.marks(S);
+    if (!marksKnown) { marksKnown = new Set(now); return; }
+    now.filter((id) => !marksKnown.has(id)).forEach((id) => {
+      marksKnown.add(id); const m = D.MARKS.find((x) => x.id === id);
+      banner('FOUND: ' + m.name.toUpperCase(), '#fff3a0'); snd('j2');
+      toast('<span class="c-y">' + esc(m.name) + '</span><br>' + esc(m.desc) + ' It is in the wall now. Click it.', 'ach', 'mk_' + m.id); dirty('mark'); drawWorld();
+    });
   }
   $('#im-block').addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') { paceHit(e); hit(e); } });
   let keyHitAt = 0;
@@ -729,6 +830,7 @@
     const got = await openSecret(e, on); sheepLook(got && got.pay.fx);
   }
   function jerrySoon(first) { clearTimeout(jerryTimer); const f = S.karma.includes('k_jerry') ? 0.6 : 1; jerryTimer = setTimeout(spawnJerry, (first ? 40000 : rand(70000, 160000)) * f); }
+  A.bubble = (t, x, y, ms) => bubble(t, x, y, ms);
   function bubble(text, x, y, ms) {
     const b = $('#im-bubble'); b.textContent = text; b.hidden = false; b.style.left = Math.max(4, Math.min(x, $('#im-scene').clientWidth - 230)) + 'px'; b.style.top = Math.max(4, y - 40) + 'px';
     clearTimeout(bubble.t); bubble.t = setTimeout(() => { b.hidden = true; }, ms || 2600);
@@ -770,6 +872,7 @@
     a.addEventListener('pointerdown', (e) => { e.stopPropagation(); onClick(a, e); });
     setTimeout(() => a.remove(), secs * 1000 + 300); return a;
   }
+  A.spawnSheep = () => spawnSheep(); // for the local test build only (the live page never hands A out)
   function sheepSoon(first) { setTimeout(() => { if (!document.hidden && !paused) spawnSheep(); sheepSoon(); }, first ? rand(15000, 35000) : rand(60000, 140000)); }
   function spawnSheep() {
     const sheep = walker('sheep', 'im-sheep', 24, (a, e) => {
@@ -874,7 +977,7 @@
 
   /* ---------- the hotbar and the menu window ---------- */
   const TABS = [['mine', 'Mine', 'pick'], ['ups', 'Upgrades', 'i_anvil'], ['work', 'Workshop', 'i_table'], ['games', 'Game Menu', 'i_compass'], ['journal', 'Journal', 'i_book'],
-    ['raid', 'Raids', 'bed'], ['pres', 'Prestige', 'i_xp'], ['ach', 'Advancements', 'i_star'], ['board', 'Leaderboard', 'i_banner'], ['looks', 'Looks', 'i_charm']];
+    ['raid', 'Raids', 'bed'], ['pres', 'Prestige', 'i_xp'], ['ach', 'Advancements', 'i_star'], ['board', 'Leaderboard and Looks', 'i_banner']];
   A.TABS = TABS;
   let tab = 'mine';
   const panel = $('#im-panel');
@@ -883,7 +986,7 @@
     const bar = $('#im-tabs'); bar.innerHTML = '';
     TABS.forEach(([id, name, icon], i) => {
       const b = el('button', 'im-hb'); b.type = 'button'; b.dataset.tab = id; b.setAttribute('role', 'tab'); b.title = name + ' (' + (i + 1) + ')';
-      b.appendChild(sprEl(icon, 2)); b.appendChild(el('span', 'im-hb-n', String(i + 1))); b.appendChild(el('i', 'im-hb-dot'));
+      b.appendChild(sprEl(icon, 3)); b.appendChild(el('span', 'im-hb-n', String(i + 1))); b.appendChild(el('i', 'im-hb-dot'));
       bar.appendChild(b);
     });
     bar.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { snd('select'); showTab(b.dataset.tab); } });
@@ -906,6 +1009,7 @@
     if (t.subs) { sb.hidden = false; sb.innerHTML = t.subs.map(([k, n]) => '<button type="button" class="im-subb' + (k === t.sub ? ' on' : '') + '" data-sub="' + k + '">' + esc(n) + '</button>').join(''); }
     else { sb.hidden = true; sb.innerHTML = ''; }
     panel.innerHTML = ''; t.build(panel);
+    if (A.afterTab) A.afterTab(id, t.sub || ''); // idle-guide.js: the first-visit intro for this menu
     panel.scrollTop = cfg.scroll[id + ':' + (t.sub || '')] || 0;
     paintHotbar();
   }
@@ -1101,7 +1205,7 @@
     raf(frame);
   }
   function tickSlow() {
-    upd(); paintStatus(); paintHotbar(); paintF3(); paintAP(); clockCheck();
+    upd(); paintStatus(); paintHotbar(); paintF3(); paintAP(); clockCheck(); markWatch();
     newAch(); paintSyn(); autos(); syncTick();
     if (mode !== 'synced' && now() - localAt > 5000) saveLocal();
     const idleMin = (now() - lastAct) / 60000;
@@ -1227,6 +1331,9 @@
     const ld = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(i); i.src = src; });
     return Promise.all([ld(ART.atlas + (ART.v ? '?v=' + ART.v : '')), ld(ART.scene + (ART.v ? '?v=' + ART.v : ''))]).then((a) => { ATLAS = a[0]; SCENE = a[1]; });
   }
+  /* the walkers (Jerry, sheep, the apple, the creeper) grow with the scene, so they stay the same size against the world */
+  function actScale() { const w = $('#im-scene').clientWidth || 430; $('#im-scene').style.setProperty('--act', String(Math.max(1, Math.min(2.4, w / 430)).toFixed(2))); }
+  if (window.ResizeObserver) new ResizeObserver(actScale).observe($('#im-scene')); else window.addEventListener('resize', actScale);
   function start() {
     (window.LMParts || []).forEach((f) => f(A));
     document.querySelectorAll('[data-spr]').forEach((e) => setSpr(e, e.dataset.spr, Number(e.dataset.sc) || 2));

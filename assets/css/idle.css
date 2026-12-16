@@ -106,7 +106,7 @@ button.im-slot:disabled { cursor: default; }
 .im-dur i { display: block; height: 100%; background: #55ff55; }
 
 /* ---------- the stage: scene, xp bar, status slots ---------- */
-.im-scene { position: relative; width: 100%; aspect-ratio: 192 / 160; overflow: hidden; touch-action: manipulation; background: #0c1030; user-select: none; -webkit-user-select: none; border: 2px solid #000; box-sizing: border-box; }
+.im-scene { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 192 / 160; overflow: hidden; touch-action: manipulation; background: #0c1030; user-select: none; -webkit-user-select: none; border: 2px solid #000; box-sizing: border-box; }
 .im-scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #im-fx { pointer-events: none; z-index: 6; }
 .im-scene.shake { animation: im-shake .28s; }
@@ -120,7 +120,9 @@ button.im-slot:disabled { cursor: default; }
 .im-ghost::before, .im-ghost::after { content: ''; position: absolute; top: 9px; width: 6px; height: 4px; background: #fff; }
 .im-ghost::before { left: 5px; } .im-ghost::after { right: 5px; }
 .im-actors { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.im-actors > * { pointer-events: auto; }
+.im-actors > * { pointer-events: auto; scale: var(--act, 1); transform-origin: 50% 100%; }
+/* walkers stand on the grass line (scene row 47): each one grows from its feet, so a bigger scene never lifts it */
+.im-actors > .im-sheep { transform-origin: 50% 68.75%; }
 .im-block { position: absolute; left: 37.5%; top: 35%; width: 25%; height: 30%; border: 0; padding: 0; background: none; z-index: 4; transition: transform .06s; }
 .im-block canvas { width: 100%; height: 100%; display: block; }
 .im-block:active, .im-block.hit { transform: scale(.93) rotate(-1.5deg); }
@@ -128,28 +130,28 @@ button.im-slot:disabled { cursor: default; }
 .im-block.bedrock { filter: drop-shadow(0 0 10px #000) drop-shadow(0 0 6px #ff5a5a); animation: im-throb .5s ease-in-out infinite alternate; }
 .im-block.pop-in { animation: im-popin .18s ease-out; }
 .im-timer { position: absolute; left: 22%; right: 22%; top: 22%; z-index: 7; text-align: center; pointer-events: none; }
-.im-timer-t { font-size: 12px; color: #fff; text-shadow: 2px 2px 0 #000; margin-bottom: 3px; white-space: nowrap; }
+.im-timer-t { font-size: clamp(12px, 2.4cqw, 18px); color: #fff; text-shadow: 2px 2px 0 #000; margin-bottom: 3px; white-space: nowrap; }
 .im-timer-b { height: 7px; background: #000a; border: 1px solid #000; }
 .im-timer-b i { display: block; height: 100%; width: 100%; background: #ff5555; }
 .im-pops { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
 .im-pop { position: absolute; font-size: 18px; color: #fff; text-shadow: 2px 2px 0 #000; white-space: nowrap; animation: im-float 1s ease-out forwards; }
 .im-pop.big { font-size: 24px; color: var(--c, #55ffff); }
 .im-hud { position: absolute; left: 0; right: 0; top: 1.5%; text-align: center; z-index: 7; pointer-events: none; }
-.im-ore { font-size: clamp(22px, 3.4vw, 36px); line-height: 1.05; color: #fff; text-shadow: 3px 3px 0 #3f3f3f; letter-spacing: 1px; }
-.im-per { font-size: 12px; color: #e0e0e0; text-shadow: 2px 2px 0 #222; margin-top: 2px; }
+.im-ore { font-size: clamp(22px, 7.5cqw, 64px); line-height: 1.05; color: #fff; text-shadow: 3px 3px 0 #3f3f3f; letter-spacing: 1px; }
+.im-per { font-size: clamp(12px, 2.6cqw, 20px); color: #e0e0e0; text-shadow: 2px 2px 0 #222; margin-top: 2px; }
 .im-frenzy { position: absolute; right: 2%; top: 15%; z-index: 7; font-size: 12px; color: #ffff55; text-shadow: 2px 2px 0 #3f3f15; background: rgba(0, 0, 0, .55); padding: 4px 8px; animation: im-pulse .6s ease-in-out infinite; }
 .im-f3 { position: absolute; left: 1.5%; top: 1.5%; z-index: 9; font-size: 11px; line-height: 1.45; color: #e0e0e0; text-shadow: 1px 1px 0 #000; white-space: pre; pointer-events: none; background: #0006; padding: 4px 6px; }
 .im-bubble { position: absolute; z-index: 9; max-width: 220px; padding: 5px 8px; background: rgba(0, 0, 0, .7); color: #fff; font-size: 12px; pointer-events: none; text-shadow: 1px 1px 0 #3f3f3f; }
-.im-banner { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: 20px; color: var(--c, #55ffff); text-shadow: 2px 2px 0 #000; z-index: 9; pointer-events: none; animation: im-banner 1.6s ease-out forwards; }
+.im-banner { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: clamp(20px, 4.4cqw, 38px); color: var(--c, #55ffff); text-shadow: 2px 2px 0 #000; z-index: 9; pointer-events: none; animation: im-banner 1.6s ease-out forwards; }
 .im-jerry { position: absolute; width: 48px; height: 48px; border: 0; background: none; padding: 0; z-index: 8; filter: drop-shadow(0 0 8px #ffd24a); animation: im-bob .5s ease-in-out infinite alternate; }
-.im-sheep { position: absolute; top: calc(28.75% - 30px); width: 48px; height: 48px; border: 0; background: none; padding: 0; z-index: 5; }
+.im-sheep { position: absolute; top: calc(29.375% - 33px); width: 48px; height: 48px; border: 0; background: none; padding: 0; z-index: 5; }
 .im-sheep.jeb .im-spr { animation: im-jeb 2.4s steps(16) infinite; }
 .im-sheep.flip .im-spr { transform: scaleY(-1); }
 .im-sheep.glow .im-spr { filter: drop-shadow(0 0 4px #fff) brightness(1.2); }
 .im-sheep.shorn .im-spr { filter: brightness(.8) sepia(.4); }
 .im-nametag { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); background: rgba(0, 0, 0, .45); color: #fff; font-size: 11px; padding: 1px 4px; white-space: nowrap; }
 .im-apple { position: absolute; width: 32px; height: 32px; border: 0; background: none; padding: 0; z-index: 6; filter: drop-shadow(0 0 8px #ffd24a); animation: im-bob .8s ease-in-out infinite alternate; }
-.im-creeper { position: absolute; top: calc(28.75% - 48px); width: 48px; height: 48px; z-index: 6; border: 0; background: none; padding: 0; }
+.im-creeper { position: absolute; top: calc(29.375% - 48px); width: 48px; height: 48px; z-index: 6; border: 0; background: none; padding: 0; }
 
 /* the XP bar: the cheapest thing to buy for the amount picked; click it to buy */
 .im-goal { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 4px 2px 2px; background: none; border: 0; }
@@ -170,8 +172,8 @@ button.im-slot:disabled { cursor: default; }
 .im-syn { font-size: 11px; padding: 2px 6px; background: var(--g-row); color: var(--c-aqua); }
 
 /* ---------- the hotbar and the menu window ---------- */
-.im-hotbar { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); background: rgba(0, 0, 0, .55); border: 2px solid #000; padding: 2px; margin-bottom: 10px; }
-.im-hb { position: relative; aspect-ratio: 1; border: 2px solid #8b8b8b; background: rgba(139, 139, 139, .25); display: grid; place-items: center; padding: 0; min-width: 0; overflow: hidden; }
+.im-hotbar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); justify-items: center; background: rgba(0, 0, 0, .55); border: 2px solid #000; padding: 2px; margin-bottom: 10px; }
+.im-hb { position: relative; aspect-ratio: 1; max-height: 64px; justify-self: center; width: 100%; max-width: 64px; border: 2px solid #8b8b8b; background: rgba(139, 139, 139, .25); display: grid; place-items: center; padding: 0; min-width: 0; overflow: hidden; }
 .im-hb-n { position: absolute; left: 3px; top: 1px; font-size: 10px; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
 .im-hb-dot { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; background: #ffff55; box-shadow: 0 0 0 1px #000; display: none; }
 .im-hb.dot .im-hb-dot { display: block; }
@@ -303,8 +305,21 @@ button.im-row:hover { background: var(--g-row2); }
   body.lm-page .im-top { margin-bottom: 8px; flex: none; }
   body.lm-page .im-main { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   body.lm-page .im-left, body.lm-page .im-right { min-height: 0; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; }
-  body.lm-page .im-left { align-items: center; }
-  body.lm-page .im-stage { min-height: 0; max-width: 100%; overflow-y: auto; scrollbar-width: none; }
+  /* one whole screen: the game uses the full width, the scene is as big as the window's height allows, and the menu
+     window takes the rest right beside it */
+  body.lm-page .im { max-width: none; padding: 8px 14px 4px; }
+  body.lm-page .im-main { grid-template-columns: auto minmax(440px, 1fr); gap: 10px; }
+  body.lm-page .im-left { align-items: stretch; }
+  body.lm-page .im-stage { min-height: 0; overflow-y: auto; scrollbar-width: none; box-sizing: border-box;
+    width: clamp(420px, min(calc((100dvh - 250px) * 1.2 + 20px), calc(100vw - 470px)), 1280px); }
+  body.lm-page .im-main { grid-template-columns: auto minmax(420px, 1fr); gap: 8px; }
+  /* a compact strip under the scene: icon and label side by side, so the picture gets the height */
+  body.lm-page .im-goal { margin-top: 4px; padding-top: 2px; }
+  body.lm-page .im-goal-t { margin-bottom: 2px; }
+  body.lm-page .im-status { margin-top: 4px; gap: 2px; }
+  body.lm-page .im-st { flex-direction: row; justify-content: center; gap: 5px; padding: 0; }
+  body.lm-page .im-syns:empty { display: none; }
+  body.lm-page .im-right .im-guide, body.lm-page .im-right .im-lesson { flex: none; margin: 0 0 6px; }
   body.lm-page .im-window { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   body.lm-page .im-panel { flex: 1 1 auto; min-height: 0; max-height: none; }
   body.lm-page .im-foot { flex: none; padding: 4px 0 2px 200px; margin-top: 6px; }
@@ -389,7 +404,13 @@ button.im-row:hover { background: var(--g-row2); }
 /* ---------- supporter perks: one row each, the switch on the left ---------- */
 .im-perks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .im-perk { display: flex; align-items: center; gap: 10px; padding: 5px 6px; background: var(--g-row); }
-.im-perk .im-btn { flex: none; min-width: 52px; }
+.im-perk .im-btn { flex: none; min-width: 58px; }
+/* the switch: green and ON, or dark red and OFF, so the state reads at a glance (and by its word, not colour alone) */
+.im-perk .im-btn:not(:disabled) { background: #7a2a2a; box-shadow: inset 2px 2px 0 #a84a4a, inset -2px -3px 0 #4a1414; color: #ffd0d0; }
+.im-perk .im-btn.on:not(:disabled) { background: #2f7a2a; box-shadow: inset 2px 2px 0 #5ab84a, inset -2px -3px 0 #1a4a14; color: #eaffea; }
+.im-perk .im-btn:hover:not(:disabled) { filter: brightness(1.15); color: #ffffa0; }
+.im-perk:has(.im-btn.on:not(:disabled)) { box-shadow: inset 3px 0 0 #55ff55; }
+.im-looks-h { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--g-lo); }
 .im-perk .im-nm { font-size: 13px; color: var(--g-tx); }
 .im-perk .im-ds { font-size: 11px; line-height: 1.45; color: var(--g-tx2); }
 .im-perk.sub { margin-left: 30px; background: none; padding-top: 0; }
@@ -414,3 +435,47 @@ button.im-row:hover { background: var(--g-row2); }
 #im-daily.ready small { color: #ffd24a; }
 @media (max-width: 520px) { .im-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .im-combo { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { .im-combo.pop, .im-day.now, #im-daily.ready .im-slot { animation: none; } }
+
+/* ---------- teaching: the guide under the scene, first-visit intros, lessons, the ? button ---------- */
+.im-guide, .im-lesson { display: flex; gap: 8px; align-items: center; margin-top: 8px; padding: 7px 8px; background: var(--g-row); box-shadow: inset 3px 0 0 #ffff55; font-size: 12px; line-height: 1.5; color: var(--g-tx); }
+.im-lesson { box-shadow: inset 3px 0 0 #55ff55; animation: im-popin .2s ease-out; }
+.im-guide[hidden], .im-lesson[hidden] { display: none; }
+.im-guide-t { flex: 1; min-width: 0; }
+.im-guide-b { display: flex; gap: 4px; flex: none; }
+.im-intro { display: flex; gap: 8px; align-items: center; padding: 8px; margin-bottom: 8px; background: rgba(255, 255, 85, .08); box-shadow: inset 0 0 0 2px rgba(255, 255, 85, .35); font-size: 12px; line-height: 1.55; color: var(--g-tx); }
+.im-intro-t { flex: 1; min-width: 0; }
+.im-intro .im-btn { flex: none; }
+.im-hint { animation: im-hint 1s ease-in-out 4; outline: 3px solid #ffff55; outline-offset: 2px; position: relative; z-index: 3; }
+@keyframes im-hint { 50% { outline-color: transparent; } }
+.im-help { width: 30px; height: 30px; padding: 0; font: 18px/1 var(--font-mc, monospace); color: #fff; text-shadow: 2px 2px 0 #3f3f3f; background: #6f6f6f; border: 2px solid #000; box-shadow: inset 2px 2px 0 #a8a8a8, inset -2px -3px 0 #4c4c4c; }
+.im-help:hover { background: #7c86ba; color: #ffffa0; }
+.im-howto p { margin: 8px 0; }
+@media (prefers-reduced-motion: reduce) { .im-hint { animation: none; } .im-lesson { animation: none; } }
+
+/* hotbar icons fill most of the slot, like Minecraft's; a narrow hotbar shrinks them with the slot */
+.im-hotbar { container-type: inline-size; }
+@container (max-width: 520px) { .im-hb .im-spr { zoom: .75; } }
+@container (max-width: 400px) { .im-hb .im-spr { zoom: .6; } }
+
+/* ---------- Silverfish and Ore Memory ---------- */
+.im-whack { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content: center; margin: 8px 0; }
+.im-hole { position: relative; width: 64px; height: 64px; padding: 0; border: 2px solid #000; background: #222; overflow: hidden; cursor: crosshair; }
+.im-hole > .im-spr { filter: brightness(.7); }
+.im-fish { position: absolute; inset: 0; display: grid; place-items: center; transform: translateY(100%); transition: transform .08s steps(2); }
+.im-hole.up .im-fish { transform: none; }
+.im-hole.gold .im-fish { filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.2) drop-shadow(0 0 4px #ffd24a); }
+.im-pairs { display: grid; grid-template-columns: repeat(4, 56px); gap: 6px; justify-content: center; margin: 8px 0; }
+.im-card { width: 56px; height: 56px; padding: 0; display: grid; place-items: center; border: 2px solid #000; background: #555; box-shadow: inset 2px 2px 0 #8b8b8b, inset -2px -2px 0 #333; }
+.im-card:hover:not(:disabled) { filter: brightness(1.2); }
+.im-card.up { background: #7c86ba; }
+.im-card.got { background: #2f7a2a; box-shadow: inset 2px 2px 0 #5ab84a, inset -2px -2px 0 #1a4a14; }
+.im-card:disabled { opacity: 1; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .im-fish { transition: none; } }
+
+/* ---------- what fits: grey = cannot go there (or cannot pay yet), a green tick = usable / affordable ---------- */
+.im-slot.no, button.im-slot.im-sock:disabled { filter: grayscale(1) brightness(.55); }
+.im-slot.no .n { color: #aaa; }
+.im-slot.can::before, .im-slot.use::before { content: ''; position: absolute; left: 2px; top: 2px; width: 5px; height: 5px; background: #55ff55; box-shadow: 0 0 0 1px #000; pointer-events: none; z-index: 1; }
+.im-rec.no { opacity: .55; }
+.im-rec.no .im-slot { filter: grayscale(1); }
+.im-rec.can .im-nm { color: #55ff55; }

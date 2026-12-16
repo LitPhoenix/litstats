@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css?v=b9bd8565">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
-  <link rel="stylesheet" href="assets/css/idle.css?v=02f9d5bb">
+  <link rel="stylesheet" href="assets/css/idle.css?v=5c3ddbb7">
 </head>
 <body class="lm-page" data-mini-footer>
 <script src="assets/js/components.js?v=3e015a1d"></script>
@@ -31,6 +31,7 @@
         <label class="im-sl"><input type="range" id="im-music" min="0" max="100" step="5" value="40" aria-label="Music volume"><span id="im-music-t" aria-hidden="true">Music: 40%</span></label>
         <label class="im-sl"><input type="range" id="im-sfx" min="0" max="100" step="5" value="60" aria-label="Sound effects volume"><span id="im-sfx-t" aria-hidden="true">SFX: 60%</span></label>
       </div>
+      <button type="button" class="im-help" id="im-help" title="How to play" aria-label="How to play">?</button>
       <button type="button" class="im-apx" id="im-ap" title="Advancement points: see them all"><span class="im-xpn" id="im-ap-n">0</span><span class="im-apl">AP</span></button>
       <button type="button" class="im-tag" id="im-acct"><span id="im-acct-n">Log in</span></button>
     </div>
@@ -81,6 +82,8 @@
 
     <aside class="im-right">
       <nav class="im-hotbar" id="im-tabs" role="tablist" aria-label="Game menus"></nav>
+      <div class="im-guide" id="im-guide" hidden></div>
+      <div class="im-lesson" id="im-lesson" hidden></div>
       <div class="im-window im-gui">
         <h2 class="im-wt" id="im-ptitle">Mine</h2>
         <div class="im-subs" id="im-subs" hidden></div>
@@ -101,13 +104,14 @@
 <div class="im-toasts" id="im-toasts" aria-live="polite"></div>
 
 <script src="assets/js/global.js?v=f4cc9480"></script>
-<script src="assets/js/idle-data.js?v=267555db"></script>
-<script src="assets/js/idle-secrets.js?v=184fe1c0"></script>
-<script src="assets/js/idle-core.js?v=380ef28f"></script>
-<script src="assets/js/idle-art.js?v=fd725f7d"></script>
-<script src="assets/js/idle-panels.js?v=4345fbef"></script>
-<script src="assets/js/idle-games.js?v=4e43f794"></script>
+<script src="assets/js/idle-data.js?v=a8c079e7"></script>
+<script src="assets/js/idle-secrets.js?v=1765a4c3"></script>
+<script src="assets/js/idle-core.js?v=37c96707"></script>
+<script src="assets/js/idle-art.js?v=233fb08a"></script>
+<script src="assets/js/idle-panels.js?v=3afd208a"></script>
+<script src="assets/js/idle-games.js?v=b8d2cfe1"></script>
 <script src="assets/js/idle-adventure.js?v=14d0a111"></script>
-<script src="assets/js/idle.js?v=f56696b6"></script>
+<script src="assets/js/idle-guide.js?v=6eeccf39"></script>
+<script src="assets/js/idle.js?v=3645cc06"></script>
 </body>
 </html>

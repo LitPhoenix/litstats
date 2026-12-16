@@ -1,4 +1,4 @@
-/* Lit Mines: the Game Menu. Five small games, each opened by a landmark: the Mineshaft (minesweeper), Fishing,
+/* Lit Mines: the Game Menu. Seven small games (Silverfish whack-a-mole and Ore Memory pairs joined later), each opened by a landmark: the Mineshaft (minesweeper), Fishing,
    Redstone lamps (lights out), Brewing (guess the four ingredients) and Note Blocks (play the tune back).
    Every board comes from the save's seed; the server caps what a round can pay. */
 (window.LMParts = window.LMParts || []).push(function (A) {
@@ -30,14 +30,17 @@
   }
   function fresh(id, n) {
     const s = A.S, b = { id, n, seed: s.seed };
-    if (id === 'shaft') Object.assign(b, { first: -1, open: [], flags: [], creepers: [], loot: {}, boom: -1 });
+    if (id === 'shaft') Object.assign(b, { L: C.shaftLevel(s), first: -1, open: [], flags: [], creepers: [], loot: {}, boom: -1 });
     if (id === 'fish') Object.assign(b, { k: 0, caught: [] });
     if (id === 'lamps') Object.assign(b, { lit: C.gameBoard(s.seed, 'lamps', n, C.tierOf(s)).lit.slice(), moves: 0 });
     if (id === 'brew') Object.assign(b, { rows: [], guess: [] });
     if (id === 'notes') Object.assign(b, { len: 1, pos: 0 });
+    if (id === 'silver') Object.assign(b, { go: 0, score: 0, hit: [] });
+    if (id === 'pairs') Object.assign(b, { got: [], flip: [], turns: 0 });
     return b;
   }
-  const board = (r) => C.gameBoard(A.S.seed, r.id, r.n, C.tierOf(A.S));
+  // a mineshaft keeps the size it was started at (r.L), even if the shaft is upgraded while it is open
+  const board = (r) => C.gameBoard(A.S.seed, r.id, r.n, C.tierOf(A.S), r.id === 'shaft' ? r.L || 0 : 0);
   function start(id) {
     const s = A.S;
     if (open(id)) { cur = id; render(); return; }
@@ -63,6 +66,7 @@
   /* ---------- the menu ---------- */
   let mref = [];
   function why(s, g) {
+    if (num(s.pres) < num(g.pres)) return 'Opens at Prestige ' + g.pres + '.';
     if (g.mark && !C.markReached(s, g.mark)) return 'Find the ' + D.MARKS.find((m) => m.id === g.mark).name + ' first.';
     if (g.tool && num(s.inv[g.tool]) < 1) return 'Needs a ' + itemName(g.tool) + '.';
     return '';
@@ -73,10 +77,10 @@
     D.GAMES.forEach((g) => {
       const lock = why(s, g), seen = !g.mark || C.markReached(s, g.mark), st = s.g[g.id] || {};
       h += '<div class="im-row' + (lock ? ' off' : '') + '"><span class="im-slot">' + spr(seen ? g.icon : 'i_q', 2) + '</span><div class="im-mid"><div class="im-nm">' + (seen ? esc(g.name) : '???') + '</div><div class="im-ds">' +
-        (seen ? esc(g.desc) : 'Keep digging.') + (st.b ? ' <span class="c-7">Played ' + st.b + ', won ' + st.w + (g.len ? ', best ' + st.best + ' notes' : '') + '.</span>' : '') + (lock && seen ? ' <span class="c-r">' + esc(lock) + '</span>' : '') + '</div></div>' +
+        (seen ? esc(g.desc) : 'Keep digging.') + (st.b ? ' <span class="c-7">Played ' + st.b + ', won ' + st.w + (g.len ? ', best ' + st.best + ' ' + (g.unit || 'notes') : '') + '.</span>' : '') + (lock && seen ? ' <span class="c-r">' + esc(lock) + '</span>' : '') + '</div></div>' +
         btn('data-gp="' + g.id + '"', '<span class="pr"></span><small></small>', 'im-buy', !!lock) + '</div>';
     });
-    p.innerHTML = h + '</div><p class="im-note">Each game has its own cooldown. A round you leave stays open until you finish it.</p>';
+    p.innerHTML = h + '</div>' + shaftShop(s) + '<p class="im-note">Each game has its own cooldown. A round you leave stays open until you finish it.</p>';
     mref = D.GAMES.map((g) => ({ g, b: p.querySelector('[data-gp="' + g.id + '"]') }));
     upMenu();
   }
@@ -92,10 +96,21 @@
   }
 
   /* ---------- 1. Mineshaft ---------- */
-  const N = D.SHAFT.size;
+  /** The upgrade shop under the menu: how big the shaft is now, and what the next size costs. */
+  function shaftShop(s) {
+    const L = C.shaftLevel(s), now = C.shaftLv(L), nx = (D.SHAFT.ups || [])[L];
+    let h = '<div class="im-h">Mineshaft upgrades</div><div class="im-row">' + '<span class="im-slot">' + spr('tnt', 2) + '</span><div class="im-mid"><div class="im-nm">' + (L ? esc(now.name) : 'Old Shaft') + ' <span class="c-7">' + now.size + ' by ' + now.size + ', ' + now.creepers + ' creepers</span></div><div class="im-ds">';
+    if (!nx) return h + 'The biggest shaft there is. More cells, more loot.</div></div></div>';
+    if (num(s.pres) < num(nx.pres)) return h + 'The next size, the <span class="c-y">' + esc(nx.name) + '</span> (' + nx.size + ' by ' + nx.size + '), opens at <span class="c-gold">Prestige ' + nx.pres + '</span>.</div></div></div>';
+    const cost = Object.keys(nx.cost).map((k) => '<span class="' + (num(s.inv[k]) >= nx.cost[k] ? '' : 'c-r') + '">' + nx.cost[k] + ' ' + esc(itemName(k)) + '</span>').join(', ');
+    return h + 'Next: <span class="c-y">' + esc(nx.name) + '</span>, ' + nx.size + ' by ' + nx.size + ' with ' + nx.creepers + ' creepers (about ' + Math.round((nx.size * nx.size - nx.creepers) / (now.size * now.size - now.creepers) * 100 - 100) + '% more loot). Costs ' + cost + '.</div></div>' +
+      btn('data-gshup="1"', 'Build', 'sm', !C.canAfford(s, nx.cost)) + '</div>';
+  }
+  let N = D.SHAFT.size;
   const neigh = (k) => { const x = k % N, y = Math.floor(k / N), out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < N && ny < N) out.push(ny * N + nx); } return out; };
   function shaft(p, r) {
-    const cells = board(r).cells, bg = BG[C.tierOf(A.S)];
+    const bd = board(r), cells = bd.cells, bg = BG[C.tierOf(A.S)]; N = bd.size;
+    const M = r.creepers.length || C.shaftLv(r.L || 0).creepers;
     let h = '<div class="im-loot" id="g-loot"></div><div class="im-shaft" style="grid-template-columns:repeat(' + N + ',auto)">';
     for (let k = 0; k < N * N; k++) {
       const op = r.open.includes(k), flag = r.flags.includes(k), cr = r.creepers.includes(k) && r.boom >= 0, n = op ? neigh(k).filter((q) => r.creepers.includes(q)).length : 0;
@@ -104,7 +119,7 @@
       h += '<button type="button" class="im-sc' + (op ? ' open' : '') + '" data-sc="' + k + '"' + (op || r.boom >= 0 ? ' disabled' : '') + ' aria-label="Cell ' + (k % N + 1) + ', ' + (Math.floor(k / N) + 1) + '">' + spr(op || cr ? 'cave' : bg, 2) + inner + '</button>';
     }
     h += '</div><div class="im-acts">' + btn('data-gflag="1"', 'Flag mode: ' + (cfg().flagMode ? 'ON' : 'OFF'), 'sm' + (cfg().flagMode ? ' on' : '')) + btn('data-gleave="shaft"', 'Climb out with the loot', 'sm') + '</div>' +
-      '<p class="im-note">' + D.SHAFT.creepers + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe, and every board can be read without a lucky guess.</p>';
+      '<p class="im-note">' + M + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe, and every board can be read without a lucky guess.</p>';
     p.innerHTML = h;
     const ks = Object.keys(r.loot);
     $('#g-loot').innerHTML = ks.length ? ks.map((k) => '<span>' + spr(oreSpr(k), 2) + int(r.loot[k]) + '</span>').join('') : 'Loot: nothing yet';
@@ -113,8 +128,8 @@
     const r = cfg().games.shaft; if (!r || r.boom >= 0 || r.open.includes(k)) return;
     if (flagIt) { const i = r.flags.indexOf(k); if (i >= 0) r.flags.splice(i, 1); else r.flags.push(k); snd('tick'); A.saveCfg(); render(); return; }
     if (r.flags.includes(k)) return;
-    if (r.first < 0) { r.first = k; r.creepers = C.shaftCreepers(A.S.seed, r.n, k); }
-    const cells = board(r).cells;
+    const bd = board(r), cells = bd.cells; N = bd.size;
+    if (r.first < 0) { r.first = k; r.creepers = C.shaftCreepers(A.S.seed, r.n, k, r.L || 0); }
     if (r.creepers.includes(k)) {
       r.boom = k; sfx('fuse'); later(() => snd('punch'), 300); A.flash('#ffffff'); A.shake(); A.egg('boom');
       Object.keys(r.loot).forEach((q) => { r.loot[q] = Math.floor(r.loot[q] / 2); if (!r.loot[q]) delete r.loot[q]; });
@@ -127,7 +142,7 @@
       if (!neigh(q).some((z) => r.creepers.includes(z))) neigh(q).forEach((z) => { if (!r.open.includes(z) && !r.flags.includes(z)) stack.push(z); });
     }
     snd('mine', { rate: 1.1 }); A.saveCfg();
-    if (r.open.length >= N * N - D.SHAFT.creepers) {
+    if (r.open.length >= N * N - r.creepers.length) {
       Object.keys(r.loot).forEach((q) => { r.loot[q] = Math.ceil(r.loot[q] * (1 + D.SHAFT.clearBonus)); });
       A.banner('SHAFT CLEARED! +' + D.SHAFT.clearBonus * 100 + '%', '#55ff55'); snd('j2'); A.stars(A.blockFx[0], A.blockFx[1], '#55ff55', 24);
       finish('shaft', { loot: r.loot, cleared: true, flags: r.flags.length }, 'clear'); return;
@@ -241,7 +256,64 @@
   }
 
   /* ---------- drawing the tab ---------- */
-  const DRAW = { shaft, fish: fishing, lamps, brew: brewing, notes };
+  /* ---------- 6. Silverfish ---------- */
+  let silverLive = false;
+  function silver(p, r) {
+    const b = board(r), g = G.silver;
+    if (r.go && !silverLive) { later(() => finish('silver', { score: r.score }, String(r.score)), 0); p.innerHTML = '<p class="im-note">Counting up...</p>'; return; }
+    let h = '<div class="im-whack">';
+    for (let c = 0; c < g.holes; c++) h += '<button type="button" class="im-hole" data-wh="' + c + '" aria-label="Hole ' + (c + 1) + '">' + spr(BG[C.tierOf(A.S)], 4) + '<span class="im-fish">' + spr('silverfish', 4) + '</span></button>';
+    h += '</div><div class="im-acts"><span class="im-ds" id="g-ws">' + (r.go ? 'Score ' + r.score : 'Best possible: ' + b.max) + '</span><span class="im-ds" id="g-wt"></span>' +
+      (r.go ? '' : btn('data-wgo="1"', 'Start', 'sm')) + btn('data-gleave="silver"', r.go ? 'Stop' : 'Skip', 'sm') + '</div>' +
+      '<p class="im-note">' + g.secs + ' seconds. Each silverfish you hit is a point; the gold ones are worth 3. Points pay iron and coal.</p>';
+    p.innerHTML = h;
+  }
+  function silverGo() {
+    const r = cfg().games.silver; if (!r || r.go) return;
+    const b = board(r), g = G.silver; r.go = Date.now(); r.score = 0; r.hit = []; A.saveCfg(); silverLive = true; render(); snd('select');
+    const up = (k, on) => { const e = panel.querySelector('[data-wh="' + b.pops[k].c + '"]'); if (!e) return; e.classList.toggle('up', on); e.classList.toggle('gold', on && b.pops[k].v > 1); e.dataset.pop = on ? k : ''; };
+    b.pops.forEach((pp, k) => { later(() => { up(k, true); A.note(pp.c % 8, 60); }, pp.at); later(() => { if (!r.hit.includes(k)) up(k, false); }, pp.at + pp.up); });
+    const tick = () => { const left = Math.max(0, g.secs - Math.floor((Date.now() - r.go) / 1000)); const t = $('#g-wt'); if (t) t.textContent = left + 's'; if (left > 0) later(tick, 250); };
+    tick();
+    later(() => { silverLive = false; A.banner(r.score >= b.max * 0.85 ? 'EXTERMINATED!' : 'TIME!', '#d8d8d8'); finish('silver', { score: r.score }, r.score >= b.max ? 'perfect' : String(r.score)); }, g.secs * 1000);
+  }
+  function whack(c) {
+    const r = cfg().games.silver, e = panel.querySelector('[data-wh="' + c + '"]'); if (!r || !r.go || !e) return;
+    const k = e.dataset.pop;
+    if (k === '' || k == null) { snd('punch', { gain: 0.3 }); return; }
+    const pp = board(r).pops[Number(k)]; r.hit.push(Number(k)); r.score += pp.v; e.dataset.pop = ''; e.classList.remove('up', 'gold');
+    snd(pp.v > 1 ? 'j1' : 'pluck'); A.saveCfg(); const sc = $('#g-ws'); if (sc) sc.textContent = 'Score ' + r.score;
+  }
+
+  /* ---------- 7. Ore Memory ---------- */
+  const PAIR_ORES = ['coal', 'iron', 'gold', 'redstone', 'lapis', 'diamond', 'emerald', 'quartz'];
+  let pairWait = false;
+  function pairs(p, r) {
+    const b = board(r);
+    let h = '<div class="im-pairs">';
+    b.cards.forEach((o, i) => {
+      const up = r.got.includes(o) || r.flip.includes(i);
+      h += '<button type="button" class="im-card' + (r.got.includes(o) ? ' got' : up ? ' up' : '') + '" data-pc="' + i + '"' + (up ? ' disabled' : '') + ' aria-label="Card ' + (i + 1) + '">' + spr(up ? oreSpr(PAIR_ORES[o]) : 'ore_stone', 3) + '</button>';
+    });
+    h += '</div><div class="im-acts"><span class="im-ds">Turns: ' + r.turns + ' (10 or fewer is perfect, ' + G.pairs.par + ' is par). Pairs: ' + r.got.length + ' / ' + G.pairs.pairs + '</span>' + btn('data-gleave="pairs"', 'Give up', 'sm') + '</div>' +
+      '<p class="im-note">Turn two blocks. A match stays face up. A miss turns back over, so remember where everything was.</p>';
+    p.innerHTML = h;
+  }
+  function pairPick(i) {
+    const r = cfg().games.pairs; if (!r || pairWait || r.flip.includes(i)) return;
+    const b = board(r); if (r.got.includes(b.cards[i])) return;
+    r.flip.push(i); snd('tick');
+    if (r.flip.length === 2) {
+      r.turns += 1; const [x, y] = r.flip;
+      if (b.cards[x] === b.cards[y]) {
+        r.got.push(b.cards[x]); r.flip = []; snd('confirm'); A.note(r.got.length, 140);
+        if (r.got.length >= G.pairs.pairs) { A.saveCfg(); A.banner(r.turns <= 10 ? 'PERFECT MEMORY!' : 'ALL PAIRS!', '#5a8aff'); finish('pairs', { solved: true, turns: r.turns }, String(r.turns)); return; }
+      } else { pairWait = true; later(() => { pairWait = false; r.flip = []; A.saveCfg(); render(); }, 750); }
+    }
+    A.saveCfg(); render();
+  }
+
+  const DRAW = { shaft, fish: fishing, lamps, brew: brewing, notes, silver, pairs };
   function render() {
     if (A.tab() !== 'games') return;
     const p = panel, r = cur ? open(cur) : null;
@@ -255,7 +327,7 @@
   A.tabs.games = {
     build() { render(); if (cur === 'notes' && cfg().games.notes && !playing && cfg().games.notes.pos === 0) playTune(); },
     upd() { if (!cur) upMenu(); },
-    leave() { stopTimers(); playing = false; if (fish && fish.phase !== 'idle') fish = { phase: 'idle' }; },
+    leave() { stopTimers(); playing = false; silverLive = false; pairWait = false; if (fish && fish.phase !== 'idle') fish = { phase: 'idle' }; },
     dot: () => D.GAMES.some((g) => C.gameReady(A.S, g.id, A.srvNow()) || (A.S.g[g.id] && A.S.g[g.id].b < A.S.g[g.id].n)),
   };
   panel.addEventListener('click', (e) => {
@@ -263,16 +335,26 @@
     const t = e.target.closest('button'); if (!t || t.disabled) return;
     const d = t.dataset;
     if (d.gp) { start(d.gp); if (d.gp === 'notes' && cfg().games.notes && cfg().games.notes.pos === 0) playTune(); }
-    else if (d.gback) { stopTimers(); playing = false; fish = null; cur = null; snd('tick'); render(); }
+    else if (d.gback) { stopTimers(); playing = false; silverLive = false; pairWait = false; fish = null; cur = null; snd('tick'); render(); }
     else if (d.sc != null) dig(Number(d.sc), cfg().flagMode);
     else if (d.gflag) { cfg().flagMode = !cfg().flagMode; A.saveCfg(); snd('tick'); render(); }
+    else if (d.gshup) {
+      if (!C.shaftUp(A.S)) { snd('error'); return; }
+      const lv = C.shaftLv(C.shaftLevel(A.S));
+      snd('anvil'); A.banner(lv.name.toUpperCase() + '!', '#ffaa00'); A.toast('The mineshaft is now ' + lv.size + ' by ' + lv.size + '. Your next round uses it.', 'ach', 'tnt');
+      A.newAch(); A.dirty('shaft'); render();
+    }
     else if (d.gleave) {
       const id = d.gleave, r = cfg().games[id]; if (!r) return;
       if (id === 'shaft') finish('shaft', { loot: r.loot, cleared: false, flags: r.flags.length }, 'leave');
       else if (id === 'lamps') finish('lamps', { solved: false, moves: r.moves }, 'fail');
       else if (id === 'brew') finish('brew', { solved: false, tries: r.rows.length }, 'fail');
       else if (id === 'notes') { stopTimers(); playing = false; finish('notes', { len: r.len - 1 }, String(r.len - 1)); }
+      else if (id === 'silver') { stopTimers(); silverLive = false; finish('silver', { score: r.score }, String(r.score)); }
+      else if (id === 'pairs') { stopTimers(); pairWait = false; finish('pairs', { solved: false, turns: r.turns }, 'fail'); }
     }
+    else if (d.wgo) silverGo();
+    else if (d.pc != null) pairPick(Number(d.pc));
     else if (d.gfish) fishClick();
     else if (d.lp != null) press(Number(d.lp));
     else if (d.ig != null) brewAdd(Number(d.ig));
@@ -281,5 +363,6 @@
     else if (d.nb != null) noteHit(Number(d.nb));
     else if (d.greplay) { const r = cfg().games.notes; if (r) { r.pos = 0; playTune(); } }
   });
+  panel.addEventListener('pointerdown', (e) => { const h = e.target.closest('[data-wh]'); if (h && A.tab() === 'games') { e.preventDefault(); whack(Number(h.dataset.wh)); } });
   panel.addEventListener('contextmenu', (e) => { const c = e.target.closest('[data-sc]'); if (c && A.tab() === 'games') { e.preventDefault(); dig(Number(c.dataset.sc), true); } });
 });

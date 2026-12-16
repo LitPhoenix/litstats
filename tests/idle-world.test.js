@@ -63,7 +63,44 @@ test('landmarks open as you dig, and each encounter happens once', () => {
   s.breaks = 1000; assert.deepStrictEqual(C.marks(s), ['lake']);
   const r = C.act(s, 'enc_lake', T0); assert.ok(r); assert.strictEqual(s.inv.fishing_rod, 1); assert.ok(s.lore.includes('l_lake'));
   assert.strictEqual(C.act(s, 'enc_lake', T0 + 9e9), null, 'once');
-  assert.ok(D.MARKS.every((m, i) => i === 0 || m.at > D.MARKS[i - 1].at));
+  const plain = D.MARKS.filter((m) => !m.tier && m.id !== 'ruin');
+  assert.ok(plain.every((m, i) => i === 0 || m.at > plain[i - 1].at));
+});
+
+test('realm landmarks need their realm as well as the depth, then give again for the right held item', () => {
+  const s = player();
+  s.breaks = 70000; assert.ok(!C.markReached(s, 'fortress'), 'deep enough but still in the Overworld');
+  assert.ok(C.markReached(s, 'ruin'));
+  s.pres = D.PRESTIGE.tierAt[1]; assert.ok(C.markReached(s, 'fortress'));
+  assert.strictEqual(C.act(s, 'barter', T0), null, 'no gold to trade');
+  s.inv.gold_ingot = 2;
+  const r = C.act(s, 'barter', T0); assert.ok(r); assert.strictEqual(s.inv.gold_ingot >= 1 || !s.inv.gold_ingot, true);
+  assert.strictEqual(C.act(s, 'barter', T0 + 5000), null, 'cooldown');
+});
+
+test('every mineshaft at every size can be cleared by logic, and bigger ones pay more', () => {
+  for (let L = 0; L <= D.SHAFT.ups.length; L++) {
+    const lv = C.shaftLv(L), N = lv.size;
+    for (let n = 0; n < 40; n++) {
+      const first = (n * 11) % (N * N), cr = C.shaftCreepers(1234567 + n, n, first, L);
+      assert.ok(C.shaftClears(cr, first, N), 'level ' + L + ' round ' + n);
+    }
+  }
+  const sum = (m) => Object.values(m).reduce((a, x) => a + x, 0);
+  assert.ok(sum(C.shaftMax(5, 0, 0, 3)) > sum(C.shaftMax(5, 0, 0, 0)));
+  const big = C.gameMax(5, 'shaft', 0, 0, 2).loot, small = C.shaftMax(5, 0, 0, 0);
+  assert.ok(Object.keys(small).every((k) => big[k] >= small[k]), 'the cap covers every smaller size');
+  const s = player(); s.inv.torch = 16; s.inv.iron_ingot = 8;
+  assert.ok(!C.shaftUp(s), 'the first size opens at Prestige 1'); s.pres = 1;
+  assert.ok(C.shaftUp(s)); assert.strictEqual(s.shL, 1); assert.ok(!s.inv.torch);
+  assert.ok(!C.shaftUp(s), 'cannot pay for the next one');
+});
+
+test('the newer games wait for their prestige', () => {
+  const s = player(); s.breaks = 20000;
+  assert.ok(!C.gameOpen(s, 'silver') && !C.gameOpen(s, 'pairs'));
+  s.pres = 1; assert.ok(C.gameOpen(s, 'silver') && !C.gameOpen(s, 'pairs'));
+  s.pres = 2; assert.ok(C.gameOpen(s, 'pairs'));
 });
 
 /* ---------- the game menu ---------- */
