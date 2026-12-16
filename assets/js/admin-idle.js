@@ -39,6 +39,10 @@
     try { const r = await call('afind', { q: $('gd-q') ? $('gd-q').value : '' }); rows = r.rows || []; priv = r.checks || null; paintList(); }
     catch (e) { $('gd-list').innerHTML = '<div class="empty">Could not search: ' + esc(e.message) + '</div>'; }
   }
+  /** A table cell: plain text, or { t, tone } for a status pill. */
+  const TONE = { warn: 'warn', amber: 'soon', off: 'off', on: 'on' };
+  const cell = (c) => '<td>' + (c && typeof c === 'object' ? '<span class="pill ' + (TONE[c.tone] || '') + '">' + esc(c.t) + '</span>' : esc(c)) + '</td>';
+  const STATE = { active: ['Active', 'soon'], expired: ['Expired', 'off'], cleared: ['Cleared', 'off'] };
   /** Reports the server's plugins offer (a table with a button or two a row). Clicking a row opens that player. */
   async function report() {
     const box = $('gd-rep'); let r;
@@ -52,7 +56,7 @@
       if (!t.rows.length) { h += '<div class="empty">Nobody right now.</div>'; return; }
       h += '<div style="overflow-x:auto"><table><thead><tr>' + t.cols.map((c) => '<th>' + esc(c) + '</th>').join('') + '<th></th></tr></thead><tbody>';
       t.rows.forEach((row) => {
-        h += '<tr class="row" data-id="' + esc(row.id) + '">' + row.cells.map((c) => '<td>' + esc(c) + '</td>').join('') + '<td style="white-space:nowrap">' +
+        h += '<tr class="row' + (row.dim ? ' gd-old' : '') + '" data-id="' + esc(row.id) + '">' + row.cells.map(cell).join('') + '<td style="white-space:nowrap">' +
           (row.ops || []).map((o) => '<button class="cp-btn' + (o.op === 'sclear' ? ' dim' : '') + '" type="button" data-op="' + esc(o.op) + '" data-for="' + esc(row.id) + '">' + esc(o.label) + '</button>').join(' ') + '</td></tr>';
       });
       h += '</tbody></table></div>';
@@ -170,15 +174,17 @@
   function paintEd() {
     const s = cur.s, c = cur.cat, row = rows.find((r) => r.id === cur.id), name = cur.n || (row ? row.n : cur.id), confirmWord = cur.n || 'delete';
     let h = '<h2>' + esc(name) + '</h2><div class="muted">P' + s.pres + ', ' + s.ap + ' AP' + (s.t ? ', last saved ' + new Date(s.t).toLocaleString() : '') +
-      (cur.strikes || cur.h ? '. <span style="color:#ff6b6b">' + cur.strikes + ' watchdog strike' + (cur.strikes === 1 ? '' : 's') + (cur.h ? ', hidden from the board' : '') + '</span>' : '') + '</div>';
+      (cur.strikes || cur.h ? '. <span style="color:#ff6b6b">' + cur.strikes + ' active strike' + (cur.strikes === 1 ? '' : 's') + ' (of 3)' + (cur.h ? ', hidden from the board' : '') + '</span>' : '') + '</div>';
     (cur.notes || []).forEach((n) => { h += '<div class="muted" style="color:#ff6b6b">' + esc(n) + '</div>'; });
     if (cur.sl && cur.sl.length) {
-      h += '<div class="cp-sec"><b>Strike log (' + cur.sl.length + ')</b><div style="overflow-x:auto"><table><thead><tr><th>When (UTC)</th><th>Checks</th><th>Saves</th><th>Gap</th><th>What it claimed (prev > sent)</th></tr></thead><tbody>' +
-        cur.sl.slice().reverse().map((e) => '<tr><td>' + new Date(e.t).toISOString().slice(0, 16).replace('T', ' ') + '</td><td>' + esc((e.f || []).join(', ')) + (e.g ? ' (gross)' : '') + '</td><td>' + (e.c || 1) + '</td><td>' + e.gap + 's</td><td>' +
-          esc(Object.keys(e.d || {}).map((k) => k + ' ' + e.d[k][0] + ' > ' + e.d[k][1]).join('; ')) + (e.cl && e.cl.length ? ' <span class="muted">(also fixed: ' + esc(e.cl.join(', ')) + ')</span>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>';
+      h += '<div class="cp-sec"><b>Strikes (' + cur.sl.length + ')</b><span class="muted">Newest first. Active strikes count toward a hide (3 in 24 hours); expired and cleared ones are only a record.</span>' +
+        '<div style="overflow-x:auto"><table><thead><tr><th>When</th><th>Status</th><th>What happened</th></tr></thead><tbody>' +
+        cur.sl.slice().reverse().map((e) => { const st = STATE[e.st] || STATE.expired;
+          return '<tr' + (e.st === 'active' ? '' : ' class="gd-old"') + '><td style="white-space:nowrap">' + new Date(e.t).toLocaleString() + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span></td><td>' + esc(e.why || '') +
+            '<div class="muted">Prestige ' + (e.p | 0) + ', saved ' + e.gap + 's after the save before' + (e.f && e.f.length ? '; checks: ' + esc(e.f.join(', ')) : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
     h += '<div class="cp-sec"><b>Numbers</b><div class="gd-grid">';
-    NUMS.forEach(([k, label]) => { h += '<label>' + label + '<input class="cp-in" id="gd-' + k + '" inputmode="decimal" value="' + esc(String(s[k] ?? 0)) + '"><span class="muted">' + big(s[k] || 0) + '</span></label>'; });
+    NUMS.forEach(([k, label]) => { h += '<label>' + label + '<input class="cp-in" id="gd-n-' + k + '" inputmode="decimal" value="' + esc(String(s[k] ?? 0)) + '"><span class="muted">' + big(s[k] || 0) + '</span></label>'; });
     h += '<label>Pickaxe<select class="cp-sel" id="gd-pk">' + c.forge.map((f, i) => '<option value="' + i + '"' + (i === s.pk ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></label></div>' +
       '<span class="muted">Big numbers can be typed like 1e30. A new prestige moves them there the way the game would: a fresh run, ' +
       'with tokens, the prestige shop and the pickaxe brought to what that prestige allows, and prestige advancements above it removed. ' +
@@ -210,7 +216,7 @@
   /** What the admin changed, and nothing else. */
   function changes() {
     const s = cur.s, e = {};
-    NUMS.forEach(([k]) => { const v = $('gd-' + k).value.trim(); if (v !== '' && Number(v) !== Number(s[k] || 0)) e[k] = v; });
+    NUMS.forEach(([k]) => { const v = $('gd-n-' + k).value.trim(); if (v !== '' && Number(v) !== Number(s[k] || 0)) e[k] = v; });
     if (Number($('gd-pk').value) !== (s.pk | 0)) e.pk = Number($('gd-pk').value);
     const gens = [...document.querySelectorAll('[data-gen]')].map((i) => (i.value.trim() === '' ? 0 : Number(i.value)));
     if (gens.some((v, i) => v !== (s.gens[i] || 0))) e.gens = gens;
@@ -224,7 +230,8 @@
     return e;
   }
   async function save(btn) {
-    const e = changes(), unflag = !!($('gd-unflag') && $('gd-unflag').checked);
+    let e; try { e = changes(); } catch (err) { toast('Not saved: ' + err.message); return; }
+    const unflag = !!($('gd-unflag') && $('gd-unflag').checked);
     if (!Object.keys(e).length && !unflag) { toast('Nothing changed.'); return; }
     btn.disabled = true;
     try {

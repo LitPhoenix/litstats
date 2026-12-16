@@ -124,11 +124,15 @@ test('strikes leave a log the admin can read: checks, what was claimed, a table 
   assert.ok(rec.sl[0].f.length && rec.sl[0].d.ore, 'it names the checks and what the page claimed');
   const rep = (await god('areport', 'GET')).body;
   const tbl = rep.tables.find((x) => /Strikes/.test(x.title)), row = tbl.rows.find((r) => r.id === me.id);
-  assert.ok(row, 'the player is in the strike table'); assert.strictEqual(row.cells[1], 'Hidden');
+  assert.ok(row, 'the player is in the strike table'); assert.strictEqual(row.cells[1].t, 'Hidden from the board');
+  assert.ok(/Gained|than the game allows/.test(row.cells[2]), 'the latest strike reads as a sentence');
   assert.ok(rep.log.some((l) => l.id === me.id && l.flags && l.fields.includes('ore')), 'the flat log has the line');
   assert.strictEqual((await god('aget', 'GET', null, { id: me.id })).body.sl.length, rec.sl.length);
   const cl = await god('aop', 'POST', { id: me.id, op: 'sclear' }); assert.strictEqual(cl.body.ok, true);
   const after = await stored(me); assert.strictEqual(after.h, 0); assert.strictEqual(after.k.length, 0); assert.ok(after.sl.length, 'the log is kept');
+  const tbl2 = (await god('areport', 'GET')).body.tables.find((x) => /Strikes/.test(x.title)), row2 = tbl2.rows.find((r) => r.id === me.id);
+  assert.strictEqual(row2.cells[1].t, 'Cleared by you', 'a cleared player stays listed, marked cleared'); assert.ok(row2.dim && !row2.ops.length, 'greyed, with no Clear button');
+  assert.ok((await god('aget', 'GET', null, { id: me.id })).body.sl.every((e) => e.st === 'cleared'), 'each strike line says cleared');
 });
 
 test('the admin scan finds a player hidden before the strike list existed', NEEDS_CHECK, async (t) => {
@@ -140,7 +144,7 @@ test('the admin scan finds a player hidden before the strike list existed', NEED
   assert.ok(!(await god('areport', 'GET')).body.tables.some((x) => x.rows.some((w) => w.id === me.id)), 'not listed before the scan');
   assert.ok((await god('ascan', 'POST', {})).body.found >= 1);
   const row = (await god('areport', 'GET')).body.tables.flatMap((x) => x.rows).find((w) => w.id === me.id);
-  assert.ok(row && row.cells[1] === 'Hidden');
+  assert.ok(row && row.cells[1].t === 'Hidden from the board');
 });
 
 test('the admin can delete a player for good, after typing their name', NEEDS_CHECK, async (t) => {

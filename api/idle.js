@@ -115,6 +115,8 @@ const hook = async (name, ctx) => {
 const store = (id, rec) => kv.redis(['SET', K(id), JSON.stringify(rec)]);
 
 /* ---- god dash (the admin page): find a player, read their save, change it ---- */
+/** Clear a player's strikes: the live ones go, the log stays (marked cleared from this moment) for your records. */
+function clearStrikes(rec) { rec.h = 0; rec.k = []; rec.sc = Date.now(); }
 /** Store an admin change: the save, their place on the board, and the prestige shown next to their name. */
 async function godWrite(id, rec) {
   rec.ap = rec.h ? -1 : Core.points(rec.s);
@@ -141,7 +143,8 @@ const GOD_CAT = () => ({
 });
 function godView(id, rec) {
   const s = rec.s;
-  return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).length, sl: rec.sl || [], edits: rec.adm || [],
+  const now = Date.now();
+  return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).filter((x) => now - x < WINDOW && !(rec.sc && x <= rec.sc)).length, sl: (rec.sl || []).map((e) => ({ ...e, st: lineState(e, rec, now), why: strikeText(e) })), edits: rec.adm || [],
     s: { pres: s.pres, tok: s.tok, boost: s.boost || 0, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
     cat: GOD_CAT() };
 }
@@ -181,11 +184,29 @@ function strikeLog(rec, prev, sent, r, now, member, action) {
   if (rec.sl.length > LOGCAP) rec.sl = rec.sl.slice(-LOGCAP);
 }
 
-/** What the check allowed against what the page claimed, for a strike line written since the check began keeping it. */
-function checkNote(x) {
-  if (!x || typeof x !== 'object') return '';
-  const g = (v) => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(3)).toString() : '?');
-  return '; allowed ' + g(x.max) + ' ore, claimed ' + g(x.got) + (x.el != null ? ', page played ' + x.el + 's' : '') + (x.lag ? ' (+' + x.lag + 's lag)' : '');
+/* ---- strikes in plain words, for the admin page ---- */
+/** A number short enough to read: 1,234 under a million, else 1.29e24. */
+const shortNum = (v) => (typeof v !== 'number' || !isFinite(v) ? '?' : Math.abs(v) < 1e6 ? Math.round(v).toLocaleString('en-US') : v.toExponential(2).replace('e+', 'e'));
+/** What each check is about, for the ones that are a plain field of the save. Anything else shows by its own name. */
+const FLAG_WORDS = { ore: 'ore', life: 'lifetime ore', all: 'all time ore', clicks: 'clicks', dust: 'mystery dust', breaks: 'blocks broken', bed: 'bedrock', bedrock: 'bedrock',
+  jerry: 'Jerrys', crates: 'crates', inv: 'items', karma: 'prestige shop', spend: 'spending', craft: 'crafting' };
+const flagWords = (f) => [...new Set((f || []).map((x) => FLAG_WORDS[x] || x))].join(', ');
+/** Where one strike line stands now: active (counts toward a hide), expired (over 24 hours old) or cleared (by an admin). */
+function lineState(e, rec, now) { return rec.sc && e.t <= rec.sc ? 'cleared' : now - (e.t2 || e.t) < WINDOW ? 'active' : 'expired'; }
+/** One strike line as a sentence: what the page claimed, against what the game allows in that time. */
+function strikeText(e) {
+  const x = e.x && typeof e.x === 'object' ? e.x : null, times = (e.c || 1) > 1 ? ' It happened in ' + e.c + ' saves in a row.' : '';
+  const sec = x ? (x.el != null ? x.el + (x.lag || 0) : x.w) : null;
+  let s;
+  if (x && typeof x.got === 'number' && typeof x.max === 'number' && x.max > 0) {
+    const over = x.got / x.max;
+    s = 'Gained ' + shortNum(x.got) + ' ore in ' + (typeof sec === 'number' ? Number(sec.toFixed(1)) + 's' : 'one save') + ' of play, but the most the game allows in that time is ' + shortNum(x.max) +
+      ' (' + (over >= 10 ? Math.round(over) : over.toFixed(1)) + 'x too much).';
+  } else {
+    const d = e.d || {}, ks = Object.keys(d).filter((k) => Array.isArray(d[k]) && typeof d[k][0] === 'number' && typeof d[k][1] === 'number').slice(0, 3);
+    s = 'More ' + (flagWords(e.f) || 'progress') + ' than the game allows since the last save' + (ks.length ? ' (' + ks.map((k) => (FLAG_WORDS[k] || k) + ' ' + shortNum(d[k][0]) + ' to ' + shortNum(d[k][1])).join(', ') + ')' : '') + '.';
+  }
+  return s + (e.g ? ' Far over the limit, so it counted at once.' : '') + times;
 }
 /** The admin's strike table: everyone with a strike on record, newest first, plus every log line flat for a CSV. */
 async function strikeReport() {
@@ -200,21 +221,21 @@ async function strikeReport() {
   ids.forEach(([id], i) => {
     let rec = null, n = id; try { rec = JSON.parse(recs[i]); } catch (e) { /* gone */ } try { n = JSON.parse(names[i]).n || n; } catch (e) { /* keep the id */ }
     if (!rec) return;
-    const sl = rec.sl || [], live = (rec.k || []).filter((x) => now - x < WINDOW).length, tally = {};
-    sl.forEach((e) => (e.f || []).forEach((f) => { tally[f] = (tally[f] || 0) + (e.c || 1); }));
-    const lastE = sl[sl.length - 1];
-    const fld = lastE ? Object.keys(lastE.d || {}).slice(0, 4).map((k) => k + ' ' + lastE.d[k][0] + '>' + lastE.d[k][1]).join(', ') : '';
-    rows.push({ id, cells: [n, rec.h ? 'Hidden' : live ? live + ' of ' + STRIKES + ' (24h)' : 'Past', sl.reduce((a, e) => a + (e.c || 1), 0) + ' saves, ' + sl.length + ' lines',
-      Object.keys(tally).map((k) => k + ' x' + tally[k]).join(', '), lastE ? new Date(lastE.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '',
-      lastE ? (lastE.g ? 'gross; ' : '') + 'gap ' + lastE.gap + 's; P' + lastE.p + '; ' + fld + checkNote(lastE.x) : ''],
-      ops: rec.h || live || sl.length ? [{ op: 'sclear', label: 'Clear strikes' }] : [] });
-    sl.forEach((e) => log.push({ id, name: n, time: new Date(e.t).toISOString(), flags: (e.f || []).join('|'), saves: e.c || 1, gross: e.g ? 1 : 0, gap_s: e.gap, action: e.a, member: e.m,
+    const sl = rec.sl || [], live = (rec.k || []).filter((x) => now - x < WINDOW && !(rec.sc && x <= rec.sc)).length, lastE = sl[sl.length - 1];
+    const status = rec.h ? { t: 'Hidden from the board', tone: 'warn' } : live ? { t: 'Active: ' + live + ' of ' + STRIKES, tone: 'amber' }
+      : lastE && lineState(lastE, rec, now) === 'cleared' ? { t: 'Cleared by you', tone: 'off' } : { t: 'Expired', tone: 'off' };
+    rows.push({ id, dim: !rec.h && !live, cells: [n, status, lastE ? strikeText(lastE) : '', lastE ? agoText(now - (lastE.t2 || lastE.t)) : '', sl.length + (sl.length === 1 ? ' strike' : ' strikes')],
+      ops: rec.h || live ? [{ op: 'sclear', label: 'Clear strikes' }] : [] });
+    sl.forEach((e) => log.push({ id, name: n, time: new Date(e.t).toISOString(), state: lineState(e, rec, now), what: strikeText(e), flags: (e.f || []).join('|'), saves: e.c || 1, gross: e.g ? 1 : 0, gap_s: e.gap, action: e.a, member: e.m,
       prestige: e.p, clamps: (e.cl || []).join('|'), hidden_now: rec.h ? 1 : 0, fields: JSON.stringify(e.d || {}), check: e.x ? JSON.stringify(e.x) : '' }));
   });
-  return { table: { title: 'Strikes from the save check (' + rows.length + ')', note: 'Three strikes in 24 hours hides a player from the board. The columns: status, how many saves were flagged, which checks fired, the last strike, and what that save claimed (field prev>sent). Download the CSV for every line.',
-    cols: ['Player', 'Status', 'Logged', 'Checks that fired', 'Last strike', 'Last strike detail'], rows }, log };
+  rows.sort((a, b) => (a.dim ? 1 : 0) - (b.dim ? 1 : 0)); // the ones that still count first
+  return { table: { title: 'Strikes from the save check (' + rows.length + ')', note: 'A strike is a save that claimed more than the game allows in the time played. ' +
+    'Three active strikes in 24 hours hide a player from the board. Strikes expire after 24 hours, or when you clear them; expired ones stay listed, greyed out, for your records. Click a row to see every strike.',
+    cols: ['Player', 'Status', 'Latest strike', 'When', 'On record'], rows }, log };
 }
-
+/** "5 min ago", "3 h ago", "2 days ago". */
+function agoText(ms) { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
 /** One entry as the admin's scan shows it: what the save says, what the board says, and what does not add up. */
 function entryRow(id, raw, metaStr, score, userName) {
   const rec = parseRec(raw), issues = [];
@@ -380,7 +401,7 @@ module.exports = async (req, res) => {
       if (action === 'aget') return res.status(200).json({ ...godView(id, rec), n: await nameOf(id), notes: (await hook('notes', { id, rec })) || [] });
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
       if (action === 'aop') {
-        if (b.op === 'sclear') { rec.h = 0; rec.k = []; await godWrite(id, rec); return res.status(200).json({ ok: true, msg: 'Strikes cleared. The log is kept for your records.' }); }
+        if (b.op === 'sclear') { clearStrikes(rec); await godWrite(id, rec); return res.status(200).json({ ok: true, msg: 'Strikes cleared.' }); }
         const x = await hook('op', { id, op: String(b.op || '').slice(0, 20), rec });
         if (!x) return fail(res, 400, 'Unknown button.');
         await godWrite(id, rec);
@@ -388,7 +409,7 @@ module.exports = async (req, res) => {
       }
       const err = godEdit(rec.s, b.s && typeof b.s === 'object' ? b.s : {});
       if (err) return fail(res, 400, err);
-      if (b.unflag) { rec.h = 0; rec.k = []; await hook('clear', { id, rec }); }
+      if (b.unflag) { clearStrikes(rec); await hook('clear', { id, rec }); }
       Core.checkAch(rec.s);
       rec.s.rev = (rec.s.rev || 0) + 1; rec.tab = 'admin';
       rec.adm = [...(rec.adm || []), { t: Date.now(), f: Object.keys(b.s || {}).slice(0, 20).concat(b.unflag ? ['unflag'] : []) }].slice(-10);
