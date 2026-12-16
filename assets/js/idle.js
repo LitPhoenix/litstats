@@ -1071,7 +1071,7 @@
   function waitAuth() { return new Promise((res) => { let n = 0; const t = setInterval(() => { if (window.LitAuth || ++n > 60) { clearInterval(t); res(window.LitAuth || null); } }, 100); }); }
   function loadArt() {
     const ld = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(i); i.src = src; });
-    return Promise.all([ld(ART.atlas + (ART.v ? '?v=' + ART.v : '')), ld(ART.scene)]).then((a) => { ATLAS = a[0]; SCENE = a[1]; });
+    return Promise.all([ld(ART.atlas + (ART.v ? '?v=' + ART.v : '')), ld(ART.scene + (ART.v ? '?v=' + ART.v : ''))]).then((a) => { ATLAS = a[0]; SCENE = a[1]; });
   }
   function start() {
     (window.LMParts || []).forEach((f) => f(A));
