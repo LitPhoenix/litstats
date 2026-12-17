@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-17T01:13:42.665Z",
+  "last_update": "2026-12-17T07:55:27.541Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -205,7 +205,7 @@
   "country_leaderboard": [
     {
       "country": "France",
-      "score": 50086.2,
+      "score": 50088,
       "top_players": [
         {
           "username": "Skorlex",
@@ -243,9 +243,9 @@
           "username": "Yann31_",
           "uuid": "3de9779b0ed34ca196575639b57e2c3b",
           "country": "France",
-          "current_quests": 29004,
+          "current_quests": 29013,
           "last_month_quests": 28973,
-          "monthly_gain": 31
+          "monthly_gain": 40
         },
         {
           "username": "trql",
@@ -549,9 +549,9 @@
           "username": "Dadje",
           "uuid": "616eb57f51b441018734724efc998f53",
           "country": "USA",
-          "current_quests": 32693,
+          "current_quests": 32765,
           "last_month_quests": 32517,
-          "monthly_gain": 176
+          "monthly_gain": 248
         },
         {
           "username": "oJakey",

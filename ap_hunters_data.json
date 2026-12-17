@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-17T01:13:42.332Z",
+  "last_update": "2026-12-17T07:55:27.367Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -394,7 +394,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12454,
+      "score": 12455,
       "top_players": [
         {
           "username": "oJakey",
@@ -504,9 +504,9 @@
           "username": "Dragons",
           "uuid": "e698edd3e0124b2f8fa2ccb109b0d0b0",
           "country": "USA",
-          "current_ap": 30935,
+          "current_ap": 30950,
           "last_month_ap": 30975,
-          "monthly_gain": -40,
+          "monthly_gain": -25,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -1722,9 +1722,9 @@
           "username": "Fossilised",
           "uuid": "e3292ca36c5e43cbacd01c52adaca375",
           "country": "UK",
-          "current_ap": 26730,
+          "current_ap": 26735,
           "last_month_ap": 26765,
-          "monthly_gain": -35,
+          "monthly_gain": -30,
           "rank": "MVP+",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "AQUA",
@@ -2008,9 +2008,9 @@
           "username": "DetectiveAndrew",
           "uuid": "3d07a6ad5e5b43a59fe2e99b70c95d88",
           "country": "Canada",
-          "current_ap": 26695,
+          "current_ap": 26710,
           "last_month_ap": 26705,
-          "monthly_gain": -10,
+          "monthly_gain": 5,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2421,9 +2421,9 @@
           "username": "warido37",
           "uuid": "0cfa3f33d16f46949ae6e5a4a1ea547d",
           "country": "The Netherlands",
-          "current_ap": 23860,
+          "current_ap": 23910,
           "last_month_ap": 23840,
-          "monthly_gain": 20,
+          "monthly_gain": 70,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2732,9 +2732,9 @@
           "username": "tommy042001",
           "uuid": "7d96f585618f4b328d7ebdea16ca1d71",
           "country": "Germany",
-          "current_ap": 24590,
+          "current_ap": 24610,
           "last_month_ap": 24590,
-          "monthly_gain": 0,
+          "monthly_gain": 20,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2794,15 +2794,15 @@
     },
     {
       "country": "Poland",
-      "score": 4870,
+      "score": 4885,
       "top_players": [
         {
           "username": "whatasillykitty",
           "uuid": "4b5257d509bc460f8a82a79510f17fc9",
           "country": "Poland",
-          "current_ap": 30570,
+          "current_ap": 30585,
           "last_month_ap": 30530,
-          "monthly_gain": 40,
+          "monthly_gain": 55,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -4239,6 +4239,32 @@
       ]
     },
     {
+      "country": "Estonia",
+      "score": 0,
+      "top_players": [
+        {
+          "username": "kittyboysilver",
+          "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
+          "country": "Estonia",
+          "current_ap": 25315,
+          "last_month_ap": 25230,
+          "monthly_gain": 85,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Murder Mystery",
+            "Max TKR",
+            "Max Wool Games",
+            "Max Duels",
+            "Max Build Battle",
+            "Max General",
+            "Max Summer"
+          ]
+        }
+      ]
+    },
+    {
       "country": "Italy",
       "score": 0,
       "top_players": [
@@ -4319,32 +4345,6 @@
             "Max TNT Games",
             "Max VampireZ",
             "Max TKR",
-            "Max Summer"
-          ]
-        }
-      ]
-    },
-    {
-      "country": "Estonia",
-      "score": 0,
-      "top_players": [
-        {
-          "username": "kittyboysilver",
-          "uuid": "6f5ceade0f984d8fbf6bed73765101cc",
-          "country": "Estonia",
-          "current_ap": 25310,
-          "last_month_ap": 25230,
-          "monthly_gain": 80,
-          "rank": "MVP++",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Murder Mystery",
-            "Max TKR",
-            "Max Wool Games",
-            "Max Duels",
-            "Max Build Battle",
-            "Max General",
             "Max Summer"
           ]
         }
