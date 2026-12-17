@@ -136,16 +136,20 @@ async function godFind(q) {
   const scores = ids.length ? await kv.pipeline(ids.map((id) => ['ZSCORE', BOARD, id])) : [];
   return ids.map((id, i) => { let m = {}; try { m = JSON.parse(metas[i] || '{}'); } catch (e) { /* skip */ } return { id, n: m.n || 'Player', u: m.u || null, p: m.p || 0, ap: scores[i] == null ? null : Number(scores[i]) }; });
 }
+/** Counters the admin can set: [field, highest value]. All whole numbers. */
+const GOD_COUNTERS = [['clicks', 1e15], ['breaks', 1e15], ['jerry', 1e9], ['fz', 1e9], ['bed', 1e9], ['bif', 1e9], ['xn', 1e7], ['spent', 1e15], ['mega', 1e4]];
 const GOD_CAT = () => ({
   gens: D.GENS.map((g) => g.name), forge: D.FORGE.map((f) => f.name),
   items: [...D.ORES.filter((o) => !o.timed).map((o) => ({ id: o.id, name: o.name })), ...D.ITEMS.map((x) => ({ id: x.id, name: x.name }))],
   karma: D.KARMA.map((k) => ({ id: k.id, name: k.name, cost: k.cost })), charms: D.CHARMS.map((c) => ({ id: c.id, name: c.name })),
+  skins: D.SKINS.map((k) => ({ id: k.id, name: k.name })), relics: D.RELICS.map((r) => ({ id: r.id, name: r.name })), ach: D.ACH.map((a) => ({ id: a.id, name: a.name, ap: a.ap })),
 });
 function godView(id, rec) {
   const s = rec.s;
   const now = Date.now();
   return { id, h: rec.h ? 1 : 0, strikes: (rec.k || []).filter((x) => now - x < WINDOW && !(rec.sc && x <= rec.sc)).length, sl: (rec.sl || []).map((e) => ({ ...e, st: lineState(e, rec, now), why: strikeText(e) })), edits: rec.adm || [],
-    s: { pres: s.pres, tok: s.tok, boost: s.boost || 0, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t },
+    s: { pres: s.pres, tok: s.tok, boost: s.boost || 0, ore: s.ore, life: s.life, all: s.all, dust: s.dust, crates: Core.unopened(s), pk: s.pk, gens: s.gens, inv: s.inv, karma: s.karma, charms: s.charms, ap: Core.points(s), t: s.t,
+      ...Object.fromEntries(GOD_COUNTERS.map(([k]) => [k, s[k] || 0])), skins: s.skins, rl: s.rl, ach: s.ach },
     cat: GOD_CAT() };
 }
 /** Apply the admin's changes to a save. Unknown ids are dropped; a number that makes no sense refuses the whole edit. */
@@ -155,17 +159,23 @@ function godEdit(s, e) {
     const st = {};
     [['pres', 1000, 1], ['tok', 1e300, 1], ['boost', 9], ['ore', 1e300], ['life', 1e300], ['all', 1e300], ['dust', 1e12, 1], ['pk', D.FORGE.length - 1, 1], ['crates', 1e6, 1]]
       .forEach(([k, max, int]) => { const v = n(k, max); if (v !== undefined) st[k] = int ? Math.floor(v) : v; });
+    GOD_COUNTERS.forEach(([k, max]) => { const v = n(k, max); if (v !== undefined) st[k] = Math.floor(v); });
     const gens = Array.isArray(e.gens) ? e.gens.slice(0, D.GENS.length).map((v) => { const x = Number(v); if (!Number.isFinite(x) || x < 0 || x > 1e7) throw 'gens'; return Math.floor(x); }) : null;
     const okItem = new Set([...D.ORES.map((o) => o.id), ...D.ITEMS.map((x) => x.id)]), inv = {};
     if (e.inv && typeof e.inv === 'object') Object.keys(e.inv).forEach((k) => { if (!okItem.has(k)) return; const x = Number(e.inv[k]); if (!Number.isFinite(x) || x < 0 || x > 1e12) throw 'inv'; inv[k] = Math.floor(x); });
     // every value checked: now change the save. A new prestige moves the save the way the game would (a fresh run there).
     if (st.pres !== undefined && st.pres !== s.pres) Core.movePrestige(s, st.pres);
-    ['tok', 'boost', 'ore', 'life', 'all', 'dust', 'pk'].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
+    ['tok', 'boost', 'ore', 'life', 'all', 'dust', 'pk', ...GOD_COUNTERS.map(([k]) => k)].forEach((k) => { if (st[k] !== undefined) s[k] = st[k]; });
     if (st.crates !== undefined) { s.cb = st.crates + s.opened - s.cr; if (s.cb < 0) { s.cb = 0; s.opened = s.cr - st.crates; } }
     if (gens) gens.forEach((x, i) => { s.gens[i] = x; });
     Object.keys(inv).forEach((k) => { if (inv[k]) s.inv[k] = inv[k]; else delete s.inv[k]; });
     if (Array.isArray(e.karma)) s.karma = [...new Set(e.karma.filter((k) => D.KARMA.some((x) => x.id === k)))];
     if (Array.isArray(e.charms)) s.charms = [...new Set(e.charms.filter((k) => D.CHARMS.some((x) => x.id === k)))];
+    // a picked list replaces the ids the game knows; ids it does not know (retired, or from a later update) are kept
+    const pickIds = (have, sent, list) => { const ok = new Set(list.map((x) => x.id)); return [...new Set([...(have || []).filter((k) => !ok.has(k)), ...sent.filter((k) => ok.has(k))])]; };
+    if (Array.isArray(e.skins)) { s.skins = pickIds(s.skins, ['default', ...e.skins], D.SKINS); if (!s.skins.includes(s.skin)) s.skin = 'default'; }
+    if (Array.isArray(e.rl)) s.rl = pickIds(s.rl, e.rl, D.RELICS);
+    if (Array.isArray(e.ach)) s.ach = pickIds(s.ach, e.ach, D.ACH); // ones still earned come back on the check below
   } catch (k) { return 'That ' + k + ' value does not make sense.'; }
   s.life = Math.max(s.life, s.ore); s.all = Math.max(s.all, s.life);
   Core.tidy(s); // the prestige shop within the karma earned, a pickaxe the realm allows: the next save has nothing to flag

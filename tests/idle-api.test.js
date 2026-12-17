@@ -359,6 +359,17 @@ test('god dash: an admin finds a player, edits the save, and the open page steps
   // the player's open page still holds the old save: it is told to step aside, and the edit stays
   const late = await send(me, 'save', s);
   assert.strictEqual(late.body.stale, true); assert.strictEqual((await stored(me)).s.ore, 1e12);
+  // counters, skins, relics and advancements
+  const skin = D.SKINS.find((k) => k.id !== 'default').id, relic = D.RELICS[0].id;
+  const before = (await stored(me)).s; before.ach.push('retired_x'); await kv.redis(['SET', KEY(me.id), JSON.stringify({ ...(await stored(me)), s: before })]);
+  const r2 = await god('aset', 'POST', { id: me.id, s: { breaks: 5000, jerry: 3, clicks: -1 } });
+  assert.strictEqual(r2.status, 400, 'a negative counter is refused');
+  const r3 = await god('aset', 'POST', { id: me.id, s: { breaks: 5000, jerry: 3, skins: [skin, 'nope'], rl: [relic], ach: [] } });
+  assert.strictEqual(r3.status, 200, JSON.stringify(r3.body));
+  const s3 = (await stored(me)).s;
+  assert.strictEqual(s3.breaks, 5000); assert.strictEqual(s3.jerry, 3); assert.deepStrictEqual(s3.skins.sort(), ['default', skin].sort()); assert.deepStrictEqual(s3.rl, [relic]);
+  assert.ok(s3.ach.includes('br1'), 'an advancement the counter reaches comes back'); assert.ok(s3.ach.includes('retired_x'), 'an id the game does not know is kept');
+  assert.strictEqual(r3.body.s.breaks, 5000); assert.ok(r3.body.cat.ach.length && r3.body.cat.relics.length && r3.body.cat.skins.length);
 });
 function C_tick(s, sec) { Core.tick(s, sec); }
 

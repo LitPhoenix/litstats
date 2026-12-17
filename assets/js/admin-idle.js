@@ -19,6 +19,8 @@
   }
   const big = (n) => (Math.abs(n) >= 1e15 ? Number(n).toExponential(3) : Math.floor(n).toLocaleString('en-US'));
   const NUMS = [['pres', 'Prestige'], ['tok', 'Tokens'], ['boost', 'Boost (1 = x2 income)'], ['ore', 'Ore'], ['life', 'Lifetime ore (this run)'], ['all', 'All time ore'], ['dust', 'Mystery dust'], ['crates', 'Unopened crates']];
+  const COUNTERS = [['breaks', 'Blocks broken'], ['clicks', 'Clicks'], ['jerry', 'Jerrys caught'], ['fz', 'Frenzies'], ['bed', 'Bedrock broken'], ['bif', 'Bursts in a frenzy'],
+    ['xn', 'Expeditions sent'], ['spent', 'Dust spent'], ['mega', 'Mega Points']];
   let logRows = [], rows = [], cur = null, opened = false, priv = null, all = null, onlyBad = true;
 
   function paintList() {
@@ -189,6 +191,9 @@
       '<span class="muted">Big numbers can be typed like 1e30. A new prestige moves them there the way the game would: a fresh run, ' +
       'with tokens, the prestige shop and the pickaxe brought to what that prestige allows, and prestige advancements above it removed. ' +
       'Dust, items, charms, skins and crates are kept. Any other fields you change are applied after the move.</span></div>';
+    h += '<div class="cp-sec"><b>Counters</b><div class="gd-grid">';
+    COUNTERS.forEach(([k, label]) => { h += '<label>' + label + '<input class="cp-in" id="gd-c-' + k + '" inputmode="numeric" value="' + esc(String(s[k] ?? 0)) + '"></label>'; });
+    h += '</div><span class="muted">Raising a counter gives the advancements it reaches when you save.</span></div>';
     h += '<div class="cp-sec"><b>Generators</b><div class="gd-grid">';
     c.gens.forEach((g, i) => { h += '<label>' + esc(g) + '<input class="cp-in" data-gen="' + i + '" inputmode="numeric" value="' + (s.gens[i] || 0) + '"></label>'; });
     h += '</div></div>';
@@ -199,6 +204,11 @@
       '<input class="cp-in" id="gd-addn" inputmode="numeric" value="1" style="width:90px"><button class="cp-btn" id="gd-addb" type="button">Add</button></div></div>';
     h += checks('Prestige shop', 'karma', c.karma.map((k) => ({ id: k.id, name: k.name + ' (' + k.cost + ')' })), s.karma);
     h += checks('Charms', 'charm', c.charms, s.charms);
+    h += checks('Skins', 'skin', c.skins.filter((x) => x.id !== 'default'), s.skins);
+    h += checks('Relics', 'relic', c.relics, s.rl);
+    h += '<details class="cp-sec"><summary><b>Advancements (' + s.ach.length + ' of ' + c.ach.length + ')</b></summary>' +
+      '<span class="muted">Untick one to take it away. One the player still qualifies for comes back when you save, so lower its counter too.</span>' +
+      checks('', 'ach', c.ach.map((a) => ({ id: a.id, name: a.name + ' (' + a.ap + ' AP)' })), s.ach) + '</details>';
     if (cur.strikes || cur.h || (cur.notes && cur.notes.length)) h += '<label class="cp-row"><input type="checkbox" id="gd-unflag"> Clear the strikes and notes, and show them on the board</label>';
     h += '<div class="cp-sec"><b>Delete this player</b><span class="muted">Removes their save, their board line and every list that names them, for good. Their strike log downloads first. Their LitStats login and purchases are not touched.</span>' +
       '<div class="cp-row"><input class="cp-in" id="gd-delname" placeholder="Type \'' + esc(confirmWord) + '\' to confirm" style="max-width:260px"><button class="cp-btn dim" id="gd-del" type="button">Delete player</button></div></div>';
@@ -209,7 +219,7 @@
   }
   const invRow = (id, name, n) => '<label>' + esc(name) + '<input class="cp-in" data-inv="' + esc(id) + '" inputmode="numeric" value="' + n + '"></label>';
   function checks(title, key, list, on) {
-    return '<div class="cp-sec"><b>' + title + '</b><div class="gd-checks">' +
+    return '<div class="cp-sec">' + (title ? '<b>' + title + '</b>' : '') + '<div class="gd-checks">' +
       list.map((x) => '<label><input type="checkbox" data-' + key + '="' + esc(x.id) + '"' + (on.includes(x.id) ? ' checked' : '') + '> ' + esc(x.name) + '</label>').join('') + '</div></div>';
   }
 
@@ -217,16 +227,22 @@
   function changes() {
     const s = cur.s, e = {};
     NUMS.forEach(([k]) => { const v = $('gd-n-' + k).value.trim(); if (v !== '' && Number(v) !== Number(s[k] || 0)) e[k] = v; });
+    COUNTERS.forEach(([k]) => { const v = $('gd-c-' + k).value.trim(); if (v !== '' && Number(v) !== Number(s[k] || 0)) e[k] = v; });
     if (Number($('gd-pk').value) !== (s.pk | 0)) e.pk = Number($('gd-pk').value);
     const gens = [...document.querySelectorAll('[data-gen]')].map((i) => (i.value.trim() === '' ? 0 : Number(i.value)));
     if (gens.some((v, i) => v !== (s.gens[i] || 0))) e.gens = gens;
     const inv = {}; document.querySelectorAll('[data-inv]').forEach((i) => { const v = i.value.trim() === '' ? 0 : Number(i.value); if (v !== (s.inv[i.dataset.inv] || 0)) inv[i.dataset.inv] = v; });
     if (Object.keys(inv).length) e.inv = inv;
-    const picked = (key) => [...document.querySelectorAll('[data-' + key + ']')].filter((i) => i.checked).map((i) => i.dataset[key]);
+    const picked = (key) => [...$('gd-ed').querySelectorAll('[data-' + key + ']')].filter((i) => i.checked).map((i) => i.dataset[key]);
     const same = (a, b) => a.slice().sort().join() === b.slice().sort().join();
     const karma = picked('karma'), charms = picked('charm');
     if (!same(karma, s.karma)) e.karma = karma;
     if (!same(charms, s.charms)) e.charms = charms;
+    const skins = picked('skin'), rl = picked('relic'), ach = picked('ach');
+    const known = (list, ids) => { const ok = new Set(list.map((x) => x.id)); return ids.filter((k) => ok.has(k)); }; // a retired id is not a change
+    if (!same(skins, known(cur.cat.skins, s.skins).filter((k) => k !== 'default'))) e.skins = skins;
+    if (!same(rl, known(cur.cat.relics, s.rl))) e.rl = rl;
+    if (!same(ach, known(cur.cat.ach, s.ach))) e.ach = ach;
     return e;
   }
   async function save(btn) {
