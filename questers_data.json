@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-18T14:31:09.469Z",
+  "last_update": "2026-12-18T20:14:44.696Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -401,7 +401,7 @@
     },
     {
       "country": "UK",
-      "score": 36739.6,
+      "score": 36741.6,
       "top_players": [
         {
           "username": "Reflexively",
@@ -439,9 +439,9 @@
           "username": "Evdia",
           "uuid": "aad6a2754e9c4744bd335213853f023f",
           "country": "UK",
-          "current_quests": 24919,
+          "current_quests": 24929,
           "last_month_quests": 24834,
-          "monthly_gain": 85
+          "monthly_gain": 95
         },
         {
           "username": "Fossilised",
@@ -629,9 +629,9 @@
           "username": "kipanator",
           "uuid": "8eb18a9227fb4b36947177babab261cd",
           "country": "USA",
-          "current_quests": 22739,
+          "current_quests": 22755,
           "last_month_quests": 22686,
-          "monthly_gain": 53
+          "monthly_gain": 69
         }
       ]
     },
