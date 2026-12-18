@@ -583,6 +583,7 @@
     const dir = cyc % 2 ? 1 : -1, x = dir > 0 ? -16 + ph * 42 : 192 - ph * 42, y = 54 + Math.sin(ph * 5) * 6 + (cyc % 3) * 14;
     return [x, y];
   }
+  const batFlight = { n: -1, hits: 0 }; // clicks on the bat of the current flight
   const nightNow = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
   const FLIES = [[120, 30], [146, 26], [170, 30], [60, 26], [186, 22]];
   const flyAt = (i) => { const [bx, by] = FLIES[i], t = frameN / 8 + i * 2; return [bx + Math.sin(t) * 5, by + Math.cos(t * 1.3) * 4]; };
@@ -607,7 +608,7 @@
       if (Math.hypot(x - fxp, y - fyp) < 5) { flyGone[i] = now() + 30000; poke('firefly'); stars(fx, fy, '#f6ff8a', 8); snd('tick', { rate: 1.6 }); egg('firefly'); return true; }
     }
     const b = lifeOn('bat') && batAt();
-    if (b && x >= b[0] && x < b[0] + 16 && y >= b[1] + 4 && y < b[1] + 12) { poke('bat'); snd('tick', { rate: 2 }); emit(fx, fy, { n: 6, colors: ['#4a3a2a', '#ff4040'], speed: 3, size: [2, 2], life: [14, 24], g: 0 }); egg('bat'); return true; }
+    if (b && x >= b[0] && x < b[0] + 16 && y >= b[1] + 4 && y < b[1] + 12) { poke('bat'); const flight = Math.floor(now() / 40000); if (batFlight.n !== flight) { batFlight.n = flight; batFlight.hits = 0; } if (++batFlight.hits >= 10) egg('aim'); snd('tick', { rate: 2 }); emit(fx, fy, { n: 6, colors: ['#4a3a2a', '#ff4040'], speed: 3, size: [2, 2], life: [14, 24], g: 0 }); egg('bat'); return true; }
     if (lifeOn('cat') && x >= CAT[0] + 1 && x < CAT[0] + 15 && y >= CAT[1] + 6 && y < CAT[1] + 15) {
       poke('cat'); egg('cat'); snd('pluck', { rate: 1.5 });
       bubble(S.held === 'cod' || S.held === 'salmon' ? 'The cat stares at the fish. Then at you.' : ['Meow.', 'Mrrp?', 'Purrrr.', 'The cat ignores you.', '*slow blink*'][S.pok.cat % 5], bx(CAT[0] + 8), by(CAT[1] + 4), 2000);
@@ -875,9 +876,12 @@
   A.spawnSheep = () => spawnSheep(); // for the local test build only (the live page never hands A out)
   function sheepSoon(first) { setTimeout(() => { if (!document.hidden && !paused) spawnSheep(); sheepSoon(); }, first ? rand(15000, 35000) : rand(60000, 140000)); }
   function spawnSheep() {
+    let clicks = 0; // clicks on this one sheep, before it walks off
     const sheep = walker('sheep', 'im-sheep', 24, (a, e) => {
       const [x, y] = sceneXY(e), [fx, fy] = fxAt(e);
       poke('sheep');
+      if (++clicks >= 50) egg('bamboozled');
+      if (clicks >= 100) egg('bamboozled2');
       if (S.held === 'shears') { if (doAct('shear_sheep', e)) { snd('pluck'); emit(fx, fy, { n: 14, colors: ['#f4f0ea', '#dcdce6'], speed: 3, size: [3, 4], life: [30, 50], g: 0.15 }); a.classList.add('shorn'); } return; }
       if (S.held === 'name_tag') { nameSheep(a); return; }
       snd('pluck'); popNum('Baa', x, y - 10); egg('sheep');

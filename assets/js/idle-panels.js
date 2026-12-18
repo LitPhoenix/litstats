@@ -227,10 +227,12 @@
       Object.keys(A.found).forEach((id) => { const pay = A.found[id]; if (!pay || !pay.out) return; const o = Object.keys(pay.out)[0]; h += '<button type="button" class="im-row im-rec secret" data-srec="' + id + '">' + slot(itemSpr(o)) + '<span class="im-mid"><span class="im-nm c-lp">' + esc(itemName(o)) + '</span><span class="im-ds">A recipe you found. ' + Object.entries(pay.in || {}).map(([k, v]) => v + ' ' + esc(itemName(k))).join(', ') + '.</span></span></button>'; });
       if (!book.length) h += '<p class="im-note">Recipes show up here once you have held one of their ingredients.</p>';
       p.innerHTML = h + '</div>';
-      craftResult();
+      craftSig = invSig(s); craftResult();
     },
-    upd() { paintResult(); },
+    upd() { if (invSig(A.S) !== craftSig && !dragFill && Date.now() - sigAt > 400) { sigAt = Date.now(); const t = panel.scrollTop; rebuild(); panel.scrollTop = t; return; } paintResult(); },
   };
+  const invSig = (s) => D.ITEMS.map((x) => num(s.inv[x.id])).concat(D.ORES.map((o) => num(s.inv[o.id]))).join(',');
+  let craftSig = '', chestSig = '', sigAt = 0;
   const countTxt = (n) => cnt(n);
   function invKeys(s) {
     const items = D.ITEMS.map((x) => x.id).filter((k) => num(s.inv[k]) > 0);
@@ -267,6 +269,7 @@
     snd('latch'); A.toast('Crafted ' + n * hit.rec.out[o] + ' ' + esc(itemName(o)) + '.', '', itemSpr(o));
     if (o === 'crafting_table' && n) A.toast('The 3 by 3 grid is open.', 'ach', 'it_crafting_table');
     C.questAdvance(s); A.newAch(); A.dirty('craft');
+    grid = Array(9).fill(null); hit = null; // the items leave the grid, like in Minecraft (the recipe book puts them back in one click)
     const t = panel.scrollTop; rebuild(); panel.scrollTop = t;
   }
   /* furnace */
@@ -277,27 +280,32 @@
       let h = '<div class="im-list">';
       D.RECIPES.filter((r) => r.station === 'furnace').forEach((r) => {
         const o = Object.keys(r.out)[0];
-        h += '<div class="im-row">' + slot(itemSpr(o), r.out[o]) + '<div class="im-mid"><div class="im-nm">' + esc(itemName(o)) + '</div><div class="im-ds" data-fin="' + r.id + '"></div></div>' + btn('data-smelt="' + r.id + '" data-n="1"', 'Smelt', 'sm') + btn('data-smelt="' + r.id + '" data-n="8"', 'x8', 'sm') + '</div>';
+        h += '<div class="im-row">' + slot(itemSpr(o), r.out[o]) + '<div class="im-mid"><div class="im-nm">' + esc(itemName(o)) + '</div><div class="im-ds" data-fin="' + r.id + '"></div></div>' + btn('data-smelt="' + r.id + '" data-n="1"', 'Smelt ' + r.out[o], 'sm') + btn('data-smelt="' + r.id + '" data-n="8"', 'Smelt ' + r.out[o] * 8, 'sm') + '</div>';
       });
       p.innerHTML = h + '</div><p class="im-note">The furnace takes ore straight from your chest.</p>'; this.upd();
     },
     upd() {
       const s = A.S;
       panel.querySelectorAll('[data-fin]').forEach((d) => { const r = D.RECIPES.find((x) => x.id === d.dataset.fin); htm(d, Object.entries(r.in).map(([k, v]) => '<span class="' + (num(s.inv[k]) >= v ? '' : 'c-r') + '">' + v + ' ' + esc(itemName(k)) + '</span>').join(' + ') + ' (you have ' + Object.keys(r.in).map((k) => int(s.inv[k])).join(' and ') + ')'); });
-      panel.querySelectorAll('[data-smelt]').forEach((b) => { const r = D.RECIPES.find((x) => x.id === b.dataset.smelt); b.disabled = maxTimes(s, r.in) < 1; });
+      panel.querySelectorAll('[data-smelt]').forEach((b) => {
+        // each press makes one batch (r.out ingots); the big button does up to 8 batches and says how many ingots that is
+        const r = D.RECIPES.find((x) => x.id === b.dataset.smelt), k = maxTimes(s, r.in), n = Number(b.dataset.n) || 1, o = Object.keys(r.out)[0];
+        if (n > 1) { b.disabled = k < 2; txt(b, 'Smelt ' + r.out[o] * Math.min(n, Math.max(2, k))); } else b.disabled = k < 1;
+      });
     },
   };
   /* chest */
   WS.chest = {
     build(p) {
       const s = A.S, keys = invKeys(s);
-      let h = '<div class="im-forge">' + slot(s.held ? itemSpr(s.held) : skinKey(s.skin)) + '<div class="im-mid"><div class="im-nm">In your hand: ' + (s.held ? esc(itemName(s.held)) : 'your pickaxe') + '</div><div class="im-ds">Click an item to hold it, then click something in the mine. Esc or a right click puts it away. Food and potions: click the hand slot to use them.</div></div>' + (s.held ? btn('data-hold=""', 'Put away', 'sm') : '') + '</div><div class="im-inv">';
+      let h = '<div class="im-forge">' + slot(s.held ? itemSpr(s.held) : skinKey(s.skin)) + '<div class="im-mid"><div class="im-nm">In your hand: ' + (s.held ? esc(itemName(s.held)) : 'your pickaxe') + '</div><div class="im-ds">Click an item to hold it, then click something in the mine. Esc or a right click puts it away. Food and potions: click them again, or click the hand slot, to use them.</div></div>' + (s.held ? btn('data-hold=""', 'Put away', 'sm') : '') + '</div><div class="im-inv">';
       keys.forEach((k) => {
         const it = itemById[k], dur = it && it.dur ? it.dur - (C.toolUses(s, k) % it.dur) : 0;
         h += '<button type="button" class="im-slot' + (s.held === k ? ' on' : '') + (it ? (HANDY.has(k) ? ' use' : '') : ' no') + '" data-hold="' + (it ? k : '') + '"' + tipAttr(esc(itemName(k)), [it ? esc(it.desc) : '<span class="c-7">Ore: it cannot be held. Used by the forge, sockets and the furnace.</span>', dur ? 'Durability ' + dur + ' / ' + it.dur : '', it ? '<span class="c-7">Click to hold</span>' : '']) + '>' + spr(itemSpr(k), 2) + '<span class="n' + nlen(s.inv[k]) + '">' + countTxt(s.inv[k]) + '</span>' + (dur && dur < it.dur ? '<span class="im-dur"><i style="width:' + Math.round(dur / it.dur * 100) + '%"></i></span>' : '') + '</button>';
       });
-      p.innerHTML = h + '</div>' + (keys.length ? '' : '<p class="im-note">Empty. Mine some ore.</p>');
+      chestSig = invSig(s); p.innerHTML = h + '</div>' + (keys.length ? '' : '<p class="im-note">Empty. Mine some ore.</p>');
     },
+    upd() { const s = A.S; if (invSig(s) !== chestSig && Date.now() - sigAt > 400) { sigAt = Date.now(); const t = panel.scrollTop; this.build(panel); panel.scrollTop = t; } },
   };
   /* enchanting */
   WS.ench = {
@@ -787,7 +795,11 @@
     else if (d.srec) { const c = (cfg().shapes || {})[d.srec]; if (!c) { A.toast('You found this one somewhere else. Make the shape again to use it here.'); return; } placeRows(c.split('/').map((r) => r.split(',').map((x) => (x === '_' ? null : x)))); }
     else if (d.down) { const n = C.craft(s, d.down, Number(d.n) || 1); if (n) { const r = D.RECIPES.find((x) => x.id === d.down), o = Object.keys(r.out)[0]; snd('anvil'); A.toast('Traded for ' + n + ' ' + esc(itemName(o)) + '.', '', oreSpr(o)); A.dirty('craft'); WS.forge.upd(); } else snd('error'); }
     else if (d.smelt) { const n = C.craft(s, d.smelt, Number(d.n) || 1); if (n) { snd('latch'); sfx('fire'); const r = D.RECIPES.find((x) => x.id === d.smelt), o = Object.keys(r.out)[0]; A.toast('Smelted ' + n * r.out[o] + ' ' + esc(itemName(o)) + '.', '', itemSpr(o)); C.questAdvance(s); A.newAch(); A.dirty('craft'); WS.furnace.upd(); } else snd('error'); }
-    else if (d.hold != null) { A.held(d.hold || null); snd(d.hold ? 'select' : 'tick'); const tp = panel.scrollTop; rebuild(); panel.scrollTop = tp; }
+    else if (d.hold != null) {
+      // clicking food or a potion that is already in your hand eats it
+      const eat = d.hold && s.held === d.hold && D.ACTS.find((a) => a.target === 'me' && a.consume && a.consume[d.hold]);
+      if (eat) { A.doAct(eat.id); const tp0 = panel.scrollTop; rebuild(); panel.scrollTop = tp0; return; }
+      A.held(d.hold || null); snd(d.hold ? 'select' : 'tick'); const tp = panel.scrollTop; rebuild(); panel.scrollTop = tp; }
     else if (d.ench) { if (C.buyEnch(s, d.ench)) { snd('book'); A.newAch(); A.paint(); A.drawBlock(); A.dirty('ench'); WS.ench.upd(); } else { snd('error'); A.toast('Not enough dust.'); } }
     else if (d.skin) { s.skin = d.skin; A.held(s.held); snd('tick'); if (d.skin !== 'default') A.egg('dressed'); rebuild(); }
     else if (d.trail) { s.trail = d.trail; snd('tick'); rebuild(); }
@@ -802,6 +814,25 @@
     else if (t.id === 'im-link') A.loginModal(true);
     else if (d.af) { cfg().scroll['ach:' + (cfg().ach || 'all')] = panel.scrollTop; cfg().ach = d.af; A.saveCfg(); snd('tick'); panel.innerHTML = ''; ach.build(panel); panel.scrollTop = cfg().scroll['ach:' + d.af] || 0; }
   });
+  /* drag across the grid with an item picked to fill every cell you pass over */
+  let dragFill = false;
+  const fillCell = (c) => { const k = Number(c.dataset.cell); if (!brush || grid[k] === brush) return; grid[k] = brush; c.innerHTML = spr(itemSpr(brush), 2); snd('tick'); };
+  panel.addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('[data-cell]'); if (!c || !brush || e.button !== 0) return;
+    dragFill = { start: c, moved: false };
+  });
+  panel.addEventListener('pointermove', (e) => {
+    if (!dragFill || !(e.buttons & 1)) return;
+    const c = document.elementFromPoint(e.clientX, e.clientY), cell = c && c.closest && c.closest('[data-cell]');
+    if (!cell || !panel.contains(cell) || (cell === dragFill.start && !dragFill.moved)) return;
+    if (!dragFill.moved) { dragFill.moved = true; fillCell(dragFill.start); }
+    fillCell(cell);
+  });
+  const endDrag = () => { if (!dragFill) return; const moved = dragFill.moved; dragFill = false; if (moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); craftResult(); } };
+  let suppressClick = false;
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  panel.addEventListener('click', (e) => { if (suppressClick && e.target.closest('[data-cell]')) { e.stopImmediatePropagation(); } }, true);
   panel.addEventListener('contextmenu', (e) => { const c = e.target.closest('[data-cell]'); if (c) { e.preventDefault(); grid[Number(c.dataset.cell)] = null; c.innerHTML = ''; snd('tick'); craftResult(); } });
 
   /* Looks (skins, trails, charms and the supporter perks) sit under the Leaderboard, so the hotbar has 9 slots like Minecraft's. */

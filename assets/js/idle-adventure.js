@@ -63,11 +63,11 @@
         const horiz = side === 2 || side === 8, x0 = side === 2 ? 8 : 0, y0 = side === 4 ? 8 : 0;
         g.fillStyle = '#8a5f3f';
         for (let k = 1; k < 8; k += 3) { if (horiz) g.fillRect(X + (x0 + k) * u, Y + 4 * u, 2 * u, 8 * u); else g.fillRect(X + 4 * u, Y + (y0 + k) * u, 8 * u, 2 * u); }
-        g.fillStyle = on ? (run.ok ? '#ffd24a' : '#f0c060') : '#b4bacb';
+        g.fillStyle = '#b4bacb'; // the track never lights up, so the puzzle cannot be solved by watching for gold
         if (horiz) { g.fillRect(X + x0 * u, Y + 5 * u, 8 * u, u); g.fillRect(X + x0 * u, Y + 10 * u, 8 * u, u); } else { g.fillRect(X + 5 * u, Y + y0 * u, u, 8 * u); g.fillRect(X + 10 * u, Y + y0 * u, u, 8 * u); }
       };
       [1, 2, 4, 8].forEach((sd) => { if (m & sd) half(sd); });
-      g.fillStyle = on ? '#ffd24a' : '#b4bacb'; g.fillRect(X + 5 * u, Y + 5 * u, 6 * u, 6 * u); g.fillStyle = (x + y) % 2 ? '#5e3e2a' : '#6b4630'; g.fillRect(X + 6 * u, Y + 6 * u, 4 * u, 4 * u);
+      g.fillStyle = '#b4bacb'; g.fillRect(X + 5 * u, Y + 5 * u, 6 * u, 6 * u); g.fillStyle = (x + y) % 2 ? '#5e3e2a' : '#6b4630'; g.fillRect(X + 6 * u, Y + 6 * u, 4 * u, 4 * u);
     }
     // the cart on the left, the chest on the right
     const cy = pz.r0 * cs, hy = pz.r1 * cs, R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * u, y * u, w * u, h * u); };
@@ -116,7 +116,7 @@
   function mountBoard(s) {
     const pz = s.av.pz, w = work(s), cv = $('#im-pz');
     board = { cv, pz, w, focus: null, paint: null, mode: cfg().pixMode || 1 };
-    board.draw = () => { if (pz.k === 'rail') { const run = drawRail(cv, pz, w.sol, board.focus); txt($('#im-pzs'), run.ok ? 'The cart reaches the chest. Check it!' : 'The cart rolls ' + run.lit.size + ' piece' + (run.lit.size === 1 ? '' : 's') + ' and stops.'); } else drawPix(cv, pz, w.sol, board.focus); };
+    board.draw = () => { if (pz.k === 'rail') { const run = drawRail(cv, pz, w.sol, board.focus); txt($('#im-pzs'), 'Turn the pieces, then check the track.'); } else drawPix(cv, pz, w.sol, board.focus); };
     const cellAt = (e) => {
       const r = cv.getBoundingClientRect(), sx = cv.width / r.width, px = (e.clientX - r.left) * sx, py = (e.clientY - r.top) * (cv.height / r.height);
       if (pz.k === 'rail') { const cs = cv.height / pz.n, x = Math.floor(px / cs) - 1, y = Math.floor(py / cs); return x >= 0 && y >= 0 && x < pz.n && y < pz.n ? y * pz.n + x : -1; }

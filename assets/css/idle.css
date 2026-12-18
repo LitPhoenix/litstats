@@ -192,6 +192,9 @@ button.im-slot:disabled { cursor: default; }
 .im-list { display: flex; flex-direction: column; gap: 4px; }
 .im-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; background: var(--g-row); }
 .im-row.gen { grid-template-columns: 36px minmax(0, 1fr) 36px auto; }
+/* a row with two buttons gives each its own column, so a button is as wide as its text instead of wrapping into the icon column */
+.im-row:has(> .im-btn + .im-btn) { grid-template-columns: 36px minmax(0, 1fr) auto auto; }
+.im-row > .im-btn { white-space: nowrap; overflow-wrap: normal; }
 .im-row.off { opacity: .55; }
 /* adventures and relics: what to pack, what you find, and the puzzle board */
 .im-bag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }

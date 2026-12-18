@@ -119,21 +119,23 @@
       h += '<button type="button" class="im-sc' + (op ? ' open' : '') + '" data-sc="' + k + '"' + (op || r.boom >= 0 ? ' disabled' : '') + ' aria-label="Cell ' + (k % N + 1) + ', ' + (Math.floor(k / N) + 1) + '">' + spr(op || cr ? 'cave' : bg, 2) + inner + '</button>';
     }
     h += '</div><div class="im-acts">' + btn('data-gflag="1"', 'Flag mode: ' + (cfg().flagMode ? 'ON' : 'OFF'), 'sm' + (cfg().flagMode ? ' on' : '')) + btn('data-gleave="shaft"', 'Climb out with the loot', 'sm') + '</div>' +
-      '<p class="im-note">' + M + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe, and every board can be read without a lucky guess.</p>';
+      '<p class="im-note">' + M + ' creepers hide in the stone. A number counts the creepers touching that cell. Right click, or flag mode, marks one with a torch. Dig every safe cell for +' + D.SHAFT.clearBonus * 100 + '% loot; set one off and you keep half. Your first dig is always safe, and every board can be read without a lucky guess. Placing a flag at any point, even one you take off again, means the run no longer counts as flagless.</p>';
     p.innerHTML = h;
     const ks = Object.keys(r.loot);
     $('#g-loot').innerHTML = ks.length ? ks.map((k) => '<span>' + spr(oreSpr(k), 2) + int(r.loot[k]) + '</span>').join('') : 'Loot: nothing yet';
   }
+  // a flag placed at any point in the run counts, even if it is taken off again before the end
+  const flagsUsed = (r) => (r.flagged ? Math.max(1, r.flags.length) : r.flags.length);
   function dig(k, flagIt) {
     const r = cfg().games.shaft; if (!r || r.boom >= 0 || r.open.includes(k)) return;
-    if (flagIt) { const i = r.flags.indexOf(k); if (i >= 0) r.flags.splice(i, 1); else r.flags.push(k); snd('tick'); A.saveCfg(); render(); return; }
+    if (flagIt) { const i = r.flags.indexOf(k); if (i >= 0) r.flags.splice(i, 1); else { r.flags.push(k); r.flagged = 1; } snd('tick'); A.saveCfg(); render(); return; }
     if (r.flags.includes(k)) return;
     const bd = board(r), cells = bd.cells; N = bd.size;
     if (r.first < 0) { r.first = k; r.creepers = C.shaftCreepers(A.S.seed, r.n, k, r.L || 0); }
     if (r.creepers.includes(k)) {
       r.boom = k; sfx('fuse'); later(() => snd('punch'), 300); A.flash('#ffffff'); A.shake(); A.egg('boom');
       Object.keys(r.loot).forEach((q) => { r.loot[q] = Math.floor(r.loot[q] / 2); if (!r.loot[q]) delete r.loot[q]; });
-      A.saveCfg(); render(); later(() => finish('shaft', { loot: r.loot, cleared: false, flags: r.flags.length }, 'boom'), 1400); return;
+      A.saveCfg(); render(); later(() => finish('shaft', { loot: r.loot, cleared: false, flags: flagsUsed(r) }, 'boom'), 1400); return;
     }
     const stack = [k];
     while (stack.length) {
@@ -145,7 +147,7 @@
     if (r.open.length >= N * N - r.creepers.length) {
       Object.keys(r.loot).forEach((q) => { r.loot[q] = Math.ceil(r.loot[q] * (1 + D.SHAFT.clearBonus)); });
       A.banner('SHAFT CLEARED! +' + D.SHAFT.clearBonus * 100 + '%', '#55ff55'); snd('j2'); A.stars(A.blockFx[0], A.blockFx[1], '#55ff55', 24);
-      finish('shaft', { loot: r.loot, cleared: true, flags: r.flags.length }, 'clear'); return;
+      finish('shaft', { loot: r.loot, cleared: true, flags: flagsUsed(r) }, 'clear'); return;
     }
     render();
   }
@@ -346,7 +348,7 @@
     }
     else if (d.gleave) {
       const id = d.gleave, r = cfg().games[id]; if (!r) return;
-      if (id === 'shaft') finish('shaft', { loot: r.loot, cleared: false, flags: r.flags.length }, 'leave');
+      if (id === 'shaft') finish('shaft', { loot: r.loot, cleared: false, flags: flagsUsed(r) }, 'leave');
       else if (id === 'lamps') finish('lamps', { solved: false, moves: r.moves }, 'fail');
       else if (id === 'brew') finish('brew', { solved: false, tries: r.rows.length }, 'fail');
       else if (id === 'notes') { stopTimers(); playing = false; finish('notes', { len: r.len - 1 }, String(r.len - 1)); }

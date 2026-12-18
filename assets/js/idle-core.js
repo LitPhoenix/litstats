@@ -35,7 +35,7 @@
   const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
   /* ---------- state ---------- */
-  const gameFresh = () => ({ n: 0, b: 0, t: 0, w: 0, x: 0, best: 0 });
+  const gameFresh = () => ({ n: 0, b: 0, t: 0, w: 0, x: 0, best: 0, big: 0 });
   function fresh(seed) {
     const g = {}; D.GAMES.forEach((x) => { g[x.id] = gameFresh(); });
     return {
@@ -616,7 +616,7 @@
       for (let k = 0; k < g.pops; k++) {
         const at = Math.floor(400 + (span * k) / g.pops + rnd(seed, n * 128 + k * 4, S) * 300), gold = rnd(seed, n * 128 + k * 4 + 1, S) < 0.12;
         let c = Math.floor(rnd(seed, n * 128 + k * 4 + 2, S) * g.holes); if (pops.length && pops[pops.length - 1].c === c) c = (c + 1) % g.holes;
-        pops.push({ c, at, up: 900 - Math.floor((k / g.pops) * 300), v: gold ? 3 : 1 }); max += gold ? 3 : 1;
+        pops.push({ c, at, up: 760 - Math.floor((k / g.pops) * 280), v: gold ? 3 : 1 }); max += gold ? 3 : 1;
       }
       return { pops, max };
     }
@@ -681,7 +681,7 @@
         Object.keys(m).forEach((k) => { m[k] = perfect ? Math.ceil(m[k] * (1 + D.SHAFT.clearBonus)) : Math.floor(m[k] / 4); if (!m[k]) delete m[k]; });
         return { loot: m, dust: 0, win: perfect, x: perfect ? 1 : 0, best: 0 };
       }
-      return { loot: Object.assign({}, res.loot), dust: 0, win: !!res.cleared, x: res.cleared && !res.flags ? 1 : 0, best: 0 };
+      return { loot: Object.assign({}, res.loot), dust: 0, win: !!res.cleared, x: res.cleared && !res.flags ? 1 : 0, big: res.cleared && board.size >= shaftSize(shaftUps().length) ? 1 : 0, best: 0 };
     }
     if (id === 'fish') {
       const caught = perfect ? board.casts.map(() => true) : half ? board.casts.map((c, i) => i < 2) : (res.caught || []);
@@ -719,7 +719,7 @@
     Object.keys(obj(rw && rw.loot)).forEach((k) => { const c = Math.min(Math.floor(num(rw.loot[k])), cap.loot[k] || 0); if (c > 0) give(s, k, c); });
     s.dust += Math.min(Math.floor(num(rw && rw.dust)), cap.dust);
     st.b += 1;
-    if (rw && rw.win) { st.w += 1; if (rw.x) st.x += 1; }
+    if (rw && rw.win) { st.w += 1; if (rw.x) st.x += 1; if (rw.big) st.big = num(st.big) + 1; }
     const len = gameById[id].len || 0; if (len) st.best = Math.max(st.best, Math.min(len, Math.floor(num(rw && rw.best))));
     refreshLore(s);
     return true;

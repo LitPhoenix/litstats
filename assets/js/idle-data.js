@@ -383,7 +383,7 @@
     { id: 'brew',  name: 'Brewing',     every: 1800, icon: 'i_potion',  mark: 'hut', pegs: 4, colors: 6, tries: 8, desc: 'Guess the four ingredients. The stand tells you how close you are.' },
     { id: 'notes', name: 'Note Blocks', every: 900,  icon: 'i_note',    mark: 'geode', len: 16, desc: 'The crystals play a tune. Play it back, one note longer each time.' },
     /* silver: whack the silverfish as they pop out of the stone (gold ones count 3); len = the best score kept */
-    { id: 'silver', name: 'Silverfish', every: 600, icon: 'silverfish', mark: 'dungeon', pres: 1, secs: 20, holes: 9, pops: 28, len: 99, unit: 'points', desc: 'Silverfish pop out of the stone. Smack them before they hide again.' },
+    { id: 'silver', name: 'Silverfish', every: 600, icon: 'silverfish', mark: 'dungeon', pres: 1, secs: 20, holes: 9, pops: 34, len: 99, unit: 'points', desc: 'Silverfish pop out of the stone. Smack them before they hide again.' },
     /* pairs: turn two cards at a time and find the eight matching ores, in as few turns as you can */
     { id: 'pairs', name: 'Ore Memory', every: 900, icon: 'mk_ruin', mark: 'ruin', pres: 2, pairs: 8, par: 12, desc: 'Sixteen blocks, eight matching ores under them. Find every pair in as few turns as you can.' },
   ];
@@ -629,6 +629,7 @@
     A('sh1', 'Shaft Foreman', 'Clear 10 mineshafts.', 15, 'g:shaft:w', 10, 'g', 'tnt'),
     A('sh2', 'Glacite Veteran', 'Clear 50 mineshafts.', 30, 'g:shaft:w', 50, 'c', 'tnt'),
     A('shnf', 'Who Needs Flags', 'Clear a mineshaft without placing a single flag.', 20, 'g:shaft:x', 1, 'c', 'creeper'),
+    A('quarry', 'Quarry', 'Clear the biggest mineshaft there is.', 30, 'g:shaft:big', 1, 'c', 'tnt'),
     A('ench1', 'Enchanting Table', 'Apply an enchantment.', 5, 'ench', 1, 't', 'i_book', 1),
     A('ench10', 'Max Level', 'Reach level 10 on any enchantment.', 15, 'enchmax', 10, 'g', 'i_book'),
     A('ench20', 'Maxed Out', 'Reach level 20 on any enchantment.', 30, 'enchmax', 20, 'c', 'i_book'),
@@ -718,6 +719,9 @@
     { id: 'chicken',   name: 'Why Did It Cross',   desc: 'Click the chicken.',            ap: 5, easy: true },
     { id: 'bat',       name: 'Batty',              desc: 'Click a bat in the mine.',      ap: 5, easy: true, pres: 2 },
     { id: 'campfire',  name: 'Campfire Stories',   desc: 'Sit by the campfire.',          ap: 5, easy: true, pres: 1 },
+    { id: 'bamboozled', name: 'Baaamboozled',      desc: 'Click one sheep 50 times before it walks off the screen.', ap: 10, easy: true },
+    { id: 'bamboozled2', name: 'Baaaaamboozled', desc: 'Click one sheep 100 times before it walks off the screen.', ap: 15, easy: true },
+    { id: 'aim',       name: 'Aim Training',       desc: 'Click one bat 10 times before it flies off the screen.',   ap: 10, easy: true, pres: 2 },
     { id: 'firefly',   name: 'Glow Catcher',       desc: 'Catch a firefly at night.',     ap: 5, easy: true, pres: 5 },
   ];
 
