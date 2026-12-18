@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-17T20:08:34.180Z",
+  "last_update": "2026-12-18T01:06:28.142Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -2754,15 +2754,15 @@
     },
     {
       "country": "Hungary",
-      "score": 5685,
+      "score": 5695,
       "top_players": [
         {
           "username": "mustangk",
           "uuid": "f7a452bae2874e8fb98b5b2a20cedbf9",
           "country": "Hungary",
-          "current_ap": 31385,
+          "current_ap": 31395,
           "last_month_ap": 31310,
-          "monthly_gain": 75,
+          "monthly_gain": 85,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -2868,7 +2868,7 @@
     },
     {
       "country": "Finland",
-      "score": 4806,
+      "score": 4809,
       "top_players": [
         {
           "username": "Champiez",
@@ -2919,9 +2919,9 @@
           "username": "MatiasSiltanen",
           "uuid": "e9a871c29903474687b0b045edd35ae9",
           "country": "Finland",
-          "current_ap": 26705,
+          "current_ap": 26715,
           "last_month_ap": 26680,
-          "monthly_gain": 25,
+          "monthly_gain": 35,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -3463,9 +3463,9 @@
           "username": "FuyajouRuri",
           "uuid": "cc596a56d1d245a08a4292fd1e36a128",
           "country": "Japan",
-          "current_ap": 23980,
+          "current_ap": 24000,
           "last_month_ap": 24040,
-          "monthly_gain": -60,
+          "monthly_gain": -40,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
