@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-18T07:30:23.517Z",
+ "last_update": "2026-12-18T14:31:09.496Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-18T07:30:23.139Z",
+ "source_update": "2026-12-18T14:31:09.107Z",
  "catalog": [
   {
    "id": "uhc",
@@ -2216,11 +2216,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
+     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
+     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3060,15 +3060,15 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
+     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
+     "firstSeen": "2026-10-06T02:17:57.433Z"
+    },
+    {
      "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
      "uuid": "6d84e8ed95b3452095221594b9e448fe",
-     "firstSeen": "2026-10-06T02:17:57.433Z"
-    },
-    {
-     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3986,11 +3986,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
+     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
+     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -4650,11 +4650,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
+     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
+     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5275,11 +5275,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
+     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
+     "uuid": "e20c8b534c054c3db9c079a6fd982c9b",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5642,7 +5642,7 @@
    "uuid": "fdfcc24e742746e592d666150e771a93",
    "username": "kittyboymartin",
    "country": "UK",
-   "ap": 25020,
+   "ap": 25035,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -5688,7 +5688,7 @@
    "username": "A0E",
    "country": "USA",
    "ap": 23940,
-   "rank": "MVP++",
+   "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -6488,7 +6488,7 @@
    "uuid": "e44b43cda004469eb1a8a00c1952a92b",
    "username": "Kawaa",
    "country": "Japan",
-   "ap": 25725,
+   "ap": 25740,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -6665,7 +6665,7 @@
    "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
    "username": "EuanKC",
    "country": "Australia",
-   "ap": 25770,
+   "ap": 25795,
    "rank": "MVP+",
    "rankPlusColor": "WHITE",
    "monthlyRankColor": "GOLD"
