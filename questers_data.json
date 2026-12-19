@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-19T00:59:04.547Z",
+  "last_update": "2026-12-19T07:12:36.709Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -479,7 +479,7 @@
     },
     {
       "country": "USA",
-      "score": 46741.2,
+      "score": 46741.4,
       "top_players": [
         {
           "username": "Trtx",
@@ -493,9 +493,9 @@
           "username": "nice_list",
           "uuid": "decd08e13b754a6788b65181f302c94d",
           "country": "USA",
-          "current_quests": 49244,
+          "current_quests": 49245,
           "last_month_quests": 49244,
-          "monthly_gain": 0
+          "monthly_gain": 1
         },
         {
           "username": "Respawnless",
@@ -589,9 +589,9 @@
           "username": "huvo",
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
-          "current_quests": 26073,
+          "current_quests": 26090,
           "last_month_quests": 25773,
-          "monthly_gain": 300
+          "monthly_gain": 317
         },
         {
           "username": "Dragons",
