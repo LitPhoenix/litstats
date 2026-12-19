@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-19T17:59:44.803Z",
+  "last_update": "2026-12-19T20:52:27.273Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -648,22 +648,6 @@
           ]
         },
         {
-          "username": "Boogatomyooga",
-          "uuid": "343139d84b91435c90a6d0054a709ca5",
-          "country": "USA",
-          "current_ap": 28080,
-          "last_month_ap": 28080,
-          "monthly_gain": 0,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Duels",
-            "Max Summer",
-            "Max Halloween"
-          ]
-        },
-        {
           "username": "Rcnnie",
           "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
           "country": "USA",
@@ -684,15 +668,31 @@
           "username": "Kyrangladesh",
           "uuid": "7456ccb5c8e24271a721a394191d0602",
           "country": "USA",
-          "current_ap": 28030,
+          "current_ap": 28050,
           "last_month_ap": 28050,
-          "monthly_gain": -20,
+          "monthly_gain": 0,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max Blitz",
             "Max VampireZ"
+          ]
+        },
+        {
+          "username": "Boogatomyooga",
+          "uuid": "343139d84b91435c90a6d0054a709ca5",
+          "country": "USA",
+          "current_ap": 28000,
+          "last_month_ap": 28080,
+          "monthly_gain": -80,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Duels",
+            "Max Summer",
+            "Max Halloween"
           ]
         },
         {
@@ -1541,7 +1541,7 @@
           "current_ap": 23850,
           "last_month_ap": 23850,
           "monthly_gain": 0,
-          "rank": "MVP+",
+          "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [

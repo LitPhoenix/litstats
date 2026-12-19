@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-19T17:59:45.187Z",
+ "last_update": "2026-12-19T20:52:27.506Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-19T17:59:44.803Z",
+ "source_update": "2026-12-19T20:52:27.273Z",
  "catalog": [
   {
    "id": "uhc",
@@ -4490,11 +4490,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "343139d84b91435c90a6d0054a709ca5",
+     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "f13bced3fe9044a6831e0496c0cab1e9",
+     "uuid": "343139d84b91435c90a6d0054a709ca5",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5732,7 +5732,7 @@
    "uuid": "7456ccb5c8e24271a721a394191d0602",
    "username": "Kyrangladesh",
    "country": "USA",
-   "ap": 28030,
+   "ap": 28050,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -7080,7 +7080,7 @@
    "username": "Quent120",
    "country": "France",
    "ap": 23850,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -7106,7 +7106,7 @@
    "uuid": "343139d84b91435c90a6d0054a709ca5",
    "username": "Boogatomyooga",
    "country": "USA",
-   "ap": 28080,
+   "ap": 28000,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"

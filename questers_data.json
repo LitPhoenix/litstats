@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-19T17:59:45.153Z",
+  "last_update": "2026-12-19T20:52:27.480Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -703,7 +703,7 @@
     },
     {
       "country": "Finland",
-      "score": 20417.6,
+      "score": 20429.8,
       "top_players": [
         {
           "username": "Mol_o",
@@ -725,9 +725,9 @@
           "username": "Champiez",
           "uuid": "7d92df9db6f04ef4b24ded24ae739198",
           "country": "Finland",
-          "current_quests": 24142,
+          "current_quests": 24203,
           "last_month_quests": 23849,
-          "monthly_gain": 293
+          "monthly_gain": 354
         }
       ]
     },
