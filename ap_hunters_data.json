@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-19T20:52:27.273Z",
+  "last_update": "2026-12-20T00:17:15.456Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -1116,6 +1116,20 @@
           ]
         },
         {
+          "username": "Xylim",
+          "uuid": "f94ade5012374648b0423fc0b66cac0a",
+          "country": "USA",
+          "current_ap": 24335,
+          "last_month_ap": 24225,
+          "monthly_gain": 110,
+          "rank": "MVP+",
+          "rankPlusColor": "YELLOW",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max Summer"
+          ]
+        },
+        {
           "username": "recordheat",
           "uuid": "9f16e788457c44fc8c24b90167569420",
           "country": "USA",
@@ -1132,20 +1146,6 @@
             "Max Walls",
             "Max VampireZ",
             "Max TKR",
-            "Max Summer"
-          ]
-        },
-        {
-          "username": "Xylim",
-          "uuid": "f94ade5012374648b0423fc0b66cac0a",
-          "country": "USA",
-          "current_ap": 24310,
-          "last_month_ap": 24225,
-          "monthly_gain": 85,
-          "rank": "MVP+",
-          "rankPlusColor": "YELLOW",
-          "monthlyRankColor": "AQUA",
-          "maxGames": [
             "Max Summer"
           ]
         },
@@ -1334,7 +1334,7 @@
           "current_ap": 32465,
           "last_month_ap": 32450,
           "monthly_gain": 15,
-          "rank": "MVP+",
+          "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
@@ -2754,15 +2754,15 @@
     },
     {
       "country": "Hungary",
-      "score": 5695,
+      "score": 5700,
       "top_players": [
         {
           "username": "mustangk",
           "uuid": "f7a452bae2874e8fb98b5b2a20cedbf9",
           "country": "Hungary",
-          "current_ap": 31395,
+          "current_ap": 31400,
           "last_month_ap": 31310,
-          "monthly_gain": 85,
+          "monthly_gain": 90,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -3481,7 +3481,7 @@
     },
     {
       "country": "Australia",
-      "score": 1495,
+      "score": 1503,
       "top_players": [
         {
           "username": "TotalDramaIsland",
@@ -3508,9 +3508,9 @@
           "username": "EuanKC",
           "uuid": "24c6a4ad771b4328a49b9c6f9196ace3",
           "country": "Australia",
-          "current_ap": 25810,
+          "current_ap": 25825,
           "last_month_ap": 25615,
-          "monthly_gain": 195,
+          "monthly_gain": 210,
           "rank": "MVP+",
           "rankPlusColor": "WHITE",
           "monthlyRankColor": "GOLD",
@@ -3566,7 +3566,7 @@
           "current_ap": 24195,
           "last_month_ap": 24255,
           "monthly_gain": -60,
-          "rank": "MVP+",
+          "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
