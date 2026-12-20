@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-20T07:21:01.969Z",
+  "last_update": "2026-12-20T13:57:13.101Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -865,7 +865,7 @@
     },
     {
       "country": "Australia",
-      "score": 20308.2,
+      "score": 20317,
       "top_players": [
         {
           "username": "Bikkie",
@@ -895,9 +895,9 @@
           "username": "radicul",
           "uuid": "2a8842a87cfe40fc8ed200f91908a7fa",
           "country": "Australia",
-          "current_quests": 22608,
+          "current_quests": 22652,
           "last_month_quests": 22356,
-          "monthly_gain": 252
+          "monthly_gain": 296
         }
       ]
     },
