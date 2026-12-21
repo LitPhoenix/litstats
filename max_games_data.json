@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-20T22:58:06.457Z",
+ "last_update": "2026-12-21T03:01:53.519Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-20T22:58:06.231Z",
+ "source_update": "2026-12-21T03:01:53.138Z",
  "catalog": [
   {
    "id": "uhc",
@@ -2330,11 +2330,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
+     "uuid": "396c6009191449f691fc86e6d60f7243",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "396c6009191449f691fc86e6d60f7243",
+     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3080,11 +3080,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "c08043d19f334a3e8189695cf356cd16",
+     "uuid": "e44b43cda004469eb1a8a00c1952a92b",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "e44b43cda004469eb1a8a00c1952a92b",
+     "uuid": "c08043d19f334a3e8189695cf356cd16",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3374,11 +3374,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
+     "uuid": "396c6009191449f691fc86e6d60f7243",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "396c6009191449f691fc86e6d60f7243",
+     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -4418,11 +4418,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
+     "uuid": "396c6009191449f691fc86e6d60f7243",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "396c6009191449f691fc86e6d60f7243",
+     "uuid": "47d70a979a2c4ea5957a488fe8c052df",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5502,7 +5502,7 @@
    "uuid": "396c6009191449f691fc86e6d60f7243",
    "username": "righter",
    "country": "USA",
-   "ap": 30685,
+   "ap": 30705,
    "rank": "MVP++",
    "rankPlusColor": "DARK_BLUE",
    "monthlyRankColor": "AQUA"
@@ -5908,7 +5908,7 @@
    "username": "mihannah",
    "country": "Croatia",
    "ap": 26940,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "LIGHT_PURPLE",
    "monthlyRankColor": "AQUA"
   },
@@ -5953,7 +5953,7 @@
    "username": "lyraava",
    "country": "USA",
    "ap": 25795,
-   "rank": "MVP++",
+   "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -6062,7 +6062,7 @@
    "country": "The Netherlands",
    "ap": 24860,
    "rank": "MVP++",
-   "rankPlusColor": "DARK_PURPLE",
+   "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
   "f61b81b44faf4fc58b00405721f19f84": {
@@ -6501,7 +6501,7 @@
    "uuid": "e44b43cda004469eb1a8a00c1952a92b",
    "username": "Kawaa",
    "country": "Japan",
-   "ap": 25740,
+   "ap": 25750,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -6511,7 +6511,7 @@
    "username": "shirool",
    "country": "Finland",
    "ap": 24410,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -6651,7 +6651,7 @@
    "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
    "username": "hjx",
    "country": "USA",
-   "ap": 28160,
+   "ap": 28195,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6876,7 +6876,7 @@
    "uuid": "decd08e13b754a6788b65181f302c94d",
    "username": "nice_list",
    "country": "USA",
-   "ap": 24050,
+   "ap": 24055,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6939,7 +6939,7 @@
    "uuid": "14552d0d4cb949b59d4f7d1875b0ad94",
    "username": "baseballaholic",
    "country": "USA",
-   "ap": 27445,
+   "ap": 27460,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -7164,7 +7164,7 @@
    "uuid": "f94ade5012374648b0423fc0b66cac0a",
    "username": "Xylim",
    "country": "USA",
-   "ap": 24335,
+   "ap": 24350,
    "rank": "MVP+",
    "rankPlusColor": "YELLOW",
    "monthlyRankColor": "AQUA"
