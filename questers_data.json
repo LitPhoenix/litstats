@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-21T03:01:53.483Z",
+  "last_update": "2026-12-21T11:21:59.237Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -618,20 +618,20 @@
           "monthly_gain": 0
         },
         {
+          "username": "kipanator",
+          "uuid": "8eb18a9227fb4b36947177babab261cd",
+          "country": "USA",
+          "current_quests": 22772,
+          "last_month_quests": 22686,
+          "monthly_gain": 86
+        },
+        {
           "username": "Nightire",
           "uuid": "db365262927d48f5bf54cdeddcf4dae6",
           "country": "USA",
           "current_quests": 22764,
           "last_month_quests": 22764,
           "monthly_gain": 0
-        },
-        {
-          "username": "kipanator",
-          "uuid": "8eb18a9227fb4b36947177babab261cd",
-          "country": "USA",
-          "current_quests": 22755,
-          "last_month_quests": 22686,
-          "monthly_gain": 69
         }
       ]
     },
