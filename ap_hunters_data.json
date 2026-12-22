@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-22T02:58:34.877Z",
+  "last_update": "2026-12-22T10:55:49.525Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -394,7 +394,7 @@
   "country_leaderboard": [
     {
       "country": "USA",
-      "score": 12485,
+      "score": 12486,
       "top_players": [
         {
           "username": "oJakey",
@@ -538,9 +538,9 @@
           "username": "righter",
           "uuid": "396c6009191449f691fc86e6d60f7243",
           "country": "USA",
-          "current_ap": 30750,
+          "current_ap": 30770,
           "last_month_ap": 30605,
-          "monthly_gain": 145,
+          "monthly_gain": 165,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "AQUA",
@@ -707,9 +707,9 @@
           "username": "sirumair9505",
           "uuid": "77edb6fda6ef4097914ddc698242fe04",
           "country": "USA",
-          "current_ap": 27805,
+          "current_ap": 27830,
           "last_month_ap": 27835,
-          "monthly_gain": -30,
+          "monthly_gain": -5,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -875,9 +875,9 @@
           "username": "Saucers",
           "uuid": "40efa3f0ba0c4a11abfab74d8edff3eb",
           "country": "USA",
-          "current_ap": 26685,
+          "current_ap": 26710,
           "last_month_ap": 26725,
-          "monthly_gain": -40,
+          "monthly_gain": -15,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -913,9 +913,9 @@
           "username": "SnowmanHaqs",
           "uuid": "cf0e056bfae246f48053bd7979772f63",
           "country": "USA",
-          "current_ap": 26400,
+          "current_ap": 26425,
           "last_month_ap": 26425,
-          "monthly_gain": -25,
+          "monthly_gain": 0,
           "rank": "MVP+",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "AQUA",
@@ -926,8 +926,10 @@
             "Max Duels",
             "Max General",
             "Max Summer",
+            "Max Christmas",
             "Max Easter",
-            "Max Halloween"
+            "Max Halloween",
+            "Max Seasonal"
           ]
         },
         {
@@ -1186,9 +1188,9 @@
           "username": "animethighs68",
           "uuid": "27a86e7999a64f32a8ae44b2ea310fe1",
           "country": "USA",
-          "current_ap": 24235,
+          "current_ap": 24200,
           "last_month_ap": 24235,
-          "monthly_gain": 0,
+          "monthly_gain": -35,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -1235,9 +1237,9 @@
           "username": "violettflowers",
           "uuid": "d8c93138750f4388a3a99bd98b03192b",
           "country": "USA",
-          "current_ap": 23980,
+          "current_ap": 24005,
           "last_month_ap": 23805,
-          "monthly_gain": 175,
+          "monthly_gain": 200,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -1615,7 +1617,7 @@
     },
     {
       "country": "UK",
-      "score": 9909,
+      "score": 9912,
       "top_players": [
         {
           "username": "greaneye",
@@ -1680,9 +1682,9 @@
           "username": "60c",
           "uuid": "8682b351e9c241639291935776608054",
           "country": "UK",
-          "current_ap": 29385,
+          "current_ap": 29400,
           "last_month_ap": 29385,
-          "monthly_gain": 0,
+          "monthly_gain": 15,
           "rank": "MVP+",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -1786,9 +1788,9 @@
           "username": "JinxRaider23",
           "uuid": "d297331b7ff9452babd6828871bc2636",
           "country": "UK",
-          "current_ap": 25960,
+          "current_ap": 25985,
           "last_month_ap": 25945,
-          "monthly_gain": 15,
+          "monthly_gain": 40,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -2486,7 +2488,7 @@
     },
     {
       "country": "Serbia",
-      "score": 6979,
+      "score": 6991,
       "top_players": [
         {
           "username": "NEmQnjA",
@@ -2519,9 +2521,9 @@
           "username": "Breesily",
           "uuid": "0baf466458bf4090a761e3cd8b9e5ca6",
           "country": "Serbia",
-          "current_ap": 28485,
+          "current_ap": 28510,
           "last_month_ap": 28510,
-          "monthly_gain": -25,
+          "monthly_gain": 0,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2533,8 +2535,10 @@
             "Max VampireZ",
             "Max TKR",
             "Max Summer",
+            "Max Christmas",
             "Max Easter",
-            "Max Halloween"
+            "Max Halloween",
+            "Max Seasonal"
           ]
         },
         {
@@ -2552,6 +2556,7 @@
             "Max Duels",
             "Max Build Battle",
             "Max General",
+            "Max Christmas",
             "Max Halloween"
           ]
         },
@@ -3277,7 +3282,7 @@
     },
     {
       "country": "Czech Republic",
-      "score": 2496,
+      "score": 2509,
       "top_players": [
         {
           "username": "ZenBenn",
@@ -3302,9 +3307,9 @@
           "username": "ZERATHIX",
           "uuid": "e37ccf10fe9643789745e0432ca096b2",
           "country": "Czech Republic",
-          "current_ap": 26615,
+          "current_ap": 26640,
           "last_month_ap": 26625,
-          "monthly_gain": -10,
+          "monthly_gain": 15,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -3382,6 +3387,45 @@
       ]
     },
     {
+      "country": "New Zealand",
+      "score": 1893,
+      "top_players": [
+        {
+          "username": "HiTwen",
+          "uuid": "d33a4d925db84c30a28e528239471102",
+          "country": "New Zealand",
+          "current_ap": 27015,
+          "last_month_ap": 26900,
+          "monthly_gain": 115,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max General",
+            "Max Summer"
+          ]
+        },
+        {
+          "username": "ILiveInAWall",
+          "uuid": "dde31282b7be4cc0bea437a22ee0c6d7",
+          "country": "New Zealand",
+          "current_ap": 26855,
+          "last_month_ap": 26895,
+          "monthly_gain": -40,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "AQUA",
+          "maxGames": [
+            "Max Wool Games",
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Halloween"
+          ]
+        }
+      ]
+    },
+    {
       "country": "Argentina",
       "score": 1873,
       "top_players": [
@@ -3420,45 +3464,6 @@
             "Max VampireZ",
             "Max General",
             "Max Summer"
-          ]
-        }
-      ]
-    },
-    {
-      "country": "New Zealand",
-      "score": 1868,
-      "top_players": [
-        {
-          "username": "HiTwen",
-          "uuid": "d33a4d925db84c30a28e528239471102",
-          "country": "New Zealand",
-          "current_ap": 26990,
-          "last_month_ap": 26900,
-          "monthly_gain": 90,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "AQUA",
-          "maxGames": [
-            "Max General",
-            "Max Summer"
-          ]
-        },
-        {
-          "username": "ILiveInAWall",
-          "uuid": "dde31282b7be4cc0bea437a22ee0c6d7",
-          "country": "New Zealand",
-          "current_ap": 26855,
-          "last_month_ap": 26895,
-          "monthly_gain": -40,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "AQUA",
-          "maxGames": [
-            "Max Wool Games",
-            "Max Duels",
-            "Max General",
-            "Max Summer",
-            "Max Halloween"
           ]
         }
       ]
@@ -3617,9 +3622,9 @@
           "username": "Cluelesss",
           "uuid": "82b6b4ca76004360af77d0d141a2e83a",
           "country": "Australia",
-          "current_ap": 24255,
+          "current_ap": 24210,
           "last_month_ap": 24255,
-          "monthly_gain": 0,
+          "monthly_gain": -45,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -4360,9 +4365,9 @@
           "username": "irkt",
           "uuid": "fe7bf008272246f18421d39db8042257",
           "country": "Brazil",
-          "current_ap": 25280,
+          "current_ap": 25305,
           "last_month_ap": 25305,
-          "monthly_gain": -25,
+          "monthly_gain": 0,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
