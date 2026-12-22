@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-22T10:55:49.878Z",
+  "last_update": "2026-12-22T18:30:08.580Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -541,9 +541,9 @@
           "username": "sirumair9505",
           "uuid": "77edb6fda6ef4097914ddc698242fe04",
           "country": "USA",
-          "current_quests": 35028,
+          "current_quests": 35082,
           "last_month_quests": 34836,
-          "monthly_gain": 192
+          "monthly_gain": 246
         },
         {
           "username": "Dadje",
@@ -557,9 +557,9 @@
           "username": "oJakey",
           "uuid": "41825ee5f46b406b9bb74aea7eb2742b",
           "country": "USA",
-          "current_quests": 32716,
+          "current_quests": 32722,
           "last_month_quests": 32538,
-          "monthly_gain": 178
+          "monthly_gain": 184
         },
         {
           "username": "vasiv",
@@ -1107,15 +1107,15 @@
     },
     {
       "country": "Peru",
-      "score": 5240.6,
+      "score": 5242.4,
       "top_players": [
         {
           "username": "hollystormz",
           "uuid": "141e5144694046eaa7e536ed70cc1595",
           "country": "Peru",
-          "current_quests": 26203,
+          "current_quests": 26212,
           "last_month_quests": 26203,
-          "monthly_gain": 0
+          "monthly_gain": 9
         }
       ]
     },
