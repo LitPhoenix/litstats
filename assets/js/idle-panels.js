@@ -467,7 +467,8 @@
         const p = Math.min(0.95, x.p + (s.karma.includes('k_raid2') ? 0.15 : 0)), mins = C.expMins(s, x);
         htm(r.d, Math.round(p * 100) + '% to win. Win: about <span class="c-w">' + fmt(r0 * x.mins * 60 * x.win) + '</span> ore, ' + x.dust + ' dust, ' + x.ores + ' ores' + (x.crates ? ' and ' + (x.crates > 1 ? x.crates + ' crates' : 'a crate') : '') + '. Lose: about ' + fmt(r0 * x.mins * 60 * x.lose) + ' ore, ' + Math.ceil(x.dust / 4) + ' dust, ' + Math.floor(x.ores / 3) + (Math.floor(x.ores / 3) === 1 ? ' ore' : ' ores') + '. Takes ' + (mins >= 60 ? Math.round(mins / 6) / 10 + ' hours' : Math.round(mins) + ' minutes') + '. Won ' + num(s.xw[x.id]) + ' times.');
         let label = 'Send', sub = 'Go', off = false;
-        if (s.exp && s.exp.id !== x.id) { label = 'Busy'; sub = 'one at a time'; off = true; }
+        if (!s.exp && num(s.pres) < num(x.pres)) { label = 'Locked'; sub = 'Prestige ' + x.pres; off = true; }
+        else if (s.exp && s.exp.id !== x.id) { label = 'Busy'; sub = 'one at a time'; off = true; }
         else if (s.exp && A.raidReady()) { label = 'Collect'; sub = 'they are back'; }
         else if (s.exp) { label = mmss(C.expReadyAt(s) - A.srvNow()); sub = 'out raiding'; off = true; }
         txt(r.c, label); txt(r.sm, sub); r.b.disabled = off;
@@ -648,8 +649,7 @@
   const RANKS = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
   const jingle = (rarity) => snd(rarity === 'legendary' ? 'j3' : rarity === 'epic' ? 'j2' : rarity === 'rare' ? 'j1' : 'confirm');
   /** Show what a crate gave (the engine has applied it already). */
-  function landed(rw, wasFz, quiet, reeled) {
-    if (reeled && rw.type === 'frenzy') A.S.fzP = Math.max(0, (A.S.fzP || 0) - 1);
+  function landed(rw, wasFz, quiet) {
     A.reward(rw, wasFz);
     if (rw.dup) A.toast('A repeat: +' + rw.dup + ' dust instead.', '', 'i_dust');
     if (!quiet) jingle(rw.rarity);
@@ -658,13 +658,14 @@
   A.openCrate = () => {
     const s = A.S; if (crateBusy || C.unopened(s) < 1) return;
     crateBusy = true;
-    const wasFz = A.inFrenzy(), rw = C.openCrate(s, wasFz);
+    const wasFz = A.inFrenzy(), nth = s.opened, rw = C.openCrate(s, wasFz);
     if (!rw) { crateBusy = false; return; }
     if (rw.type === 'frenzy') s.fzP = (s.fzP || 0) + 1; // the server waits for this frenzy until the reel lands
     spin(rw, 'Crate', 'Opening a crate', (out, acts) => {
       htm(out, '<span class="' + RC[rw.rarity] + '-t">' + esc(label(rw)) + '</span> <span class="c-7">' + rw.rarity.toUpperCase() + '</span>');
       if (rw.rarity === 'legendary') A.flash('#ffd24a');
-      landed(rw, wasFz, false, true);
+      const got = C.reelLanded(A.S, nth, rw, wasFz); // the save may have been swapped while the reel was spinning
+      if (got) landed(got, wasFz, false);
       crateActs(acts);
     });
   };

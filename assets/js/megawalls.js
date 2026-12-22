@@ -1075,9 +1075,9 @@
     const rows = Object.keys(goals).filter(c => CLASSES.includes(c)).map(c => {
       const d = CD[c], p = d?.prestige ?? 0, t = Math.max(goals[c], p), coins = Array.from({ length: Math.max(0, t - p) }, (_, i) => MW_PRESTIGE[p + i + 1].coins).reduce((a, b) => a + b, 0);
       const cp = t > p ? Math.max(0, MW_PRESTIGE[t].cp - (d?.cp ?? 0)) : 0;
-      return { c, p, t, coins, cp, known: d?.cp != null, done: t <= p };
+      return { c, p, t, coins, cp, base: mwBaseCoins(t) - mwBaseCoins(p), known: d?.cp != null, done: t <= p };
     });
-    const tc = rows.reduce((a, r) => a + r.coins, 0), tp = rows.reduce((a, r) => a + r.cp, 0), have = MW?.stats?.coins ?? null;
+    const tc = rows.reduce((a, r) => a + r.coins, 0), tp = rows.reduce((a, r) => a + r.cp, 0), tb = rows.reduce((a, r) => a + r.base, 0), baseNow = CLASSES.reduce((a, c) => a + mwBaseCoins(CD[c]?.prestige), 0), have = MW?.stats?.coins ?? null;
     $('#pl-root').innerHTML = `<div class="mw-panel"><div class="mw-panel-bar"><h2>Goals</h2><div class="mw-chips"><button type="button" class="mw-chipbtn" id="pl-near">Add closest 5</button><button type="button" class="mw-chipbtn" id="pl-clear">Clear</button></div></div>
         ${rows.length ? `<div class="mw-scroll"><table class="mw-table"><thead><tr><th>Class</th><th>Now</th><th>Goal</th><th>Coins needed</th><th>Class points needed</th><th>Games</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="mw-goal" data-c="${r.c}" style="cursor:default"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}</span></td><td>${r.p ? prPill(r.p) : 'None'}${CD[r.c]?.cp != null ? ` · ${n0(CD[r.c].cp)} CP` : ''}</td>
           <td><select data-c="${r.c}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}" ${i === goals[r.c] ? 'selected' : ''}>Prestige ${ROM[i]}</option>`).join('')}</select></td>
@@ -1086,6 +1086,7 @@
       <div class="mw-panel mw-sum"><h2>Totals</h2><dl>
         <dt>Coins needed</dt><dd class="mw-coin">${n0(tc)}</dd>
         <dt>Coins you have</dt><dd><span class="mw-coin">${have == null ? '—' : n0(have)}</span>${have != null && tc ? `<br><small>${have >= tc ? 'Enough for every goal' : n0(tc - have) + ' short'}</small>` : ''}</dd>
+        <dt>Bonus base coins</dt><dd><span class="mw-coin">+${n0(baseNow + tb)}</span><br><small>${tb ? `+${n0(baseNow)} now, +${n0(tb)} from these goals` : 'P4 gives +1 and P5 gives +3 per class'}</small></dd>
         <dt>Class points needed</dt><dd class="mw-cp">${n0(tp)}</dd>
         <dt>Estimated games</dt><dd>${n0(Math.ceil(tp / (cpg || 1)))}<br><small>at <input type="number" id="pl-cpg" min="1" max="40" value="${cpg}"> class points per game</small></dd></dl>
         <p class="mw-muted" style="font-size:12px;margin-top:14px">Class points are a requirement, only coins are spent. Wins give 10, being in the game when it ends gives 2, plus small bonuses.</p></div>`;
@@ -1161,7 +1162,8 @@
     const tierP = pres >= 50 ? 3 : pres >= 25 ? 2 : pres >= 15 ? 1 : 0, tierS = skins >= 300 ? 3 : skins >= 200 ? 2 : skins >= 100 ? 1 : 0;
     const gold = (t, html) => t ? `<span class="mw-ms mw-ms-${t}">${html}</span>` : html;
     $('#mw-hero-stats').innerHTML = heroStat('Class points', `<span class="mw-cp">${n0(cp)}</span>`) + heroStat('Skins', gold(tierS, `${skins}<i> / ${ALL.size}</i>`))
-      + heroStat('FKDR', ratio(S.final_kills || 0, S.final_deaths || 0)) + heroStat('Prestiges', gold(tierP, `${pres}<i> / ${maxP}</i>`)) + heroStat('Coins', `<span class="mw-coin">${n0(S.coins)}</span>`);
+      + heroStat('FKDR', ratio(S.final_kills || 0, S.final_deaths || 0)) + heroStat('Prestiges', gold(tierP, `${pres}<i> / ${maxP}</i>`)) + heroStat('Coins', `<span class="mw-coin">${n0(S.coins)}</span>`)
+      + heroStat('Bonus base coins', `<span class="mw-coin" title="+1 for each Prestige IV class, +3 for each Prestige V class">+${n0(CLASSES.reduce((a, c) => a + mwBaseCoins(CD[c]?.prestige), 0))}</span>`);
     const pct = pres / maxP * 100;
     $('#mw-hero-foot').hidden = false;
     $('#mw-prest-label').textContent = `${pres} / ${maxP} · ${pct.toFixed(1)}%`;

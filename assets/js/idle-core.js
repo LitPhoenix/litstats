@@ -325,13 +325,28 @@
     if (inFrenzy && rw.type === 'burst') s.bif = num(s.bif) + 1;
     return rw;
   }
+  /** The page takes the server's copy of its save while a crate's reel may still be spinning. The server already counts
+   *  that Frenzy as waiting, so its end time is ahead of the page's: the page keeps its own, and starts it on landing. */
+  function adoptFrenzy(srv, page) {
+    if (!page) return srv;
+    srv.fzU = Math.min(num(srv.fzU), num(page.fzU));
+    srv.fzP = srv.opened >= page.opened ? num(page.fzP) : 0;
+    return srv;
+  }
+  /** Crate number n's reel landed. When the save was swapped before the server heard of the opening, open it again (the
+   *  same reward, from the seed). Returns the reward to show, or null when that crate is no longer there. */
+  function reelLanded(s, n, rw, inFrenzy) {
+    if (s.opened <= n) { rw = s.opened === n ? openCrate(s, inFrenzy) : null; }
+    else if (rw.type === 'frenzy') s.fzP = Math.max(0, num(s.fzP) - 1);
+    return rw;
+  }
   /** What the next crates would be, for the reel's near-misses (a few neighbours only). */
   function reelPreview(s, n, count) { const out = []; for (let i = 0; i < count; i++) out.push(crateReward(s.seed, n + 1 + i)); return out; }
 
   /* ---------- raids ---------- */
   const expById = byId(D.EXPS);
   function expStart(s, id, now) {
-    if (s.exp || !expById[id]) return false;
+    if (s.exp || !expById[id] || num(s.pres) < num(expById[id].pres)) return false;
     s.exp = { id, t0: now }; return true;
   }
   const expMins = (s, def) => def.mins * (has(s.karma, 'k_raid3') ? 0.75 : 1);
@@ -1066,7 +1081,7 @@
     VERSION, DV, dataVersion, rnd, streamOf, fresh, clone, normalize, migrate, MIGRATIONS, prestigeMin, tierOf, msMult, genCost, genRun, maxAfford, rate, clickVal, clickFrac, genRate, oreBuff, allMult, setBonus, synLit,
     crateChance, offlineCap, offlineMul, sheepName, tidy, movePrestige, tokens, tokenFloor, dustGain, keyRepeatMs, expMins, clickFlat, breakGain, relValue, realmAvg, oreAt, nextBlock, breakBlock, skipBlock, tick, sockMul, bp, bpOf, hitsBy, hitsFor, bedrockPossible, oreValue,
     forgeNext, forgeReady, forgeUp, canAfford, sockCost, socket, jerryReward, applyJerry, jerryClick, crateReward, applyCrate, unopened, openCrate, reelPreview,
-    daily, dailyClaim, expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
+    adoptFrenzy, reelLanded, daily, dailyClaim, expStart, expClaim, expReadyAt, upAvailable, cheapest, buyGen, buyUp, enchCost, buyEnch, karmaEarned, karmaSpent, buyKarma, tokenGain, canPrestige, prestige, importGuest,
     gridCanon, gridExact, matchRecipe, recCost, craft, stationFor, marks, markReached, act, actReady, actLoot, toolUses, broken, lootRoll, give, take,
     shaftCells, shaftCreepers, shaftMax, shaftClears, shaftLevel, shaftLv, shaftSize, shaftUp, gameOpen, gameReady, gameStart, gameBoard, gameMax, gameReward, gameBank, lampPress, brewScore, brewMarks,
     relicMul, relicOpen, buyRelic, railMake, railCheck, pixMake, pixClues, pixCheck, puzzleMake, puzzleCheck, RAIL, advTotal, advOpen, advMins, advReadyAt, advStart, advClaim, advQuit,

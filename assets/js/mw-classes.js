@@ -10,6 +10,10 @@ const MW_PRESTIGE = [null,
   { coins: 1000000, cp: 5000, perk: '+2 base coins from all sources, +1 Ender Chest row and the Master Skin.' }
 ];
 
+/* Bonus base coins from prestiges: every Prestige IV class adds 1, and Prestige V adds 2 more on top (3 in all). */
+const MW_BASE_COINS = { 4: 1, 5: 3 };
+const mwBaseCoins = p => MW_BASE_COINS[Math.min(5, p || 0)] || 0;
+
 /* Class tag colours (Prestige IV+). [name, class points, swatch hex, Minecraft colour name]. The API stores the pick as
    classes.<class>.prestige_tag.type (e.g. "GOLD"); an empty prestige_tag means the best colour the class points unlock
    (the Mega Walls Enhancements mod reads it the same way). The Chroma and Custom type names are a guess. */

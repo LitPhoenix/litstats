@@ -24,3 +24,6 @@ secrets/
 
 # server-only plugins reach Vercel as a private setting, never as files
 api/_private/
+
+# reference images for artwork
+ref/

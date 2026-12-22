@@ -1632,12 +1632,12 @@ function bbMusician(data) {
     ownedRows: [], note: songs >= 25 ? '25+ songs unlocked' : `${have} / 25 songs (5,000 each)` };
 }
 
-const SW_KIT_EXCLUDE = new Set(["archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
+const SW_KIT_EXCLUDE = new Set(["default", "archeologist", "fallenangel", "golem", "cryomancer", "chronobreaker", "thundermeister", "fishmonger", "netherlord", "monstertrainer", "endlord"]);
 function swKitConnoisseurProgress(data) {               // Kit Connoisseur: win a solo game with every (38) standard kit
   const sw = getPathValue(data, ["rawStats", "SkyWars"]) || {};
   const won = new Set();
   Object.keys(sw).forEach(k => {
-    const m = /^wins_kit_(?:basic|advanced)_(?:normal|insane)_(.+)$/.exec(k);
+    const m = /^wins_kit_(?:basic|advanced)_(?:solo|normal|insane)_(.+)$/.exec(k);   // wins are kept under solo now; older ones under normal and insane
     if (m && sw[k] >= 1) { const id = m[1].replace(/[^a-z0-9]/gi, "").toLowerCase(); if (!SW_KIT_EXCLUDE.has(id)) won.add(id); }
   });
   return { current: Math.min(won.size, 38), note: `${won.size} / 38 kits won` };

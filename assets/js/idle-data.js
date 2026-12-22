@@ -203,7 +203,7 @@
     { id: 'dungeon',    name: 'Catacombs Run',     mins: 5,   p: 0.75, win: 0.5,  lose: 0.15, dust: 4,   crates: 0, ores: 3 },
     { id: 'stronghold', name: 'Goblin Raid',       mins: 30,  p: 0.60, win: 0.75, lose: 0.2,  dust: 15,  crates: 1, ores: 8 },
     { id: 'rush',       name: 'Bed Wars Rush',     mins: 120, p: 0.45, win: 1.0,  lose: 0.25, dust: 50,  crates: 2, ores: 20 },
-    { id: 'dragon',     name: 'Ender Dragon Hunt', mins: 480, p: 0.40, win: 1.25, lose: 0.3,  dust: 150, crates: 5, ores: 50 },
+    { id: 'dragon',     name: 'Ender Dragon Hunt', pres: 1, mins: 480, p: 0.40, win: 1.25, lose: 0.3,  dust: 150, crates: 5, ores: 50 },
   ];
   const RAID_FLAT = 0.3;
 
@@ -410,7 +410,7 @@
       supplies: { gold_ingot: 16, potion: 2, torch: 12, quartz: 64 },     reward: { void_pearl: 1, ancient_coin: 2 },       dust: 60,
       go: 'Through the portal, across the lava, past the blazes. Gold keeps the piglins calm.', end: 'A sealed chest with a picture lock, warm to the touch.' },
     { id: 'a_bastion',  name: 'Bastion Remnant',      pres: 7,  mins: 240, after: 'a_fortress', icon: 'ore_debris', puz: 'rail', size: 7,
-      supplies: { gold_ingot: 32, leather: 4, ancient_coin: 2, debris: 4 }, reward: { void_pearl: 1, ancient_coin: 4 },    dust: 80,
+      supplies: { gold_ingot: 32, leather: 4, ancient_coin: 2, debris: 4 }, reward: { void_pearl: 2, ancient_coin: 5, gold_ingot: 24 }, dust: 100,
       go: 'The piglins took the treasure room. Pay them, or sneak.', end: 'The treasure room cart track, shaken apart by a hoglin.' },
     { id: 'a_endcity',  name: 'End City',             pres: 9,  mins: 360, after: 'a_bastion', icon: 'bg_end',  puz: 'pix', size: 8,
       supplies: { void_pearl: 2, golden_apple: 2, chorus: 32, torch: 16 },  reward: { void_pearl: 2, ancient_coin: 5, dragon: 1 }, dust: 120,

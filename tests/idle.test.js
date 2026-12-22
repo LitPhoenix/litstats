@@ -215,7 +215,7 @@ test('migrate: an older save is upgraded without losing anything', () => {
     sh: 4, shB: 3, shT: T0 - 1000, shw: 2, inv: { stone: 5 } };
   const s = C.migrate(old);
   assert.strictEqual(s.v, C.VERSION);
-  assert.deepStrictEqual(s.g.shaft, { n: 4, b: 3, t: T0 - 1000, w: 2, x: 0, best: 0 });
+  assert.deepStrictEqual(s.g.shaft, { n: 4, b: 3, t: T0 - 1000, w: 2, x: 0, best: 0, big: 0 });
   assert.ok(s.ach.includes('gone_ach') && s.charms.includes('retired_charm') && s.ups.includes('zz_future'), 'unknown ids are kept');
   assert.strictEqual(s.gens.length, D.GENS.length); assert.strictEqual(s.inv.stone, 5);
   const long = C.fresh(1); long.gens = D.GENS.map(() => 1).concat([7]); C.normalize(long);

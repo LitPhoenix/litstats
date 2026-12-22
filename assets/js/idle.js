@@ -1099,7 +1099,7 @@
     const fixed = (r.flags && r.flags.length) || (r.clamps && r.clamps.length);
     if (whole || fixed) {
       const keepHeld = S && S.held;
-      S = C.migrate(r.state); hitCount = Math.min(S.hitB || 0, hitCount);
+      S = C.adoptFrenzy(C.migrate(r.state), S); hitCount = Math.min(S.hitB || 0, hitCount);
       if (keepHeld && S.inv[keepHeld]) S.held = keepHeld;
       shownOre = Math.min(shownOre, S.ore);
       if (r.flags && r.flags.length) { toast('Watchdog adjusted your progress.', 'warn'); status('Watchdog adjusted your progress.'); }
