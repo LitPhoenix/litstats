@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-22T18:30:07.980Z",
+  "last_update": "2026-12-23T00:03:05.607Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -594,9 +594,9 @@
           "username": "Physiological",
           "uuid": "8b87c1da0a114a988235c7f54bf48b51",
           "country": "USA",
-          "current_ap": 29315,
+          "current_ap": 29335,
           "last_month_ap": 29360,
-          "monthly_gain": -45,
+          "monthly_gain": -25,
           "rank": "MVP+",
           "rankPlusColor": "RED",
           "monthlyRankColor": "GOLD",
@@ -639,9 +639,9 @@
           "username": "hjx",
           "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
           "country": "USA",
-          "current_ap": 28205,
+          "current_ap": 28225,
           "last_month_ap": 27930,
-          "monthly_gain": 275,
+          "monthly_gain": 295,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -1149,9 +1149,9 @@
           "username": "SeaOtterFan",
           "uuid": "cdea33877a37413da44e365acc9f7a50",
           "country": "USA",
-          "current_ap": 24325,
+          "current_ap": 24350,
           "last_month_ap": 24255,
-          "monthly_gain": 70,
+          "monthly_gain": 95,
           "rank": "MVP++",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "GOLD",
@@ -1161,7 +1161,8 @@
             "Max SkyBlock",
             "Max TKR",
             "Max General",
-            "Max Summer"
+            "Max Summer",
+            "Max Christmas"
           ]
         },
         {
@@ -1763,9 +1764,9 @@
           "username": "KyRant",
           "uuid": "98a4b53f22cd4a18a7b8a4000c98d0cd",
           "country": "UK",
-          "current_ap": 26095,
+          "current_ap": 26120,
           "last_month_ap": 26090,
-          "monthly_gain": 5,
+          "monthly_gain": 30,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -2105,22 +2106,6 @@
           ]
         },
         {
-          "username": "Hailette",
-          "uuid": "666ef25282ec47b881c5b3e474c3ec2b",
-          "country": "Canada",
-          "current_ap": 25060,
-          "last_month_ap": 25060,
-          "monthly_gain": 0,
-          "rank": "MVP+",
-          "rankPlusColor": "DARK_PURPLE",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Quake",
-            "Max Warlords",
-            "Max TKR"
-          ]
-        },
-        {
           "username": "BenOuiMaxi",
           "uuid": "0ca18b7f6cb74731865b69e5511f0ff1",
           "country": "Canada",
@@ -2132,6 +2117,22 @@
           "monthlyRankColor": "GOLD",
           "maxGames": [
             "Max VampireZ",
+            "Max TKR"
+          ]
+        },
+        {
+          "username": "Hailette",
+          "uuid": "666ef25282ec47b881c5b3e474c3ec2b",
+          "country": "Canada",
+          "current_ap": 24995,
+          "last_month_ap": 25060,
+          "monthly_gain": -65,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Quake",
+            "Max Warlords",
             "Max TKR"
           ]
         },
@@ -2427,8 +2428,8 @@
           "last_month_ap": 24820,
           "monthly_gain": 65,
           "rank": "MVP++",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "AQUA",
           "maxGames": [
             "Max Cops and Crims",
             "Max Quake",
@@ -3938,9 +3939,9 @@
           "username": "Maribor",
           "uuid": "e4447d2895924f76986ac1ba4dcf183c",
           "country": "Unknown",
-          "current_ap": 23785,
+          "current_ap": 23810,
           "last_month_ap": 23495,
-          "monthly_gain": 290,
+          "monthly_gain": 315,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -4151,7 +4152,7 @@
       "score": 375,
       "top_players": [
         {
-          "username": "DancePanther",
+          "username": "Lofaet",
           "uuid": "4b431497b4094a1d8e15335e81454c4a",
           "country": "Moldova",
           "current_ap": 26075,
@@ -4363,8 +4364,10 @@
             "Max Wool Games",
             "Max General",
             "Max Summer",
+            "Max Christmas",
             "Max Easter",
-            "Max Halloween"
+            "Max Halloween",
+            "Max Seasonal"
           ]
         }
       ]
@@ -4480,9 +4483,9 @@
           "username": "SpaceDano",
           "uuid": "0e42568a6d934984bc699c60ab1895d8",
           "country": "Bosnia and Herzegovina",
-          "current_ap": 24310,
+          "current_ap": 24335,
           "last_month_ap": 24095,
-          "monthly_gain": 215,
+          "monthly_gain": 240,
           "rank": "MVP+",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "GOLD",

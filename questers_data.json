@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-22T18:30:08.580Z",
+  "last_update": "2026-12-23T00:03:05.905Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -589,9 +589,9 @@
           "username": "huvo",
           "uuid": "01834d8a3c7a49c796589979d7a9ab74",
           "country": "USA",
-          "current_quests": 26090,
+          "current_quests": 26193,
           "last_month_quests": 25773,
-          "monthly_gain": 317
+          "monthly_gain": 420
         },
         {
           "username": "Dragons",
@@ -1085,7 +1085,7 @@
     },
     {
       "country": "Russia",
-      "score": 9807.6,
+      "score": 9807.8,
       "top_players": [
         {
           "username": "anrie",
@@ -1099,9 +1099,9 @@
           "username": "morof",
           "uuid": "4019260a28f544c2a35a0a1f35108a96",
           "country": "Russia",
-          "current_quests": 22413,
+          "current_quests": 22414,
           "last_month_quests": 22413,
-          "monthly_gain": 0
+          "monthly_gain": 1
         }
       ]
     },
