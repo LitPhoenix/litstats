@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-23T00:03:05.607Z",
+  "last_update": "2026-12-23T08:01:25.626Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -470,6 +470,7 @@
             "Max Duels",
             "Max Build Battle",
             "Max Summer",
+            "Max Christmas",
             "Max Halloween",
             "Max Crazy Walls",
             "Max SkyClash"
@@ -652,7 +653,8 @@
             "Max Wool Games",
             "Max Duels",
             "Max Build Battle",
-            "Max Summer"
+            "Max Summer",
+            "Max Christmas"
           ]
         },
         {
@@ -1087,9 +1089,9 @@
           "username": "Lilaaay",
           "uuid": "2e1884f69c294bd589e6d7709b100298",
           "country": "USA",
-          "current_ap": 25000,
+          "current_ap": 25010,
           "last_month_ap": 24985,
-          "monthly_gain": 15,
+          "monthly_gain": 25,
           "rank": "MVP+",
           "rankPlusColor": "RED",
           "monthlyRankColor": "AQUA",
@@ -2849,7 +2851,7 @@
       "score": 4910,
       "top_players": [
         {
-          "username": "whatasillykitty",
+          "username": "uDreamt",
           "uuid": "4b5257d509bc460f8a82a79510f17fc9",
           "country": "Poland",
           "current_ap": 30610,
@@ -3395,15 +3397,15 @@
     },
     {
       "country": "New Zealand",
-      "score": 1893,
+      "score": 1913,
       "top_players": [
         {
           "username": "HiTwen",
           "uuid": "d33a4d925db84c30a28e528239471102",
           "country": "New Zealand",
-          "current_ap": 27015,
+          "current_ap": 27035,
           "last_month_ap": 26900,
-          "monthly_gain": 115,
+          "monthly_gain": 135,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -4149,15 +4151,15 @@
     },
     {
       "country": "Moldova",
-      "score": 375,
+      "score": 400,
       "top_players": [
         {
           "username": "Lofaet",
           "uuid": "4b431497b4094a1d8e15335e81454c4a",
           "country": "Moldova",
-          "current_ap": 26075,
+          "current_ap": 26100,
           "last_month_ap": 25965,
-          "monthly_gain": 110,
+          "monthly_gain": 135,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
