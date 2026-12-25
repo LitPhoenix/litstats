@@ -2279,7 +2279,7 @@ window.populateFilters = function() {
     dataRef = dataRef.concat(isLegacyMode ? globalPlayerData.legacyCompleted : globalPlayerData.completedAchievements);
   }
 
-  const games = [...new Set(dataRef.map(a => a.game))].sort();
+  const games = [...new Set(dataRef.map(a => a.game))].sort((a, b) => (LitIcons.label(a) < LitIcons.label(b) ? -1 : 1));
   const isMobile = window.innerWidth <= 800;
 
   let html = `<div class="filter-icon-grid ${isMultiExclude ? 'exclude-mode' : ''}">`;
@@ -2308,10 +2308,10 @@ window.populateFilters = function() {
     if (filterLabelMode === 'none') statLabel = '';
 
     html += `
-      <div class="filter-pill-btn ${isActive} ${isDisabled} ${maxClass}" data-gamename="${cleanName}" onclick="toggleGameFilter('${cleanName}')" title="${cleanName} (${percent.toFixed(1)}%)">
+      <div class="filter-pill-btn ${isActive} ${isDisabled} ${maxClass}" data-gamename="${cleanName}" onclick="toggleGameFilter('${cleanName}')" title="${LitIcons.label(cleanName)} (${percent.toFixed(1)}%)">
         <div class="filter-pill-fill" style="width: ${percent}%; background-color: ${color};"></div>
         <img src="${getGameIconUrl(cleanName)}" class="filter-pill-icon" onerror="this.style.display='none'">
-        <span class="filter-pill-name">${cleanName}</span>
+        <span class="filter-pill-name">${LitIcons.label(cleanName)}</span>
         <span class="filter-pill-stat">${statLabel}</span>
       </div>
     `;
@@ -2772,7 +2772,7 @@ function renderDashboard() {
     allMissing = allMissing.filter(a =>
       a.title.toLowerCase().includes(searchQuery) ||
       (a.desc && a.desc.toLowerCase().includes(searchQuery)) ||
-      a.game.toLowerCase().includes(searchQuery)
+      `${a.game} ${LitIcons.label(a.game)}`.toLowerCase().includes(searchQuery)
     );
   }
 
@@ -2991,9 +2991,9 @@ function renderDashboard() {
       <div class="ach-card ${notchClass} ${historyClass} ${legacyClass} ${ach.isCompleted ? 'is-done' : ''} ${/ach-progress-container/.test(progressBlock) ? '' : 'no-prog'}">
         ${!isTiered && !isHistory && !ach.isLegacy ? `<span class="ach-percent">${ach.calcPct.toFixed(2)}%</span>` : ''}
 
-        <div class="ach-card-header" title="${ach.game.replace('Max ', '')}">
+        <div class="ach-card-header" title="${LitIcons.label(ach.game)}">
           <img src="${getGameIconUrl(ach.game)}" class="todo-game-icon" loading="lazy" decoding="async" onerror="this.style.display='none'">
-          <span class="ach-game">${ach.game.replace('Max ', '')}</span>
+          <span class="ach-game">${LitIcons.label(ach.game)}</span>
         </div>
 
         <span class="ach-title${ach.isCompleted || isHistory ? ' is-done' : ''}"><span class="ach-name">${ach.title}</span> ${ach.tagsHtml || ''}</span>

@@ -117,7 +117,7 @@
   const LABELS = { arcade: 'Arcade', arena: 'Arena Brawl', bedwars: 'Bed Wars', blitz: 'Blitz SG', hungergames: 'Blitz SG', buildbattle: 'Build Battle', copsandcrims: 'Cops and Crims', mcgo: 'Cops and Crims',
     duels: 'Duels', gingerbread: 'TKR', murder_mystery: 'Murder Mystery', murdermystery: 'Murder Mystery', paintball: 'Paintball', pit: 'The Pit', quake: 'Quakecraft', skyblock: 'SkyBlock',
     skywars: 'SkyWars', smash: 'Smash Heroes', supersmash: 'Smash Heroes', speed_uhc: 'Speed UHC', speeduhc: 'Speed UHC', tntgames: 'TNT Games', truecombat: 'Crazy Walls', uhc: 'UHC',
-    vampirez: 'VampireZ', walls3: 'Mega Walls', walls: 'Walls', warlords: 'Warlords', battleground: 'Warlords', woolgames: 'Wool Games', halloween: 'Halloween', christmas: 'Christmas',
+    vampirez: 'VampireZ', walls3: 'Mega Walls', walls: 'Walls', warlords: 'Warlords', battleground: 'Warlords', woolgames: 'Wool Games', halloween: 'Halloween', christmas: 'Holiday',
     easter: 'Easter', summer: 'Summer', seasonal: 'Seasonal', general: 'General' };
   LABELS.__bm = 'Bookmarked';
   const gname = k => LABELS[k] || (S.data && S.data.gameNames[k]) || k;
@@ -139,11 +139,11 @@
     "Housing": "dark_oak_door.png", "TNT Games": "tnt.png", "Build Battle": "crafting_table.png", "Duels": "fishing_rod.png", "UHC": "golden_apple.png", "Speed UHC": "golden_carrot.png",
     "Cops and Crims": "iron_bars.png", "Mega Walls": "soul_sand.png", "Pit": "dirt.png", "Smash Heroes": "smash.png", "Warlords": "stone_axe.png", "Blitz": "diamond_sword.png",
     "VampireZ": "wither_skeleton_skull.png", "Quake": "firework.png", "Paintball": "snowball.png", "Arena Brawl": "blaze_powder.png", "Walls": "sand.png", "TKR": "minecart.png",
-    "Seasonal": "cookie.png", "Easter": "easter.png", "Christmas": "christmas.png", "Summer": "summer.png", "Halloween": "halloween.png", "General": "book.png",
+    "Seasonal": "cookie.png", "Easter": "easter.png", "Holiday": "christmas.png", "Summer": "summer.png", "Halloween": "halloween.png", "General": "book.png",
     "Crazy Walls": "crazywalls.png", "SkyClash": "fire_charge.png"
   };
   const BADGES = {
-    "Seasonal": "seasonal.png", "Summer": "summer.png", "Christmas": "christmas.png", "Easter": "easter.png", "Halloween": "halloween.png", "Arcade": "Arcade-64.png",
+    "Seasonal": "seasonal.png", "Summer": "summer.png", "Holiday": "christmas.png", "Easter": "easter.png", "Halloween": "halloween.png", "Arcade": "Arcade-64.png",
     "Bed Wars": "BedWars-64.png", "Build Battle": "BuildBattle-64.png", "Cops and Crims": "CVC-64.png", "Duels": "Duels-64.png", "Mega Walls": "MegaWalls-64.png",
     "Murder Mystery": "MurderMystery-64.png", "Pit": "Pit-64.png", "Blitz": "SG-64.png", "SkyBlock": "SkyBlock-64.png", "SkyWars": "Skywars-64.png", "Smash Heroes": "SmashHeroes-64.png",
     "Speed UHC": "SpeedUHC-64.png", "TNT Games": "TNT-64.png", "UHC": "UHC-64.png", "Warlords": "Warlords-64.png", "Wool Games": "WoolGames-64.png", "Arena Brawl": "Arena-64.png",

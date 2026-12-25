@@ -199,8 +199,9 @@ main.sp {
 .sp-media { position: relative; overflow: hidden; background: #14111c; }
 .sp-media > img { display: block; width: 100%; height: auto; aspect-ratio: 512 / 224; object-fit: cover; transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
 .sp-card:hover .sp-media > img { transform: scale(1.04); }
-.sp-media-badges { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; }
-.sp-media-badges img { width: 56px; height: 56px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .4)); }
+.sp-media-badges { position: absolute; left: 17px; bottom: 18px; display: flex; gap: 14px; }
+/* a sticker edge one art pixel wide (48px = 3 per pixel), so a badge never melts into a scene in its own colours */
+.sp-media-badges img { width: 48px; height: 48px; filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 3px 0 rgba(8, 5, 16, .75)) drop-shadow(0 4px 8px rgba(0, 0, 0, .55)); }
 .sp-card-plate > .sp-row { border-radius: 0; border-top: 1px solid var(--hair); }
 .sp-media + .sp-row { padding: 0 14px; }
 /* showcase rows have the scene's own shape (160:28), so the whole nameplate shows instead of a cropped slice */

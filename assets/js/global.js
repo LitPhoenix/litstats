@@ -286,8 +286,11 @@ const LitIcons = (() => {
     'VampireZ': 'VampireZ-64.png', 'Walls': 'Walls-64.png', 'TKR': 'TurboKartRacers-64.png', 'Crazy Walls': 'CrazyWalls-64.png', 'SkyClash': 'SkyClash-64.png',
     'Housing': 'Housing-64.png', 'General': 'General-64.png',
   };
-  const ALIAS = { 'The Pit': 'Pit', 'Quakecraft': 'Quake', 'Blitz SG': 'Blitz', 'Survival Games': 'Blitz', 'Turbo Kart Racers': 'TKR', 'Smash': 'Smash Heroes', 'Cops & Crims': 'Cops and Crims' };
+  const ALIAS = { 'The Pit': 'Pit', 'Quakecraft': 'Quake', 'Blitz SG': 'Blitz', 'Survival Games': 'Blitz', 'Turbo Kart Racers': 'TKR', 'Smash': 'Smash Heroes', 'Cops & Crims': 'Cops and Crims', 'Holiday': 'Christmas' };
   const canon = (name) => { const n = String(name || '').replace(/^Max\s+/, '').trim(); return ALIAS[n] || n; };
+
+  // The name people see. Saved data, icons and achievement keys keep Hypixel's own "Christmas".
+  const label = (name) => String(name || '').replace(/^Max\s+/, '').replace(/^Christmas$/, 'Holiday');
 
   function useClassic() {
     const pref = document.documentElement.getAttribute('data-icons') || localStorage.getItem('litstats_icon_mode') || 'theme';
@@ -321,7 +324,7 @@ const LitIcons = (() => {
   const initial = () => { if (useClassic()) refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initial); else initial();
 
-  return { game, refresh, useClassic, canon };
+  return { game, refresh, useClassic, canon, label };
 })();
 window.LitIcons = LitIcons;
 

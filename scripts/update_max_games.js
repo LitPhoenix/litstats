@@ -75,7 +75,7 @@ const CATALOG = [
   { id: 'general',       internal: 'general',       name: 'General',        badge: 'Max General',        tier: 'extra' },
 
   { id: 'summer',        internal: 'summer',        name: 'Summer',         badge: 'Max Summer',         tier: 'seasonal-part', parent: 'seasonal' },
-  { id: 'christmas',     internal: 'christmas2017', name: 'Christmas',      badge: 'Max Christmas',      tier: 'seasonal-part', parent: 'seasonal' },
+  { id: 'christmas',     internal: 'christmas2017', name: 'Holiday',        badge: 'Max Christmas',      tier: 'seasonal-part', parent: 'seasonal' },
   { id: 'easter',        internal: 'easter',        name: 'Easter',         badge: 'Max Easter',         tier: 'seasonal-part', parent: 'seasonal' },
   { id: 'halloween',     internal: 'halloween2017', name: 'Halloween',      badge: 'Max Halloween',      tier: 'seasonal-part', parent: 'seasonal' },
 ];

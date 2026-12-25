@@ -68,7 +68,7 @@ const GAME_NAMES = {
   tntgames: 'TNT Games', truecombat: 'Crazy Walls', uhc: 'UHC', vampirez: 'VampireZ', walls3: 'Mega Walls',
   walls: 'Walls', warlords: 'Warlords', battleground: 'Warlords', woolgames: 'Wool Games', mcgo: 'Cops and Crims',
   murdermystery: 'Murder Mystery', mm: 'Murder Mystery', thewalls: 'Walls', megawalls: 'Mega Walls',
-  halloween: 'Halloween', christmas: 'Christmas', easter: 'Easter', summer: 'Summer', seasonal: 'Seasonal', general: 'General'
+  halloween: 'Halloween', christmas: 'Holiday', easter: 'Easter', summer: 'Summer', seasonal: 'Seasonal', general: 'General'
 };
 const PREFIXES = Object.keys(GAME_NAMES).sort((a, b) => b.length - a.length);
 
