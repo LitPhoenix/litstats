@@ -1,5 +1,5 @@
 // scripts/art/awards.js: pixel art for award badges that ship with the site (img/badges/<id>.png).
-// build.js writes these ids only; any other art in img/badges/ (hand-drawn awards like axolotl.png) is never touched.
+// build.js writes these ids only; any other art in img/badges/ is never touched.
 // To hand-draw one of these instead, delete its entry here and overwrite the PNG.
 'use strict';
 const { shaded, poly, seg } = require('./raster');
@@ -8,6 +8,8 @@ const SPRITES = require('./sprites');
 const A = {};
 // Founder: the gold medal on a red and blue ribbon (same art the old shop badge used)
 A.founder = SPRITES['b-founder'];
+// Axolotl: the same one the shop sells
+A.axolotl = SPRITES['ic-axolotl'];
 // Contributor: a diamond pickaxe, for everyone who helped build LitStats
 A.contributor = shaded({
   outline: '#0b2233',

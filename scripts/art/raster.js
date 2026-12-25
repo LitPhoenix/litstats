@@ -90,6 +90,15 @@ function grid(rows, pal) {
   return img;
 }
 
+/** A left-right symmetric sprite: give the left half, the right half is its mirror. `rim` swaps a colour for its shade
+ *  where the right half meets the outline, so the light still comes from the left. */
+function mirror(rows, pal, rim = {}) {
+  return grid(rows.map((r) => {
+    const R = [...r].reverse();
+    return r + R.map((ch, i) => (rim[ch] && (R[i + 1] === 'k' || R[i + 1] === undefined) ? rim[ch] : ch)).join('');
+  }), pal);
+}
+
 /** Recolour an image: map of old hex -> new hex. */
 function recolour(src, map) {
   const out = new Img(src.w, src.h), m = Object.fromEntries(Object.entries(map).map(([a, b]) => [hex(a).slice(0, 3).join(), b]));
@@ -112,7 +121,32 @@ function png(img) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
+/** Read a PNG back (8-bit RGB, RGBA or palette, not interlaced): for the badges that were drawn by hand. */
+function readPng(buf) {
+  let p = 8, w = 0, h = 0, ch = 4, pal = null, clear = []; const idat = [];
+  while (p < buf.length) {
+    const len = buf.readUInt32BE(p), type = buf.toString('ascii', p + 4, p + 8), data = buf.subarray(p + 8, p + 8 + len);
+    if (type === 'IHDR') {
+      w = data.readUInt32BE(0); h = data.readUInt32BE(4); ch = { 2: 3, 3: 1, 6: 4 }[data[9]];
+      if (data[8] !== 8 || !ch || data[12]) throw new Error('only plain 8-bit RGB, RGBA or palette PNGs can be read');
+    } else if (type === 'PLTE') pal = data; else if (type === 'tRNS') clear = data; else if (type === 'IDAT') idat.push(data);
+    p += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), row = w * ch, px = Buffer.alloc(row * h), img = new Img(w, h);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (row + 1)];
+    for (let i = 0; i < row; i++) {
+      const a = i >= ch ? px[y * row + i - ch] : 0, b = y ? px[(y - 1) * row + i] : 0, c = y && i >= ch ? px[(y - 1) * row + i - ch] : 0;
+      const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c);
+      const add = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
+      px[y * row + i] = raw[y * (row + 1) + 1 + i] + add;
+    }
+    for (let x = 0; x < w; x++) { const o = y * row + x * ch, n = px[o]; img.set(x, y, pal ? [pal[n * 3], pal[n * 3 + 1], pal[n * 3 + 2], n < clear.length ? clear[n] : 255] : [px[o], px[o + 1], px[o + 2], ch === 4 ? px[o + 3] : 255]); }
+  }
+  return img;
+}
+
 /** Seeded random numbers, so every build produces the same art. */
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
 
-module.exports = { Img, hex, dither, circ, ell, poly, seg, rect, or, and, minus, star, shaded, grid, recolour, png, rng };
+module.exports = { Img, hex, dither, circ, ell, poly, seg, rect, or, and, minus, star, shaded, grid, mirror, recolour, png, readPng, rng };

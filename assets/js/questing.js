@@ -280,7 +280,7 @@
       } else if (body.history) prepare();
       render();
       if (!opts.silent) {
-        loadExtras(S.uuid);
+        registerPlayer(S.uuid);
         histPromise = null;
         if (UI.calAuto && UI.secCalendar) showCalendar();
         else if (needStreak() && !body.streak) loadHistory().then(() => { if (S.data) renderTotals(); }).catch(() => {});   // older API: get the streak from history
@@ -290,21 +290,11 @@
     } finally { if (!opts.silent) hideLoader(); }
   }
 
-  // /api/player is also what adds a searched player to the shared max-games list, and it knows the player's country (for the flag).
-  const extras = {};
-  function applyFlag() {
-    const el = $('p-bg-flag'); if (!el) return;
-    const c = (extras[S.uuid] || {}).country;
-    const url = c && c !== 'Unknown' && typeof window.getFlagUrl === 'function' ? window.getFlagUrl(c) : null;
-    el.style.backgroundImage = url ? `url("${url}")` : '';
-    el.style.display = url ? 'block' : 'none';
-  }
-  function loadExtras(uuid) {
-    if (!REGISTER_MAXGAMES || !uuid) return;
-    if (extras[uuid]) { applyFlag(); return; }
-    extras[uuid] = {};
-    LitAPI.player(uuid).catch(() => null)
-      .then(d => { extras[uuid] = { country: d && d.country ? d.country : null }; if (S.uuid === uuid) applyFlag(); }).catch(() => {});
+  // /api/player is also what adds a searched player to the shared max-games list (once per player per visit).
+  const registered = new Set();
+  function registerPlayer(uuid) {
+    if (!REGISTER_MAXGAMES || !uuid || registered.has(uuid)) return;
+    registered.add(uuid); LitAPI.player(uuid).catch(() => null);
   }
 
   // history -> events [{ts(ms), qi}] grouped by local day (only runs when the calendar is opened)
@@ -352,7 +342,6 @@
       tp.textContent = `${fmt(d.total)} quests`; tp.title = topG ? `Most in ${gname(topG[0])} (${fmt(topG[1])})` : '';
     }
     const fr = $('qt-fresh'); if (fr) fr.innerHTML = LitAPI.fresh(d.fetchedAt);
-    applyFlag();
     const r = $('p-rank'); r.className = ''; r.style.cssText = `font-size:${cs.fontSize};line-height:${cs.lineHeight};font-weight:${cs.fontWeight};margin:0 10px 0 0;color:${rv.c};display:${rv.tag ? 'inline' : 'none'}`; r.innerHTML = rv.tag;
     const nameRow = n.parentElement; if (nameRow) { nameRow.style.display = 'flex'; nameRow.style.alignItems = 'baseline'; }
     renderPills();

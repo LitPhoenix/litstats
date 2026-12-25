@@ -9,10 +9,10 @@ const kv = require('../api/_kv');
 test('members use name styles and frames; gold Phoenix items, gift styles and unknown items are refused', async () => {
   const id = uuid();
   await C.grant(id, { tier: 'supporter', months: 1 });
-  const { look, refused } = await C.equip(id, { np: 'np-inferno', fr: 'fr-crystal', rx: 'rx-made-up' });
+  const { look, refused } = await C.equip(id, { np: 'np-inferno', fr: 'fr-ember', rx: 'rx-made-up' });
   assert.deepEqual(refused, ['rx-made-up']);
   assert.equal(look.np, 'np-inferno');
-  assert.equal(look.fr, 'fr-crystal');
+  assert.equal(look.fr, 'fr-ember');
   assert.deepEqual((await C.equip(id, { np: 'np-blossom' })).refused, []);
   assert.deepEqual((await C.equip(id, { np: 'np-prism' })).refused, ['np-prism'], 'gift styles stay gifts');
   assert.deepEqual((await C.equip(id, { np: 'np-gilded', fr: 'fr-crown', rx: 'rx-phoenix' })).refused, ['np-gilded', 'fr-crown', 'rx-phoenix'], 'the gold set is Phoenix only');
@@ -331,4 +331,50 @@ test('new drops with a release date wait for everyone', async () => {
     assert.deepEqual((await C.equip(member, { b: drop.id })).refused, [drop.id]);
     assert.equal((await C.buy(member, drop.id)).ok, false);
   } finally { C.ITEMS.splice(C.ITEMS.indexOf(drop), 1); delete C.ITEM[drop.id]; }
+});
+
+test('monthly claims belong to their month: last month\'s unused ones are gone, not added up', async () => {
+  const id = 'e1'.repeat(16);
+  await C.grant(id, { tier: 'legend', months: 12, name: 'Saver' });
+  const rec = await C.getRecord(id), now = Date.now();
+  const later = new Date(now); const inThreeMonths = Date.UTC(later.getUTCFullYear(), later.getUTCMonth() + 3, 5);
+  assert.equal(C.freePick(rec, now).left, 2);
+  assert.equal(C.freePick(rec, inThreeMonths).left, 2, 'three months without claiming still means two, not eight');
+});
+
+test('country flags: bought, worn and priced like other items, but never listed one by one', async () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const codes = Object.keys(C.FLAGS.list);
+  assert.ok(codes.length > 200 && codes.includes('gb-sct'));
+  for (const code of codes) for (const end of ['', '-row', '-card']) assert.ok(fs.existsSync(path.join(root, `img/cosmetics/flags/${code}${end}.png`)), code + end);
+  assert.ok(!C.ITEMS.some((i) => i.flag), 'not in the normal lists');
+  assert.ok(C.reservedIds().has('rx-flag-jp'), 'the shop editor cannot reuse a flag id');
+
+  const buyer = 'e2'.repeat(16);
+  await C.grant(buyer, { credit: 1000, name: 'Buyer' });
+  assert.deepEqual((await C.equip(buyer, { b: 'fl-jp', rx: 'rx-flag-jp' })).refused.sort(), ['fl-jp', 'rx-flag-jp'], 'not free');
+  const r = await C.buy(buyer, 'fl-jp');
+  assert.equal(r.ok, true); assert.equal(r.credit, 1000 - C.BADGE_PRICE); assert.deepEqual(r.look.b.includes('fl-jp'), true);
+  const both = await C.buy(buyer, 'set-flag-jp');
+  assert.equal(both.credit, 1000 - C.SET_PRICE, 'finishing the pair costs the difference');
+  assert.equal(both.look.rx, 'rx-flag-jp');
+  const o = await C.options(buyer);
+  assert.ok(o.badges.includes('fl-jp') && o.items.some((i) => i.id === 'rx-flag-jp' && i.unlocked));
+
+  const member = 'e3'.repeat(16);
+  await C.grant(member, { tier: 'supporter', months: 1, name: 'Member' });
+  const m = await C.equip(member, { b: 'fl-se', rx: 'rx-flag-se' });
+  assert.deepEqual(m.refused, []); assert.deepEqual(m.look.b, ['fl-se']);
+  const mo = await C.options(member);
+  assert.equal(mo.flags, true); assert.equal(mo.badges.filter((b) => b.startsWith('fl-')).length, 1, 'only the one they wear is listed');
+  const defs = C.badgeDefs(await C.publicMap());
+  assert.ok(defs['fl-se'] && defs['rx-flag-se'][4] && !defs['fl-fr'], 'pages only get the flags somebody wears');
+  await C.revoke(member);
+  assert.equal(await C.rebuild(member), null, 'ends with the membership');
+});
+
+test('titles: Phoenix gets more than Ember, and nobody has to be a Grinder', () => {
+  const all = Object.values(C.TITLES).flat();
+  assert.ok(!all.includes('Grinder') && new Set(all).size === all.length);
+  assert.ok(all.every((x) => x.length <= 20 && !/[<>&"]/.test(x)));
 });

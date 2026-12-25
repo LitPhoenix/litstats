@@ -1,8 +1,8 @@
 // scripts/art/build.js: regenerate the cosmetics art in img/cosmetics/ from sprites.js and scenes.js.
 //   node scripts/art/build.js                 write img/cosmetics/badges/*.png and img/cosmetics/plates/*.png
 //   node scripts/art/build.js --sheet out.png also write one contact sheet of everything (for reviewing art)
-// Award art: only the ids in awards.js (founder, contributor) are written to img/badges/; any other award art there
-// (hand-drawn, like axolotl.png) is never touched.
+// Award art: only the ids in awards.js are written to img/badges/; any other award art there
+// is never touched.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +14,8 @@ const ROOT = path.join(__dirname, '..', '..');
 const out = (rel, img) => { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, png(img)); return p; };
 
 const written = [];
-for (const [id, img] of Object.entries(SPRITES)) written.push(out(`img/cosmetics/badges/${id}.png`, img));
+// Badges redrawn by hand (sprites.js HAND) are left alone: their PNG is the original.
+for (const [id, img] of Object.entries(SPRITES)) if (!SPRITES.HAND.includes(id) || !fs.existsSync(path.join(ROOT, `img/cosmetics/badges/${id}.png`))) written.push(out(`img/cosmetics/badges/${id}.png`, img));
 for (const [id, img] of Object.entries(require('./awards'))) written.push(out(`img/badges/${id}.png`, img));
 // Nameplates are saved pre-scaled 4x (nearest neighbour), so they stay crisp without CSS image-rendering tricks
 // (which would also inherit into player heads and flags on the same row).

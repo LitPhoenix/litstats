@@ -31,7 +31,7 @@ html.light-theme .ls-np-gilded { background-image: linear-gradient(90deg, #a7751
 html.light-theme .ls-np-aurora { filter: saturate(1.3) brightness(.78); }
 html.light-theme .ls-np-ember, html.light-theme .ls-np-inferno { filter: brightness(.9) saturate(1.2); }
 html.light-theme .ls-np-prism { filter: brightness(.8) saturate(1.4); }
-.ls-font-faithful, .ls-font-faithful * { font-family: 'LitFaithful', var(--font-mc) !important; letter-spacing: .02em; font-weight: 400 !important; }
+.ls-font-faithful, .ls-font-faithful * { font-family: 'LitFaithful', var(--font-mc) !important; letter-spacing: .06em; font-weight: 400 !important; }
 
 /* ---------------- badges: 16px pixel art next to the name, 24px on profile cards ---------------- */
 .ls-badges { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; vertical-align: middle; line-height: 0; white-space: nowrap; }
@@ -47,14 +47,12 @@ html.light-theme .ls-badge img { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18))
 /* small heads (leaderboard rows): an even ring with soft corners, centred on the head */
 .ls-fr { border-radius: 5px !important; }
 .ls-fr-ember { box-shadow: 0 0 0 2px #ff7a2f; }
-.ls-fr-crystal { box-shadow: 0 0 0 2px #a98bff; }
 .ls-fr-crown { box-shadow: 0 0 0 2px #e9b44c; }
 /* large renders (profile busts) are transparent PNGs: outline the silhouette itself */
 /* big heads (profile avatars): the outline hugs the PNG's own edges. Each side is one colour, so the ring looks even
-   all the way round (the old crown/crystal used different colours top and bottom, which made it look lopsided). */
+   all the way round (two colours made it look lopsided). */
 .ls-fr.ls-fr-big { border-radius: 0 !important; box-shadow: none !important; }
 .ls-fr-ember.ls-fr-big { filter: drop-shadow(2px 0 0 #ff7a2f) drop-shadow(-2px 0 0 #ff7a2f) drop-shadow(0 2px 0 #ff7a2f) drop-shadow(0 -2px 0 #ff7a2f) !important; }
-.ls-fr-crystal.ls-fr-big { filter: drop-shadow(2px 0 0 #a98bff) drop-shadow(-2px 0 0 #a98bff) drop-shadow(0 2px 0 #a98bff) drop-shadow(0 -2px 0 #a98bff) !important; }
 .ls-fr-crown.ls-fr-big { filter: drop-shadow(2px 0 0 #f2b632) drop-shadow(-2px 0 0 #f2b632) drop-shadow(0 2px 0 #f2b632) drop-shadow(0 -2px 0 #f2b632) !important; }
 
 /* ---------------- nameplates ----------------
@@ -92,12 +90,10 @@ tr.ls-row > td:first-child, .ls-row:not(tr) { box-shadow: inset 2px 0 0 color-mi
 /* Each nameplate's colour (--plate-c) and art (--plate, --plate-card) are set on the row or card by lit-cosmetics.js
    (and supporter.js) from the shop data in img/cosmetics/shop.json, so adding a nameplate needs no CSS here. */
 
-/* ---------------- profile cards: the nameplate scene takes the flag's place (the flag moves next to the name) ----------------
+/* ---------------- profile cards: the nameplate scene ----------------
    lit-cosmetics.js puts a .ls-card-plate layer first in the card. It is as tall as the card and exactly as wide as the
    picture (512 x 224), so the fade runs across the picture itself and its left edge always fades out to nothing. */
 .profile-card.ls-plate { position: relative; isolation: isolate; }
-.profile-card.ls-plate .profile-bg-flag { display: none !important; }
-#cabinet-content .profile-card.ls-plate .p-mini-flag { display: inline-block !important; }
 .ls-card-plate {
   position: absolute; top: 0; right: 0; bottom: 0; height: 100%; z-index: -1; aspect-ratio: 512 / 224; max-width: none; pointer-events: none;   /* full card height, pinned right; the card clips any extra on the left */
   border-radius: inherit; background: var(--plate-card) right center / cover no-repeat; opacity: .65;

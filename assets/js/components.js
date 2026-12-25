@@ -416,7 +416,7 @@
     }
     // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
     if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=d6ea527f'; s.defer = true; s.dataset.litCosmetics = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=2d304e7c'; s.defer = true; s.dataset.litCosmetics = '1';
       document.head.appendChild(s);
     }
     paintAccount();

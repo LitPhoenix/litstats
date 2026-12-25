@@ -2,7 +2,9 @@
 // Shapes are drawn either from layered shapes (shaded + outlined automatically) or from a character grid.
 // Edit, then run  node scripts/art/build.js  to regenerate img/cosmetics/.
 'use strict';
-const { shaded, grid, recolour, circ, ell, poly, seg, rect, or, and, minus, star } = require('./raster');
+const fs = require('fs');
+const path = require('path');
+const { shaded, grid, mirror, readPng, recolour, circ, ell, poly, seg, rect, or, and, minus, star } = require('./raster');
 
 const GOLD = { base: '#f2b632', hi: '#ffe08a', sh: '#c98a12' };
 const S = {};
@@ -107,24 +109,43 @@ S['ic-spade'] = grid([
 ], { k: '#241c2c', w: '#f6f2ea', s: '#cfc7b8', b: '#17121d' });
 
 const IVORY = { k: '#221b26', w: '#f1ebdf', s: '#bdb3a2', g: '#f2b632' };
-S['ic-king'] = grid([
-  '.......kk.......',
-  '......kwwk......',
-  '.....kwwwwk.....',
-  '......kwwk......',
-  '.....kkwwkk.....',
-  '....kwwwwwsk....',
-  '....kwwwwwsk....',
-  '.....kwwwsk.....',
-  '....kggggggk....',
-  '.....kwwwsk.....',
-  '.....kwwwsk.....',
-  '....kwwwwwsk....',
-  '...kwwwwwwwsk...',
-  '..kkkkkkkkkkkk..',
-  '..kwwwwwwwwwsk..',
-  '..kkkkkkkkkkkk..',
-], IVORY);
+// The king is all about the cross and the flared crown under it; the queen has a coronet of points instead.
+S['ic-king'] = mirror([
+  '......kk',
+  '......kg',
+  '....kkkg',
+  '....kggg',
+  '....kkkg',
+  '..kkkkkg',
+  '.kwwwkkk',
+  '.kwwwwww',
+  '.kwwwwww',
+  '..kwwwww',
+  '...kgggg',
+  '....kwww',
+  '...kwwww',
+  '..kggggg',
+  '..kwwwww',
+  '..kkkkkk',
+], { ...IVORY, G: '#c98a12' }, { w: 's', g: 'G' });
+S['ic-queen'] = mirror([
+  '.......k',
+  '......kg',
+  '.kk...kg',
+  'kggk.kww',
+  'kggk.kww',
+  '.kwk.kww',
+  '.kwwkwww',
+  '..kwwwpp',
+  '..kwwwww',
+  '...kgggg',
+  '....kwww',
+  '....kwww',
+  '....kwww',
+  '...kwwww',
+  '..kggggg',
+  '..kkkkkk',
+], { ...IVORY, G: '#c98a12', p: '#d8467e' }, { w: 's', g: 'G' });
 S['ic-knight'] = grid([
   '................',
   '........k.k.....',
@@ -235,13 +256,24 @@ S['ic-bolt'] = shaded({
   outline: '#3a2a00',
   layers: [{ mask: poly([[9.6, 0.6], [3.2, 9.2], [7.4, 9.2], [5.4, 15.4], [12.8, 6.2], [8.6, 6.2], [11.2, 0.6]]), base: '#ffd93d', hi: '#fff3a0', sh: '#e6a800' }],
 });
-S['ic-skull'] = shaded({
-  outline: '#1d1820',
-  layers: [
-    { mask: or(circ(7.5, 6.6, 5.4), rect(4.5, 9.5, 10.5, 14.2), ell(7.5, 10, 4.6, 2.2)), base: '#ece6d8', hi: '#ffffff', sh: '#b9b0a0' },
-    { mask: or(circ(5.3, 8, 1.55), circ(9.7, 8, 1.55), poly([[7.5, 9.6], [6.5, 11.2], [8.5, 11.2]]), rect(6, 12.6, 6.9, 14.2), rect(8.1, 12.6, 9, 14.2)), base: '#1d1820', flat: true },
-  ],
-});
+S['ic-skull'] = mirror([
+  '....kkkk',
+  '..kkwwww',
+  '.kwwwwww',
+  'kwwwwwww',
+  'kwwwwwww',
+  'kwwwwwww',
+  'kweeewww',
+  'kweereww',
+  'kweeeews',
+  'kwweewwe',
+  '.kswwwee',
+  '..ksswww',
+  '..kwswsw',
+  '..kwewew',
+  '..kwkwkw',
+  '...k.k.k',
+], { k: '#17131c', w: '#f0eadc', s: '#b9ae9e', e: '#241a2c', r: '#5a3a68' }, { w: 's' });
 S['ic-star'] = shaded({
   outline: '#3d2700',
   layers: [{ mask: star(7.5, 8.5, 7.4, 3.1), base: '#ffcf3a', hi: '#fff0a0', sh: '#e59a12' }],
@@ -266,5 +298,249 @@ S['ic-clover'] = shaded({
   ],
   after: (img) => { [[7, 6], [9, 7], [7, 9], [5, 7], [7, 7]].forEach(([x, y]) => img.set(x, y, '#2e8f3e')); },
 });
+
+/* ---------------- animals and friends ---------------- */
+S['ic-capybara'] = grid([
+  '......gg........',
+  '....kkGk........',
+  '...kyook........',
+  '...kooOk..kk....',
+  '..kkkkkkkkbbk...',
+  '.khhhhhhhhbdkkk.',
+  'khhhhkkhhhbbbhhk',
+  'khhhhhhhbbbbbbbk',
+  'nnhhhhbbbbbbbbbk',
+  'nnbbbbbbbbbbbbbk',
+  'kbbbbbbdbbbbbbdk',
+  'kddddddbbbbbbddk',
+  '.kkkkkdbbbbbddk.',
+  '.....kddkkkddk..',
+  '.....kdk...kdk..',
+  '.....kkk...kkk..',
+], { k: '#2e1a10', b: '#a8713f', h: '#c98f57', d: '#7c4e2a', n: '#4a2c1c', y: '#ffc45a', o: '#ff962a', O: '#e06a14', g: '#6cc85a', G: '#3f8a34' });
+S['ic-fox'] = mirror([
+  '.kk.....',
+  'kddk....',
+  'koddk...',
+  'kopdok..',
+  'koppokkk',
+  'koppoooo',
+  'koooohho',
+  'kooooooo',
+  'koooeooo',
+  'kwooeoow',
+  'kwwoooww',
+  '.kwwwwww',
+  '.kkwwwwn',
+  '...kwwwn',
+  '....kkww',
+  '......kk',
+], { k: '#3a1608', o: '#f07a24', h: '#ffa04a', s: '#c4540f', d: '#5a2a1a', p: '#ffc9a0', w: '#fff4e8', W: '#dcc4b4', e: '#24100c', n: '#24100c' }, { o: 's', w: 'W' });
+S['ic-panda'] = mirror([
+  '........',
+  '.kkk....',
+  'kebbkkkk',
+  'kbbkwwww',
+  'kbkwwwww',
+  '.kwwwwww',
+  '.kwwwwww',
+  'kwwbbwww',
+  'kwbbbbww',
+  'kwbgbbww',
+  'kwbbbwwb',
+  '.kwwwwwb',
+  '.kwwwwww',
+  '..kwwwbw',
+  '...kkwwb',
+  '.....kkk',
+], { k: '#17141d', b: '#35313f', e: '#5a5468', w: '#f3efe6', s: '#c3bccb', g: '#ffffff' }, { w: 's' });
+// a bamboo shoot in the corner of its mouth
+[[10, 13, '#7ed05a'], [11, 13, '#7ed05a'], [12, 12, '#5fb544'], [13, 12, '#7ed05a'], [14, 11, '#5fb544'], [15, 11, '#7ed05a'], [14, 10, '#3f8a34'], [15, 13, '#3f8a34'], [14, 13, '#5fb544']].forEach(([x, y, c]) => S['ic-panda'].set(x, y, c));
+S['ic-blackcat'] = mirror([
+  '.k......',
+  'kbk.....',
+  'kbbk....',
+  'kbpbk...',
+  'kbppbkkk',
+  'kbpbbbbb',
+  'kbbbbbbb',
+  'kbbbbbbb',
+  'kbyyybbb',
+  'kbyvvybb',
+  'kbbyvybb',
+  'kbbbbbbp',
+  '.kbbbbbb',
+  '.kbbbbkb',
+  '..kkbbbk',
+  '....kkkk',
+], { k: '#0f0c16', b: '#443d57', d: '#2f293f', p: '#e78bb0', y: '#ffd84a', v: '#1a1526' }, { b: 'd' });
+// cat ears: a neon headband
+S['ic-catears'] = mirror([
+  '..k.....',
+  '.kck....',
+  '.kcck...',
+  '.kcpck..',
+  '.kcppck.',
+  '.kcppck.',
+  '.kcpppck',
+  '.kcppckk',
+  '.kccckmm',
+  '.kkkmmmm',
+  '.kmmmkkk',
+  'kmmkk...',
+  'kmmk....',
+  'kCCk....',
+  'kCCk....',
+  '.kk.....',
+], { k: '#1b1030', c: '#5ff0ff', b: '#3a2c5c', p: '#ff6fc0', m: '#ff4fa8', M: '#c22c80', C: '#5ff0ff' }, { m: 'M' });
+// plain cat ears: cream fur, pink inside, on a dark band
+S['ic-catband'] = mirror([
+  '..k.....',
+  '.kfk....',
+  '.kffk...',
+  'kffpfk..',
+  'kfpppfk.',
+  'kfpppfk.',
+  'kfppppfk',
+  'kfppppfk',
+  'kffpppfk',
+  '.kffffkk',
+  '.kkkkbbb',
+  'kbbbbkkk',
+  'kbbkk...',
+  'kbk.....',
+  'kbk.....',
+  '.k......',
+], { k: '#2a1c24', f: '#f6e8d6', F: '#cdb49c', p: '#ff9ab4', b: '#6a5a78', B: '#463a54' }, { f: 'F', b: 'B' });
+S['ic-turtle'] = mirror([
+  '......kk',
+  '.....kgg',
+  '.....keg',
+  '.kkk.kgg',
+  'kgggkkkk',
+  'kggkhhhh',
+  '.kkhsddd',
+  '..khdlll',
+  '.khsdlll',
+  '.khdsddd',
+  '.khslsdl',
+  '..kslsdl',
+  '.kkkssdd',
+  'kggkkkss',
+  '.kkk..kk',
+  '........',
+], { k: '#12301f', g: '#8fd45a', e: '#12301f', h: '#5fb06a', s: '#3f8a55', d: '#2b6641', l: '#7cc67a' });
+S['ic-butterfly'] = mirror([
+  '.....a..',
+  '.kkk..a.',
+  'kBBBkk.a',
+  'kBwBbbkk',
+  'kBBbbbbd',
+  'kBbbccbd',
+  '.kBbbccd',
+  '.kBBbbbd',
+  '..kkkBbd',
+  '.kBBBbbd',
+  'kBwbbckd',
+  'kBBbbk.k',
+  '.kBBbk..',
+  '..kBk...',
+  '...k....',
+  '........',
+], { k: '#0f1a3a', a: '#8a94b8', B: '#2f5fe0', b: '#4aa6ff', c: '#a6ecff', w: '#ffffff', d: '#2a2440' });
+S['ic-snowman'] = mirror([
+  '....kkkk',
+  '....kthh',
+  '....khhh',
+  '....krrr',
+  '..kkkkkk',
+  '..kthhhh',
+  '..kkkkkk',
+  '.kwwwwww',
+  'kwwwcwww',
+  'kwwwcwww',
+  'kwwwwwww',
+  'kwwcwwww',
+  '.kwwcwww',
+  '.kswwwcc',
+  'krrrssss',
+  '.kkkrrrr',
+], { k: '#1b2138', h: '#39405e', t: '#5a6488', r: '#e0434f', w: '#eef6ff', s: '#a9c4e6', c: '#232a45' }, { w: 's' });
+[[7, 10, '#ffb04a'], [8, 10, '#ff8a2a'], [9, 10, '#ff8a2a'], [10, 10, '#ff8a2a'], [11, 10, '#ff8a2a'], [7, 11, '#d9661a'], [8, 11, '#d9661a'], [9, 11, '#d9661a']].forEach(([x, y, c]) => S['ic-snowman'].set(x, y, c));
+// the axolotl: round, smiling, feathery gills (the award badge uses the same picture, see awards.js)
+S['ic-axolotl'] = mirror([
+  '........',
+  '........',
+  '..kk.kk.',
+  '.kmmkmmk',
+  '..kkomkk',
+  'kkkkkppp',
+  'mmokpppp',
+  'kkkppppp',
+  'mmopwepp',
+  'kkkpeepp',
+  '.kkcppkp',
+  'mmokpppk',
+  'kkk.kppp',
+  '....kkkk',
+  '........',
+  '........',
+], { k: '#5c1438', p: '#ffc2dc', s: '#f094bd', m: '#ff4fa0', o: '#ff8a7a', e: '#3a1a5c', w: '#ffffff', c: '#ff8fb6' }, { p: 's' });
+
+/* ---------------- symbols ---------------- */
+S['ic-whiteheart'] = mirror([
+  '........',
+  '..kkkk..',
+  '.khhhhk.',
+  'khhwwwwk',
+  'khwwwwww',
+  'khwwwwww',
+  'kwwwwwww',
+  'kwwwwwww',
+  '.kwwwwww',
+  '..kwwwww',
+  '...kwwww',
+  '....kwww',
+  '.....kww',
+  '......kw',
+  '.......k',
+  '........',
+], { k: '#3a3352', w: '#f1ecf7', h: '#ffffff', s: '#b9a9d6' }, { w: 's', h: 'w' });
+const disc = circ(8, 8, 7.2), dotL = rect(7, 4, 9, 6), dotD = rect(7, 11, 9, 13);
+const light = and(disc, minus(or(poly([[8, 0], [16, 0], [16, 16], [8, 16]]), circ(8, 12, 3.6)), circ(8, 5, 3.6)));
+S['ic-yinyang'] = shaded({
+  outline: '#15121f',
+  layers: [
+    { mask: disc, base: '#3d3759', hi: '#5f5786', sh: '#2c2744' },
+    { mask: light, base: '#f2ecdf', flat: true },
+    { mask: and(light, minus(disc, circ(7.4, 7.4, 6.8))), base: '#c5b9a6', flat: true },
+    { mask: dotL, base: '#f2ecdf', flat: true },
+    { mask: dotD, base: '#3d3759', flat: true },
+  ],
+});
+S['ic-rose'] = shaded({
+  outline: '#3a0a10',
+  layers: [
+    { mask: or(circ(8, 7, 5), poly([[2.6, 7], [2, 2.6], [5, 4.6]]), poly([[4.6, 5], [7, 0.4], [9, 4]]), poly([[8, 4], [11.4, 1], [11.6, 5]]), poly([[11, 5], [14.2, 3], [13.2, 8.4]])), base: '#ff8a1f', hi: '#ffd04a', sh: '#f05a14' },
+    { mask: seg(8, 11, 7.4, 15, 1.3), base: '#3f9a46', flat: true },
+    { mask: ell(10.6, 13.2, 2.1, 1, -0.5), base: '#5fc45a', flat: true },
+    { mask: ell(4.8, 13.4, 1.9, 1, 0.5), base: '#3f9a46', flat: true },
+    { mask: circ(8, 7.7, 3.9), base: '#b41730', hi: '#dc3a50', sh: '#6e0a1e' },
+  ],
+  after: (img) => {
+    [[7, 6], [8, 6], [9, 7], [9, 8], [8, 9], [7, 9], [6, 8], [6, 7], [10, 5], [5, 9]].forEach(([x, y]) => img.set(x, y, '#6e0a1e'));
+    [[7, 7], [8, 7], [6, 5], [7, 5]].forEach(([x, y]) => img.set(x, y, '#e8566a'));
+  },
+});
+
+/* ---------------- drawn by hand ----------------
+   These were redrawn in an editor after the shapes above were written, so the PNG in img/cosmetics/badges/ is the real
+   one: it is read back here (for the nameplates that show it) and build.js never writes over it. */
+const HAND = ['b-champion', 'b-legend', 'ic-crown', 'ic-gem', 'ic-moon', 'ic-sakura', 'ic-sword'];
+for (const id of HAND) {
+  const f = path.join(__dirname, '..', '..', 'img', 'cosmetics', 'badges', id + '.png');
+  if (fs.existsSync(f)) S[id] = readPng(fs.readFileSync(f));
+}
+Object.defineProperty(S, 'HAND', { enumerable: false, value: HAND });
 
 module.exports = S;

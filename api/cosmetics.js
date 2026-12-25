@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   if (!kv.isConfigured()) return res.status(200).json({ players: {}, note: 'storage off' });
   try {
     if (req.method === 'GET' && req.query.catalog) return res.status(200).json({ ...C.catalog(), stats: await C.stats() });
-    if (req.method === 'GET' && !req.query.mine) return res.status(200).json({ players: await C.publicMap(), defs: C.badgeDefs() });
+    if (req.method === 'GET' && !req.query.mine) { const players = await C.publicMap(); return res.status(200).json({ players, defs: C.badgeDefs(players) }); }
 
     const user = await S.currentUser(req);
     if (!user) return fail(res, 401, 'Sign in with Discord first.');

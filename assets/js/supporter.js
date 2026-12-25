@@ -26,6 +26,7 @@
     },
     items: [], awards: [], prices: { badge: 299, plate: 499, set: 699 }, keep: { 1: { slots: ['b'], n: 1 }, 2: { slots: ['b', 'rx'], n: 2 } }, stats: null,
   };
+  let FLAGS = {}, FLAG = null, FLAG_PICKED = false;       // country flags: item id -> item, and the country being shown
   let CAT = FALLBACK, DEFS = {}, USER = null, ACCOUNTS = [], CUR = null, NAME = '', TRY = null, DRAFT = null;
 
   /* ---------------- helpers ---------------- */
@@ -33,12 +34,12 @@
   const account = () => ACCOUNTS.find((a) => a.uuid === CUR) || null;
   const who = () => NAME || account()?.name || 'YourName';
   const items = (pred) => (CAT.items || []).filter((i) => !i.gone && pred(i));
-  const byId = (id) => (CAT.items || []).find((i) => i.id === id) || (CAT.awards || []).find((a) => a.id === id);
+  const byId = (id) => (CAT.items || []).find((i) => i.id === id) || FLAGS[id] || (CAT.awards || []).find((a) => a.id === id);
   const keepOf = (rank) => (CAT.keep || FALLBACK.keep)[rank] || { slots: [], n: 0 };
   const tierBadge = (k) => CAT.tiers?.[k]?.badge || FALLBACK.tiers[k]?.badge || 'b-supporter';
   const owns = (id) => { const a = account(), it = byId(id); if (!a || !it) return false; return it.bundle ? it.bundle.every((p) => a.owned.includes(p)) : a.owned.includes(id); };
   // wearable through the membership (not owned): a set counts when every piece is either owned or included
-  const inc = (id) => !!account()?.included?.includes(id);
+  const inc = (id) => { const a = account(); return !!(a && (a.included?.includes(id) || (a.flags && FLAGS[id] && !a.owned.includes(id)))); };
   const included = (it) => !owns(it.id) && (it.bundle ? it.bundle.every((p) => owns(p) || inc(p)) : inc(it.id));
   const wearing = (it) => {
     const l = account()?.look || {};
@@ -110,8 +111,8 @@
       ${a ? `<span class="sp-bar-credit">Credit <b>${usd(a.credit || 0)}</b></span><button class="sp-btn sp-btn-sm" type="button" data-topup>Add credit</button>` : ''}`;
   }
   function renderHeroCta() {
-    $('#sp-hero-cta').innerHTML = `<a class="sp-btn sp-btn-lg sp-btn-soft" href="#kinds" data-scroll="kinds">See the collection</a>
-      ${USER ? `<a class="sp-btn sp-btn-lg" href="#memberships" data-scroll="memberships">Membership</a>` : discordBtn('Sign in with Discord', 'sp-btn-lg')}`;
+    $('#sp-hero-cta').innerHTML = `<button class="sp-btn sp-btn-lg sp-btn-primary" type="button" data-scroll="sets">Browse the shop</button>
+      ${USER ? `<button class="sp-btn sp-btn-lg" type="button" data-scroll="${account()?.tier ? 'mine' : 'memberships'}">${account()?.tier ? 'My looks' : 'See memberships'}</button>` : discordBtn('Sign in with Discord', 'sp-btn-lg')}`;
   }
   function renderPreview() {
     const t = CAT.tiers, a = account();
@@ -145,28 +146,31 @@
     const resets = `${plural(days(f.resets), 'day', 'days')}`;
     el.hidden = false;
     el.innerHTML = f.left
-      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${f.left > 1 ? `${f.left} items (${what})` : what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">Claim</button>`
+      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${f.left > 1 ? `${f.left} items (${what})` : what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">${GIFT}Choose</button>`
       : `${img('b-gifter', 24)}<span>You've claimed your item for ${month}. Your next claim unlocks in <b>${resets}</b>.</span>`;
   }
 
   /* ---------------- shop ---------------- */
+  const TICK = '<svg class="sp-ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const GIFT = '<svg class="sp-ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 5h12v3H2zM3 9h4v5H3zM9 9h4v5H9zM5 1h2v1h2V1h2v3H5z" fill="currentColor"/></svg>';
+  /** An item's buttons: one clear main one, and for members a quieter second one to own what they are borrowing. */
   function action(it) {
-    const a = account();
-    if (owns(it.id) || included(it)) {
-      const wear = wearing(it) ? `<button class="sp-btn sp-owned" type="button" data-scroll="mine">Wearing ✓</button>` : `<button class="sp-btn sp-btn-wear" type="button" data-wear="${it.id}">Wear</button>`;
-      if (owns(it.id)) return `<div class="sp-acts">${wear}<span class="sp-act-note">Owned</span></div>`;
-      const keep = freeFor(it) ? `<button class="sp-keep sp-keep-free" type="button" data-free="${it.id}">Claim</button>` : `<button class="sp-keep" type="button" data-buy="${it.id}">Buy · ${usd(priceOf(it))}</button>`;
-      return `<div class="sp-acts">${wear}${keep}</div>`;
+    const a = account(), p = priceOf(it);
+    const borrowed = included(it), claim = `<button class="sp-btn ${borrowed ? 'sp-btn-goldline' : 'sp-btn-gold'}" type="button" data-free="${it.id}">${GIFT}Claim</button>`;
+    if (owns(it.id) || borrowed) {
+      const wear = wearing(it) ? `<button class="sp-btn sp-btn-on" type="button" data-scroll="mine" title="Change it in My looks">${TICK}Wearing</button>` : `<button class="sp-btn sp-btn-primary" type="button" data-wear="${it.id}">Wear</button>`;
+      const second = owns(it.id) ? '' : freeFor(it) ? claim : `<button class="sp-btn sp-btn-quiet" type="button" data-buy="${it.id}" title="Keep it, even without a membership">Buy ${usd(p)}</button>`;
+      return `<div class="sp-acts">${wear}${second}</div>`;
     }
-    if (it.soon && !a?.early) return `<button class="sp-btn" type="button" disabled>Out ${dateOf(it.soon)}</button>`;
-    if (freeFor(it)) return `<button class="sp-btn sp-btn-gold" type="button" data-free="${it.id}">Claim</button>`;
-    const p = priceOf(it);
-    if (it.bundle && p < it.price) return `<button class="sp-btn sp-buy" type="button" data-buy="${it.id}" title="You already own part of this set, so you only pay for the rest">Complete set ${usd(p)}</button>`;
-    return `<button class="sp-btn sp-buy" type="button" data-buy="${it.id}">Buy ${usd(p)}</button>`;
+    if (it.soon && !a?.early) return `<div class="sp-acts"><button class="sp-btn" type="button" disabled>Out ${dateOf(it.soon)}</button></div>`;
+    if (freeFor(it)) return `<div class="sp-acts">${claim}</div>`;
+    const part = it.bundle && p < it.price;
+    return `<div class="sp-acts"><button class="sp-btn sp-btn-primary" type="button" data-buy="${it.id}"${part ? ' title="You already own part of this, so you only pay for the rest"' : ''}>${part ? 'Complete it' : 'Buy'} ${usd(p)}</button></div>`;
   }
   const tags = (it) => {
     const t = [];
-    if (it.soon) t.push(`<span class="sp-tag sp-tag-soon">${account()?.early ? 'Early access' : 'Out ' + dateOf(it.soon)}</span>`);
+    if (owns(it.id)) t.push('<span class="sp-tag sp-tag-own">Owned</span>');
+    else if (it.soon) t.push(`<span class="sp-tag sp-tag-soon">${account()?.early ? 'Early access' : 'Out ' + dateOf(it.soon)}</span>`);
     else if (!included(it) && (CAT.stats?.owners?.[it.id] || 0) >= 3) t.push('<span class="sp-tag">Popular</span>');
     if (it.until) t.push(`<span class="sp-tag sp-tag-hot">Leaves in ${days(Date.parse(it.until) + 86400000)}d</span>`);
     return t.join('');
@@ -196,7 +200,7 @@
     $('#sp-sets').innerHTML = sets.map((s) => {
       const plate = s.bundle.find((p) => /^rx-/.test(p)), bs = s.bundle.filter((p) => !/^rx-/.test(p));
       return `<article class="sp-card sp-card-set${TRY?.id === s.id ? ' trying' : ''}" data-try="${s.id}">
-        ${row({ rx: plate, b: bs })}
+        ${media(plate, `<span class="sp-media-badges">${bs.map((b) => img(b, 56)).join('')}</span>`)}
         <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(s.name.replace(/ set$/, ''))}${tags(s)}</b><span>${names(bs)} ${bs.length > 1 ? 'badges' : 'badge'} + ${esc(byId(plate)?.name || '')} nameplate</span>${partOwned(s)}</div>${action(s)}</div>
       </article>`;
     }).join('');
@@ -209,11 +213,107 @@
         <div class="sp-card-text"><b>${esc(it.name)}</b><span>${plate ? `Matches the ${esc(plate.name)} nameplate` : '&nbsp;'}</span></div>
         ${action(it)}
       </article>`; }).join('');
+    tintWells();
     $('#sp-plates').innerHTML = plates.map((it) => `
       <article class="sp-card sp-card-plate${TRY?.id === it.id ? ' trying' : ''}" data-try="${it.id}">
-        ${row({ rx: it.id })}
+        ${media(it.id)}${row({ rx: it.id })}
         <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(it.name)}${tags(it)}</b><span>${esc(it.desc || '')}</span></div>${action(it)}</div>
       </article>`).join('');
+    const ember = CAT.tiers.supporter || FALLBACK.tiers.supporter, pass = $('#sp-pass');
+    pass.hidden = !!account()?.tier;
+    pass.innerHTML = `${img(tierBadge('supporter'), 32)}<div><b>Can't pick just one?</b><span>Ember members wear every badge, nameplate and flag in the shop, and keep a badge every month.</span></div><button class="sp-btn sp-btn-primary" type="button" data-join="supporter">Join Ember for ${esc(String(ember.price).split(' / ')[0])} a month</button>`;
+    renderFlag();
+  }
+  /** The nameplate's whole scene (its profile card picture), as a card's header. */
+  const media = (rx, inner = '') => `<div class="sp-media"><img src="${esc(byId(rx)?.card || byId(rx)?.art || '')}" alt="" width="512" height="224" loading="lazy" decoding="async">${inner}</div>`;
+
+  /* ---------------- your flag: one card for every country ---------------- */
+  const ALSO = { gb: 'uk britain england', us: 'usa america', nl: 'holland', ae: 'uae emirates', cz: 'czechia', tr: 'turkiye', kr: 'korea', kp: 'korea', cd: 'drc', mm: 'burma', ci: 'cote divoire', sz: 'swaziland', eu: 'europe eu' };
+  const plain = (x) => String(x).toLowerCase().normalize('NFKD').replace(/[^a-z ]/g, '');
+  const flagName = (code) => CAT.flags?.[code]?.[0] || '';
+  /** Which country to show first: the flag they have, the one they picked last time, else where their browser says they are. */
+  function guessFlag() {
+    const a = account(), has = (c) => c && CAT.flags?.[c];
+    const mine = [a?.look?.rx, ...(a?.look?.b || []), ...(a?.owned || [])].map((id) => FLAGS[id]?.flag).find(has);
+    let saved = null; try { saved = localStorage.getItem('litstats_flag'); } catch (e) {}
+    const region = (navigator.languages || [navigator.language]).map((l) => (String(l).match(/-([A-Za-z]{2})\b/) || [])[1]?.toLowerCase()).find(has);
+    return mine || (has(saved) ? saved : null) || region || 'us';
+  }
+  function renderFlag() {
+    const sec = $('#flag'); if (!CAT.flags) { sec.hidden = true; return; }
+    sec.hidden = false;
+    if (!FLAG_PICKED) FLAG = guessFlag();
+    const b = FLAGS['fl-' + FLAG], rx = FLAGS['rx-flag-' + FLAG], set = FLAGS['set-flag-' + FLAG], box = $('#sp-flag-q');
+    $('#sp-flag-cur').src = b.art; if (document.activeElement !== box) box.value = flagName(FLAG);
+    $('#sp-flag-view').className = `sp-flag-view${TRY && FLAGS[TRY.id]?.flag === FLAG ? ' trying' : ''}`; $('#sp-flag-view').dataset.try = set.id;
+    $('#sp-flag-view').innerHTML = media(rx.id) + row({ rx: rx.id, b: [b.id] });
+    const line = (it, art, name, note) => `<div class="sp-flag-opt" data-try="${it.id}">${art}<div class="sp-card-text"><b>${name}${tags(it)}</b><span>${note}</span></div>${action(it)}</div>`;
+    const strip = `<span class="sp-flag-strip" style="background-image:url('${esc(rx.art)}')"></span>`;
+    $('#sp-flag-buy').innerHTML = line(b, `<span class="sp-flag-art">${img(b.id, 32)}</span>`, 'Flag badge', 'Right after your name')
+      + line(rx, `<span class="sp-flag-art">${strip}</span>`, 'Backdrop flag', 'Behind your name and on your profile')
+      + line(set, `<span class="sp-flag-art">${strip}${img(b.id, 32)}</span>`, 'Both', partOwned(set) || 'The badge and the backdrop');
+  }
+  // the country picker: type to filter, arrows and Enter to choose
+  const combo = { open: false, at: 0, list: [] };
+  function flagList(q) {
+    const t = plain(q).trim(), all = Object.entries(CAT.flags || {});
+    if (!t) return all;
+    const score = ([code, [name]]) => { const n = plain(name); return n.startsWith(t) || code === t ? 0 : n.split(' ').some((w) => w.startsWith(t)) || (ALSO[code] || '').split(' ').some((w) => w.startsWith(t)) ? 1 : n.includes(t) ? 2 : 9; };
+    return all.map((e) => [score(e), e]).filter((x) => x[0] < 9).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  }
+  function drawCombo(q) {
+    const ul = $('#sp-flag-list'), box = $('#sp-flag-q');
+    combo.list = flagList(q); combo.open = true;
+    combo.at = q ? 0 : Math.max(0, combo.list.findIndex(([code]) => code === FLAG));
+    ul.innerHTML = combo.list.map(([code, [name]], i) => `<li role="option" id="sp-fo-${code}" data-flag="${code}" aria-selected="${i === combo.at}"><img src="${esc(FLAGS['fl-' + code].art)}" alt="" width="24" height="24" loading="lazy">${esc(name)}</li>`).join('') || '<li class="sp-combo-none">No country by that name</li>';
+    ul.hidden = false; box.setAttribute('aria-expanded', 'true'); markCombo();
+  }
+  function markCombo() {
+    const ul = $('#sp-flag-list');
+    [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === combo.at)));
+    const li = ul.children[combo.at]; if (!li || !li.id) return;
+    $('#sp-flag-q').setAttribute('aria-activedescendant', li.id);
+    if (li.offsetTop < ul.scrollTop || li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop - ul.clientHeight / 2 + li.offsetHeight / 2;
+  }
+  function closeCombo() { combo.open = false; $('#sp-flag-list').hidden = true; const q = $('#sp-flag-q'); q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); q.value = flagName(FLAG); }
+  function pickFlag(code) {
+    FLAG = code; FLAG_PICKED = true; try { localStorage.setItem('litstats_flag', code); } catch (e) {}
+    closeCombo();
+    if (TRY && FLAGS[TRY.id]) tryOn(FLAGS[TRY.id].bundle ? `set-flag-${code}` : FLAGS[TRY.id].slot === 'b' ? `fl-${code}` : `rx-flag-${code}`); else renderFlag();
+  }
+  function wireCombo() {
+    const q = $('#sp-flag-q'), wrap = q.closest('.sp-combo');
+    q.addEventListener('focus', () => { q.select(); if (!combo.open) drawCombo(''); });
+    q.addEventListener('click', () => { if (!combo.open) drawCombo(''); });
+    q.addEventListener('input', () => drawCombo(q.value));
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!combo.open) return drawCombo(''); const n = combo.list.length; if (n) { combo.at = (combo.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; markCombo(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (combo.open && combo.list[combo.at]) { pickFlag(combo.list[combo.at][0]); q.select(); } }
+      else if (e.key === 'Escape' && combo.open) { e.preventDefault(); closeCombo(); }
+    });
+    // mousedown, not click: it lands before the input loses focus
+    $('#sp-flag-list').addEventListener('mousedown', (e) => { e.preventDefault(); const li = e.target.closest('[data-flag]'); if (li) { pickFlag(li.dataset.flag); q.blur(); } });
+    wrap.addEventListener('focusout', (e) => { if (combo.open && !wrap.contains(e.relatedTarget)) closeCombo(); });
+  }
+  /** Tint each badge's well with the badge's own main colour: the average of its pixels, vivid ones counting most. */
+  function tintWells() {
+    document.querySelectorAll('#sp-badges .sp-card-art').forEach((well) => {
+      const im = well.querySelector('img'); if (!im) return;
+      const read = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 16;
+          const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, 16, 16);
+          const d = g.getImageData(0, 0, 16, 16).data, sum = [0, 0, 0]; let n = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 128) continue;
+            const hi = Math.max(d[i], d[i + 1], d[i + 2]), w = ((hi - Math.min(d[i], d[i + 1], d[i + 2])) / 255) ** 2 * (hi / 255);
+            for (let k = 0; k < 3; k++) sum[k] += d[i + k] * w; n += w;
+          }
+          if (n > 1.5) well.style.setProperty('--well', `rgb(${sum.map((v) => Math.round(v / n)).join(',')})`);
+        } catch (e) { /* the default tint stays */ }
+      };
+      if (im.complete && im.naturalWidth) read(); else im.addEventListener('load', read, { once: true });
+    });
   }
   function tryOn(id) {
     const base = account()?.look || {};
@@ -253,8 +353,8 @@
   /* ---------------- memberships ---------------- */
   function perks(k) {
     const nb = items((i) => i.slot === 'b' && i.need === 'shop' && !i.soon).length, np = items((i) => i.slot === 'rx' && i.need === 'shop' && !i.soon).length;
-    if (k === 'legend') return ['Everything in Ember', 'The gold Phoenix nameplate, badge and Crown frame', 'Gilded name style, Phoenix and Ascended titles', 'New drops before anyone else'];
-    return [`Wear all ${nb} shop badges and ${np} shop nameplates`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
+    if (k === 'legend') return ['Everything in Ember', 'The gold Phoenix nameplate, badge and Crown frame', 'Gilded name style, and titles like Mythic and The Final Boss', 'New drops before anyone else'];
+    return [`Wear all ${nb} shop badges, ${np} nameplates and any country's flag`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
   }
   function renderTiers() {
     const a = account();
@@ -356,7 +456,7 @@
     return `<div class="sp-look-item"><span class="sp-look-cap">On leaderboards</span>${row({ pos: 1, rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', name, uuid: a.uuid })}</div>
       <div class="sp-look-item"><span class="sp-look-cap">On your profile</span>
         <div class="sp-prof${l.rx ? ` ls-plate ls-${l.rx}` : ''}" style="${esc((l.rx ? plateVars(l.rx) : '') + '--ls-c: ' + c)}">
-          <img class="sp-prof-head${l.fr ? ` ls-fr ls-fr-big ls-${l.fr}` : ''}" src="${head(a.uuid, 64)}" alt="" width="56" height="56">
+          <img class="sp-prof-head${l.fr ? ` ls-fr ls-${l.fr}` : ''}" src="${head(a.uuid, 64)}" alt="" width="56" height="56">
           <div class="sp-prof-text"><div class="sp-prof-line"><span class="sp-prof-name${l.np ? ` ls-np ls-${l.np}` : ''}${l.font ? ` ls-${l.font}` : ''}">${esc(name)}</span>${badges(l.b || [], 24)}</div>
             ${l.ti ? `<span class="ls-title">${esc(l.ti)}</span>` : ''}</div>
         </div></div>`;
@@ -372,7 +472,7 @@
     const accent = a.accents.length ? `<div class="sp-field"><span>Accent</span><div class="sp-accents">${a.accents.map((c) => `<button type="button" class="sp-acc${eq.ac === c ? ' on' : ''}" data-ac="${c}" style="--c:${c}" aria-label="Accent ${c}"></button>`).join('')}</div></div>` : '';
     const status = a.tier ? `<span class="sp-status on">${esc(CAT.tiers[a.tier]?.name || a.tier)} until ${new Date(a.until).toLocaleDateString()}</span>` : '<span class="sp-status">No membership</span>';
     return `<div class="sp-acct" data-uuid="${a.uuid}">
-      <div class="sp-acct-head"><img src="${head(a.uuid, 40)}" alt="" width="40" height="40"><div><b class="sp-acct-name" data-cos="${a.uuid}">${esc(a.name || a.uuid)}</b>
+      <div class="sp-acct-head"><img src="${head(a.uuid, 40)}" alt="" width="40" height="40"><div><span class="sp-acct-line"><b class="sp-acct-name" data-cos="${a.uuid}">${esc(a.name || a.uuid)}</b></span>
         <span class="sp-acct-meta">${status} · Credit ${usd(a.credit || 0)}</span></div></div>
       <div class="sp-look" data-look aria-live="polite" aria-label="Preview of your look">${lookPreview(a, a.look)}</div>
       ${a.badges.length ? `<div class="sp-field"><span>Badges <em>(tap up to 3, in order${incl.size ? '; dotted ones come with your membership' : ''})</em></span><div class="sp-badge-pick" data-order="${chosen.join(',')}">${a.badges.map((id) => {
@@ -506,14 +606,24 @@
   // Prefill the try-on with the player this visitor already uses on LitStats (pinned or last searched).
   try { NAME = (localStorage.getItem('litstats_pinnedPlayer') || (JSON.parse(localStorage.getItem('litstats_recent') || '[]')[0] || {}).name || '').replace(/^"|"$/g, '').slice(0, 16); } catch (e) {}
   if (NAME) $('#sp-name').value = NAME;
-  const defsFrom = (cat) => { const d = {}; (cat.items || []).filter((i) => i.slot === 'b').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || '']; });
+  const flagItems = (cat) => {
+    const out = {}, P = cat.prices || FALLBACK.prices, at = (code, end) => `img/cosmetics/flags/${code}${end}.png`;
+    for (const [code, [name, color]] of Object.entries(cat.flags || {})) {
+      const base = { need: 'shop', flag: code }, b = `fl-${code}`, rx = `rx-flag-${code}`;
+      out[b] = { ...base, id: b, slot: 'b', name: `${name} flag`, kind: 'Flag', art: at(code, ''), price: P.badge };
+      out[rx] = { ...base, id: rx, slot: 'rx', name: `${name} backdrop`, kind: 'Flag nameplate', art: at(code, '-row'), card: at(code, '-card'), color, price: P.plate };
+      out[`set-flag-${code}`] = { ...base, id: `set-flag-${code}`, slot: 'set', name: `${name} flag bundle`, kind: 'Bundle', bundle: [b, rx], price: P.set };
+    }
+    return out;
+  };
+  const defsFrom = (cat) => { const d = {}; Object.values(FLAGS).forEach((f) => { if (f.slot === 'b') d[f.id] = [f.name, f.art, f.kind]; else if (f.slot === 'rx') d[f.id] = [f.name, f.art, f.kind, f.color, f.card]; }); (cat.items || []).filter((i) => i.slot === 'b').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || '']; });
     (cat.items || []).filter((i) => i.slot === 'rx').forEach((i) => { d[i.id] = [i.name, i.art, i.kind || 'Nameplate', i.color, i.card]; }); (cat.awards || []).forEach((a) => { d[a.id] = [a.name, a.art, a.kind]; }); return d; };
   // badge art paths follow one pattern, so the page can draw before the catalogue arrives
   ['b-gifter', 'b-patron', 'b-supporter', 'b-champion', 'b-legend', 'ic-crown'].forEach((id) => { DEFS[id] = [id, `img/cosmetics/badges/${id}.png`, '']; });
-  renderAll();
+  wireCombo(); renderAll();
   fetch(API + '/api/cosmetics?catalog=1').then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d || !d.tiers) return;
-    CAT = d; DEFS = { ...DEFS, ...defsFrom(d) }; window.LitCosmetics?.setDefs?.(DEFS); renderAll();
+    CAT = d; FLAGS = flagItems(d); DEFS = { ...DEFS, ...defsFrom(d) }; window.LitCosmetics?.setDefs?.(DEFS); renderAll();
   }).catch(() => renderShop());
   (function waitAuth(n = 0) {
     if (!window.LitAuth) { if (n < 40) setTimeout(() => waitAuth(n + 1), 150); return; }

@@ -53,7 +53,6 @@ const ITEMS = [
   ...SHOP.plates,
 
   { id: 'fr-ember', slot: 'fr', name: 'Ember frame', need: 1, desc: 'Pixel outline around your head.' },
-  { id: 'fr-crystal', slot: 'fr', name: 'Crystal frame', need: 1, desc: 'Double crystal outline.' },
   { id: 'fr-crown', slot: 'fr', name: 'Crown frame', need: 2, desc: 'Gold outline. Phoenix only.' },
   { id: 'font-faithful', slot: 'font', name: 'Faithful font', need: 1, desc: 'Your name in the Faithful pixel font.' },
 
@@ -64,7 +63,9 @@ const ITEMS = [
   // more than the missing pieces bought separately). Either way a whole bundle ends up costing the bundle price.
   ...SHOP.bundles,
 ];
-const partsPrice = (ids) => ids.reduce((s, id) => s + (ITEMS.find((i) => i.id === id)?.price || 0), 0);
+// Country flags: real shop items, but not in ITEMS, so lists stay short (the shop has one card with a country picker).
+const FLAGS = require('./flags').build({ badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE });
+const partsPrice = (ids) => ids.reduce((s, id) => s + (itemOf(id)?.price || 0), 0);
 // A membership is wardrobe access: while active, every member can WEAR every shop badge and nameplate (WEAR), and
 // KEEP some forever each calendar month (UTC): Ember one badge, Phoenix two badges or nameplates.
 // EARLY_RANK: Phoenix sees new drops (items with a `from:` date) before everyone else.
@@ -83,7 +84,10 @@ const nextMonth = (t = Date.now()) => { const d = new Date(t); return Date.UTC(d
 // Limited items: give an item  until: '2027-01-31'  and it leaves the shop after that day (owners keep it forever).
 const released = (it, now = Date.now()) => !it.from || now >= Date.parse(it.from);
 const forSale = (it, now = Date.now(), early = false) => !!(it && it.need === 'shop' && it.price && (early || released(it, now)) && (!it.until || now < Date.parse(it.until) + 86400000));
-const TITLES = { 1: ['Supporter', 'Grinder', 'Night Owl', 'Completionist', 'Achievement Hunter', 'Quester', 'Maxed Out'], 2: ['Phoenix', 'Ascended'] };
+const TITLES = {
+  1: ['Supporter', 'Night Owl', 'Completionist', 'Achievement Hunter', 'Quester', 'Maxed Out', 'Final Kill', 'Clutch God', 'Void Walker', 'Lobby Legend', 'Speedrunner', 'Professional AFK', 'Touches Grass'],
+  2: ['Phoenix', 'Ascended', 'Reborn', 'Mythic', 'Untouchable', 'Eternal Flame', 'Sunbreaker', 'The Final Boss'],
+};
 const TITLE_ALIAS = { Legend: 'Phoenix' };          // renamed titles: a saved old title shows as the new one
 const ALIAS = { 'rx-tint': 'rx-embers', 'rx-glow': 'rx-arcane', 'rx-shimmer': 'rx-phoenix' };   // renamed items
 const ACCENTS = ['#ff621a', '#f0b247', '#3ee6e6', '#a78bfa', '#f472b6', '#3fb950', '#5aa7ff'];
@@ -91,9 +95,9 @@ const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 // Ids the shop file may not use: everything defined here (name styles, membership badges and nameplate...), renamed
 // items and award badges. The shop's own items are left out, so editing them is fine.
 const SHOP_IDS = new Set([...SHOP.badges, ...SHOP.plates, ...SHOP.bundles].map((i) => i.id));
-const reservedIds = () => new Set([...ITEMS.filter((i) => !SHOP_IDS.has(i.id)).map((i) => i.id), ...Object.keys(ALIAS), ...Object.keys(AW.BADGES)]);
+const reservedIds = () => new Set([...ITEMS.filter((i) => !SHOP_IDS.has(i.id)).map((i) => i.id), ...Object.keys(ALIAS), ...Object.keys(FLAGS.ITEM), ...Object.keys(AW.BADGES)]);
 const TIER_BADGES = new Set([...Object.values(TIERS).map((t) => t.badge), 'b-champion']);
-const itemOf = (id) => ITEM[ALIAS[id] || id] || AW.BADGES[id] || null;
+const itemOf = (id) => ITEM[ALIAS[id] || id] || FLAGS.ITEM[id] || AW.BADGES[id] || null;
 // Ko-fi shop products (optional; store credit via donations is the main way to buy): "direct_link_code" -> item id.
 // A Ko-fi product with variations can also be used: each variation named exactly like an item ("Sakura", "Ace of Spades").
 const KOFI_SHOP = {};
@@ -145,6 +149,7 @@ function badgePool(rec, now = Date.now()) {
   if (months >= 12) out.push('b-tenure12'); else if (months >= 6) out.push('b-tenure6'); else if (months >= 3) out.push('b-tenure3');
   if (Number(sup.gifts || 0) > 0) out.push('b-gifter');
   ITEMS.forEach((i) => { if (i.slot === 'b' && (i.need === 'shop' || i.need === 'gift') && rec.own.has(i.id)) out.push(i.id); });
+  rec.own.forEach((id) => { if (FLAGS.ITEM[id]?.slot === 'b') out.push(id); });
   return [...new Set(out)];
 }
 
@@ -157,13 +162,15 @@ function included(rec, it, now = Date.now()) {
 function wardrobe(rec, now = Date.now()) {
   const out = badgePool(rec, now);
   ITEMS.forEach((i) => { if (i.slot === 'b' && included(rec, i, now)) out.push(i.id); });
+  // a member's flag badge is listed once they wear it (not all 200 of them)
+  String(rec.eq.b || '').split(',').forEach((id) => { const f = FLAGS.ITEM[id]; if (f && f.slot === 'b' && included(rec, f, now)) out.push(id); });
   return [...new Set(out)];
 }
 
 /** Can this record use the item right now? */
 function canUse(rec, id, now = Date.now()) {
   const it = itemOf(id); if (!it) return false;
-  if (it.slot === 'b') return wardrobe(rec, now).includes(it.id);
+  if (it.slot === 'b') return wardrobe(rec, now).includes(it.id) || (!!it.flag && included(rec, it, now));
   if (rec.own.has(it.id) || included(rec, it, now)) return true;
   const sup = rec.sup;
   if (typeof it.need === 'number') return rankOf(tierOf(sup, now)) >= it.need;
@@ -222,8 +229,11 @@ async function publicMap() {
 }
 /** Names and art for every badge and nameplate a look can contain, sent once with the map:
  *  badges { id: [name, art, kind] }, nameplates { id: [name, art, kind, colour, card art] }. */
-function badgeDefs() {
+function badgeDefs(players) {
   const out = {};
+  // flags: only the ones somebody is wearing (players: the public map)
+  const worn = new Set(Object.values(players || {}).flatMap((l) => [...(l.b || []), l.rx]).filter((id) => FLAGS.ITEM[id]));
+  worn.forEach((id) => { const f = FLAGS.ITEM[id]; out[id] = f.slot === 'b' ? [f.name, f.art, f.kind] : [f.name, f.art, f.kind, f.color, f.card]; });
   ITEMS.filter((i) => i.slot === 'b').forEach((i) => { out[i.id] = [i.name, i.art, i.kind || '']; });
   ITEMS.filter((i) => i.slot === 'rx').forEach((i) => { out[i.id] = [i.name, i.art, i.kind || 'Nameplate', i.color, i.card]; });
   Object.values(AW.BADGES).forEach((b) => { out[b.id] = [b.name, b.art, b.kind]; });
@@ -399,11 +409,13 @@ async function equip(uuid, loadout = {}) {
 /** What a player may choose from (for the loadout editor and the shop). */
 async function options(uuid) {
   const rec = await getRecord(uuid), tier = tierOf(rec.sup);
+  const flagPlates = [...new Set([...rec.own, rec.eq.rx])].map((id) => FLAGS.ITEM[id]).filter((f) => f && f.slot === 'rx');   // owned or worn
   return {
     tier, until: (tier && untils(rec.sup)[tier]) || null, credit: Number(rec.sup.credit || 0),
     owned: [...rec.own], free: freePick(rec), early: rankOf(tier) >= EARLY_RANK,
     badges: wardrobe(rec), included: ITEMS.filter((i) => included(rec, i) && !rec.own.has(i.id)).map((i) => i.id),
-    items: ITEMS.filter((i) => i.slot !== 'b' && i.slot !== 'time').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
+    flags: rankOf(tier) > 0,                             // members can wear any country's flag
+    items: [...ITEMS, ...flagPlates].filter((i) => i.slot !== 'b' && i.slot !== 'time').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
     titles: Object.entries(TITLES).filter(([r]) => rankOf(tier) >= +r).flatMap(([, l]) => l),
     accents: tier ? ACCENTS : [],
     equipped: rec.eq, look: resolveLook(rec),
@@ -433,10 +445,10 @@ async function stats() {
 }
 
 const catalog = () => ({
-  tiers: TIERS, awards: Object.values(AW.BADGES), titles: TITLES, accents: ACCENTS,
+  flags: FLAGS.list, tiers: TIERS, awards: Object.values(AW.BADGES), titles: TITLES, accents: ACCENTS,
   items: ITEMS.map(({ grant: _g, ...i }) => ({ ...i, ...(i.need === 'shop' && !released(i) ? { soon: i.from } : {}), ...(i.need === 'shop' && !forSale(i, Date.now(), true) ? { gone: true } : {}) })),
   prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE }, keep: KEEP, wear: WEAR, earlyRank: EARLY_RANK, currency: 'USD',
   keepCap: Object.fromEntries(Object.keys(KEEP).map((r) => [r, keepCap(r)])),
 });
 
-module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };
+module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, FLAGS, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };

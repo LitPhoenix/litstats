@@ -3895,28 +3895,6 @@ function renderCabinet(data, softRender = false) {
     rankPill.style.display = 'none';
   }
 
-  const bgFlagEl = document.getElementById('p-bg-flag');
-  if (bgFlagEl) {
-    if (data.country && data.country !== 'Unknown') {
-      const flagUrl = getFlagUrl(data.country);
-      if (flagUrl) {
-        bgFlagEl.style.backgroundImage = `url("${flagUrl}")`;
-        bgFlagEl.style.display = 'block';
-      } else {
-        bgFlagEl.style.display = 'none';
-      }
-    } else {
-      bgFlagEl.style.display = 'none';
-    }
-  }
-
-  const miniFlagEl = document.getElementById('p-mini-flag');
-  if (miniFlagEl) {
-    const fu = data.country && data.country !== 'Unknown' ? getFlagUrl(data.country) : null;
-    if (fu) { miniFlagEl.src = fu.replace('/w640/', '/w40/'); miniFlagEl.alt = data.country; miniFlagEl.title = data.country; miniFlagEl.dataset.ok = '1'; }
-    else { miniFlagEl.removeAttribute('src'); miniFlagEl.dataset.ok = '0'; }
-  }
-
   const isGoldOverride = localStorage.getItem('litstats_gold_ap') === 'true';
   const rewardIconSrc = isGoldOverride ? "img/gold_ingot.png" : "img/diamond.png";
 

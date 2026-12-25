@@ -65,7 +65,7 @@ async function togglePlayerExpand(uuid) {
     return;
   }
 
-  container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">Loading quest stats from network...</span>`;
+  container.innerHTML = '<p class="lbx-note">Loading quest stats…</p>';
 
   try {
     const data = await LitAPI.player(uuid);
@@ -73,31 +73,17 @@ async function togglePlayerExpand(uuid) {
     playerQuestCache[uuid] = data;
     renderQuestStatsHTML(container, data, uuid);
   } catch (e) {
-    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.code === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${escHTML(e.message)}`}</span>`;
+    container.innerHTML = `<p class="lbx-note">${e.code === 'RATE_LIMIT' ? 'Too many lookups at once. Try again in a few seconds.' : escHTML(e.message)}</p>`;
   }
 }
 
 function renderQuestStatsHTML(container, data, uuid) {
-  let html = `<div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">`;
-
-  if (data.topQuests && data.topQuests.length > 0) {
-    // FIX A: Filter out 'Other' quests
-    const filteredQuests = data.topQuests.filter(q => q.game !== "Other").slice(0, 3);
-
-    if (filteredQuests.length > 0) {
-        filteredQuests.forEach((q) => {
-          // FIX B: Replace medal emojis with the xp image
-          html += `<div class="stat-pill"><span><img src="img/xp.png" alt="EXP" style="width: 14px; height: 14px; object-fit: contain; vertical-align: middle; margin-right: 4px;"> ${q.game}</span> <b>${fmt(q.count)}</b></div>`;
-        });
-    } else {
-        html += `<span style="color:var(--text-3); font-size:12px;">No specific game quest data available.</span>`;
-    }
-  } else {
-    html += `<span style="color:var(--text-3); font-size:12px;">Detailed quest stats pending API sync.</span>`;
-  }
-
-  html += `</div><a href="ap?uuid=${uuid}" class="cabinet-btn">Enter Player Hub ➔</a>`;
-  container.innerHTML = html;
+  const who = encodeURIComponent(allPlayersList.find((p) => p.uuid === uuid)?.username || uuid);
+  const links = `<div class="lbx-links"><a class="lbx-link" href="/ap?player=${who}">Achievements</a><a class="lbx-link lbx-main" href="/quest?player=${who}">Open quest profile</a></div>`;
+  const top = (data.topQuests || []).filter((q) => q.game !== 'Other').slice(0, 3);
+  const most = Math.max(1, ...top.map((q) => q.count));
+  const bars = top.map((q) => `<div class="lbx-quest"><img src="${LitIcons.game(q.game)}" data-game-icon="${escHTML(LitIcons.canon(q.game))}" alt="" width="24" height="24" onerror="this.style.opacity='0'"><span class="lbx-qname">${escHTML(q.game)}</span><b>${fmt(q.count)}</b><i style="--w:${Math.max(3, Math.round((q.count / most) * 100))}%"></i></div>`).join('');
+  container.innerHTML = `<div class="lbx-body"><p class="lbx-cap">${top.length ? 'Most quests done in' : 'No quest breakdown for this player yet'}</p>${bars ? `<div class="lbx-quests">${bars}</div>` : ''}</div>${links}`;
 }
 
 function initPlayersRender(players) {

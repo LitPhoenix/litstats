@@ -121,6 +121,8 @@ header,
 /* Faithful Pixel (a members' font choice in Settings): every Minecraft-font rule still applies, with Faithful as the face.
    Like the Minecraft font it is never bold (html { font-synthesis } stops faux bold). */
 html[data-font-face="faithful"] { --font-mc: 'LitFaithful', 'Minecraft', 'Unifont', 'Courier New', monospace; }
+/* its glyphs are drawn edge to edge, so it needs more room between letters than the Minecraft font */
+html[data-font-face="faithful"]:is([data-font="minecraft"], [data-theme="minecraft"]) :is(body, p, a, span, input, button, select) { letter-spacing: 0.06em; }
 
 /* Minecraft Typography Selectors */
 html[data-theme="minecraft"] body,

@@ -123,6 +123,46 @@ main.sp {
   .sp-mark-plate i { left: auto; right: 10px; transform: none; }
 }
 
+/* ---------------- jump links, the "all of it" strip ---------------- */
+.sp-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-nav a { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--hair); background: var(--sp-card); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; transition: border-color .15s, background .15s; }
+.sp-nav a:hover { border-color: var(--accent); }
+.sp-pass { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ls-supporter) 45%, var(--hair)); background: linear-gradient(90deg, color-mix(in srgb, var(--ls-supporter) 16%, var(--sp-card)), var(--sp-card) 70%); }
+.sp-pass > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.sp-pass b { font-size: 16px; color: var(--text); } .sp-pass span { font-size: 14px; color: var(--text-2); }
+
+/* ---------------- your flag ---------------- */
+.sp-flag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; padding: 18px; border-radius: 14px; background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift); }
+.sp-flag-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sp-combo { position: relative; }
+.sp-combo > img { position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; pointer-events: none; }
+.sp-combo input { width: 100%; height: 48px; padding: 0 40px 0 46px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--hair-strong); background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font: 600 16px var(--font-ui, inherit); }
+.sp-combo input:focus { outline: none; border-color: var(--accent); }
+.sp-combo::after { content: ''; position: absolute; right: 17px; top: 18px; width: 7px; height: 7px; border-right: 2px solid var(--text-3); border-bottom: 2px solid var(--text-3); transform: rotate(45deg); pointer-events: none; }
+.sp-combo ul { position: absolute; z-index: 20; left: 0; right: 0; top: 54px; max-height: 296px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border-radius: 12px; border: 1px solid var(--hair-strong); background: var(--surface-block); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .6); }
+.sp-combo li { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; border-radius: 7px; font-size: 14.5px; color: var(--text); cursor: pointer; }
+.sp-combo li:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sp-combo li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.sp-combo li.sp-combo-none { color: var(--text-3); cursor: default; background: none; }
+.sp-flag-buy { display: flex; flex-direction: column; }
+.sp-flag-opt { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--hair); cursor: pointer; }
+.sp-flag-opt:first-child { border-top: 0; }
+.sp-flag-opt .sp-card-text { flex: 1; min-width: 0; } .sp-flag-opt .sp-card-text span:not(.sp-tag) { font-size: 13px; }
+.sp-flag-opt .sp-tag { position: static; display: inline-block; margin-left: 8px; vertical-align: 1px; }
+.sp-flag-opt .sp-acts { flex: none; align-self: center; flex-wrap: nowrap; } .sp-flag-opt .sp-acts .sp-btn { flex: none; min-width: 104px; }
+.sp-flag-art { position: relative; flex: none; display: grid; place-items: center; width: 64px; height: 40px; } .sp-flag-art > * { grid-area: 1 / 1; }
+.sp-flag-strip { width: 64px; height: 28px; border-radius: 5px; background: right center / cover no-repeat; }
+.sp-flag-strip + img { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.sp-flag-view { border-radius: 12px; overflow: hidden; cursor: pointer; border: 1px solid var(--hair); }
+.sp-flag-view.trying { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sp-flag-view .sp-row { border-radius: 0; aspect-ratio: 160 / 28; min-height: 52px; }
+@media (max-width: 860px) { .sp-flag { grid-template-columns: minmax(0, 1fr); } .sp-flag-view { order: -1; } }
+@media (max-width: 600px) {
+  .sp-pass { flex-direction: column; align-items: stretch; } .sp-pass > img { display: none; }
+  .sp-nav { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; } .sp-nav a { flex: none; }
+  .sp-flag { padding: 14px; } .sp-flag-opt { flex-wrap: wrap; gap: 10px 14px; } .sp-flag-opt .sp-acts { flex: 1 1 100%; } .sp-flag-opt .sp-acts .sp-btn { flex: 1; }
+}
+
 /* ---------------- sections + cards ---------------- */
 .sp-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 130px; }
 .sp-sec-head { display: flex; align-items: center; gap: 14px; }
@@ -130,10 +170,10 @@ main.sp {
 .sp-sec-head p { margin: 4px 0 0; color: var(--text-3); font-size: 14px; }
 .sp-sec-head p b { color: var(--text); }
 .sp-price-tag { padding: 2px 8px; border-radius: 6px; font: 700 13px var(--font-num); color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
-.sp-grid { display: grid; gap: 12px; }
-.sp-grid-sets { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-.sp-grid-badges { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
-.sp-grid-plates { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.sp-grid { display: grid; gap: 14px; }
+.sp-grid-sets { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.sp-grid-badges { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.sp-grid-plates { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .sp-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; cursor: pointer;
   background: var(--sp-card); border: 1px solid var(--hair); box-shadow: var(--edge-hi), var(--lift);
   transition: transform .18s ease, border-color .18s, box-shadow .18s; }
@@ -142,37 +182,49 @@ main.sp {
 .sp-card-badge { align-items: center; text-align: center; padding: 16px 12px 12px; }
 .sp-card-badge .sp-card-text { flex: 1; }            /* Buy buttons line up along each row of cards */
 .sp-card-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; border-radius: 10px;
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--text) 7%, transparent), transparent 70%); }
+  /* a dark well tinted with the badge's own colour (--well, read from the picture in supporter.js), in both themes */
+  --well: #6a5a9a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--well) 38%, #14111c), inset 0 -10px 22px rgba(0, 0, 0, .3);
+  background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--well) 46%, #1a1624), color-mix(in srgb, var(--well) 15%, #14111c) 78%); }
 .sp-card-art img { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.28)); transition: transform .2s ease; }
 .sp-card:hover .sp-card-art img { transform: translateY(-4px) scale(1.08); }
 .sp-card-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
 .sp-card-text b { color: var(--text); }
 .sp-card-text span { font-size: 12px; color: var(--text-3); }
 .sp-card .sp-btn { width: 100%; }
-.sp-card-foot { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
-.sp-card-foot .sp-card-text { flex: 1; min-width: 0; }
-.sp-card-foot .sp-btn { width: auto; flex: none; }
+.sp-card-foot { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 12px 14px 14px; }
+.sp-card-foot .sp-card-text { flex: 1; min-width: 0; font-size: 16px; }
+.sp-card-foot .sp-card-text span:not(.sp-tag) { font-size: 13px; line-height: 1.4; }
+/* bundles and nameplates: the whole scene as the card's header */
+.sp-card-set, .sp-card-plate { padding: 0; gap: 0; overflow: hidden; }
+.sp-media { position: relative; overflow: hidden; background: #14111c; }
+.sp-media > img { display: block; width: 100%; height: auto; aspect-ratio: 512 / 224; object-fit: cover; transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.sp-card:hover .sp-media > img { transform: scale(1.04); }
+.sp-media-badges { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; }
+.sp-media-badges img { width: 56px; height: 56px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .4)); }
+.sp-card-plate > .sp-row { border-radius: 0; border-top: 1px solid var(--hair); }
+.sp-media + .sp-row { padding: 0 14px; }
 /* showcase rows have the scene's own shape (160:28), so the whole nameplate shows instead of a cropped slice */
-.sp-card-plate .sp-row, .sp-card-set .sp-row, .sp-tier-demo .sp-row, .sp-plate-pick .sp-row { aspect-ratio: 160 / 28; min-height: 40px; height: auto; }
-/* members: Wear (included or owned) with a small Keep link under it */
-.sp-acts { display: flex; flex-direction: column; align-items: stretch; gap: 5px; text-align: center; }
-.sp-card-foot .sp-acts { align-items: flex-end; text-align: right; }
-.sp-card-foot .sp-acts .sp-btn { width: auto; }
-.sp-card-badge .sp-acts { align-self: stretch; }
-.sp-btn.sp-btn-wear { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); background: color-mix(in srgb, var(--accent) 12%, var(--sp-card)); }
-.sp-btn.sp-btn-wear:hover { border-color: var(--accent); }
-.sp-keep { border: 0; background: none; padding: 1px 0; font: 600 12.5px var(--font-ui, inherit); color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
-.sp-keep:hover { color: var(--text); }
-.sp-keep-free { color: var(--gold-text); }
-.sp-act-note { font-size: 12px; color: var(--text-3); }
+.sp-card-plate .sp-row, .sp-tier-demo .sp-row, .sp-plate-pick .sp-row { aspect-ratio: 160 / 28; min-height: 40px; height: auto; }
+/* an item's buttons: the main one, and (members) a quieter one to own it. Side by side, stacked when narrow */
+.sp-acts { display: flex; flex-wrap: wrap; gap: 8px; align-self: stretch; }
+.sp-acts .sp-btn { flex: 1 1 104px; width: auto; height: 40px; padding: 0 12px; }
+.sp-btn.sp-btn-on { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); background: color-mix(in srgb, var(--green) 12%, transparent); box-shadow: none; }
+.sp-btn.sp-btn-on:hover { border-color: var(--green); }
+.sp-btn.sp-btn-quiet { font-weight: 600; color: var(--text-2); background: transparent; box-shadow: none; border-color: var(--hair-strong); }
+.sp-btn.sp-btn-quiet:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sp-btn.sp-btn-goldline { color: var(--gold-text); background: transparent; box-shadow: none; border-color: color-mix(in srgb, var(--medal-gold) 60%, transparent); }
+.sp-btn.sp-btn-goldline:hover { background: color-mix(in srgb, var(--medal-gold) 14%, transparent); border-color: var(--medal-gold); }
+.sp-ic { flex: none; }
 .sp-tag { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 2px 7px; border-radius: 5px; font: 700 10.5px var(--font-ui, inherit); letter-spacing: .04em; text-transform: uppercase;
   color: var(--text); background: color-mix(in srgb, var(--text) 12%, transparent); }
 .sp-tag + .sp-tag { left: auto; right: 10px; }
+/* over a badge's dark well */
+.sp-card-badge > .sp-tag-own { color: #7fe3a0; background: #14251b; }
 /* on nameplate and set cards the tags sit after the name, never on top of the scene */
 .sp-card-foot .sp-tag { position: static; display: inline-block; margin-left: 8px; vertical-align: 2px; }
 .sp-tag-hot { color: #fff; background: var(--accent); }
 .sp-tag-soon { color: var(--gold-text); background: color-mix(in srgb, var(--medal-gold) 16%, transparent); }
-.sp-owned { color: var(--green) !important; border-color: color-mix(in srgb, var(--green) 45%, var(--hair)) !important; }
+.sp-tag-own { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
 .sp-link-btn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------------- memberships ---------------- */
@@ -222,6 +274,7 @@ main.sp {
 .sp-acct { border-top: 1px solid var(--hair); padding-top: 16px; display: flex; flex-direction: column; gap: 16px; }
 .sp-acct-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .sp-acct-head img { border-radius: 4px; image-rendering: pixelated; }
 .sp-acct-head > div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.sp-acct-line { display: flex; align-items: center; }
 .sp-acct-name { font-size: 17px; color: var(--text); }
 .sp-acct-meta { font-size: 12.5px; color: var(--text-3); }
 /* live preview of the look being edited: stays in view (under the site header and the account strip) while you scroll
@@ -237,7 +290,8 @@ main.sp {
 .sp-prof.ls-plate::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 512 / 224; max-width: 100%; z-index: -1; pointer-events: none;
   background: var(--plate-card) right center / cover no-repeat; opacity: .9;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 65%); mask-image: linear-gradient(to right, transparent, #000 65%); }
-.sp-prof-head { width: 56px; height: 56px; flex: none; image-rendering: pixelated; }
+/* the square face: its frame is an even ring drawn around the box itself, so the face always sits in the middle of it */
+.sp-prof-head { width: 56px; height: 56px; flex: none; image-rendering: pixelated; margin: 2px; border-radius: 4px; }
 .sp-prof-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sp-prof-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
 .sp-prof-name { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
@@ -324,7 +378,6 @@ main.sp {
 .sp-discord { border-color: transparent !important; color: #fff !important; background: var(--sp-discord) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 10px 26px -12px rgba(88,101,242,.8); }
 .sp-discord:hover { filter: brightness(1.08); }
 .sp-dc { width: 18px; height: 18px; flex: none; }
-.sp-buy:hover { border-color: var(--accent); }
 
 /* ---------------- toast (after Wear) ---------------- */
 .sp-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 1000; box-sizing: border-box; max-width: min(560px, calc(100vw - 32px));
@@ -348,8 +401,8 @@ main.sp {
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-float img, .sp-try-card.flash { animation: none; }
-  .sp-card, .sp-card-art img, .sp-btn, .sp-toast { transition: none; }
-  .sp-card:hover, .sp-card:hover .sp-card-art img { transform: none; }
+  .sp-card, .sp-card-art img, .sp-media > img, .sp-btn, .sp-toast { transition: none; }
+  .sp-card:hover, .sp-card:hover .sp-card-art img, .sp-card:hover .sp-media > img { transform: none; }
 }
 html[data-theme="minecraft"] .sp-panel, html[data-theme="minecraft"] .sp-tier, html[data-theme="minecraft"] .sp-card, html[data-theme="minecraft"] .sp-try-card { background: var(--surface-block); border-radius: 0; }
 

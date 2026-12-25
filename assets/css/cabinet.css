@@ -36,22 +36,6 @@ main {
   box-sizing: border-box;
 }
 
-.profile-bg-flag {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 50%;
-  background-position: center right;
-  background-repeat: no-repeat;
-  background-size: cover;
-  opacity: 0.28;
-  mask-image: linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-  -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-  pointer-events: none;
-  z-index: 0;
-  transition: opacity 0.4s ease;
-}
 
 .profile-top {
   display: flex;
@@ -1775,19 +1759,13 @@ html[data-theme="cherry"] .filter-pill-btn.maxed-game-pill .filter-pill-stat {
   background: var(--card-bg); border: 1px solid var(--hair); border-radius: 14px;
   box-shadow: var(--edge-hi), var(--lift);
 }
-#cabinet-content .profile-bg-flag {
-  position: absolute; inset: 0 0 0 auto; width: min(48%, 560px); z-index: -1;
-  background-size: cover; background-position: center; opacity: .2;
-  -webkit-mask-image: linear-gradient(to left, #000 10%, transparent 92%); mask-image: linear-gradient(to left, #000 10%, transparent 92%);
-}
-html.light-theme #cabinet-content .profile-bg-flag { opacity: .16; }
 #cabinet-content .profile-top { display: flex; flex-direction: row; align-items: center; gap: 18px; padding: 18px 22px 16px; text-align: left; width: 100%; }
 #cabinet-content .player-avatar { height: 96px; width: auto; flex: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transform: none; }
 body.density-list #cabinet-content .player-avatar, body.density-compact #cabinet-content .player-avatar { height: 80px; }
 #cabinet-content .player-info-container { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; flex: 1; min-width: 0; width: auto; }
 #cabinet-content .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; align-self: flex-start; justify-content: flex-start; }
 #cabinet-content .player-name-row h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-#cabinet-content .p-helm, #cabinet-content .p-mini-flag { display: none !important; }
+#cabinet-content .p-helm { display: none !important; }
 /* top-right corner: "Updated 3 min ago" next to Share (not under the name) */
 #cabinet-content .pc-corner { align-self: flex-start; flex: none; display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
 #cabinet-content .pc-corner .lit-fresh { margin: 0; white-space: nowrap; height: 32px; display: inline-flex; align-items: center; padding: 0 10px; box-sizing: border-box;
@@ -1868,7 +1846,6 @@ body.density-list #cabinet-content .profile-card {
 }
 body.density-list #cabinet-content .profile-card::before,
 body.density-list #cabinet-content .profile-card::after { display: none; }
-body.density-list #cabinet-content .profile-bg-flag,
 body.density-list #cabinet-content .ls-card-plate,
 body.density-list #cabinet-content #p-avatar,
 body.density-list #cabinet-content #p-top-rank-pill,
@@ -1881,7 +1858,6 @@ body.density-list #cabinet-content .player-name-row { align-self: center; paddin
 body.density-list #cabinet-content .player-name-row h1 { font-size: 24px; }
 body.density-list #cabinet-content .p-helm { display: inline-block !important; width: 28px; height: 28px; image-rendering: pixelated; }
 body.density-list #cabinet-content .p-helm[style*="display: none"] { display: none !important; }
-body.density-list #cabinet-content .p-mini-flag[data-ok="1"] { display: inline-block !important; width: 22px; height: 15px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border-strong, var(--hair)); }
 body.density-list #cabinet-content .stat-row { margin: 0; }
 body.density-list #cabinet-content .stat-row > #p-ap-container { padding: 0; }
 body.density-list #cabinet-content .stat-row > #p-ap-container::before { content: none; }
@@ -1959,8 +1935,8 @@ input::placeholder { color: color-mix(in srgb, var(--text-2) 85%, transparent); 
 #cabinet-content .ap-progress-container { cursor: default; }
 .pin-btn svg { display: block; }
 
-/* the helm / flag only show once they have an image (no empty box while loading) */
-#cabinet-content img.p-helm:not([src]), #cabinet-content img.p-helm[src=""], #cabinet-content img.p-mini-flag:not([src]) { display: none !important; }
+/* the helm only shows once it has an image (no empty box while loading) */
+#cabinet-content img.p-helm:not([src]), #cabinet-content img.p-helm[src=""] { display: none !important; }
 
 /* phones: the achievement search takes its own full-width line (tags stay on its right), Bookmarks / Ignored wrap below */
 @media (max-width: 640px) {

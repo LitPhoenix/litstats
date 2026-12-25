@@ -180,7 +180,8 @@ function buildQuestResponse(player, defs, games, opts = {}) {
       // requirements: [{ type: 'OneTimeQuestRequirement' }] -> can only ever be completed once
       const once = (def.requirements || []).some(r => r && r.type === 'OneTimeQuestRequirement');
       const doneByTime = once ? comps.length > 0 : last >= cut;
-      const a = st.active && (!st.active.started || st.active.started >= cut) ? st.active : null;
+      // A reset only reopens finished quests. One you accepted but didn't finish keeps its progress until it is done.
+      const a = st.active || null;
       const ao = a && a.objectives ? a.objectives : null;
       const aoKeys = ao ? Object.keys(ao) : [];
       const defObjs = def.objectives || [];
@@ -192,7 +193,7 @@ function buildQuestResponse(player, defs, games, opts = {}) {
         const p = typeof v === 'number' ? v : (v ? 1 : 0);
         return [Math.min(p, target), target];
       });
-      const full = obj.length > 0 && obj.every(o => o[0] >= o[1]);
+      const full = obj.length > 0 && obj.every(o => o[0] >= o[1]) && (!a.started || a.started >= cut);   // an old full one was not done this period
       const done = doneByTime || full;
       if (done) obj.forEach(o => { o[0] = o[1]; });
       const started = obj.some(o => o[0] > 0);

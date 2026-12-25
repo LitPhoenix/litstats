@@ -40,8 +40,8 @@ test('the shop file becomes the catalog: default prices, own prices, bundles', (
   assert.equal(find('rx-sakura').price, built.prices.plate);
   assert.equal(find('set-sakura').price, built.prices.set);
   assert.equal(find('set-checkmate').price, 999, 'a bundle with its own price');
-  assert.deepEqual(find('set-checkmate').bundle, ['ic-knight', 'ic-king', 'ic-rook', 'rx-checkmate']);
-  assert.equal(find('ic-axolotl').art, 'img/badges/axolotl.png', 'an item can point at art elsewhere');
+  assert.deepEqual(find('set-checkmate').bundle, ['ic-knight', 'ic-king', 'ic-queen', 'rx-checkmate']);
+  assert.equal(S.build({ badges: [{ id: 'ic-x', name: 'X', art: 'img/badges/axolotl.png' }] }).badges[0].art, 'img/badges/axolotl.png', 'an item can point at art elsewhere');
   assert.equal(find('rx-storm').card, 'img/cosmetics/plates/storm-card.png');
   assert.deepEqual(C.badgeDefs()['rx-storm'], ['Storm', 'img/cosmetics/plates/storm.png', 'Nameplate', '#6f9fe8', 'img/cosmetics/plates/storm-card.png'], 'pages get a nameplate\'s colour and art with the map');
 });
@@ -97,7 +97,7 @@ test('mistakes are refused with a message a person can act on', () => {
   refused(() => SE.apply(data, { kind: 'badge', item: { name: 'Frog', from: '2027-05-01', until: '2027-04-01' }, art: png(16, 16) }, ctx()), /leaves the shop before it comes out/);
   refused(() => SE.apply(data, { kind: 'bundle', item: { name: 'Two badges', items: ['ic-star', 'ic-gem'] } }, ctx()), /exactly one nameplate/);
   refused(() => SE.apply(data, { kind: 'bundle', item: { name: 'Pricey', items: ['ic-star', 'rx-storm'], price: '9.99' } }, ctx()), /more than its items bought one by one \(\$7\.98\)/);
-  refused(() => SE.apply(data, { op: 'prices', prices: { badge: '2.99', nameplate: '4.99', bundle: '8.99' } }, ctx()), /bundle "Sakura set" costs \$8\.99/);
+  refused(() => SE.apply(data, { op: 'prices', prices: { badge: '2.99', nameplate: '4.99', bundle: '8.99' } }, ctx()), /bundle "Cyberpunk set" costs \$8\.99/);
 });
 
 test('taking an item out of the shop keeps it for owners; deleting is only for items nobody owns', () => {
@@ -205,4 +205,22 @@ test('the admin Shop tab: reads the shop, refuses mistakes, and is admin only', 
   assert.equal(ok.status, 200);
   assert.equal(ok.body.id, 'ic-frog');
   assert.ok(ok.body.shop.badges.some((x) => x.id === 'ic-frog'));
+});
+
+test('the saved badge art matches the art script, so rebuilding never changes it (hand-drawn badges included)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const { readPng, png: write } = require('../scripts/art/raster'), art = require('../scripts/art/sprites');
+  for (const b of S.build(current()).badges.filter((x) => art[x.id] && !x.art.includes('?'))) {
+    const saved = readPng(fs.readFileSync(path.join(__dirname, '..', b.art)));
+    assert.deepEqual([...saved.d], [...art[b.id].d], b.id);
+    assert.deepEqual([...readPng(write(saved)).d], [...saved.d], b.id + ' survives a save');
+  }
+  assert.ok(art.HAND.includes('ic-crown'), 'redrawn by hand: build.js must not write over it');
+});
+
+test('a badge taken out of the shop stays with its owners but is not sold to anyone new', () => {
+  const rook = C.itemOf('ic-rook');
+  assert.equal(C.forSale(rook, Date.parse('2027-01-05')), false);
+  const rec = { uuid: 'x', sup: {}, own: new Set(['ic-rook']), eq: { b: 'ic-rook' }, aw: [] };
+  assert.deepEqual(C.resolveLook(rec).b, ['ic-rook']);
 });

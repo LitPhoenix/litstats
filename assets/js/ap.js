@@ -72,13 +72,13 @@ async function togglePlayerExpand(uuid) {
   if (localPlayer && localPlayer.maxGames) { renderMaxesHTML(container, localPlayer.maxGames, uuid); return; }
   if (playerMaxesCache[uuid]) { renderMaxesHTML(container, playerMaxesCache[uuid], uuid); return; }
 
-  container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">Loading maxed games from network...</span>`;
+  container.innerHTML = '<p class="lbx-note">Loading maxed games…</p>';
   try {
     const data = await LitAPI.player(uuid);
     playerMaxesCache[uuid] = data.maxGames || [];
     renderMaxesHTML(container, playerMaxesCache[uuid], uuid);
   } catch (e) {
-    container.innerHTML = `<span style="color:var(--red); font-size:12px;">${e.code === 'RATE_LIMIT' ? 'Slow down! Too many network requests.' : `Error: ${escHTML(e.message)}`}</span>`;
+    container.innerHTML = `<p class="lbx-note">${e.code === 'RATE_LIMIT' ? 'Too many lookups at once. Try again in a few seconds.' : escHTML(e.message)}</p>`;
   }
 }
 
@@ -92,14 +92,10 @@ function renderMaxesHTML(container, maxes, uuid) {
   const localPlayer = allPlayersList.find(p => p.uuid === uuid);
   const identifier = localPlayer?.username || uuid;
 
-  if (maxes.length === 0) {
-    container.innerHTML = `<span style="color:var(--text-3); font-size:12px; font-weight: 500;">No maxed games found.</span><br><a href="/ap?player=${encodeURIComponent(identifier)}" class="cabinet-btn">View Player Hub ➔</a>`;
-    return;
-  }
-  let html = `<div style="display: flex; flex-wrap: wrap; gap: 8px;">`;
-  maxes.forEach(game => { html += `<div class="mini-game-icon" title="${game}"><img src="${getGameIconUrl(game)}" data-game-icon="${LitIcons.canon(game)}" onerror="this.style.opacity='0'"></div>`; });
-  html += `</div><a href="/ap?player=${encodeURIComponent(identifier)}" class="cabinet-btn">Enter Player Hub ➔</a>`;
-  container.innerHTML = html;
+  const who = encodeURIComponent(identifier);
+  const links = `<div class="lbx-links"><a class="lbx-link" href="/quest?player=${who}">Quests</a><a class="lbx-link lbx-main" href="/ap?player=${who}">Open profile</a></div>`;
+  const icons = maxes.map((g) => `<span class="lbx-game" title="${escHTML(g)}"><img src="${getGameIconUrl(g)}" data-game-icon="${escHTML(LitIcons.canon(g))}" alt="${escHTML(g)}" width="24" height="24" onerror="this.style.opacity='0'"></span>`).join('');
+  container.innerHTML = `<div class="lbx-body"><p class="lbx-cap">${maxes.length ? `<b>${maxes.length}</b> ${maxes.length === 1 ? 'game' : 'games'} maxed` : 'No maxed games yet'}</p>${icons ? `<div class="lbx-games">${icons}</div>` : ''}</div>${links}`;
 }
 
 function initPlayersRender(players) {

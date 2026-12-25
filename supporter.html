@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="assets/js/lit-boot.js?v=a4cc146c"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=b9bd8565">
-  <link rel="stylesheet" href="assets/css/cosmetics.css?v=8b040aca">
-  <link rel="stylesheet" href="assets/css/supporter.css?v=ee58699c">
+  <link rel="stylesheet" href="assets/css/global.css?v=0e1b7600">
+  <link rel="stylesheet" href="assets/css/cosmetics.css?v=32020a24">
+  <link rel="stylesheet" href="assets/css/supporter.css?v=90cc5659">
 </head>
 <body>
-  <script src="assets/js/components.js?v=3e015a1d"></script>
+  <script src="assets/js/components.js?v=40f8ef6f"></script>
 <main class="sp">
   <!-- always-visible account strip: sign in / credit / free pick, one click from anywhere on the page -->
   <div class="sp-bar" id="sp-bar"></div>
@@ -52,6 +52,20 @@
   <div class="sp-freebanner" id="sp-free" hidden></div>
 
   <!-- what each thing is, shown on one example row -->
+  <nav class="sp-nav" aria-label="Shop sections">
+    <a href="#sets" data-scroll="sets"><img src="img/cosmetics/badges/ic-star.png" alt="" width="16" height="16">Bundles</a>
+    <a href="#nameplates" data-scroll="nameplates"><img src="img/cosmetics/badges/ic-moon.png" alt="" width="16" height="16">Nameplates</a>
+    <a href="#badges" data-scroll="badges"><img src="img/cosmetics/badges/ic-crown.png" alt="" width="16" height="16">Badges</a>
+    <a href="#flag" data-scroll="flag"><img src="img/cosmetics/badges/ic-bolt.png" alt="" width="16" height="16">Your flag</a>
+    <a href="#memberships" data-scroll="memberships"><img src="img/cosmetics/badges/b-legend.png" alt="" width="16" height="16">Membership</a>
+    <a href="#mine" data-scroll="mine"><img src="img/cosmetics/badges/ic-gem.png" alt="" width="16" height="16">My looks</a>
+  </nav>
+
+  <section class="sp-section" id="sets">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-star.png" alt="" width="28" height="28"><div><h2>Bundles <span class="sp-price-tag" data-price="set">$6.99</span></h2><p>A badge and its matching nameplate, together.</p></div></div>
+    <div class="sp-grid sp-grid-sets" id="sp-sets"></div>
+  </section>
+
   <section class="sp-section sp-kinds" id="kinds" aria-labelledby="sp-kinds-h">
     <h2 id="sp-kinds-h">What's what</h2>
     <div class="sp-anatomy" id="sp-anatomy" aria-hidden="true"></div>
@@ -62,19 +76,31 @@
     </ul>
   </section>
 
-  <section class="sp-section" id="badges">
-    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-gem.png" alt="" width="28" height="28"><div><h2>Badges <span class="sp-price-tag" data-price="badge">$2.99</span></h2><p>Small pixel icons after your name. Wear up to 3.</p></div></div>
-    <div class="sp-grid sp-grid-badges" id="sp-badges"><p class="sp-muted">Loading the shop…</p></div>
-  </section>
-
   <section class="sp-section" id="nameplates">
     <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-moon.png" alt="" width="28" height="28"><div><h2>Nameplates <span class="sp-price-tag" data-price="plate">$4.99</span></h2><p>A scene behind your name on leaderboards and your profile card.</p></div></div>
     <div class="sp-grid sp-grid-plates" id="sp-plates"></div>
   </section>
 
-  <section class="sp-section" id="sets">
-    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-star.png" alt="" width="28" height="28"><div><h2>Bundles <span class="sp-price-tag" data-price="set">$6.99</span></h2><p>A badge and its matching nameplate, together.</p></div></div>
-    <div class="sp-grid sp-grid-sets" id="sp-sets"></div>
+  <div class="sp-pass" id="sp-pass" hidden></div>
+
+  <section class="sp-section" id="badges">
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-crown.png" alt="" width="28" height="28"><div><h2>Badges <span class="sp-price-tag" data-price="badge">$2.99</span></h2><p>Small pixel icons after your name. Wear up to 3.</p></div></div>
+    <div class="sp-grid sp-grid-badges" id="sp-badges"><p class="sp-muted">Loading the shop…</p></div>
+  </section>
+
+  <section class="sp-section" id="flag" hidden>
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-star.png" alt="" width="28" height="28"><div><h2>Your flag</h2><p>Choose your country and wear it as a badge, behind your name, or both.</p></div></div>
+    <div class="sp-flag">
+      <div class="sp-flag-side">
+        <div class="sp-combo">
+          <img id="sp-flag-cur" src="data:," alt="" width="24" height="24">
+          <input id="sp-flag-q" type="text" role="combobox" aria-label="Your country" aria-expanded="false" aria-controls="sp-flag-list" aria-autocomplete="list" placeholder="Search for your country" autocomplete="off" spellcheck="false">
+          <ul id="sp-flag-list" role="listbox" aria-label="Countries" hidden></ul>
+        </div>
+        <div id="sp-flag-buy" class="sp-flag-buy"></div>
+      </div>
+      <div id="sp-flag-view" class="sp-flag-view"></div>
+    </div>
   </section>
 
   <section class="sp-section" id="memberships">
@@ -83,7 +109,7 @@
   </section>
 
   <section class="sp-section" id="mine">
-    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-crown.png" alt="" width="28" height="28"><div><h2>My looks</h2><p>Choose what everyone sees.</p></div></div>
+    <div class="sp-sec-head"><img class="sp-px" src="img/cosmetics/badges/ic-gem.png" alt="" width="28" height="28"><div><h2>My looks</h2><p>Choose what everyone sees.</p></div></div>
     <div id="sp-account"></div>
   </section>
 
@@ -97,7 +123,7 @@
     <details><summary>What's the difference between a badge, a nameplate and a bundle?</summary><p>A badge is a small pixel icon right after your name; you can wear up to 3. A nameplate is a pixel scene behind your name on leaderboards and your profile card; you wear one. A bundle is a badge and its matching nameplate together. If you already own one piece of a bundle, you only pay the difference.</p></details>
     <details><summary>How do I get an item?</summary><p>Sign in with Discord, link your Minecraft account (once), press Buy. Members can press Wear instead. With store credit it's instant; otherwise you get a short code to paste into a Ko-fi donation and the item unlocks by itself within a minute. Anything extra you send stays as credit.</p></details>
     <details><summary>How do I link my Minecraft account?</summary><p>On Hypixel, open <code>/profile</code> &gt; Social Media &gt; Discord and enter your Discord username. Then type your Minecraft name here. This proves the account is yours.</p></details>
-    <details><summary>What do members get?</summary><p>Ember is $3.99 a month. While you're a member you can wear every shop badge and nameplate, pick name styles, head frames, titles and an accent colour, and use the Faithful pixel font for your name and the whole site (Settings &gt; Font Style). Each month you claim one badge to keep forever.</p><p>Phoenix is $12 a month. You get everything in Ember plus the gold Phoenix nameplate, badge, Crown frame and Gilded name style, and new drops before anyone else. Each month you claim two items to keep forever, badges or nameplates.</p></details>
+    <details><summary>What do members get?</summary><p>Ember is $3.99 a month. While you're a member you can wear every shop badge and nameplate, pick name styles, head frames, titles and an accent colour, and use the Faithful pixel font for your name and the whole site (Settings &gt; Font Style). Each month you claim one badge to keep forever.</p><p>Phoenix is $12 a month. You get everything in Ember plus the gold Phoenix nameplate, badge, Crown frame and Gilded name style, and new drops before anyone else. Each month you claim two items to keep forever, badges or nameplates.</p><p>Claims are for the month they come in. They don't add up, so pick something before the month ends.</p></details>
     <details><summary>Can I switch between Ember and Phoenix?</summary><p>Yes, on Ko-fi. Time you've paid for each one runs on its own, so you always get the membership you paid for.</p></details>
     <details><summary>What happens when my membership ends?</summary><p>Everything you bought or claimed stays yours. Items you were only wearing through the membership come off, and your name goes back to what you own.</p></details>
     <details><summary>Where does the money go?</summary><p>Into running LitStats. There are no ads or paywalls, so this is what keeps it going.</p></details>
@@ -113,6 +139,6 @@
   <div id="sp-dialog-body"></div>
 </dialog>
   <script src="assets/js/global.js?v=f4cc9480"></script>
-  <script src="assets/js/supporter.js?v=14053c59" defer></script>
+  <script src="assets/js/supporter.js?v=55267f58" defer></script>
 </body>
 </html>

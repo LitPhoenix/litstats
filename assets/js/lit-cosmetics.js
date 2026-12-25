@@ -53,7 +53,7 @@
   }
   function loadCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=8b040aca'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=32020a24'; document.head.appendChild(l);
   }
 
   const accentOf = (look) => look.ac || TIER_C[look.tier] || 'var(--accent)';
