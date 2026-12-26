@@ -20,7 +20,7 @@
 // and reload (the page runs older game data than the server: it should reload).
 'use strict';
 const crypto = require('crypto');
-const { guard, fail, isAdmin } = require('./_lib/guard');
+const { guard, fail, isAdmin, accountLimited, originAllowed } = require('./_lib/guard');
 const S = require('./_lib/session');
 const kv = require('./_kv');
 const Core = require('../assets/js/idle-core.js');
@@ -321,12 +321,43 @@ function settle(rec, sent, member, soft, now, action, el) {
   return r;
 }
 
+/* ---- /mines1337, the island. Its rules are in _lib/mines-rules.js; the save check comes from a private deployment setting,
+   and without it nothing is saved: the page keeps the island and tries again later. ---- */
+let isleRun;
+const isle = () => {
+  if (isleRun !== undefined) return isleRun;
+  try {
+    const m = { exports: {} };
+    new Function('module', 'exports', 'require', require('zlib').gunzipSync(Buffer.from(process.env.LM_ISLE || '', 'base64')).toString('utf8'))(m, m.exports, (n) => { if (n === 'crypto') return crypto; throw new Error('not here: ' + n); });
+    isleRun = m.exports({ kv, Se: S, engine: () => require('./_lib/mines-rules').Limbo, cosmetics: () => require('./_lib/cosmetics'), memberOf: (u) => require('./auth').memberOf(u) });
+  } catch (e) { console.error('mines1337: the private setting could not be read.'); isleRun = null; }
+  return isleRun;
+};
+const ISLE = /^(isle|i(load|claim|save|prestige|board|watch|act))$/;
+async function island(req, res, action) {
+  const run = isle();
+  if (!run) { res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment.'); }
+  if (action !== 'iboard' && req.method !== 'POST') return fail(res, 405, 'Method not allowed');
+  if (req.headers.origin && !originAllowed(req.headers.origin)) return fail(res, 403, 'Only from litstats.com.');
+  try {
+    let user = null;
+    if (!['iboard', 'iwatch', 'iact'].includes(action)) {
+      user = await S.currentUser(req);
+      const wait = user ? accountLimited('isle' + user.id, { perMinute: 20, burst: 15 }) : 0;
+      if (wait) { res.setHeader('Retry-After', String(wait)); return fail(res, 429, 'Too many requests. Slow down a little.'); }
+    }
+    const x = await run({ action, req, user, body: body(req), keys: { ns: NS }, admin: /^i(watch|act)$/.test(action) && isAdmin(req) });
+    return x ? res.status(x.status || 200).json(x.body) : fail(res, 400, 'Unknown action.');
+  } catch (e) { console.error('mines1337', e); return fail(res, 500, 'Could not reach the island right now.'); }
+}
+
 module.exports = async (req, res) => {
   const action = String(req.query.action || '');
-  const pub = action === 'board';
+  const pub = action === 'board' || action === 'iboard';
   const cache = pub ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=1800' : 'no-store';
   if (!guard(req, res, { methods: ['GET', 'POST'], credentials: !pub, cache, rate: { perMinute: 30, burst: 12 } })) return;
   if (!kv.isConfigured()) return fail(res, 503, 'Storage is off.');
+  if (ISLE.test(action) && (process.env.LM_ISLE || !require('./_lib/localenv').isLocal())) return island(req, res, action);
   try {
     if (action === 'board') {
       const flat = await kv.redis(['ZREVRANGE', BOARD, '0', '49', 'WITHSCORES']) || [];

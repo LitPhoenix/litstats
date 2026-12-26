@@ -27,4 +27,30 @@ async function pipeline(cmds) {
   const arr = await call('/pipeline', cmds);
   return arr.map(r => { if (r.error) throw new Error(r.error); return r.result; });
 }
-module.exports = { isConfigured, redis, pipeline };
+/* Store a record only if nobody stored it since it was read. The record is JSON that starts with its own write count,
+   {"wv":N,...}. `after` are commands that go with it (a board line): all of it happens in one step, or none of it. */
+const SWAP = `local c = redis.call('GET', KEYS[1])
+if ARGV[1] ~= '-' then
+  if not c then return 0 end
+  if (string.match(c, '^{"wv":(%d+)') or '0') ~= ARGV[1] then return 0 end
+end
+redis.call('SET', KEYS[1], ARGV[2])
+for i = 3, #ARGV do redis.call(unpack(cjson.decode(ARGV[i]))) end
+return 1`;
+/** was: the write count that was read. Returns false when the record moved on (or is gone): read it again. */
+async function swap(key, was, json, after = []) {
+  if (memory()) {
+    const cur = require('./_kv_memory').exec(['GET', key]), m = cur && /^{"wv":(\d+)/.exec(cur);
+    if (!cur || (m ? m[1] : '0') !== String(was)) return false;
+    await module.exports.pipeline([['SET', key, json], ...after]); return true;
+  }
+  const keys = [key, ...new Set(after.map((c) => c[1]))];
+  try {
+    return Number(await redis(['EVAL', SWAP, String(keys.length), ...keys, String(was), json, ...after.map((c) => JSON.stringify(c.map(String)))])) === 1;
+  } catch (e) {
+    if (!/unknown command|NOPERM|not (allowed|supported|available)|script/i.test(String(e && e.message))) throw e;
+    console.error('swap: scripts are off here, storing the plain way'); // saving goes on, without the guard against two writes at once
+    await pipeline([['SET', key, json], ...after]); return true;
+  }
+}
+module.exports = { isConfigured, redis, pipeline, swap, SWAP };

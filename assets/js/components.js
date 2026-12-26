@@ -213,6 +213,8 @@
     ['Melongan', "Angel's Descent & MM trees"], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
     ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'],
     ['Kevin MacLeod', '"Cipher" music, CC BY 4.0', 'https://incompetech.com'], ['Kenney', 'Sound effects, CC0', 'https://kenney.nl'],
+    ['rubberduck, AntumDeluge', 'Lit Mines sounds, CC0', 'https://opengameart.org'], ['cynicmusic, omfgdude, qubodup', 'Lit Mines songs, CC0', 'https://opengameart.org'],
+    ['kurt, looneybits, Zane Little Music', 'Lit Mines songs, CC0', 'https://opengameart.org'],
   ];
   /* RULE: every credit on the site (art, music, sound, data, people) lives in this list and its tooltip, never in a page's own HTML. */
   function creditHTML() {

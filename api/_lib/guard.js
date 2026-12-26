@@ -84,4 +84,7 @@ function guard(req, res, opts = {}) {
   return true;
 }
 
-module.exports = { guard, isAdmin, clientIp, originAllowed, fail };
+/** A second allowance for one signed-in account, whatever address it comes from. Returns the seconds to wait, or 0. */
+const accountLimited = (id, opts) => rateLimited('acct|' + id, opts);
+
+module.exports = { guard, isAdmin, clientIp, originAllowed, fail, accountLimited, _forget: () => BUCKETS.clear() };
