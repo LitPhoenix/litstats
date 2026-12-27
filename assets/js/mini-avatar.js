@@ -9,7 +9,8 @@
   const FACE = run(8), SIDE = [0, 2, 4, 6];
 
   /* Each part: where it goes (x, y), the skin corner of its base layer and its outer layer, and which skin columns and
-     rows fill its cells. The side of the head is the one that touches the right edge of the face, so hair and ears line up. */
+     rows fill its cells. The side of the head is the one that touches the right edge of the face, so hair and ears line up.
+     The chin hangs one cell over the body in front, and the back of the head is level with the far arm. */
   function parts(old, slim) {
     const armFront = slim ? [0, 2] : [0, 3], armSide = [1, 3];
     const sleeve = [1, 4, 10], leg = [2, 11];
@@ -19,12 +20,12 @@
       : { at: [slim ? 39 : 40, 52], over: [slim ? 55 : 56, 52], cols: armSide };
     const farLeg = old ? { at: [4, 20], cols: [3, 1, 0] } : { at: [20, 52], over: [4, 52], cols: [0, 2, 3] };
     return [
-      { x: 3, y: 12, at: [4, 20], over: old ? null : [4, 36], cols: [0, 1, 3], rows: leg },
-      { x: 6, y: 12, ...farLeg, rows: leg, shadeFrom: 2 },
-      { x: 1, y: 9, at: [44, 20], over: old ? null : [44, 36], cols: [1], rows: sleeve },
-      { x: 2, y: 9, at: [20, 20], over: old ? null : [20, 36], cols: [0, 1, 3, 4, 6, 7], rows: [0, 4, 9] },
-      { x: 8, y: 9, ...farArm, rows: sleeve },
-      { x: 10, y: 9, ...farArmSide, rows: sleeve, shadeFrom: 0 },
+      { x: 4, y: 12, at: [4, 20], over: old ? null : [4, 36], cols: [0, 1, 3], rows: leg },
+      { x: 7, y: 12, ...farLeg, rows: leg, shadeFrom: 2 },
+      { x: 2, y: 9, at: [44, 20], over: old ? null : [44, 36], cols: [1], rows: sleeve },
+      { x: 3, y: 9, at: [20, 20], over: old ? null : [20, 36], cols: [0, 1, 3, 4, 6, 7], rows: [0, 4, 9] },
+      { x: 9, y: 9, ...farArm, rows: sleeve },
+      { x: 11, y: 9, ...farArmSide, rows: sleeve, shadeFrom: 0 },
       { x: 1, y: 1, at: [8, 8], over: [40, 8], cols: FACE, rows: FACE },
       { x: 9, y: 1, at: [16, 8], over: [48, 8], cols: SIDE, rows: FACE, shadeFrom: 0 },
     ];

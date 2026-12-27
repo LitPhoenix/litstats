@@ -2048,3 +2048,14 @@ body.density-list .ach-title .sleek-tag { line-height: 1.5; vertical-align: 1px;
   body.density-list #cabinet-content .player-info-container,
   body.density-list #cabinet-content .stat-row { justify-content: flex-start; }
 }
+
+/* List layout: names keep the room they need. Tags may wrap under a long name without being cut off, and the tier dots
+   and progress give way first when the columns are narrow or the wide pixel font is on. */
+body.density-list .ach-title { max-height: none; }
+@media (min-width: 801px) and (max-width: 1440px) { body.density-list #col-tiered .ach-card { --tiers: 52px; --prog: 112px; } body.density-list #col-challenge .ach-card { --prog: 116px; } }
+@media (min-width: 801px) {
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list .ach-card { column-gap: 8px; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list #col-tiered .ach-card { --tiers: 40px; --prog: 118px; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list #col-challenge .ach-card { --prog: 104px; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list .ach-desc { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}

@@ -22,6 +22,16 @@ let uiTierStyle = localStorage.getItem('litstats_tierStyle') !== 'chip' ? 'dots'
 let displayPrefs = { ...DISPLAY_DEFAULTS };
 try { Object.assign(displayPrefs, JSON.parse(localStorage.getItem('litstats_display') || '{}')); } catch (e) {}
 
+// The three sort menus keep the visitor's choice between visits.
+const SORTS_KEY = 'litstats_sorts', SORT_IDS = ['sortTiered', 'sortChallenge', 'sortRecent'];
+try {
+  const saved = JSON.parse(localStorage.getItem(SORTS_KEY) || '{}');
+  SORT_IDS.forEach(id => { const s = document.getElementById(id); if (s && [...s.options].some(o => o.value === saved[id])) s.value = saved[id]; });
+} catch (e) {}
+document.addEventListener('change', e => {
+  if (!SORT_IDS.includes(e.target.id)) return;
+  try { localStorage.setItem(SORTS_KEY, JSON.stringify(Object.fromEntries(SORT_IDS.map(id => [id, document.getElementById(id)?.value])))); } catch (err) {}
+});
 let showSecretTags = localStorage.getItem('litstats_showSecret') !== 'false';
 let showBrokenTags = localStorage.getItem('litstats_showBroken') !== 'false';
 
@@ -2973,10 +2983,8 @@ function renderDashboard() {
       const skinData = normalizedSkinRewards[cleanTitle];
 
       if (skinData) {
-        // skin rewards show a diamond; the "Legendary <class>" skins show a diamond block
         const skinName = skinData.name;
-        const icon = /^legendary\s/i.test(ach.title) ? 'img/diamond_block.png' : 'img/diamond.png';
-        customRewardImg = `<span class="custom-skin-badge" title="${skinName}"><img src="${icon}" alt="" loading="lazy" decoding="async"> <span>${skinName}</span></span>`;
+        customRewardImg = `<span class="custom-skin-badge" title="${skinName} skin"><img src="${encodeURI(skinData.path)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"> <span>${skinName}</span></span>`;
       }
     }
 
@@ -3921,7 +3929,7 @@ function renderCabinet(data, softRender = false) {
 
   const userMaxes = data.maxGames || [];
   const activeStandardMaxed = standardActiveGames.filter(g => userMaxes.includes(g));
-  const seasonalEvents = ["Max Summer", "Max Winter", "Max Easter", "Max Halloween"];
+  const seasonalEvents = ["Max Summer", "Max Christmas", "Max Easter", "Max Halloween"];
   const hasMaxedAllSeasonals = seasonalEvents.every(s => userMaxes.includes(s)) || userMaxes.includes("Max Seasonal");
 
   const totalMaxedCount = activeStandardMaxed.length + (hasMaxedAllSeasonals ? 1 : 0);

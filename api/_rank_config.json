@@ -1866,7 +1866,7 @@
    "group": "arcade",
    "id": "hypixel_says",
    "label": "Hypixel Says Wins",
-   "path": "stats.Arcade.wins_simon_says",
+   "path": "stats.Arcade.wins_simon_says+stats.Arcade.wins_santa_says",
    "ref": 56331,
    "population": 20000,
    "L": 4.651,

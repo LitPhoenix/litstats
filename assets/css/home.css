@@ -318,3 +318,4 @@
       overflow: hidden;
     }
   
+html:is([data-theme="minecraft"], [data-font="minecraft"]) .tool-name { white-space: normal; }   /* the pixel font is wide: wrap instead of "Leaderboa..." */

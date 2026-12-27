@@ -1,4 +1,4 @@
-@import url('themes.css?v=822d89ad');
+@import url('themes.css?v=1eba4b1b');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1456,7 +1456,7 @@ select option { background-image: none !important; }
 
 /* Volume slider: pops out under the speaker button (hover or focus; a first tap on touch screens) */
 .sfx-wrap { position: relative; display: inline-flex; }
-.sfx-wrap .sfx-pop { top: calc(100% + 8px); right: auto; left: 50%; width: auto; padding: 10px 14px; transform: translateX(-50%);
+.sfx-wrap .sfx-pop { top: calc(100% + 8px); right: -44px; left: auto; width: auto; padding: 10px 14px; /* ends under the last button: centred, it stuck out and made wide pages scroll sideways */
   opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility .12s; }
 .sfx-wrap .sfx-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
 .sfx-wrap:hover .sfx-pop, .sfx-wrap:has(:focus-visible) .sfx-pop, .sfx-wrap.open .sfx-pop { opacity: 1; visibility: visible; }
@@ -1469,3 +1469,66 @@ select option { background-image: none !important; }
 .sfx-row span { min-width: 40px; }
 .credits-tooltip li strong a { color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 2px; }
 .credits-tooltip li strong a:hover, .credits-tooltip li strong a:focus-visible { color: var(--accent); }
+
+/* ---- back to top: appears after a page and a half of scrolling ---- */
+.to-top { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 890; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: 50%; background: color-mix(in srgb, var(--surface-block) 94%, transparent); color: var(--text-2); cursor: pointer;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease, visibility .18s; }
+.to-top.show { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { color: var(--text); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
+
+/* ---- seasonal looks (dates in lit-boot.js, Settings > Seasonal Look) ----
+   Built by components.js. Everything sits behind the page and behind the header's buttons, never over content. It only
+   moves by translate and transform, and stands still for people who prefer less motion. */
+.ss-page, .ss-head, .ss-hat { display: none; }
+html[data-season] .ss-page { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; --h: 104vh; }
+html[data-season] .ss-head { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --h: 84px; }
+.ss-p { position: absolute; top: -14px; width: var(--s); height: var(--s); opacity: var(--o); animation: ss-fall var(--t) linear var(--l) infinite; }
+.ss-p b, .ss-bat b { display: block; width: 100%; height: 100%; animation: ss-sway var(--u) ease-in-out var(--l) infinite alternate; }
+@keyframes ss-fall { to { translate: 0 var(--h); } }
+@keyframes ss-sway { from { transform: translateX(calc(var(--w) * -1)) rotate(var(--r0, 0deg)); } to { transform: translateX(var(--w)) rotate(var(--r1, 0deg)); } }
+.ss-edge { position: absolute; left: 0; bottom: 0; opacity: .75; }
+.ss-ground { fill: var(--ss-ground); }
+html[data-season="winter"] { --ss-ground: #dfeaf7; --ss-flake: #fff; }
+html[data-season="winter"].light-theme { --ss-ground: #bcd3ea; --ss-flake: #8fb3d8; }
+html[data-season="winter"] .ss-p b { background: var(--ss-flake); }
+html[data-season="halloween"] { --ss-ground: #4a3a5e; --p0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f08a2a' d='M3 0h1v1h-1zM1 1h2v1h-2zM0 2h2v1h-2zM0 3h1v1h-1z'/%3E%3Cpath fill='%23c4581a' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3Cpath fill='%237a3a14' d='M0 4h1v1h-1z'/%3E%3C/svg%3E"); --p1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23e8b23a' d='M3 0h1v1h-1zM1 1h2v1h-2zM0 2h2v1h-2zM0 3h1v1h-1z'/%3E%3Cpath fill='%23b87a1c' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3Cpath fill='%237a4a14' d='M0 4h1v1h-1z'/%3E%3C/svg%3E"); --p2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23c84a2a' d='M3 0h1v1h-1zM1 1h2v1h-2zM0 2h2v1h-2zM0 3h1v1h-1z'/%3E%3Cpath fill='%238e2c1c' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3Cpath fill='%235a1e12' d='M0 4h1v1h-1z'/%3E%3C/svg%3E"); }
+html[data-season="easter"] { --ss-ground: #5fae4a; --p0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc9dc' d='M1 0h2v1h-2zM0 1h3v1h-3zM0 2h2v1h-2z'/%3E%3Cpath fill='%23f59ab9' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3C/svg%3E"); --p1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff4f8' d='M1 0h2v1h-2zM0 1h3v1h-3zM0 2h2v1h-2z'/%3E%3Cpath fill='%23ffd0e0' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3C/svg%3E"); --p2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe9a8' d='M1 0h2v1h-2zM0 1h3v1h-3zM0 2h2v1h-2z'/%3E%3Cpath fill='%23f5c95a' d='M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2z'/%3E%3C/svg%3E"); }
+html[data-season="summer"] { --ss-ground: #e9c98a; --p0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%238fd8f5' d='M1 0h3v1h-3zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM1 4h3v1h-3z'/%3E%3Cpath fill='%23ffffff' d='M1 2h1v1h-1z'/%3E%3C/svg%3E"); --p1: var(--p0); --p2: var(--p0); }
+html:is([data-season="halloween"], [data-season="easter"], [data-season="summer"]) .ss-p { width: calc(var(--s) * 1.5 + 4px); height: calc(var(--s) * 1.5 + 4px); }
+html:is([data-season="halloween"], [data-season="easter"], [data-season="summer"]) .ss-p b { background: var(--p0) center / contain no-repeat; }
+html[data-season] .ss-p1 b { background-image: var(--p1) !important; } html[data-season] .ss-p2 b { background-image: var(--p2) !important; }
+html[data-season="winter"] { --p1: none; --p2: none; }
+html:is([data-season="halloween"], [data-season="easter"]) .ss-p { --r0: -50deg; --r1: 70deg; } html:is([data-season="halloween"], [data-season="easter"]) .ss-p1 { --r0: 110deg; --r1: -20deg; }
+html[data-season="summer"] .ss-p { animation-direction: reverse; }
+.ss-bat { position: absolute; left: -40px; width: 26px; height: 14px; opacity: .55; animation: ss-fly var(--t) linear var(--l) infinite; }
+.ss-bat b { animation-name: ss-flit; }
+.ss-bat u { display: block; width: 100%; height: 100%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 6' shape-rendering='crispEdges'%3E%3Cpath fill='%236a5490' d='M0 0h2v1h-2zM11 0h2v1h-2zM1 1h3v1h-3zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h3v1h-3zM1 2h11v1h-11zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM2 4h1v1h-1zM4 4h5v1h-5zM10 4h1v1h-1zM5 5h3v1h-3z'/%3E%3Cpath fill='%23ffd35a' d='M5 3h1v1h-1zM7 3h1v1h-1z'/%3E%3C/svg%3E") center / contain no-repeat; animation: ss-flap .34s steps(2, jump-none) infinite alternate; }
+@keyframes ss-fly { to { translate: calc(100vw + 80px) 0; } }
+@keyframes ss-flit { from { transform: translateY(calc(var(--w) * -1)); } to { transform: translateY(var(--w)); } }
+@keyframes ss-flap { to { transform: scaleY(.45); } }
+html[data-season] .logo { position: relative; }
+html[data-season="winter"] { --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M12 1h3v3h-3zM1 9h13v3H1z'/%3E%3Cpath fill='%23e5383b' d='M5 2h6v1h1v1H10v1h1v2h1v2H2V7h1V5h1V3h1z'/%3E%3Cpath fill='%23a81e2c' d='M9 3h2v1H9zM10 5h1v2h1v2h-2z'/%3E%3C/svg%3E"); }
+html[data-season="halloween"] { --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 10' shape-rendering='crispEdges'%3E%3Cpath fill='%235d4796' d='M6 0h2v1h-2zM5 1h4v1h-4zM5 2h5v1h-5zM4 3h4v1h-4zM4 4h5v1h-5zM3 5h6v1h-6zM2 7h8v1h-8zM0 8h14v1h-14zM1 9h12v1h-12z'/%3E%3Cpath fill='%23f08020' d='M3 6h3v1h-3zM7 6h2v1h-2z'/%3E%3Cpath fill='%23ffe27a' d='M6 6h1v1h-1z'/%3E%3C/svg%3E"); } html[data-season="easter"] { --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffffff' d='M2 0h2v1h-2zM8 0h2v1h-2zM1 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM10 1h1v1h-1zM1 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM10 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM2 6h8v1h-8z'/%3E%3Cpath fill='%23ff9ec4' d='M2 1h2v1h-2zM8 1h2v1h-2zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM3 5h1v1h-1zM8 5h1v1h-1z'/%3E%3C/svg%3E"); } html[data-season="summer"] { --hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0d08a' d='M4 0h6v1h-6zM3 1h9v1h-9zM3 2h7v1h-7zM0 4h12v1h-12zM1 5h10v1h-10z'/%3E%3Cpath fill='%23c99a4e' d='M10 2h2v1h-2zM12 4h3v1h-3zM11 5h3v1h-3z'/%3E%3Cpath fill='%23ff6a5a' d='M3 3h7v1h-7z'/%3E%3Cpath fill='%23cc3f3f' d='M10 3h2v1h-2z'/%3E%3C/svg%3E"); }
+html[data-season] .ss-hat { display: block; position: absolute; left: -5px; top: -7px; width: 22px; height: 18px; transform: scaleX(-1) rotate(14deg); pointer-events: none; background: var(--hat) center / contain no-repeat; }
+html[data-season="easter"] .ss-hat { left: 4px; top: -8px; width: 20px; height: 13px; transform: none; }
+html[data-season="halloween"] .ss-hat { left: -3px; top: -8px; transform: rotate(-12deg); } html[data-season="summer"] .ss-hat { left: -2px; top: -5px; height: 11px; transform: rotate(-9deg); }
+html.light-theme .ss-hat { filter: drop-shadow(0 0 1px rgba(90, 50, 60, .7)); }
+/* big see-through panels would have to blur whatever drifts behind them again and again: solid instead */
+html[data-season] :is(.table-inner, .qt-col, .rk-cmp-list, .rk-g) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-season] :is(.table-inner, .rk-g) { background: color-mix(in srgb, var(--surface-block) 95%, transparent); }
+/* the greeting */
+.ss-hi { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 900; display: flex; gap: 14px; align-items: flex-start; box-sizing: border-box; width: min(330px, calc(100vw - 36px)); padding: 14px 16px;
+  border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface-block); color: var(--text-2); font-size: 13.5px; line-height: 1.45; box-shadow: 0 20px 50px -18px rgba(0, 0, 0, .6);
+  opacity: 0; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; }
+.ss-hi.show { opacity: 1; transform: none; }
+html .ss-hi .ss-hat.ss-hi-art { position: static; flex: none; display: block; width: 44px; height: 36px; margin-top: 2px; transform: none; background: var(--hat) center / contain no-repeat; }
+.ss-hi > div { display: flex; flex-direction: column; gap: 2px; } .ss-hi b { font-size: 15px; color: var(--text); }
+.ss-hi-acts { display: flex; gap: 8px; margin-top: 10px; }
+.ss-hi button { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.ss-hi button:hover { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ss-p { top: var(--y); } .ss-p, .ss-p b, .ss-bat, .ss-bat b, .ss-bat u { animation: none; } .ss-bat { display: none; } .ss-hi { transition: none; } }
+
+/* the name box gives way on narrow phones, so the search row (with its pin button) never sticks out of the page */
+.search-container > input { min-width: 0; }

@@ -359,3 +359,13 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); 
 .table-footer { background: transparent; border-top-color: var(--hair); }
 html[data-theme="minecraft"] .table-wrap, html[data-theme="minecraft"] .search-input, html[data-theme="minecraft"] .tabs { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface-block) !important; }
 @media (prefers-reduced-motion: reduce) { .tab-btn, tbody tr, .search-input { transition: none; } }
+
+/* the pinned player's row and the button that jumps to it */
+.lb-you { margin: 0 auto 0 12px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.lb-you b { color: var(--accent); }
+.lb-you:hover { color: var(--text); border-color: var(--accent); }
+tbody tr.player-row.is-you > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tbody tr.player-row.is-you { background-color: color-mix(in srgb, var(--accent) 9%, transparent); }
+tbody tr.player-row.you-flash > td { animation: you-flash 1.4s ease-out; }
+@keyframes you-flash { from { background-color: color-mix(in srgb, var(--accent) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { tbody tr.player-row.you-flash > td { animation: none; } }

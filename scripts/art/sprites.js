@@ -146,42 +146,44 @@ S['ic-queen'] = mirror([
   '..kggggg',
   '..kkkkkk',
 ], { ...IVORY, G: '#c98a12', p: '#d8467e' }, { w: 's', g: 'G' });
+// The knight: an arched neck and a braided mane down the back of it (m, with a dark line M between the locks).
 S['ic-knight'] = grid([
-  '................',
-  '........k.k.....',
-  '.......kwkwk....',
-  '......kwwwwwk...',
-  '.....kwwkwwwsk..',
-  '....kwwwwwwwsk..',
-  '...kwwwwwwwwsk..',
-  '..kwwwwwwwwwsk..',
-  '..kwwwk.kwwwsk..',
-  '...kkk..kwwwsk..',
-  '.......kwwwwsk..',
-  '......kwwwwwsk..',
+  '......k..k......',
+  '.....kwkkwk.....',
+  '.....kwwwwkkk...',
+  '....kwwwwwmmMk..',
+  '...kwwwwwwwmmk..',
+  '..kwwkkwwwwmMmk.',
+  '.kwwwwwwwwwwmmk.',
+  'kwwwwwwwwwwwmMmk',
+  'kwkwwwwwwwwwwmmk',
+  'kwwwwskkwwwwwmMk',
+  '.kkkkk.kwwwwwmk.',
   '.....kwwwwwwsk..',
-  '...kkkkkkkkkkkk.',
-  '...kwwwwwwwwwsk.',
-  '...kkkkkkkkkkkk.',
-], IVORY);
-S['ic-rook'] = grid([
-  '................',
-  '..kkk.kkkk.kkk..',
-  '..kwk.kwwk.kwk..',
-  '..kwkkkwwkkkwk..',
-  '..kwwwwwwwwwsk..',
-  '...kkkkkkkkkk...',
-  '....kwwwwwsk....',
-  '....kwwwwwsk....',
-  '....kwwkkwsk....',
-  '....kwwkkwsk....',
-  '....kwwwwwsk....',
-  '...kkkkkkkkkk...',
-  '...kwwwwwwwsk...',
-  '..kkkkkkkkkkkk..',
-  '..kwwwwwwwwwsk..',
-  '..kkkkkkkkkkkk..',
-], IVORY);
+  '....kwwwwwwssk..',
+  '...kggggggggGGk.',
+  '..kwwwwwwwwwwssk',
+  '..kkkkkkkkkkkkkk',
+], { ...IVORY, m: '#b98a4a', M: '#7d5526', G: '#c98a12' });
+// The rook: battlements over a flared collar, a tapered tower with an arrow slit, and the same gold bands as the king.
+S['ic-rook'] = mirror([
+  '.kkkk.kk',
+  '.kwwk.kw',
+  '.kwwkkkw',
+  '.kwwwwww',
+  '.kssssss',
+  '..kggggg',
+  '...kwwww',
+  '...kwwwk',
+  '...kwwwk',
+  '...kwwwk',
+  '...kwwww',
+  '..kwwsww',
+  '..kwwwww',
+  '..kggggg',
+  '.kwwwwww',
+  '.kkkkkkk',
+], { ...IVORY, G: '#c98a12' }, { w: 's', g: 'G' });
 S['ic-crown'] = grid([
   '................',
   '................',
@@ -290,14 +292,24 @@ S['ic-gem'] = shaded({
     { mask: and(gem, poly([[5.4, 2.2], [9.6, 2.2], [8.6, 5.4], [6.4, 5.4]])), base: '#d9f8ff', flat: true },
   ],
 });
-S['ic-clover'] = shaded({
-  outline: '#123a1a',
-  layers: [
-    { mask: seg(8.4, 9, 12.4, 14.6, 1.3), base: '#2e7d32', flat: true },
-    { mask: or(circ(7.5, 4.4, 2.8), circ(11, 7.8, 2.8), circ(7.5, 11.2, 2.8), circ(4, 7.8, 2.8)), base: '#4cc35a', hi: '#8ee68f', sh: '#2e8f3e' },
-  ],
-  after: (img) => { [[7, 6], [9, 7], [7, 9], [5, 7], [7, 7]].forEach(([x, y]) => img.set(x, y, '#2e8f3e')); },
-});
+S['ic-clover'] = grid([
+  '................',
+  '....kkkkkkk.....',
+  '...khhgkgggk....',
+  '...khggggggk....',
+  '.kkkkgggggkkkk..',
+  'khhgkkgdgkkgggk.',
+  'khgggggdgggggsk.',
+  'kkggddddddddskk.',
+  'khgggggdgggggsk.',
+  'kgggkkgdgkkggsk.',
+  '.kkkkgggggkkkk..',
+  '...kgggggssk....',
+  '...kggskgssktk..',
+  '....kkkkkkkkttk.',
+  '............ktk.',
+  '.............k..',
+], { k: '#123a1a', g: '#4cc35a', h: '#9cf09a', s: '#2e8f3e', d: '#2a7f3a', t: '#3f9a46' });
 
 /* ---------------- animals and friends ---------------- */
 S['ic-capybara'] = grid([
@@ -374,25 +386,63 @@ S['ic-blackcat'] = mirror([
   '..kkbbbk',
   '....kkkk',
 ], { k: '#0f0c16', b: '#443d57', d: '#2f293f', p: '#e78bb0', y: '#ffd84a', v: '#1a1526' }, { b: 'd' });
-// cat ears: a neon headband
+// Doge: a Shiba with cream cheeks, giving you the side-eye
+S['ic-doge'] = grid([
+  '..kk........kk..',
+  '.kdok......kodk.',
+  '.kdpok....kopdk.',
+  '.kdpokkkkkkopdk.',
+  '.kohhhooooooodk.',
+  'khoccooooooccodk',
+  'khoooooooooooodk',
+  'kooowkoooowkoodk',
+  'koockkooookkcodk',
+  'koccccccccccccdk',
+  'kccccccnncccccsk',
+  'kccckccnncckccsk',
+  '.kccckkcckkccsk.',
+  '.kccccccccccssk.',
+  '..kssccccccssk..',
+  '...kkkkkkkkkk...',
+], { k: '#3a2110', o: '#e8a94c', h: '#f8cd7c', d: '#bd7a2a', c: '#fff3da', s: '#e2c9a0', p: '#f0a890', w: '#ffffff', n: '#2a1610' });
+// Neon Palm: a sign bent from glowing tube, a palm in front of a setting sun
+S['ic-neonpalm'] = grid([
+  '.....kkkkkk.....',
+  '...kkCCccCCkk...',
+  '..kCckkkkkkcCk..',
+  '.kCkkggkkggkkck.',
+  '.kckgGggggGgkck.',
+  'kCkggkkggkkggkck',
+  'kckgkkgGmgkkgkck',
+  'kckkkggkmkggkkck',
+  'kckkkgkkmkkgkkck',
+  'kckyyyykmkyyykck',
+  'kckooookmkoookck',
+  '.kckkkkmMkkkkck.',
+  '.kckqqqmkqqqkck.',
+  '..kckkkmkkkkck..',
+  '...kkccccccbk...',
+  '.....kkkkkk.....',
+], { k: '#1a0b34', c: '#5ff0ff', C: '#c8fcff', b: '#5ff0ff', g: '#4dff9e', G: '#c4ffd8', m: '#ff7ac8', M: '#ff7ac8', y: '#f0c44c', o: '#e87a2e', q: '#ff5a9a' });
+// neon cat ears: headphones with a pair of glowing ears on top
 S['ic-catears'] = mirror([
-  '..k.....',
-  '.kck....',
-  '.kcck...',
-  '.kcpck..',
-  '.kcppck.',
-  '.kcppck.',
-  '.kcpppck',
-  '.kcppckk',
-  '.kccckmm',
-  '.kkkmmmm',
-  '.kmmmkkk',
-  'kmmkk...',
-  'kmmk....',
-  'kCCk....',
-  'kCCk....',
-  '.kk.....',
-], { k: '#1b1030', c: '#5ff0ff', b: '#3a2c5c', p: '#ff6fc0', m: '#ff4fa8', M: '#c22c80', C: '#5ff0ff' }, { m: 'M' });
+  '........',
+  'kk......',
+  'kckk....',
+  'kcpckk..',
+  'kcppcckk',
+  'kcpppccc',
+  'kcppccpp',
+  '.kcckkkk',
+  'kkmmk...',
+  'kmmmmk..',
+  'kmHHmk..',
+  'kmHHmk..',
+  'kmHHmk..',
+  'kmmmmk..',
+  '.kkkk...',
+  '........',
+], { k: '#1b1030', c: '#5ff0ff', b: '#3a2c5c', p: '#ff6fc0', m: '#ff4fa8', M: '#c22c80', C: '#5ff0ff', H: '#ffd0ea' }, { m: 'M' });
 // plain cat ears: cream fur, pink inside, on a dark band
 S['ic-catband'] = mirror([
   '..k.....',
@@ -406,7 +456,7 @@ S['ic-catband'] = mirror([
   'kffpppfk',
   '.kffffkk',
   '.kkkkbbb',
-  'kbbbbkkk',
+  '.kkbbkkk',
   'kbbkk...',
   'kbk.....',
   'kbk.....',
@@ -448,6 +498,25 @@ S['ic-butterfly'] = mirror([
   '...k....',
   '........',
 ], { k: '#0f1a3a', a: '#8a94b8', B: '#2f5fe0', b: '#4aa6ff', c: '#a6ecff', w: '#ffffff', d: '#2a2440' });
+// the pink one: rounder wings, a dark rim, pale windows and a yellow spot
+S['ic-pinkfly'] = mirror([
+  '.....a..',
+  '..kkk.a.',
+  '.kPPPk.a',
+  'kPpppPkk',
+  'kPpwwpPd',
+  'kPpwwppd',
+  'kDPppppd',
+  '.kDDPppd',
+  '..kDyPPd',
+  '.kPpyyPd',
+  'kPpwppkd',
+  'kDPpPkkd',
+  '.kDPDk.k',
+  '..kDk...',
+  '...k....',
+  '........',
+], { k: '#2c1430', a: '#c890b8', P: '#ff6fb4', p: '#ffb0d6', w: '#fff2fa', D: '#c23a84', y: '#ffe27a', d: '#3a2038' });
 S['ic-snowman'] = mirror([
   '....kkkk',
   '....kthh',
@@ -461,8 +530,8 @@ S['ic-snowman'] = mirror([
   'kwwwcwww',
   'kwwwwwww',
   'kwwcwwww',
-  '.kwwcwww',
-  '.kswwwcc',
+  '.kwwwcww',
+  '.kswwwwc',
   'krrrssss',
   '.kkkrrrr',
 ], { k: '#1b2138', h: '#39405e', t: '#5a6488', r: '#e0434f', w: '#eef6ff', s: '#a9c4e6', c: '#232a45' }, { w: 's' });
@@ -488,24 +557,24 @@ S['ic-axolotl'] = mirror([
 ], { k: '#5c1438', p: '#ffc2dc', s: '#f094bd', m: '#ff4fa0', o: '#ff8a7a', e: '#3a1a5c', w: '#ffffff', c: '#ff8fb6' }, { p: 's' });
 
 /* ---------------- symbols ---------------- */
-S['ic-whiteheart'] = mirror([
-  '........',
-  '..kkkk..',
-  '.khhhhk.',
-  'khhwwwwk',
-  'khwwwwww',
-  'khwwwwww',
-  'kwwwwwww',
-  'kwwwwwww',
-  '.kwwwwww',
-  '..kwwwww',
-  '...kwwww',
-  '....kwww',
-  '.....kww',
-  '......kw',
-  '.......k',
-  '........',
-], { k: '#3a3352', w: '#f1ecf7', h: '#ffffff', s: '#b9a9d6' }, { w: 's', h: 'w' });
+S['ic-whiteheart'] = grid([
+  '................',
+  '..kkkk...kkkk...',
+  '.khhhhk.kwwwwk..',
+  'khhwwwwkwwwwwsk.',
+  'khwwwwwwwwwwwsk.',
+  'khwwwwwwwwwwwsk.',
+  'kwwwwwwwwwwwssk.',
+  '.kwwwwwwwwwwsk..',
+  '..kwwwwwwwwsk...',
+  '...kwwwwwwsk....',
+  '....kwwwwsk.....',
+  '.....kwwsk......',
+  '......ksk.......',
+  '.......k........',
+  '................',
+  '................',
+], { k: '#3a3352', w: '#f1ecf7', h: '#ffffff', s: '#b9a9d6' });
 const disc = circ(8, 8, 7.2), dotL = rect(7, 4, 9, 6), dotD = rect(7, 11, 9, 13);
 const light = and(disc, minus(or(poly([[8, 0], [16, 0], [16, 16], [8, 16]]), circ(8, 12, 3.6)), circ(8, 5, 3.6)));
 S['ic-yinyang'] = shaded({

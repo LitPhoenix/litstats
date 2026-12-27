@@ -1,5 +1,6 @@
 // Supporter membership, the shop, award badges, store credit and what each player wears.
 'use strict';
+const crypto = require('crypto');
 const kv = require('../_kv');
 const AW = require('./awards');
 
@@ -97,7 +98,28 @@ const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 const SHOP_IDS = new Set([...SHOP.badges, ...SHOP.plates, ...SHOP.bundles].map((i) => i.id));
 const reservedIds = () => new Set([...ITEMS.filter((i) => !SHOP_IDS.has(i.id)).map((i) => i.id), ...Object.keys(ALIAS), ...Object.keys(FLAGS.ITEM), ...Object.keys(AW.BADGES)]);
 const TIER_BADGES = new Set([...Object.values(TIERS).map((t) => t.badge), 'b-champion']);
-const itemOf = (id) => ITEM[ALIAS[id] || id] || FLAGS.ITEM[id] || AW.BADGES[id] || null;
+const itemOf = (id) => ITEM[ALIAS[id] || id] || FLAGS.ITEM[id] || AW.BADGES[id] || lookOf(id);
+/** A look put together in the shop: up to three badges and one nameplate, written "ic-doge,rx-end". It behaves like a
+ *  bundle made on the spot, so buying, gifting and payment codes need nothing special for it. */
+function lookOf(id) {
+  if (typeof id !== 'string' || !id.includes(',') || id.length > 160) return null;
+  const ids = [...new Set(id.split(','))], its = ids.map((i) => (i.includes(',') ? null : itemOf(i)));
+  if (ids.length < 2 || its.some((i) => !i || i.need !== 'shop' || !i.price || !['b', 'rx'].includes(i.slot))) return null;
+  const plates = its.filter((i) => i.slot === 'rx').length;
+  if (plates > 1 || its.length - plates > 3) return null;
+  const dates = (k) => its.map((i) => i[k]).filter(Boolean).sort(), names = its.map((i) => i.name + (i.slot === 'rx' && !i.flag ? ' nameplate' : ''));
+  const it = { id: its.map((i) => i.id).join(','), slot: 'set', look: true, need: 'shop', kind: 'Look', name: names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1], bundle: its.map((i) => i.id) };
+  if (dates('from').length) it.from = dates('from').pop();
+  if (dates('until').length) it.until = dates('until')[0];
+  it.price = lookPrice(it.bundle, new Set());
+  return it;
+}
+/** What the pieces still missing from a look cost: one by one, or with a bundle that is part of it when that is less. */
+function lookPrice(ids, own) {
+  const missing = ids.filter((p) => !own.has(p));
+  const sets = [...SHOP.bundles, ...ids.map((p) => FLAGS.ITEM[p] && FLAGS.ITEM['set-flag-' + FLAGS.ITEM[p].flag]).filter(Boolean)].filter((s) => !s.starter && forSale(s) && s.bundle.every((p) => ids.includes(p)));
+  return Math.min(partsPrice(missing), ...sets.map((s) => priceFor({ own }, s) + partsPrice(missing.filter((p) => !s.bundle.includes(p)))));
+}
 // Ko-fi shop products (optional; store credit via donations is the main way to buy): "direct_link_code" -> item id.
 // A Ko-fi product with variations can also be used: each variation named exactly like an item ("Sakura", "Ace of Spades").
 const KOFI_SHOP = {};
@@ -289,6 +311,7 @@ async function buy(uuid, id, name) {
   if (!forSale(it, Date.now(), rankOf(tierOf(rec.sup)) >= EARLY_RANK)) return { ok: false, error: 'That is not out yet.' };
   const missing = it.bundle ? it.bundle.filter((p) => !rec.own.has(p)) : null;
   if ((it.bundle && !missing.length) || (!it.bundle && !it.grant && rec.own.has(it.id))) return { ok: false, owned: true, error: 'You already own that.' };
+  if (it.starter && !starterFor(rec)) return { ok: false, error: 'The welcome pack is for people who have nothing from the shop yet.' };
   const price = priceFor(rec, it);
   const left = Number(await kv.redis(['HINCRBY', P + 'sup:' + uuid, 'credit', String(-price)]));
   if (left < 0) {
@@ -311,9 +334,76 @@ async function wearNow(uuid, ids) {
   return Object.keys(loadout).length ? (await equip(uuid, loadout)).look : resolveLook(rec);
 }
 
+/** The welcome pack is only for someone who owns nothing from the shop yet. */
+const starterFor = (rec) => ![...rec.own].some((id) => itemOf(id)?.need === 'shop');
+
+/* ---------------- gifts ----------------
+   A gift is paid for by the buyer and becomes a one-time code. Whoever types the code in (signed in, with their own
+   Minecraft account linked) gets the item, so nothing lands on the wrong name and nobody is given something they didn't
+   accept. ls:gift:<code> holds a gift nobody has used yet; ls:gifts:<buyer> lists the buyer's codes and who used them. */
+const GIFT_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';            // no 0/O, 1/I/L
+const newGiftCode = () => 'GIFT-' + [0, 1, 2].map(() => Array.from({ length: 4 }, () => GIFT_ABC[crypto.randomInt(GIFT_ABC.length)]).join('')).join('-');
+const cleanGift = (c) => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^GIFT/, ''); return s.length === 12 ? 'GIFT-' + s.match(/.{4}/g).join('-') : null; };
+
+/** Spend store credit on a gift: always the full price, whatever the buyer owns. Returns the code to pass on. */
+async function buyGift(uuid, id, name) {
+  uuid = cleanUuid(uuid);
+  const it = itemOf(id);
+  if (!forSale(it) || it.starter) return { ok: false, error: 'That can\'t be sent as a gift.' };
+  const key = P + 'sup:' + uuid, left = Number(await kv.redis(['HINCRBY', key, 'credit', String(-it.price)]));
+  const back = () => kv.redis(['HINCRBY', key, 'credit', String(it.price)]);
+  if (left < 0) { await back(); return { ok: false, error: `Not enough credit: ${it.name} costs ${usd(it.price)}.`, credit: left + it.price, need: -left }; }
+  const code = newGiftCode(), t = Date.now(), from = name || (await kv.redis(['HGET', key, 'name'])) || null;
+  try { await kv.redis(['SET', P + 'gift:' + code, JSON.stringify({ id: it.id, from: uuid, name: from, price: it.price, t })]); } catch (e) { await back(); throw e; }
+  await kv.pipeline([
+    ['HSET', P + 'gifts:' + uuid, code, JSON.stringify({ id: it.id, t })], ['HSET', key, 'giftcodes', '1'],
+    ['LPUSH', P + 'purchases', JSON.stringify({ t, uuid, id: it.id, price: it.price, name: from, sent: 1 })], ['LTRIM', P + 'purchases', '0', '999'],
+  ]);
+  return { ok: true, id: it.id, code, credit: left };
+}
+async function readGift(code) {
+  const c = cleanGift(code), raw = c && await kv.redis(['GET', P + 'gift:' + c]);
+  if (!raw) return null;
+  const g = JSON.parse(raw), it = itemOf(g.id);
+  return it ? { code: c, raw, g, it } : null;
+}
+const NO_GIFT = 'That code isn\'t right, or it has already been used.';
+/** What a code holds for this player, without using it. */
+async function peekGift(uuid, code) {
+  const x = await readGift(code); if (!x) return { ok: false, error: NO_GIFT };
+  const rec = await getRecord(uuid), parts = x.it.bundle || (x.it.grant ? [] : [x.it.id]);
+  const owned = parts.filter((p) => rec.own.has(p));
+  return { ok: true, id: x.it.id, from: x.g.name || null, owned, full: parts.length > 0 && owned.length === parts.length };
+}
+/** Use a code: the item goes to this player for good. A player who already has all of it keeps the code unused. */
+async function redeemGift(uuid, code, name) {
+  uuid = cleanUuid(uuid);
+  const x = await readGift(code); if (!x) return { ok: false, error: NO_GIFT };
+  const { it, g } = x, key = P + 'gift:' + x.code, rec = await getRecord(uuid);
+  const missing = it.grant ? [] : (it.bundle || [it.id]).filter((p) => !rec.own.has(p));
+  if (!it.grant && !missing.length) return { ok: false, owned: true, error: 'You already have this one. The code still works, so you can pass it on.' };
+  if (Number(await kv.redis(['DEL', key])) !== 1) return { ok: false, error: NO_GIFT };          // only one request can win
+  let look;
+  try { look = await grant(uuid, it.grant ? { ...it.grant, name } : { items: missing, name }); } catch (e) { await kv.redis(['SET', key, x.raw]); throw e; }
+  // The item is delivered: from here on nothing may turn it into an error for the person who used the code.
+  try {
+    await kv.redis(['HSET', P + 'gifts:' + g.from, x.code, JSON.stringify({ id: g.id, t: g.t, to: name || 'a friend', at: Date.now() })]);
+    if (g.from !== uuid) await grant(g.from, { gift: true });                                    // the Gifter badge
+  } catch (e) { console.error('gift log', e); }
+  return { ok: true, id: it.id, from: g.name || null, look };
+}
+/** The codes this player bought, newest first. Only looked up for someone who has bought one. */
+async function giftsOf(rec) {
+  if (rec.sup.giftcodes !== '1') return [];
+  const flat = (await kv.redis(['HGETALL', P + 'gifts:' + rec.uuid])) || [], out = [];
+  for (let i = 0; i < flat.length; i += 2) { try { out.push({ code: flat[i], ...JSON.parse(flat[i + 1]) }); } catch (e) {} }
+  return out.sort((a, b) => b.t - a.t).slice(0, 50);
+}
+
 /** What this player would pay for an item now. A bundle with pieces already owned costs the difference. */
 function priceFor(rec, it) {
-  if (!it.bundle) return it.price;
+  if (it.look) return lookPrice(it.bundle, rec.own);
+  if (!it.bundle || it.starter) return it.price;
   const missing = it.bundle.filter((p) => !rec.own.has(p)), owned = it.bundle.filter((p) => rec.own.has(p));
   return Math.max(0, Math.min(partsPrice(missing), it.price - partsPrice(owned)));
 }
@@ -412,7 +502,7 @@ async function options(uuid) {
   const flagPlates = [...new Set([...rec.own, rec.eq.rx])].map((id) => FLAGS.ITEM[id]).filter((f) => f && f.slot === 'rx');   // owned or worn
   return {
     tier, until: (tier && untils(rec.sup)[tier]) || null, credit: Number(rec.sup.credit || 0),
-    owned: [...rec.own], free: freePick(rec), early: rankOf(tier) >= EARLY_RANK,
+    owned: [...rec.own], starter: starterFor(rec), gifts: await giftsOf(rec), free: freePick(rec), early: rankOf(tier) >= EARLY_RANK,
     badges: wardrobe(rec), included: ITEMS.filter((i) => included(rec, i) && !rec.own.has(i.id)).map((i) => i.id),
     flags: rankOf(tier) > 0,                             // members can wear any country's flag
     items: [...ITEMS, ...flagPlates].filter((i) => i.slot !== 'b' && i.slot !== 'time').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
@@ -430,7 +520,7 @@ async function stats() {
   Object.values(map).forEach((raw) => (raw.o || []).forEach((id) => { const k = ALIAS[id] || id; owners[k] = (owners[k] || 0) + 1; }));
   const nameOf = (uuid) => (map[uuid] && map[uuid].s && map[uuid].s.name) || null;
   const bought = (recentRaw || []).map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter(Boolean)
-    .map((r) => ({ t: r.t, id: r.id, uuid: r.uuid, name: r.name || nameOf(r.uuid), ...(r.free ? { free: 1 } : {}) }));
+    .map((r) => ({ t: r.t, id: r.id, uuid: r.uuid, name: r.name || nameOf(r.uuid), ...(r.free ? { free: 1 } : {}), ...(r.sent ? { sent: 1 } : {}) }));
   const awarded = AW.recent().map((r) => ({ t: r.t, id: r.id, name: nameOf(r.uuid) || r.name }));   // contributor badges etc.
   const ranked = [...bought, ...awarded].sort((a, b) => b.t - a.t).slice(0, 16);
   // Buys logged before the name was stored on the record have no name here; fill them from the player cache
@@ -451,4 +541,4 @@ const catalog = () => ({
   keepCap: Object.fromEntries(Object.keys(KEEP).map((r) => [r, keepCap(r)])),
 });
 
-module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, FLAGS, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, revoke, equip, options, stats, catalog };
+module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, FLAGS, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, buyGift, peekGift, redeemGift, revoke, equip, options, stats, catalog };

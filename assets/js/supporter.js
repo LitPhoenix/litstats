@@ -7,7 +7,8 @@
 (() => {
   const KOFI_URL = 'https://ko-fi.com/litstats';          // <- your Ko-fi page (memberships + donations)
   const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
-  const PENDING = 'litstats_pending_buy';                 // item to resume buying after the Discord round trip
+  const PENDING = 'litstats_pending_buy';                 // item to resume buying after the Discord round trip ("gift:<id>" for a gift)
+  const GIFTCODE = 'litstats_gift_code';                  // a gift code being used, kept over the Discord round trip
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = (c) => '$' + (c / 100).toFixed(2);
@@ -34,7 +35,20 @@
   const account = () => ACCOUNTS.find((a) => a.uuid === CUR) || null;
   const who = () => NAME || account()?.name || 'YourName';
   const items = (pred) => (CAT.items || []).filter((i) => !i.gone && pred(i));
-  const byId = (id) => (CAT.items || []).find((i) => i.id === id) || FLAGS[id] || (CAT.awards || []).find((a) => a.id === id);
+  const byId = (id) => (CAT.items || []).find((i) => i.id === id) || FLAGS[id] || (CAT.awards || []).find((a) => a.id === id) || lookOf(id);
+  /** Several things worn together ("ic-doge,rx-end"): a bundle made on the spot, priced by the same rule as the server's. */
+  function lookOf(id) {
+    if (!String(id).includes(',')) return undefined;
+    const bundle = id.split(','), its = bundle.map((i) => (CAT.items || []).find((x) => x.id === i) || FLAGS[i]);
+    if (its.some((i) => !i || !i.price)) return undefined;
+    const n = its.map((i) => i.name + (i.slot === 'rx' && !i.flag ? ' nameplate' : ''));
+    return { id, slot: 'set', look: true, need: 'shop', name: `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`, bundle, price: lookPrice(bundle, []) };
+  }
+  function lookPrice(ids, own) {
+    const val = (l) => l.reduce((s, p) => s + (byId(p)?.price || 0), 0), miss = ids.filter((p) => !own.includes(p));
+    const sets = [...items((i) => i.slot === 'set' && !i.starter && !i.soon), ...ids.map((p) => FLAGS[p] && FLAGS['set-flag-' + FLAGS[p].flag]).filter(Boolean)].filter((s) => s.bundle.every((p) => ids.includes(p)));
+    return Math.min(val(miss), ...sets.map((s) => Math.max(0, Math.min(val(s.bundle.filter((p) => !own.includes(p))), s.price - val(s.bundle.filter((p) => own.includes(p))))) + val(miss.filter((p) => !s.bundle.includes(p)))));
+  }
   const keepOf = (rank) => (CAT.keep || FALLBACK.keep)[rank] || { slots: [], n: 0 };
   const tierBadge = (k) => CAT.tiers?.[k]?.badge || FALLBACK.tiers[k]?.badge || 'b-supporter';
   const owns = (id) => { const a = account(), it = byId(id); if (!a || !it) return false; return it.bundle ? it.bundle.every((p) => a.owned.includes(p)) : a.owned.includes(id); };
@@ -48,11 +62,19 @@
   };
   // A bundle with a piece already owned costs the difference (same rule as the server's priceFor).
   const priceOf = (it) => {
-    const a = account(); if (!it.bundle || !a) return it.price;
+    const a = account(); if (!it.bundle || !a || it.starter) return it.price;
+    if (it.look) return lookPrice(it.bundle, a.owned);
     const val = (ids) => ids.reduce((s, p) => s + (byId(p)?.price || 0), 0);
     const miss = it.bundle.filter((p) => !a.owned.includes(p)), own = it.bundle.filter((p) => a.owned.includes(p));
     return Math.max(0, Math.min(val(miss), it.price - val(own)));
   };
+  // what a bundle's pieces cost one by one: the real price it is compared with, never an invented one
+  const partsOf = (it) => (it.bundle || []).reduce((s, p) => s + (byId(p)?.price || 0), 0);
+  const was = (it) => (it.bundle && partsOf(it) > it.price && !(!it.starter && account() && it.bundle.some((p) => account().owned.includes(p))) ? `<s class="sp-was" title="Bought one by one">${usd(partsOf(it))}</s>` : '');
+  // The welcome pack, for anyone who has nothing from the shop yet (the server checks it too).
+  const starter = () => { const s = items((i) => i.starter)[0]; return s && (!account() || account().starter) ? s : null; };
+  // The bundle this item would finish, when that is the cheaper way to get the last piece.
+  const finishes = (it) => { const a = account(); if (!a || it.bundle || owns(it.id)) return null; const s = setOf(it.id); return s && !s.soon && s.bundle.every((p) => p === it.id || a.owned.includes(p)) && priceOf(s) < it.price ? s : null; };
   // claimable with a monthly claim: a badge or nameplate the tier keeps, priced within its claim cap (pricier ones are buy-only)
   const overCap = (it) => { const f = account()?.free; return !!(f && f.cap && it.price > f.cap); };
   const freeFor = (it) => { const f = account()?.free; return !!(f && f.left > 0 && !it.bundle && f.slots.includes(it.slot) && !owns(it.id) && !overCap(it)); };
@@ -101,8 +123,19 @@
   }
 
   /* ---------------- top strip + hero ---------------- */
+  /** The sticky strip: what you're trying on, with its buy button; otherwise your account. */
   function renderBar() {
-    const a = account();
+    const a = account(), bar = $('#sp-bar');
+    bar.classList.toggle('is-trying', !!TRY);
+    if (TRY) {
+      const v = TRY.tier && CAT.tiers[TRY.tier], it = !v && byId(TRY.id), parts = [...(v ? ['tier:' + TRY.tier] : []), ...TRY.add];
+      const chip = (id) => { const k = /^tier:/.test(id) && id.slice(5), x = k ? CAT.tiers[k] : byId(id); return `<button class="sp-tb-chip" type="button" data-drop="${esc(id)}" aria-label="Take off ${esc(x.name)}" title="Take off ${esc(x.name)}">${k ? img(tierBadge(k), 24) : x.slot === 'rx' ? `<span class="sp-flag-strip" style="background-image:url('${esc(x.art)}')"></span>` : img(id, 24)}<span>${esc(x.name)}</span>${CROSS}</button>`; };
+      bar.innerHTML = `<div class="sp-tb-look">${row(TRY)}</div>
+        <div class="sp-tb-chips" aria-label="What you're trying on">${parts.map(chip).join('')}</div>
+        <div class="sp-tb-price"><b>${v ? esc(String(v.price).split(' / ')[0]) : owns(it.id) ? 'Yours' : included(it) ? 'Included' : usd(priceOf(it))}</b>${v ? '<span>a month, all of it included</span>' : was(it)}</div>
+        <div class="sp-tb-acts">${v ? `<button class="sp-btn sp-btn-primary sp-btn-t-${TRY.tier}" type="button" data-join="${TRY.tier}">Join ${esc(v.name)}</button>` : action(it)}<button class="sp-tb-x" type="button" data-untry aria-label="Take everything off" title="Take everything off">${CROSS}</button></div>`;
+      return;
+    }
     if (!USER) { $('#sp-bar').innerHTML = `<span class="sp-bar-brand">${img('ic-crown')} Supporter shop</span><span class="sp-bar-gap"></span>${discordBtn('Sign in with Discord', 'sp-btn-sm')}`; return; }
     const keeps = a?.free?.left ? `<button type="button" class="sp-chip-free" data-scroll="badges">${img('b-gifter')} ${a.free.left > 1 ? `${a.free.left} monthly claims available` : 'Monthly claim available'}</button>` : '';
     $('#sp-bar').innerHTML = `<span class="sp-bar-user">${USER.avatar ? `<img src="${esc(USER.avatar)}" alt="" width="22" height="22">` : ''}<b>${esc(USER.name)}</b></span>
@@ -117,23 +150,23 @@
   function renderPreview() {
     const t = CAT.tiers, a = account();
     const m = t.supporter || FALLBACK.tiers.supporter;
-    const base = a?.look ? { rx: a.look.rx, np: a.look.np, b: a.look.b, font: a.look.font, fr: a.look.fr, ac: a.look.ac } : { rx: m.rx, np: m.np, fr: m.fr, b: ['ic-crown', 'ic-sakura', tierBadge('supporter')] };
+    const base = a?.look ? { rx: a.look.rx, np: a.look.np, b: a.look.b, font: a.look.font, fr: a.look.fr, ac: a.look.ac } : { rx: m.rx, np: m.np, fr: m.fr, b: ['ic-crown', 'ic-doge', tierBadge('supporter')] };
     const mine = TRY || DRAFT || base;
     $('#sp-preview').innerHTML = `<div class="sp-board">
       ${row({ pos: 1, ...mine, value: '32,520' })}
       ${row({ pos: 2, name: 'Rival_Player', uuid: 'MHF_Alex', value: '32,205' })}
       ${row({ pos: 3, name: 'EveryoneElse', uuid: 'MHF_Steve', value: '31,990' })}</div>`;
-    $('#sp-try-hint').innerHTML = TRY ? `Trying on <b>${esc(TRY.label)}</b>. <button type="button" class="sp-link-btn" data-untry>Reset</button>`
+    $('#sp-try-hint').innerHTML = TRY ? `Trying on <b>${esc(TRY.label)}</b>. Click more items to add them. <button type="button" class="sp-link-btn" data-untry>Reset</button>`
       : DRAFT ? `Previewing your unsaved look. <button type="button" class="sp-link-btn" data-scroll="mine">Save it in My looks</button>`
-      : 'Click any item below to try it on.';
+      : 'Click a nameplate, then a badge or two. They go on together.';
   }
   function renderTicker() {
     const el = $('#sp-ticker');
     const r = (CAT.stats?.recent || []).map((x) => {
       const it = byId(x.id), tk = /^tier:/.test(x.id) ? x.id.slice(5) : null, tier = tk && CAT.tiers[tk];
       if (!it && !tier) return '';                                 // an item that no longer exists: leave it out
-      const verb = !tier && it.id === 'aw-contributor' ? 'earned' : 'bought';    // everything reads "bought", except the Contributor award
-      const icon = tier ? img(tierBadge(tk)) : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : img(tierBadge(it.tier || 'supporter'));
+      const verb = !tier && it.id === 'aw-contributor' ? 'earned' : x.sent ? 'gifted' : 'bought';    // everything reads "bought", except the Contributor award
+      const icon = tier ? img(tierBadge(tk)) : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : it.bundle?.some((p) => !/^rx-/.test(p)) ? img(it.bundle.find((p) => !/^rx-/.test(p))) : img(tierBadge(it.tier || 'supporter'));
       return `<span class="sp-tick">${icon}<b>${esc(x.name)}</b> ${verb} <b>${esc(tier ? tier.name : it.name)}</b> <em>${ago(x.t)}</em></span>`;
     }).filter(Boolean).slice(0, 6);
     el.hidden = !r.length;
@@ -146,26 +179,30 @@
     const resets = `${plural(days(f.resets), 'day', 'days')}`;
     el.hidden = false;
     el.innerHTML = f.left
-      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${f.left > 1 ? `${f.left} items (${what})` : what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">${GIFT}Choose</button>`
+      ? `${img('b-gifter', 24)}<span><b>Monthly claim available:</b> claim ${f.left > 1 ? `${f.left} items (${what})` : what} for ${month}, yours forever. You can already wear everything else with your membership. Resets in <b>${resets}</b>.</span><button type="button" class="sp-btn sp-btn-sm sp-btn-gold" data-scroll="badges">Choose</button>`
       : `${img('b-gifter', 24)}<span>You've claimed your item for ${month}. Your next claim unlocks in <b>${resets}</b>.</span>`;
   }
 
   /* ---------------- shop ---------------- */
   const TICK = '<svg class="sp-ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CROSS = '<svg class="sp-ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const GIFT = '<svg class="sp-ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 5h12v3H2zM3 9h4v5H3zM9 9h4v5H9zM5 1h2v1h2V1h2v3H5z" fill="currentColor"/></svg>';
-  /** An item's buttons: one clear main one, and for members a quieter second one to own what they are borrowing. */
+  const giftBtn = (it) => (it.starter || it.soon ? '' : `<button class="sp-btn sp-btn-gift" type="button" data-gift="${it.id}" title="Gift it to a friend" aria-label="Gift ${esc(it.name)} to a friend">${GIFT}</button>`);
+  /** An item's buttons: one clear main one, for members a quieter second one to own what they borrow, and the gift. */
   function action(it) {
     const a = account(), p = priceOf(it);
-    const borrowed = included(it), claim = `<button class="sp-btn ${borrowed ? 'sp-btn-goldline' : 'sp-btn-gold'}" type="button" data-free="${it.id}">${GIFT}Claim</button>`;
+    const borrowed = included(it), claim = `<button class="sp-btn ${borrowed ? 'sp-btn-goldline' : 'sp-btn-gold'}" type="button" data-free="${it.id}">Claim</button>`;
     if (owns(it.id) || borrowed) {
       const wear = wearing(it) ? `<button class="sp-btn sp-btn-on" type="button" data-scroll="mine" title="Change it in My looks">${TICK}Wearing</button>` : `<button class="sp-btn sp-btn-primary" type="button" data-wear="${it.id}">Wear</button>`;
       const second = owns(it.id) ? '' : freeFor(it) ? claim : `<button class="sp-btn sp-btn-quiet" type="button" data-buy="${it.id}" title="Keep it, even without a membership">Buy ${usd(p)}</button>`;
-      return `<div class="sp-acts">${wear}${second}</div>`;
+      return `<div class="sp-acts">${wear}${second}${giftBtn(it)}</div>`;
     }
     if (it.soon && !a?.early) return `<div class="sp-acts"><button class="sp-btn" type="button" disabled>Out ${dateOf(it.soon)}</button></div>`;
-    if (freeFor(it)) return `<div class="sp-acts">${claim}</div>`;
-    const part = it.bundle && p < it.price;
-    return `<div class="sp-acts"><button class="sp-btn sp-btn-primary" type="button" data-buy="${it.id}"${part ? ' title="You already own part of this, so you only pay for the rest"' : ''}>${part ? 'Complete it' : 'Buy'} ${usd(p)}</button></div>`;
+    if (freeFor(it)) return `<div class="sp-acts">${claim}${giftBtn(it)}</div>`;
+    const last = finishes(it);
+    if (last) return `<div class="sp-acts"><button class="sp-btn sp-btn-primary" type="button" data-buy="${last.id}" title="You own the rest of the ${esc(last.name)}, so this is all that's left to pay">Finish the set ${priceOf(last) ? usd(priceOf(last)) : 'free'}</button>${giftBtn(it)}</div>`;
+    const part = it.bundle && !it.look && p < it.price;
+    return `<div class="sp-acts"><button class="sp-btn sp-btn-primary" type="button" data-buy="${it.id}"${part ? ' title="You already own part of this, so you only pay for the rest"' : ''}>${part ? 'Finish the set' : 'Buy'} ${p ? usd(p) : 'free'}</button>${giftBtn(it)}</div>`;
   }
   const tags = (it) => {
     const t = [];
@@ -178,52 +215,91 @@
   /** The "What's what" example: one row with its badge (1) and nameplate (2) marked. */
   function renderKinds() {
     const el = $('#sp-anatomy'); if (!el) return;
-    el.innerHTML = `${row({ pos: 1, rx: 'rx-sakura', b: ['ic-sakura'] })}<span class="sp-mark-plate"><i>2</i></span>`;
+    el.innerHTML = `${row({ pos: 1, rx: 'rx-hotspring', b: ['ic-capybara'] })}<span class="sp-mark-plate"><i>2</i></span>`;
     const b = el.querySelector('.ls-badges'); if (b) b.insertAdjacentHTML('beforeend', '<i class="sp-mark-n">1</i>');
   }
   // the bundle a badge or nameplate belongs to, for "Matches the Sakura nameplate"
-  const setOf = (id) => items((i) => i.slot === 'set').find((s) => s.bundle.includes(id));
+  const setOf = (id) => items((i) => i.slot === 'set' && !i.starter).find((s) => s.bundle.includes(id));
   const names = (ids) => { const n = ids.map((b) => esc(byId(b)?.name || '')); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
   // A set with a piece already owned: say so, since the price is then only the rest (set price minus what you own).
   const partOwned = (s) => {
     const a = account(); if (!a || owns(s.id)) return '';
     const mine = s.bundle.filter((p) => a.owned.includes(p));
-    return mine.length ? `<span class="sp-set-owned">You own ${names(mine)}: ${usd(priceOf(s))} instead of ${usd(s.price)}</span>` : '';
+    return mine.length ? `<span class="sp-set-owned">You own ${names(mine)}, so you only pay the difference</span>` : '';
   };
-  function renderShop() {
-    const P = CAT.prices || FALLBACK.prices;
-    // bundles: "from $6.99" when one of them (Checkmate) costs more
-    const setFrom = new Set(items((i) => i.slot === 'set').map((i) => i.price)).size > 1;
-    document.querySelectorAll('[data-price]').forEach((el) => { const c = P[el.dataset.price]; if (c) el.textContent = (el.dataset.price === 'set' && setFrom ? 'from ' : '') + usd(c); });
-    const sets = items((i) => i.slot === 'set'), shopBadges = items((i) => i.slot === 'b' && i.need === 'shop'), plates = items((i) => i.slot === 'rx' && i.need === 'shop');
-    if (!sets.length && !shopBadges.length) { $('#sp-badges').innerHTML = '<p class="sp-muted">The shop is unavailable right now. Please try again later.</p>'; return; }
-    $('#sp-sets').innerHTML = sets.map((s) => {
-      const plate = s.bundle.find((p) => /^rx-/.test(p)), bs = s.bundle.filter((p) => !/^rx-/.test(p));
-      return `<article class="sp-card sp-card-set${TRY?.id === s.id ? ' trying' : ''}" data-try="${s.id}">
-        ${media(plate, `<span class="sp-media-badges">${bs.map((b) => img(b, 56)).join('')}</span>`)}
-        <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(s.name.replace(/ set$/, ''))}${tags(s)}</b><span>${names(bs)} ${bs.length > 1 ? 'badges' : 'badge'} + ${esc(byId(plate)?.name || '')} nameplate</span>${partOwned(s)}</div>${action(s)}</div>
+  const isOn = (id) => { if (!TRY) return false; if (/^tier:/.test(id)) return TRY.tier === id.slice(5); const it = byId(id); return !!it && (it.bundle || [id]).every((p) => TRY.add.includes(p)); };
+  const on = (id) => (isOn(id) ? ' trying' : '');
+  const setCard = (s) => {
+    const plate = s.bundle.find((p) => /^rx-/.test(p)), bs = s.bundle.filter((p) => !/^rx-/.test(p));
+    return `<article class="sp-card sp-card-set${on(s.id)}" data-try="${s.id}">
+        ${media(plate, `<span class="sp-media-badges${bs.length > 1 ? ' sp-many' : ''}">${bs.map((b) => img(b, 56)).join('')}</span>`)}
+        <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(s.name.replace(/ set$/, ''))}${tags(s)}${owns(s.id) || included(s) ? '' : `<span class="sp-now">${was(s)}${usd(priceOf(s))}</span>`}</b><span>${names(bs)} ${bs.length > 1 ? 'badges' : 'badge'} + ${esc(byId(plate)?.name || '')} nameplate</span>${partOwned(s)}</div>${action(s)}</div>
       </article>`;
-    }).join('');
-    $('#sp-badges').innerHTML = shopBadges.map((it) => {
-      const s = setOf(it.id), plate = s && byId(s.bundle.find((p) => /^rx-/.test(p)));
-      return `
-      <article class="sp-card sp-card-badge${TRY?.id === it.id ? ' trying' : ''}" data-try="${it.id}">
+  };
+  const badgeCard = (it) => {
+    const s = setOf(it.id), plate = s && byId(s.bundle.find((p) => /^rx-/.test(p)));
+    return `<article class="sp-card sp-card-badge${on(it.id)}" data-try="${it.id}">
         ${tags(it)}
         <div class="sp-card-art">${img(it.id, 64)}</div>
         <div class="sp-card-text"><b>${esc(it.name)}</b><span>${plate ? `Matches the ${esc(plate.name)} nameplate` : '&nbsp;'}</span></div>
         ${action(it)}
-      </article>`; }).join('');
-    tintWells();
-    $('#sp-plates').innerHTML = plates.map((it) => `
-      <article class="sp-card sp-card-plate${TRY?.id === it.id ? ' trying' : ''}" data-try="${it.id}">
+      </article>`;
+  };
+  const plateCard = (it) => `<article class="sp-card sp-card-plate${on(it.id)}" data-try="${it.id}">
         ${media(it.id)}${row({ rx: it.id })}
         <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(it.name)}${tags(it)}</b><span>${esc(it.desc || '')}</span></div>${action(it)}</div>
-      </article>`).join('');
+      </article>`;
+  /* A few things at a time: each list starts short and opens on request, and badges have filters. */
+  const small = matchMedia('(max-width: 600px)');
+  const FIRST = () => (small.matches ? { sets: 4, plates: 4, badges: 8 } : { sets: 6, plates: 6, badges: 12 });
+  const OPEN = {}; let GROUP = 'picks';
+  const GROUPS = [['picks', 'Our picks'], ['animals', 'Animals'], ['royal', 'Chess and cards'], ['nature', 'Nature'], ['style', 'Style'], ['all', 'All']];
+  const firstOf = (key, list) => (OPEN[key] ? list : list.slice(0, FIRST()[key]));
+  const more = (key, list, what) => (list.length > FIRST()[key] ? `<button class="sp-btn sp-more" type="button" data-more="${key}" aria-expanded="${!!OPEN[key]}">${OPEN[key] ? 'Show fewer' : `Show all ${list.length} ${what}`}</button>` : '');
+  /* This week's picks: one bundle, one nameplate and one badge, the same for everyone, new every Monday (UTC).
+     Everything in them is always in the shop as well, at the same price. */
+  const WEEK = 7 * 86400000, MONDAY = 4 * 86400000;
+  function weekPicks(sets, plates, badgesList) {
+    const w = Math.floor((Date.now() - MONDAY) / WEEK), at = (list, step) => list[(w * step) % list.length];
+    const s = at(sets, 1), rest = plates.filter((p) => !s?.bundle.includes(p.id)), rx = at(rest, 7), b = at(badgesList.slice(0, 16).filter((x) => !s?.bundle.includes(x.id) && setOf(x.id) !== setOf(rx?.id)), 11);
+    return { list: [s && setCard(s), rx && plateCard(rx), b && badgeCard(b)].filter(Boolean), left: days((w + 1) * WEEK + MONDAY) };
+  }
+  function renderPicks(sets, plates, shopBadges) {
+    const { list, left } = weekPicks(sets, plates, shopBadges), st = starter(), el = $('#week');
+    el.hidden = !list.length; if (!list.length) return;
+    $('#sp-week-left').textContent = left === 1 ? 'New picks tomorrow.' : `New picks in ${left} days.`;
+    $('#sp-week').innerHTML = list.join('');
+    const box = $('#sp-starter'); box.hidden = !st;
+    if (st) {
+      const rx = st.bundle.find((p) => /^rx-/.test(p)), bs = st.bundle.filter((p) => p !== rx);
+      box.dataset.try = st.id; box.className = `sp-starter${on(st.id)}`;
+      box.innerHTML = `<div class="sp-starter-look">${row({ rx, b: bs })}</div><div class="sp-starter-text"><b>${esc(st.name)}</b><span>First time here? ${names(bs)} badge and ${esc(byId(rx)?.name || '')} nameplate, once per player.</span></div><span class="sp-now sp-now-lg">${was(st)}${usd(st.price)}</span>${action(st)}`;
+    }
+  }
+  function renderBadges(shopBadges) {
+    const list = GROUP === 'all' ? shopBadges : GROUP === 'picks' ? shopBadges.slice(0, FIRST().badges) : shopBadges.filter((b) => b.group === GROUP);
+    $('#sp-badge-tabs').innerHTML = GROUPS.map(([k, n]) => `<button type="button" class="sp-tab" data-group="${k}" aria-pressed="${GROUP === k}">${n}${k === 'all' ? ` <span>${shopBadges.length}</span>` : ''}</button>`).join('');
+    $('#sp-badges').innerHTML = list.map(badgeCard).join('');
+    tintWells();
+  }
+  function renderShop() {
+    const P = CAT.prices || FALLBACK.prices;
+    const sets = items((i) => i.slot === 'set' && !i.starter), shopBadges = items((i) => i.slot === 'b' && i.need === 'shop'), plates = items((i) => i.slot === 'rx' && i.need === 'shop');
+    // bundles: "from $6.99" when one of them (Checkmate) costs more
+    const setFrom = new Set(sets.map((i) => i.price)).size > 1;
+    document.querySelectorAll('[data-price]').forEach((el) => { const c = P[el.dataset.price]; if (c) el.textContent = (el.dataset.price === 'set' && setFrom ? 'from ' : '') + usd(c); });
+    if (!sets.length && !shopBadges.length) { $('#sp-badges').innerHTML = '<p class="sp-muted">The shop is unavailable right now. Please try again later.</p>'; return; }
+    renderPicks(sets, plates, shopBadges);
+    $('#sp-sets').innerHTML = firstOf('sets', sets).map(setCard).join(''); $('#sp-sets-more').innerHTML = more('sets', sets, 'bundles');
+    $('#sp-plates').innerHTML = firstOf('plates', plates).map(plateCard).join(''); $('#sp-plates-more').innerHTML = more('plates', plates, 'nameplates');
+    renderBadges(shopBadges);
     const ember = CAT.tiers.supporter || FALLBACK.tiers.supporter, pass = $('#sp-pass');
     pass.hidden = !!account()?.tier;
     pass.innerHTML = `${img(tierBadge('supporter'), 32)}<div><b>Can't pick just one?</b><span>Ember members wear every badge, nameplate and flag in the shop, and keep a badge every month.</span></div><button class="sp-btn sp-btn-primary" type="button" data-join="supporter">Join Ember for ${esc(String(ember.price).split(' / ')[0])} a month</button>`;
     renderFlag();
   }
+  /** Mark the card being tried on, without drawing the whole shop again. */
+  function markTrying() { document.querySelectorAll('main.sp [data-try]').forEach((el) => el.classList.toggle('trying', isOn(el.dataset.try))); }
   /** The nameplate's whole scene (its profile card picture), as a card's header. */
   const media = (rx, inner = '') => `<div class="sp-media"><img src="${esc(byId(rx)?.card || byId(rx)?.art || '')}" alt="" width="512" height="224" loading="lazy" decoding="async">${inner}</div>`;
 
@@ -245,13 +321,13 @@
     if (!FLAG_PICKED) FLAG = guessFlag();
     const b = FLAGS['fl-' + FLAG], rx = FLAGS['rx-flag-' + FLAG], set = FLAGS['set-flag-' + FLAG], box = $('#sp-flag-q');
     $('#sp-flag-cur').src = b.art; if (document.activeElement !== box) box.value = flagName(FLAG);
-    $('#sp-flag-view').className = `sp-flag-view${TRY && FLAGS[TRY.id]?.flag === FLAG ? ' trying' : ''}`; $('#sp-flag-view').dataset.try = set.id;
+    $('#sp-flag-view').className = `sp-flag-view${on(set.id)}`; $('#sp-flag-view').dataset.try = set.id;
     $('#sp-flag-view').innerHTML = media(rx.id) + row({ rx: rx.id, b: [b.id] });
     const line = (it, art, name, note) => `<div class="sp-flag-opt" data-try="${it.id}">${art}<div class="sp-card-text"><b>${name}${tags(it)}</b><span>${note}</span></div>${action(it)}</div>`;
     const strip = `<span class="sp-flag-strip" style="background-image:url('${esc(rx.art)}')"></span>`;
     $('#sp-flag-buy').innerHTML = line(b, `<span class="sp-flag-art">${img(b.id, 32)}</span>`, 'Flag badge', 'Right after your name')
       + line(rx, `<span class="sp-flag-art">${strip}</span>`, 'Backdrop flag', 'Behind your name and on your profile')
-      + line(set, `<span class="sp-flag-art">${strip}${img(b.id, 32)}</span>`, 'Both', partOwned(set) || 'The badge and the backdrop');
+      + line(set, `<span class="sp-flag-art">${strip}${img(b.id, 32)}</span>`, `Both<span class="sp-now">${was(set)}${owns(set.id) || included(set) ? '' : usd(priceOf(set))}</span>`, partOwned(set) || 'The badge and the backdrop');
   }
   // the country picker: type to filter, arrows and Enter to choose
   const combo = { open: false, at: 0, list: [] };
@@ -279,7 +355,9 @@
   function pickFlag(code) {
     FLAG = code; FLAG_PICKED = true; try { localStorage.setItem('litstats_flag', code); } catch (e) {}
     closeCombo();
-    if (TRY && FLAGS[TRY.id]) tryOn(FLAGS[TRY.id].bundle ? `set-flag-${code}` : FLAGS[TRY.id].slot === 'b' ? `fl-${code}` : `rx-flag-${code}`); else renderFlag();
+    // a flag being tried on changes country with the picker, and everything else stays on
+    if (TRY?.add.some((id) => FLAGS[id])) setTry([...new Set(TRY.add.map((id) => (FLAGS[id] ? (FLAGS[id].slot === 'b' ? `fl-${code}` : `rx-flag-${code}`) : id)))], TRY.tier);
+    renderFlag();
   }
   function wireCombo() {
     const q = $('#sp-flag-q'), wrap = q.closest('.sp-combo');
@@ -295,10 +373,13 @@
     $('#sp-flag-list').addEventListener('mousedown', (e) => { e.preventDefault(); const li = e.target.closest('[data-flag]'); if (li) { pickFlag(li.dataset.flag); q.blur(); } });
     wrap.addEventListener('focusout', (e) => { if (combo.open && !wrap.contains(e.relatedTarget)) closeCombo(); });
   }
+  // badges with little colour of their own (black, white, grey) get a backdrop picked for them
+  const WELL = { 'ic-blackcat': '#ffb02e', 'ic-skull': '#8d4dff', 'ic-spade': '#22b06a', 'ic-knight': '#3f8cff', 'ic-rook': '#3f8cff', 'ic-king': '#8d4dff', 'ic-yinyang': '#19b8a6', 'ic-whiteheart': '#ff4f8f', 'ic-angel': '#4aa8ff', 'ic-panda': '#4fc25a', 'ic-snowman': '#3fa9ff', 'ic-moon': '#4b62ff', 'ic-sword': '#22b8d8', 'ic-catband': '#ff6fa8' };
   /** Tint each badge's well with the badge's own main colour: the average of its pixels, vivid ones counting most. */
   function tintWells() {
-    document.querySelectorAll('#sp-badges .sp-card-art').forEach((well) => {
+    document.querySelectorAll('.sp-card-badge .sp-card-art').forEach((well) => {
       const im = well.querySelector('img'); if (!im) return;
+      const set = WELL[well.closest('[data-try]')?.dataset.try]; if (set) return well.style.setProperty('--well', set);
       const read = () => {
         try {
           const c = document.createElement('canvas'); c.width = c.height = 16;
@@ -315,23 +396,38 @@
       if (im.complete && im.naturalWidth) read(); else im.addEventListener('load', read, { once: true });
     });
   }
-  function tryOn(id) {
-    const base = account()?.look || {};
-    if (/^tier:/.test(id)) {
-      const k = id.slice(5), v = CAT.tiers[k]; if (!v) return;
-      TRY = { id, label: `${v.name} membership`, rx: v.rx, np: v.np, font: base.font || null, b: [tierBadge(k)] };
-    } else {
-      const it = byId(id); if (!it) return;
-      const keep = { np: base.np || null, font: base.font || null, fr: base.fr || null };
-      if (it.slot === 'b') TRY = { id, label: it.name, ...keep, rx: base.rx || null, b: [id] };
-      else if (it.slot === 'rx') TRY = { id, label: it.name, ...keep, rx: id, b: base.b || [] };
-      else if (it.slot === 'set') TRY = { id, label: it.name, ...keep, rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) };
-      else return;
+  /** What is being tried on: shop items (add: up to three badges and one nameplate) and maybe a membership's look. */
+  function setTry(add, tier) {
+    const rxs = add.filter((p) => /^rx-/.test(p)).slice(-1), bs = add.filter((p) => !/^rx-/.test(p)).slice(-3);
+    add = [...bs, ...rxs];
+    if (!add.length && !tier) TRY = null;
+    else {
+      const base = account()?.look || {}, v = tier && CAT.tiers[tier], set = items((i) => i.slot === 'set' && !i.starter).concat(rxs[0] && FLAGS[rxs[0]] ? [FLAGS['set-flag-' + FLAGS[rxs[0]].flag]] : []).find((s) => s.bundle.length === add.length && s.bundle.every((p) => add.includes(p)));
+      const id = v ? 'tier:' + tier : set ? set.id : add.join(',');
+      const b = [...bs, ...(v ? [tierBadge(tier)] : []), ...(base.b || [])];
+      TRY = { id, add, tier: tier || null, label: v ? `the ${v.name} look` : byId(id)?.name || '', rx: rxs[0] || (v ? v.rx : base.rx) || null, np: (v ? v.np : base.np) || null, font: base.font || null, fr: base.fr || null, b: [...new Set(b)].slice(0, 3) };
     }
-    renderPreview(); renderShop();
-    const card = $('.sp-try-card'), r = card.getBoundingClientRect();
-    if (r.bottom < 80 || r.top > innerHeight) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    renderPreview(); renderBar(); markTrying();
+  }
+  /** Click an item to put it on with what is already on; click it again to take it off. A bundle is a whole look, so it
+   *  replaces the rest, and a membership shows its own nameplate. */
+  function tryOn(id) {
+    const had = TRY ? TRY.add : [], tier = TRY?.tier || null;
+    if (/^tier:/.test(id)) { const k = id.slice(5); if (!CAT.tiers[k]) return; setTry(tier === k ? had : had.filter((p) => !/^rx-/.test(p)), tier === k ? null : k); }
+    else {
+      const it = byId(id); if (!it || !['b', 'rx', 'set'].includes(it.slot)) return;
+      if (isOn(id)) setTry(had.filter((p) => !(it.bundle || [id]).includes(p)), tier);
+      else setTry(it.bundle ? it.bundle : [...had.filter((p) => it.slot !== 'rx' || !/^rx-/.test(p)), id], tier);
+    }
+    window.LitSFX?.play?.('pop');
+    const look = $('.sp-tb-look'); if (look) { look.classList.remove('pop'); void look.offsetWidth; look.classList.add('pop'); }
+  }
+  /** A burst of pixel confetti over the dialog, for something that is now yours. */
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div'); box.className = 'sp-confetti'; box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 130; return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * 0.7 - 40)}px;--r:${Math.round(Math.random() * 360)}deg;--c:${['#ff621a', '#ffd25a', '#5ff0ff', '#ff7ab0', '#5af0a0', '#a98bff'][i % 6]};--d:${(0.8 + Math.random() * 0.6).toFixed(2)}s"></i>`; }).join('');
+    $('#sp-dialog').appendChild(box); setTimeout(() => box.remove(), 1600);
   }
   /** Put on an owned or membership item right away (badges go first in the line-up of three). */
   async function wear(id, btn) {
@@ -351,20 +447,24 @@
   }
 
   /* ---------------- memberships ---------------- */
+  // what a month's claims would cost in the shop: the dearest items each tier may claim, at the default prices
+  const claimWorth = (keep) => { const P = CAT.prices || FALLBACK.prices, each = keep.slots.includes('rx') ? P.plate : P.badge; return keep.n ? `, worth ${keep.slots.includes('rx') ? 'up to ' : ''}<b>${usd(each * keep.n)}</b>` : ''; };
   function perks(k) {
     const nb = items((i) => i.slot === 'b' && i.need === 'shop' && !i.soon).length, np = items((i) => i.slot === 'rx' && i.need === 'shop' && !i.soon).length;
     if (k === 'legend') return ['Everything in Ember', 'The gold Phoenix nameplate, badge and Crown frame', 'Gilded name style, and titles like Mythic and The Final Boss', 'New drops before anyone else'];
-    return [`Wear all ${nb} shop badges, ${np} nameplates and any country's flag`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
+    const all = items((i) => (i.slot === 'b' || i.slot === 'rx') && i.need === 'shop' && !i.soon).reduce((s, i) => s + i.price, 0);
+    return [`Wear all ${nb} shop badges, ${np} nameplates and any country's flag${all ? ` (${usd(all)} bought one by one)` : ''}`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
   }
   function renderTiers() {
     const a = account();
-    $('#sp-tiers').innerHTML = Object.entries(CAT.tiers).map(([k, v]) => {
+    // the bigger one first, so the smaller one is read next to it
+    $('#sp-tiers').innerHTML = Object.entries(CAT.tiers).sort((x, y) => y[1].rank - x[1].rank).map(([k, v]) => {
       const keep = keepOf(v.rank), mine = a?.tier === k;
       return `<article class="sp-tier sp-tier-${k}${mine ? ' is-mine' : ''}">
-        ${mine ? '<span class="sp-ribbon sp-ribbon-mine">Your membership</span>' : ''}
+        ${mine ? '<span class="sp-ribbon sp-ribbon-mine">Your membership</span>' : k === 'supporter' && !a?.tier ? '<span class="sp-ribbon sp-ribbon-mine">Good place to start</span>' : ''}
         <div class="sp-tier-head">${img(tierBadge(k), 32)}<div><h3>${esc(v.name)}</h3><p class="sp-price"><b>${esc(String(v.price).split(' / ')[0])}</b> / month</p></div></div>
         <div class="sp-tier-demo" data-try="tier:${k}" title="Try the ${esc(v.name)} look on">${row({ rx: v.rx, np: v.np, b: [tierBadge(k)] })}</div>
-        <div class="sp-tier-free">${img('b-gifter', 16)}<span>Claim <b>${keep.n > 1 ? keep.n + ' items' : '1 item'}</b> a month to keep forever: ${keep.slots.includes('rx') ? 'any badge or nameplate' : 'any badge'}</span></div>
+        <div class="sp-tier-free">${img('b-gifter', 16)}<span>Claim <b>${keep.n > 1 ? keep.n + ' items' : '1 item'}</b> a month to keep forever: ${keep.slots.includes('rx') ? 'any badge or nameplate' : 'any badge'}${claimWorth(keep)}</span></div>
         <ul>${perks(k).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
         <button class="sp-btn sp-btn-primary sp-cta" type="button" data-join="${k}">${mine ? `Add a month of ${esc(v.name)}` : `Join ${esc(v.name)}`}</button>
       </article>`;
@@ -372,52 +472,133 @@
   }
   // The one-month passes share the third column, stacked, so the row is always three cards: Ember, Phoenix, passes
   function onceCards() {
-    const once = items((i) => i.slot === 'time');
+    const once = items((i) => i.slot === 'time').sort((x, y) => y.price - x.price);
     if (!once.length) return '';
-    return `<div class="sp-tier-stack">${once.map((it) => `
-      <article class="sp-tier sp-tier-once sp-once-${esc(it.tier || 'supporter')}"><div class="sp-tier-head">${img(tierBadge(it.tier || 'supporter'), 32)}<div><h3>${esc(it.name)}</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
-        <p class="sp-muted">${esc(CAT.tiers[it.tier || 'supporter']?.name || 'Ember')} for one month, no subscription. Paid from your store credit.</p>${action(it)}</article>`).join('')}</div>`;
+    return `<div class="sp-tier-stack">${once.map((it) => { const k = it.tier || 'supporter', name = CAT.tiers[k]?.name || 'Ember'; return `
+      <article class="sp-tier sp-tier-once sp-once-${esc(k)}"><div class="sp-tier-head">${img(tierBadge(k), 32)}<div><h3>${esc(name)} pass</h3><p class="sp-price"><b>${usd(it.price)}</b> once</p></div></div>
+        <p class="sp-muted">Everything in ${esc(name)} for one month. It ends by itself.</p>
+        <div class="sp-tear" aria-hidden="true"></div>
+        <div class="sp-acts"><button class="sp-btn sp-btn-pass" type="button" data-buy="${it.id}">Get one month</button>${giftBtn(it)}</div></article>`; }).join('')}</div>`;
   }
 
   /* ---------------- dialogs: buy, keep, join, add credit ---------------- */
   const dlg = () => $('#sp-dialog');
   function openDialog(html) { $('#sp-dialog-body').innerHTML = html; if (!dlg().open) { if (dlg().showModal) dlg().showModal(); else dlg().setAttribute('open', ''); } }
-  const artOf = (it) => it.slot === 'rx' ? row({ rx: it.id }) : it.slot === 'set' ? row({ rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge(it.tier || 'supporter') : it.id, 64)}</div>`;
+  const mine = () => (account()?.name ? { name: account().name, uuid: CUR } : {});      // in dialogs: the account it goes to
+  const artOf = (it) => it.slot === 'rx' ? row({ ...mine(), rx: it.id }) : it.slot === 'set' ? row({ ...mine(), rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge(it.tier || 'supporter') : it.id, 64)}</div>`;
   const linkForm = (note) => `<form class="sp-linkform" data-linkform><label for="sp-lf">Your Minecraft name</label><div class="sp-lf-row"><input id="sp-lf" maxlength="16" autocomplete="off" required value="${esc(NAME)}"><button class="sp-btn sp-btn-primary" type="submit">Link</button></div>
     <p class="sp-muted">${note || 'First, on Hypixel: <code>/profile</code> &gt; Social Media &gt; Discord, and enter your Discord username. That proves the account is yours.'}</p><p class="sp-msg" role="status"></p></form>`;
-  async function startBuy(id) {
+  /** Buy for me, or as a gift: the same dialog with a switch at the top. */
+  async function startBuy(id, gift = false) {
     const it = byId(id); if (!it) return;
-    const head = `<div class="sp-dialog-art">${artOf(it)}</div>`;
-    if (!USER) return openDialog(`${head}<h2 id="sp-dialog-title">${esc(it.name)} · ${usd(priceOf(it))}</h2><p>Sign in with Discord so it goes to your Minecraft account. You'll come straight back here to finish.</p>${discordBtn('Sign in with Discord', 'sp-btn-lg sp-wide', id)}`);
-    if (!ACCOUNTS.length) { store.set(PENDING, id); return openDialog(`${head}<h2 id="sp-dialog-title">One last step: link your account</h2>${linkForm()}`); }
-    const a = account(), price = priceOf(it);
-    if (freeFor(it)) return openDialog(`${head}<h2 id="sp-dialog-title">Claim ${esc(it.name)}</h2><p>Use ${a.free.n > 1 ? `one of this month's ${a.free.n} claims` : "this month's claim"} on it? It stays yours forever, even without a membership.</p><div class="sp-actions"><button class="sp-btn sp-btn-gold sp-btn-lg" type="button" data-free-confirm="${it.id}">Claim</button><span class="sp-msg" role="status"></span></div>`);
-    const keepNote = (included(it) ? ' You can already wear it with your membership; buying it means it stays yours after that.' : '')
+    if (it.starter || it.soon) gift = false;
+    const a = account(), price = gift ? it.price : priceOf(it), claiming = !gift && freeFor(it), mineAlready = !gift && !it.grant && owns(it.id);
+    if (mineAlready) { store.set(PENDING, null); return toast(`<b>${esc(it.name)}</b> ${it.look ? 'are' : 'is'} already yours.`); }
+    const sw = it.starter || it.soon || claiming || owns(it.id) ? '' : `<div class="sp-switch" role="group" aria-label="Who is it for?"><button type="button" data-for="${it.id}" aria-pressed="${!gift}">For me</button><button type="button" data-for="${it.id}" data-as-gift aria-pressed="${gift}">${GIFT}As a gift</button></div>`;
+    const head = `${sw}<div class="sp-dialog-art">${artOf(it)}</div>`;
+    const title = (x) => `<h2 id="sp-dialog-title">${gift ? 'Gift: ' : ''}${esc(it.name)}${x ? ` · ${was(it)} ${price ? usd(price) : 'free'}` : ''}</h2>`;
+    const how = gift ? `<p>You get a code to send to a friend. They type it in on this page and it's theirs. You don't need their name, and the code doesn't expire.</p>` : '';
+    // the matching bundle, offered next to a single item (never picked for you)
+    const s = !gift && !it.bundle && !it.grant ? setOf(it.id) : null;
+    const offer = s && !s.soon && !claiming && !included(s) && priceOf(s) > price ? `<button class="sp-offer" type="button" data-buy="${s.id}"><span class="sp-offer-art">${s.bundle.filter((p) => p !== it.id).map((p) => (/^rx-/.test(p) ? `<span class="sp-flag-strip" style="background-image:url('${esc(byId(p).art)}')"></span>` : img(p, 32))).join('')}</span><span><b>Add ${names(s.bundle.filter((p) => p !== it.id))}</b><span>The whole set: ${was(s)} ${usd(priceOf(s))}</span></span></button>` : '';
+    if (!USER) return openDialog(`${head}${title(1)}${how}<p>Sign in with Discord ${gift ? 'to get your code' : 'so it goes to your Minecraft account'}. You'll come straight back here to finish.</p>${discordBtn('Sign in with Discord', 'sp-btn-lg sp-wide', (gift ? 'gift:' : '') + id)}`);
+    if (!ACCOUNTS.length) { store.set(PENDING, (gift ? 'gift:' : '') + id); return openDialog(`${head}<h2 id="sp-dialog-title">One last step: link your account</h2>${linkForm()}`); }
+    if (claiming) return openDialog(`${head}<h2 id="sp-dialog-title">Claim ${esc(it.name)}</h2><p>Use ${a.free.n > 1 ? `one of this month's ${a.free.n} claims` : "this month's claim"} on it? It stays yours forever, even without a membership.</p><div class="sp-actions"><button class="sp-btn sp-btn-gold sp-btn-lg" type="button" data-free-confirm="${it.id}">Claim</button><span class="sp-msg" role="status"></span></div>`);
+    const keepNote = gift ? '' : (included(it) ? ' You can already wear it with your membership; buying it means it stays yours after that.' : '')
       + (a.free?.left && a.free.slots.includes(it.slot) && overCap(it) ? ` Monthly claims cover items up to ${usd(a.free.cap)}, so this one is bought.` : '');
-    if ((a.credit || 0) >= price) return openDialog(`${head}<h2 id="sp-dialog-title">${esc(it.name)}</h2><p>Pay <b>${usd(price)}</b> from your credit (${usd(a.credit)}). It shows on <b>${esc(a.name || 'your account')}</b> right away.${keepNote}</p>
-      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-confirm="${it.id}">Buy for ${usd(price)}</button><span class="sp-msg" role="status"></span></div>`);
-    openDialog(`${head}<h2 id="sp-dialog-title">${esc(it.name)} · ${usd(price)}</h2><p class="sp-muted">Getting your code…</p>`);
+    if ((a.credit || 0) >= price) return openDialog(`${head}${title()}${how}<p>Pay <b>${usd(price)}</b> from your credit (${usd(a.credit)}).${gift ? '' : ` It shows on <b>${esc(a.name || 'your account')}</b> right away.${keepNote}`}</p>${offer}
+      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-confirm="${it.id}"${gift ? ' data-as-gift' : ''}>${gift ? 'Buy the gift' : 'Buy'} for ${usd(price)}</button><span class="sp-msg" role="status"></span></div>`);
+    openDialog(`${head}${title(1)}<p class="sp-muted">Getting your code…</p>`);
     try {
-      const d = await api('/api/auth?action=claim', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, item: it.id }) });
+      const d = await api('/api/auth?action=claim', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, item: it.id, ...(gift ? { gift: true } : {}) }) });
       const short = Math.max(0, price - (a.credit || 0));
-      $('#sp-dialog-body').innerHTML = `${head}<h2 id="sp-dialog-title">${esc(it.name)} · ${usd(price)}</h2>${keepNote ? `<p>${keepNote.trim()}</p>` : ''}
+      $('#sp-dialog-body').innerHTML = `${head}${title(1)}${how}${keepNote ? `<p>${keepNote.trim()}</p>` : ''}${offer}
         <ol class="sp-steps">
-          <li>Copy your code: <button class="sp-code-btn" type="button" data-copy="${esc(d.code)}">${esc(d.code)}</button></li>
+          <li>Copy your payment code: <button class="sp-code-btn" type="button" data-copy="${esc(d.code)}">${esc(d.code)}</button></li>
           <li>On Ko-fi, donate <b>${usd(short)}</b> or more and paste the code in the message.${a.credit ? ` (Your ${usd(a.credit)} credit covers the rest.)` : ''}</li>
-          <li><b>${esc(it.name)}</b> appears on <b>${esc(a.name || 'your account')}</b> within a minute. Anything extra stays as credit.</li>
+          <li>${gift ? 'Your gift code shows up here and in My looks' : `<b>${esc(it.name)}</b> appears on <b>${esc(a.name || 'your account')}</b>`} within a minute. Anything extra stays as credit.</li>
         </ol>
-        <a class="sp-btn sp-btn-primary sp-btn-lg sp-wide" href="${KOFI_URL}" target="_blank" rel="noopener" data-copy-on="${esc(d.code)}">Copy code & open Ko-fi</a>
-        <p class="sp-muted sp-center">The code works for ${d.expiresInDays} days.</p>`;
+        <a class="sp-btn sp-btn-primary sp-btn-lg sp-wide" href="${KOFI_URL}" target="_blank" rel="noopener" data-copy-on="${esc(d.code)}" data-await="${it.id}"${gift ? ' data-as-gift' : ''}>Copy code & open Ko-fi</a>
+        <p class="sp-muted sp-center" id="sp-await">The code works for ${d.expiresInDays} days.</p>`;
     } catch (err) { $('#sp-dialog-body').innerHTML = `${head}<p>${esc(err.message)}</p>`; }
   }
+  /** After "open Ko-fi": look for the item now and then (about two minutes, only while this dialog is open and seen). */
+  let awaiting = 0;
+  function awaitPurchase(id, gift) {
+    const it = byId(id), a = account(); if (!it || !a) return;
+    const run = ++awaiting, uuid = a.uuid, had = new Set((a.gifts || []).map((g) => g.code)), until = a.until || 0; let tries = 0;
+    const el = $('#sp-await'); if (el) el.textContent = 'Waiting for your Ko-fi donation. This updates by itself.';
+    const look = async () => {
+      if (run !== awaiting || !dlg().open || tries >= 16) return;
+      if (document.visibilityState === 'visible') {
+        tries++;
+        try {
+          const now = ((await api('/api/cosmetics?mine=1')).accounts || []).find((x) => x.uuid === uuid);
+          if (run !== awaiting || !dlg().open) return;
+          const g = gift && now?.gifts?.find((x) => !had.has(x.code) && x.id === id);
+          if (g) { await loadAccounts(); renderAll(); return giftDone(id, g.code); }
+          if (!gift && now && (it.grant || it.slot === 'time' ? (now.until || 0) > until : (it.bundle || [id]).every((p) => now.owned.includes(p)))) return done(id, "It's yours!", now.look);
+        } catch (e) { /* try again next time */ }
+      }
+      setTimeout(look, 8000);
+    };
+    setTimeout(look, 8000);
+  }
   async function done(id, title, look, free) {
-    store.set(PENDING, null);
+    store.set(PENDING, null); awaiting++;
     window.LitSFX?.play?.('levelup');
     // The catalogue (and its stats) is CDN-cached for minutes, so mirror the server's purchase log entry here.
-    const who = account()?.name;
+    const who = account()?.name, it = byId(id);
     if (CAT.stats && who) CAT.stats.recent = [{ t: Date.now(), id, name: who, ...(free ? { free: 1 } : {}) }, ...(CAT.stats.recent || [])].slice(0, 8);
     await changed(CUR, look); TRY = null; DRAFT = null; renderAll();
-    openDialog(`<div class="sp-dialog-art">${artOf(byId(id))}</div><h2 id="sp-dialog-title">${title}</h2><p>${esc(byId(id)?.name || '')} is yours to keep. It's already showing next to your name; change what you wear in My looks.</p><button class="sp-btn sp-btn-primary sp-btn-lg sp-wide" type="button" data-scroll="mine">Go to My looks</button>`);
+    const s = it && !it.bundle ? setOf(id) : null, rest = s && !s.soon && !owns(s.id) && !included(s) ? s : null, l = account()?.look || look || {};
+    openDialog(`<div class="sp-dialog-art">${it?.slot === 'time' ? artOf(it) : row({ rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', ...mine() })}</div><h2 id="sp-dialog-title">${title}</h2><p>${it?.slot === 'time' ? 'Your membership has started.' : `${esc(it?.name || '')} ${it?.look ? 'are' : 'is'} on your name right now, everywhere on LitStats, and yours to keep.`}</p>
+      ${rest ? `<button class="sp-offer" type="button" data-buy="${rest.id}"><span class="sp-offer-art">${rest.bundle.filter((p) => !owns(p)).map((p) => (/^rx-/.test(p) ? `<span class="sp-flag-strip" style="background-image:url('${esc(byId(p).art)}')"></span>` : img(p, 32))).join('')}</span><span><b>Finish the set for ${usd(priceOf(rest))}</b><span>${names(rest.bundle.filter((p) => !owns(p)))}: you only pay the difference</span></span></button>` : ''}
+      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-close>Done</button><button class="sp-btn sp-btn-lg" type="button" data-scroll="mine">Change my look</button></div>`);
+    confetti();
+  }
+
+  /* ---------------- gifts ---------------- */
+  const giftLink = (code) => `${location.origin}/supporter?gift=${encodeURIComponent(code)}`;
+  function giftDone(id, code) {
+    store.set(PENDING, null); awaiting++;
+    window.LitSFX?.play?.('levelup');
+    openDialog(`<div class="sp-dialog-art">${artOf(byId(id))}</div><h2 id="sp-dialog-title">Your gift is ready</h2><p>Send this to your friend. It works once, for whoever uses it first, so only share it with them.</p>
+      <p class="sp-center"><button class="sp-code-btn sp-code-lg" type="button" data-copy="${esc(code)}">${esc(code)}</button></p>
+      <button class="sp-btn sp-btn-primary sp-btn-lg sp-wide" type="button" data-copy="${esc(giftLink(code))}">Copy a link to send</button>
+      <p class="sp-muted sp-center">You can find it again under My looks.</p>`);
+    confetti();
+  }
+  /** Use a gift code: show what's inside first, then ask. */
+  async function useGift(code) {
+    code = String(code || '').trim().slice(0, 40); if (!code) return;
+    const top = '<h2 id="sp-dialog-title">You have a gift</h2>';
+    if (!USER) { store.set(GIFTCODE, code); return openDialog(`<div class="sp-dialog-icon">${img('b-gifter', 64)}</div>${top}<p>Sign in with Discord to open it. You'll come straight back here.</p>${discordBtn('Sign in with Discord', 'sp-btn-lg sp-wide')}`); }
+    if (!ACCOUNTS.length) { store.set(GIFTCODE, code); return openDialog(`<div class="sp-dialog-icon">${img('b-gifter', 64)}</div>${top}<p>Link your Minecraft account so it knows where to go.</p>${linkForm()}`); }
+    store.set(GIFTCODE, null);
+    const a = account();
+    openDialog(`<div class="sp-dialog-icon">${img('b-gifter', 64)}</div>${top}<p class="sp-muted">Opening it…</p>`);
+    try {
+      const g = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, peek: code }) }), it = byId(g.id);
+      if (!it) throw new Error('This gift can\'t be shown right now. Your code still works, so please try again in a few minutes.');
+      const note = g.full ? 'You already have this one. The code still works, so you can pass it on.' : g.owned.length ? `You already have ${names(g.owned)}, so you'd only get the rest.` : '';
+      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">${esc(it.name)}</h2><p>${g.from ? `A gift from <b>${esc(g.from)}</b>.` : 'A gift for you.'} ${note || `It goes to <b>${esc(a.name || 'your account')}</b> and stays yours${it.slot === 'time' ? ' for a month' : ''}.`}</p>
+        ${g.full ? '' : `<div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-redeem="${esc(code)}">Accept the gift</button><span class="sp-msg" role="status"></span></div>`}`);
+    } catch (err) { openDialog(`<div class="sp-dialog-icon">${img('b-gifter', 64)}</div><h2 id="sp-dialog-title">Gift code</h2><p>${esc(err.message)}</p>${giftForm()}`); }
+  }
+  const giftForm = () => `<form class="sp-linkform" data-giftform><label for="sp-gc">Got a gift code?</label><div class="sp-lf-row"><input id="sp-gc" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX-XXXX" required><button class="sp-btn" type="submit">Open</button></div></form>`;
+  async function redeem(code, btn) {
+    const msg = btn.parentElement.querySelector('.sp-msg'), a = account(); btn.disabled = true; msg.textContent = 'Opening…';
+    try {
+      const d = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, redeem: code }) }), it = byId(d.id);
+      window.LitSFX?.play?.('levelup'); await changed(a.uuid, d.look); TRY = null; renderAll();
+      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">It's yours!</h2><p>${esc(it.name)} is on your account${it.slot === 'time' ? ', and your membership has started' : ' for good'}.</p><div class="sp-actions">${it.slot === 'time' || wearing(it) ? `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-scroll="mine">Go to My looks</button>` : `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-wear="${it.id}">Wear it now</button><button class="sp-btn sp-btn-lg" type="button" data-close>Later</button>`}</div>`);
+      confetti();
+    } catch (err) { btn.disabled = false; msg.textContent = err.message; }
+  }
+  function giftList() {
+    const g = ACCOUNTS.flatMap((a) => a.gifts || []); if (!g.length) return '';
+    return `<div class="sp-field"><span>Gifts you bought</span><ul class="sp-gifts">${g.map((x) => `<li>${/^set-|^rx-/.test(x.id) ? img('b-gifter', 16) : img(x.id, 16) || img('b-gifter', 16)}<b>${esc(byId(x.id)?.name || 'Gift')}</b>${x.to ? `<span>Opened by ${esc(x.to)}</span>` : `<button class="sp-code-btn" type="button" data-copy="${esc(x.code)}">${esc(x.code)}</button><button class="sp-link-btn" type="button" data-copy="${esc(giftLink(x.code))}">Copy link</button>`}</li>`).join('')}</ul></div>`;
   }
   async function joinTier(k) {
     const v = CAT.tiers[k], a = account();
@@ -511,18 +692,20 @@
   }
   function renderAccount() {
     const box = $('#sp-account');
-    if (!USER) { box.innerHTML = `<div class="sp-panel sp-signin"><div><b>Sign in to choose your look</b><p class="sp-muted">Discord sign-in takes two clicks. Then link your Minecraft account once.</p></div>${discordBtn('Sign in with Discord', 'sp-btn-lg')}</div>`; return; }
+    if (!USER) { box.innerHTML = `<div class="sp-panel sp-signin"><div><b>Sign in to choose your look</b><p class="sp-muted">Discord sign-in takes two clicks. Then link your Minecraft account once.</p></div>${discordBtn('Sign in with Discord', 'sp-btn-lg')}</div><div class="sp-panel">${giftForm()}</div>`; return; }
     box.innerHTML = `<div class="sp-panel">
       <div class="sp-user">${USER.avatar ? `<img src="${esc(USER.avatar)}" alt="" width="36" height="36">` : ''}<div><b>${esc(USER.name)}</b><span class="sp-muted">Signed in with Discord</span></div><button class="sp-btn sp-btn-sm" type="button" data-logout>Sign out</button></div>
       ${ACCOUNTS.map(editor).join('') || '<p class="sp-muted">No Minecraft account linked yet.</p>'}
+      ${giftList()}
+      <div class="sp-link-wrap">${giftForm()}</div>
       <div class="sp-link-wrap">${linkForm(ACCOUNTS.length ? 'Link another account. On Hypixel: <code>/profile</code> &gt; Social Media &gt; Discord must be your Discord username.' : null)}</div>
     </div>`;
     box.querySelectorAll('[data-cos]').forEach((el) => window.LitCosmetics?.decorate?.(el));
   }
   function renderThanks() {
     const n = CAT.stats?.supporters || 0, el = $('#sp-thanks'); if (!el) return;
-    el.hidden = n < 1;
-    if (n >= 1) el.innerHTML = `${img('b-patron')} <span><b>${n.toLocaleString()}</b> ${n === 1 ? 'person has' : 'people have'} chipped in so far. Thank you.</span>`;
+    el.hidden = n < 100;                                   // a small number reads worse than none
+    if (n >= 100) el.innerHTML = `${img('b-patron')} <span><b>${n.toLocaleString()}</b> ${n === 1 ? 'person has' : 'people have'} chipped in so far. Thank you.</span>`;
   }
 
   function renderAll() { renderBar(); renderHeroCta(); renderKinds(); renderPreview(); renderTicker(); renderFree(); renderShop(); renderTiers(); renderAccount(); renderThanks(); }
@@ -541,20 +724,28 @@
     const t = e.target;
     const lg = t.closest('[data-login]'); if (lg) return login(lg.dataset.resume || store.get(PENDING));
     if (t.closest('[data-logout]')) { await window.LitAuth.logout(); await loadAccounts(); DRAFT = null; return renderAll(); }
+    if (t.closest('[data-close]')) return dlg().close();
+    const gr = t.closest('[data-group]'); if (gr) { GROUP = gr.dataset.group; renderBadges(items((i) => i.slot === 'b' && i.need === 'shop')); $(`#sp-badge-tabs [data-group="${GROUP}"]`)?.focus(); return; }
+    const mo = t.closest('[data-more]'); if (mo) { const k = mo.dataset.more; OPEN[k] = !OPEN[k]; renderShop(); if (!OPEN[k]) document.getElementById(k === 'plates' ? 'nameplates' : k).scrollIntoView({ block: 'start' }); $(`[data-more="${k}"]`)?.focus({ preventScroll: true }); return; }
+    const fo = t.closest('[data-for]'); if (fo) return startBuy(fo.dataset.for, fo.hasAttribute('data-as-gift'));
+    const gi = t.closest('[data-gift]'); if (gi) return startBuy(gi.dataset.gift, true);
+    const rd = t.closest('[data-redeem]'); if (rd) return redeem(rd.dataset.redeem, rd);
     const sc = t.closest('[data-scroll]'); if (sc) { e.preventDefault(); if (dlg().open) dlg().close(); return scrollTo(sc.dataset.scroll); }
     const cp = t.closest('[data-copy]'); if (cp) return copy(cp.dataset.copy, cp);
-    const co = t.closest('[data-copy-on]'); if (co) { copy(co.dataset.copyOn); return; }        // the link still opens Ko-fi
-    if (t.closest('[data-untry]')) { TRY = null; renderPreview(); renderShop(); return; }
-    const wr = t.closest('[data-wear]'); if (wr) return wear(wr.dataset.wear, wr);
+    const co = t.closest('[data-copy-on]'); if (co) { copy(co.dataset.copyOn); if (co.dataset.await) awaitPurchase(co.dataset.await, co.hasAttribute('data-as-gift')); return; }        // the link still opens Ko-fi
+    if (t.closest('[data-untry]')) return setTry([], null);
+    const dp = t.closest('[data-drop]'); if (dp) { const id = dp.dataset.drop; setTry(TRY.add.filter((p) => p !== id), /^tier:/.test(id) ? null : TRY.tier); ($('.sp-tb-chip') || $('#sp-bar button'))?.focus({ preventScroll: true }); return; }
+    const wr = t.closest('[data-wear]'); if (wr && dlg().open) { await wear(wr.dataset.wear, wr); return dlg().close(); }
+    if (wr) return wear(wr.dataset.wear, wr);
     const buy = t.closest('[data-buy]'); if (buy) return startBuy(buy.dataset.buy);
     const fr = t.closest('[data-free]'); if (fr) return startBuy(fr.dataset.free);
     const join = t.closest('[data-join]'); if (join) return joinTier(join.dataset.join);
     if (t.closest('[data-topup]')) return topUp();
     const conf = t.closest('[data-confirm], [data-free-confirm]');
     if (conf) {
-      const free = conf.hasAttribute('data-free-confirm'), id = free ? conf.dataset.freeConfirm : conf.dataset.confirm, msg = conf.parentElement.querySelector('.sp-msg');
+      const gift = conf.hasAttribute('data-as-gift'), free = conf.hasAttribute('data-free-confirm'), id = free ? conf.dataset.freeConfirm : conf.dataset.confirm, msg = conf.parentElement.querySelector('.sp-msg');
       conf.disabled = true; msg.textContent = free ? 'Claiming…' : 'Buying…';
-      try { const d = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: account().uuid, [free ? 'free' : 'buy']: id }) }); await done(id, free ? 'Claimed!' : "It's yours!", d.look, free); }
+      try { const d = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: account().uuid, [gift ? 'gift' : free ? 'free' : 'buy']: id }) }); if (gift) { await loadAccounts(); renderAll(); giftDone(id, d.code); } else await done(id, free ? 'Claimed!' : "It's yours!", d.look, free); }
       catch (err) { conf.disabled = false; msg.textContent = err.message; }
       return;
     }
@@ -589,23 +780,29 @@
     if (e.target.id === 'sp-for') { CUR = e.target.value; TRY = null; DRAFT = null; renderAll(); return; }
     const box = e.target.closest('.sp-acct'); if (box && e.target.matches('select[data-slot]')) draftFrom(box);
   });
+  $('#sp-dialog').addEventListener('close', () => { awaiting++; });
   document.addEventListener('submit', async (e) => {
+    const gf = e.target.closest('[data-giftform]'); if (gf) { e.preventDefault(); return useGift(gf.querySelector('input').value); }
     const f = e.target.closest('[data-linkform]'); if (!f) return; e.preventDefault();
     const m = f.querySelector('.sp-msg'), name = f.querySelector('input').value.trim(); m.textContent = 'Checking Hypixel…';
     try {
       await api('/api/auth?action=link', { method: 'POST', body: JSON.stringify({ name }) });
       m.textContent = 'Linked!'; await loadAccounts(); renderAll();
-      const pending = store.get(PENDING);
-      if (pending) startBuy(pending); else if (dlg().open) dlg().close();
+      const pending = store.get(PENDING), code = store.get(GIFTCODE);
+      if (code) useGift(code); else if (pending) resume(pending); else if (dlg().open) dlg().close();
     } catch (err) { m.textContent = err.message; }
   });
-  let tmr = 0;
-  $('#sp-name').addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => { NAME = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); renderPreview(); renderShop(); renderTiers(); }, 150); });
+  const resume = (p) => startBuy(p.replace(/^gift:/, ''), p.startsWith('gift:'));
+  let tmr = 0, TYPED = false;
+  $('#sp-name').addEventListener('input', (e) => { TYPED = true; clearTimeout(tmr); tmr = setTimeout(() => { NAME = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); renderPreview(); renderBar(); renderShop(); renderTiers(); }, 150); });
 
   /* ---------------- start ---------------- */
-  // Prefill the try-on with the player this visitor already uses on LitStats (pinned or last searched).
-  try { NAME = (localStorage.getItem('litstats_pinnedPlayer') || (JSON.parse(localStorage.getItem('litstats_recent') || '[]')[0] || {}).name || '').replace(/^"|"$/g, '').slice(0, 16); } catch (e) {}
-  if (NAME) $('#sp-name').value = NAME;
+  // The previews wear the pinned player's name (else the last one searched), until somebody types another one.
+  const pinned = () => { try { return (localStorage.getItem('litstats_pinnedPlayer') || (JSON.parse(localStorage.getItem('litstats_recent') || '[]')[0] || {}).name || '').replace(/^"|"$/g, '').slice(0, 16); } catch (e) { return ''; } };
+  const usePin = () => { const n = pinned(); if (n && n !== NAME) { NAME = n; $('#sp-name').value = n; return true; } return false; };
+  usePin();
+  const repin = () => { if (!TYPED && usePin()) { renderPreview(); renderBar(); renderKinds(); renderShop(); renderTiers(); } };
+  window.addEventListener('storage', (e) => { if (e.key === 'litstats_pinnedPlayer') repin(); }); window.addEventListener('litpin:change', repin);
   const flagItems = (cat) => {
     const out = {}, P = cat.prices || FALLBACK.prices, at = (code, end) => `img/cosmetics/flags/${code}${end}.png`;
     for (const [code, [name, color]] of Object.entries(cat.flags || {})) {
@@ -621,7 +818,7 @@
   // badge art paths follow one pattern, so the page can draw before the catalogue arrives
   ['b-gifter', 'b-patron', 'b-supporter', 'b-champion', 'b-legend', 'ic-crown'].forEach((id) => { DEFS[id] = [id, `img/cosmetics/badges/${id}.png`, '']; });
   wireCombo(); renderAll();
-  fetch(API + '/api/cosmetics?catalog=1').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const catReady = fetch(API + '/api/cosmetics?catalog=1').then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d || !d.tiers) return;
     CAT = d; FLAGS = flagItems(d); DEFS = { ...DEFS, ...defsFrom(d) }; window.LitCosmetics?.setDefs?.(DEFS); renderAll();
   }).catch(() => renderShop());
@@ -631,8 +828,11 @@
     window.LitAuth.onChange((u) => { if (!u && USER) { USER = null; ACCOUNTS = []; CUR = null; TRY = null; DRAFT = null; renderAll(); } });
     loadAccounts().then(() => {
       renderAll();
+      // a gift link (/supporter?gift=CODE), or one being opened before the Discord round trip
+      const code = new URLSearchParams(location.search).get('gift') || (USER && store.get(GIFTCODE));
+      if (code) { history.replaceState(null, '', location.pathname); catReady.then(() => useGift(code)); return; }
       const pending = store.get(PENDING);
-      if (pending && USER) { if (ACCOUNTS.length) store.set(PENDING, null); startBuy(pending); }
+      if (pending && USER) { if (ACCOUNTS.length) store.set(PENDING, null); catReady.then(() => resume(pending)); }
     });
   })();
 })();

@@ -1,8 +1,7 @@
 /* supporter.css: the /supporter landing page and shop. Uses the site tokens (themes.css) and the real cosmetics
    classes (cosmetics.css), so every preview is exactly what other players will see. Pixel art is never smoothed. */
+:root { --sp-card: color-mix(in srgb, var(--surface-block) 95%, transparent); --sp-discord: #5865f2; }
 main.sp {
-  --sp-card: color-mix(in srgb, var(--surface-block) 95%, transparent);
-  --sp-discord: #5865f2;
   width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px 110px; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 34px;
 }
@@ -17,7 +16,7 @@ main.sp {
 
 /* ---------------- account strip (sticky under the site header) ---------------- */
 .sp-bar {
-  position: sticky; top: 61px; z-index: 50; margin: 0 -20px; padding: 10px 20px; min-height: 52px; box-sizing: border-box;
+  position: sticky; top: 61px; z-index: 50; width: 100%; max-width: 1160px; margin: 0 auto 34px; padding: 10px 20px; min-height: 52px; box-sizing: border-box;
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--hair);
   font-size: 13.5px; color: var(--text-2);
@@ -184,7 +183,7 @@ main.sp {
 .sp-card-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; border-radius: 10px;
   /* a dark well tinted with the badge's own colour (--well, read from the picture in supporter.js), in both themes */
   --well: #6a5a9a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--well) 38%, #14111c), inset 0 -10px 22px rgba(0, 0, 0, .3);
-  background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--well) 46%, #1a1624), color-mix(in srgb, var(--well) 15%, #14111c) 78%); }
+  background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--well) 72%, #1a1624), color-mix(in srgb, var(--well) 24%, #14111c) 80%); }
 .sp-card-art img { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.28)); transition: transform .2s ease; }
 .sp-card:hover .sp-card-art img { transform: translateY(-4px) scale(1.08); }
 .sp-card-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
@@ -263,7 +262,7 @@ main.sp {
 .sp-tier-once { gap: 10px; }
 /* the one-month passes: stacked in the third column, each with its tier's colour along the top */
 .sp-tier-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.sp-tier-stack .sp-tier-once { flex: 1; justify-content: space-between; }
+.sp-tier-stack .sp-tier-once { flex: 1; }
 .sp-once-supporter { --tc: var(--ls-supporter); } .sp-once-legend { --tc: var(--ls-legend); }
 
 /* ---------------- my looks ---------------- */
@@ -345,6 +344,7 @@ main.sp {
 .sp-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
   width: min(460px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--surface-block); color: var(--text);
   box-shadow: 0 40px 100px -24px rgba(0,0,0,.7); }
+.sp-dialog { overflow-x: clip; }
 .sp-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .sp-dialog h2 { margin: 0 0 8px; font-size: 20px; }
 .sp-dialog p { margin: 0 0 14px; color: var(--text-2); font-size: 14px; line-height: 1.55; }
@@ -370,8 +370,8 @@ main.sp {
 .sp-btn:disabled { opacity: .6; cursor: default; }
 .sp-btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
 .sp-btn-lg { height: 48px; padding: 0 22px; font-size: 15.5px; border-radius: 11px; }
-.sp-btn-primary { border-color: transparent; color: #fff; background: var(--accent); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 22px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
-.sp-btn-primary:hover { filter: brightness(1.08); border-color: transparent; }
+.sp-btn-primary { border-color: transparent; color: #fff; background: var(--sp-cta); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px -12px color-mix(in srgb, var(--sp-cta) 55%, transparent); }
+.sp-btn-primary:hover { filter: brightness(1.1); border-color: transparent; }
 .sp-btn-soft { border-color: color-mix(in srgb, var(--accent) 50%, var(--hair)); background: color-mix(in srgb, var(--accent) 10%, var(--sp-card)); }
 .sp-btn-soft:hover { border-color: var(--accent); }
 .sp-btn-gold { border-color: transparent !important; color: #2a1a00 !important; background: linear-gradient(180deg, #f8d77c, #e2a83a) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 26px -12px rgba(226,168,58,.8); }
@@ -417,3 +417,102 @@ html[data-theme="minecraft"] .sp-panel, html[data-theme="minecraft"] .sp-tier, h
 
 /* a set with a piece already owned: why its price is lower */
 .sp-set-owned { display: block; margin-top: 2px; font-size: 12px; color: var(--green, #3fb950); }
+
+/* ---------------- trying something on: the sticky strip becomes a compact preview with its buy button ---------------- */
+.sp-bar.is-trying { flex-wrap: nowrap; gap: 16px; }
+.sp-tb-look { flex: 0 1 340px; min-width: 0; }
+.sp-tb-look .sp-row { min-height: 44px; }
+.sp-tb-look.pop { animation: sp-pop .28s cubic-bezier(.2, .8, .3, 1.2); }
+@keyframes sp-pop { from { transform: scale(.96); } 60% { transform: scale(1.02); } to { transform: none; } }
+/* what is on: each piece can be taken off by itself */
+.sp-tb-chips { display: flex; gap: 6px; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; } .sp-tb-chips::-webkit-scrollbar { display: none; }
+.sp-tb-chip { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 36px; padding: 0 10px 0 7px; border-radius: 8px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font: 600 13px var(--font-ui, inherit); cursor: pointer; }
+.sp-tb-chip:hover { border-color: var(--hair-strong); } .sp-tb-chip .sp-ic { color: var(--text-2); } .sp-tb-chip:hover .sp-ic { color: var(--red); }
+.sp-tb-chip .sp-flag-strip { width: 40px; height: 22px; }
+.sp-tb-price { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.25; } .sp-tb-price b { font: 700 17px var(--font-num); color: var(--text); } .sp-tb-price span { font-size: 12px; color: var(--text-2); } .sp-tb-price .sp-was { margin: 0; font-size: 13px; }
+.sp-tb-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.sp-tb-acts .sp-acts { flex-wrap: nowrap; } .sp-tb-acts .sp-acts .sp-btn { flex: none; }
+.sp-tb-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; }
+.sp-tb-x:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+
+/* prices: what a bundle's pieces cost one by one, next to what it costs together */
+.sp-was { margin-right: 7px; font: 600 .94em var(--font-num); color: var(--text-2); text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: color-mix(in srgb, var(--red) 85%, var(--text-2)); }
+.sp-now { font: 700 15px var(--font-num) !important; color: var(--text) !important; white-space: nowrap; }
+.sp-card-text b .sp-now { float: right; } .sp-flag-opt .sp-now { margin-left: 10px; font-size: 13px !important; }
+.sp-now-lg { font-size: 20px !important; }
+.sp-acts .sp-btn.sp-btn-gift { flex: 0 0 40px; min-width: 40px; padding: 0; color: var(--text-2); background: transparent; box-shadow: none; border-color: var(--hair-strong); }
+.sp-acts .sp-btn.sp-btn-gift:hover { color: var(--accent); border-color: var(--accent); }
+
+/* this week's picks and the welcome pack */
+.sp-grid-week { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, .8fr); }
+.sp-grid-week .sp-card-badge .sp-card-art { flex: 1; aspect-ratio: auto; min-height: 120px; } .sp-grid-week .sp-card-badge .sp-card-text { flex: none; }
+.sp-grid-week .sp-card-art img { width: 96px; height: 96px; }
+.sp-starter { display: flex; align-items: center; gap: 18px; padding: 12px 16px 12px 12px; border-radius: 14px; cursor: pointer; background: var(--sp-card); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hair)); box-shadow: var(--edge-hi), var(--lift); }
+.sp-starter.trying { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sp-starter-look { flex: 0 1 330px; min-width: 0; } .sp-starter-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sp-starter-text b { font-size: 16px; color: var(--text); } .sp-starter-text span { font-size: 13.5px; color: var(--text-2); }
+.sp-starter .sp-acts { align-self: center; flex: none; }
+
+/* short lists first */
+.sp-more-wrap { display: flex; justify-content: center; } .sp-more-wrap:empty { display: none; }
+.sp-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-tab { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--hair); background: transparent; color: var(--text-2); font: 600 13.5px var(--font-ui, inherit); cursor: pointer; }
+.sp-tab:hover { color: var(--text); border-color: var(--hair-strong); }
+.sp-tab[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sp-tab span { color: var(--text-3); font-family: var(--font-num); }
+
+/* dialogs: for me or a gift, the set next to a single item, gift codes, confetti */
+.sp-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 36px 14px 0; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sp-switch button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 600 13.5px var(--font-ui, inherit); cursor: pointer; }
+.sp-switch button[aria-pressed="true"] { background: var(--surface-block); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .3), inset 0 0 0 1px var(--hair-strong); }
+.sp-offer { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 16px; padding: 10px 12px; box-sizing: border-box; text-align: left; border-radius: 10px; border: 1px solid var(--hair-strong); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.sp-offer:hover { border-color: var(--accent); }
+.sp-offer-art { display: flex; align-items: center; gap: 6px; flex: none; }
+.sp-offer > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .sp-offer b { font-size: 14.5px; } .sp-offer > span:last-child > span { font-size: 13px; color: var(--text-2); }
+.sp-code-lg { padding: 10px 16px; font-size: 19px; }
+.sp-gifts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.sp-gifts li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--text-2); } .sp-gifts b { color: var(--text); }
+.sp-confetti { position: absolute; left: 50%; top: 110px; width: 0; height: 0; pointer-events: none; }
+.sp-confetti i { position: absolute; width: 7px; height: 7px; background: var(--c); animation: sp-burst var(--d) cubic-bezier(.15, .7, .4, 1) forwards; }
+@keyframes sp-burst { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); opacity: 0; } }
+@media (max-width: 860px) {
+  .sp-grid-week { grid-template-columns: minmax(0, 1fr); }
+  .sp-starter { flex-wrap: wrap; } .sp-starter-look { flex: 1 1 100%; } .sp-starter-text { flex: 1 1 60%; } .sp-starter .sp-acts { flex: 1 1 100%; }
+}
+@media (max-width: 600px) {
+  .sp-bar.is-trying { flex-wrap: wrap; gap: 8px 10px; padding-top: 8px; padding-bottom: 8px; } .sp-tb-look { flex: 1 1 100%; max-width: none; } .sp-tb-look .sp-row { min-height: 38px; }
+  .sp-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; } .sp-tab { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sp-tb-look.pop { animation: none; } }
+.sp-card-badge .sp-acts .sp-btn:not(.sp-btn-gift) { flex-basis: 76px; padding: 0 8px; }
+/* three badges on one scene: half the size, so the scene still shows (32px = 2 per pixel) */
+.sp-media-badges.sp-many { gap: 12px; left: 14px; bottom: 14px; }
+.sp-media-badges.sp-many img { width: 32px; height: 32px; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 0 rgba(8, 5, 16, .75)) drop-shadow(0 3px 6px rgba(0, 0, 0, .55)); }
+
+/* the accent as a button, per theme: white text always reads */
+:root { --sp-cta: #cc480b; } html[data-theme="light"] { --sp-cta: #cb4b10; } html[data-theme="midnight"] { --sp-cta: #56697a; } html[data-theme="amethyst"] { --sp-cta: #7c3aed; }
+html[data-theme="cherry"] { --sp-cta: #cf3f68; } html[data-theme="minecraft"] { --sp-cta: #4b7a27; }
+.sp-btn-primary.sp-btn-t-legend { background: var(--ls-legend); color: #241a04; }
+
+/* one-month passes are tickets: a tear line with a notch at each end, and a button in the tier's colour that is lined
+   rather than filled, so the two memberships next to them stay the main choice */
+.sp-tier-once { gap: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 13%, var(--surface-block)), var(--surface-block) 62%); border-color: color-mix(in srgb, var(--tc) 34%, var(--hair)); }
+.sp-tier-once::before { display: none; }
+.sp-tier-once .sp-muted { flex: 1; color: var(--text-2); }
+.sp-tear { position: relative; margin: 2px -18px; border-top: 2px dashed color-mix(in srgb, var(--tc) 42%, var(--hair)); }
+.sp-tear::before, .sp-tear::after { content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 1px solid color-mix(in srgb, var(--tc) 34%, var(--hair)); box-sizing: border-box; }
+.sp-tear::before { left: -10px; } .sp-tear::after { right: -10px; }
+.sp-once-supporter { --pass-ink: color-mix(in srgb, var(--tc) 78%, var(--text)); } .sp-once-legend { --pass-ink: color-mix(in srgb, var(--tc) 82%, var(--text)); }
+html.light-theme .sp-once-supporter { --pass-ink: #a83c08; } html.light-theme .sp-once-legend { --pass-ink: #7d5700; }
+.sp-btn.sp-btn-pass { color: var(--pass-ink); border-color: transparent; background: color-mix(in srgb, var(--tc) 12%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 72%, transparent); transition: background .15s, color .15s; }
+.sp-btn.sp-btn-pass:hover { background: color-mix(in srgb, var(--tc) 24%, transparent); box-shadow: inset 0 0 0 2px var(--tc); }
+html[data-theme="minecraft"] .sp-tear::before, html[data-theme="minecraft"] .sp-tear::after { border-radius: 0; }
+@media (max-width: 1080px) { .sp-tb-chip > span:not(.sp-flag-strip) { display: none; } }
+@media (max-width: 700px) {
+  /* two short lines: the look, then its pieces, price and button (gifting stays on the cards) */
+  .sp-bar.is-trying { gap: 7px 8px; padding-top: 7px; padding-bottom: 7px; }
+  .sp-tb-chips { flex: 1 1 0; } .sp-tb-chip { gap: 4px; padding: 0 6px 0 4px; } .sp-tb-chip .sp-flag-strip { width: 32px; }
+  .sp-tb-price { align-items: flex-end; } .sp-tb-price b { font-size: 15px; } .sp-tb-price span { display: none; }
+  .sp-tb-acts { gap: 2px; } .sp-tb-acts .sp-btn { height: 36px; padding: 0 12px; } .sp-tb-acts .sp-acts .sp-btn { flex: none; } .sp-bar .sp-tb-acts .sp-btn-gift { display: none; }
+}
+@media (max-width: 700px) { .sp-section { scroll-margin-top: 172px; } .sp-tb-price:has(+ .sp-tb-acts [data-buy]) { display: none; } }      /* the button already says the price */

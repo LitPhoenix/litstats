@@ -378,3 +378,71 @@ test('titles: Phoenix gets more than Ember, and nobody has to be a Grinder', () 
   assert.ok(!all.includes('Grinder') && new Set(all).size === all.length);
   assert.ok(all.every((x) => x.length <= 20 && !/[<>&"]/.test(x)));
 });
+
+test('the welcome pack: only for someone with nothing from the shop, at its own price, never as a gift', async () => {
+  const a = uuid(), b = uuid();
+  await C.grant(a, { credit: 1000 });
+  assert.equal((await C.options(a)).starter, true);
+  assert.equal((await C.buyGift(a, 'set-starter')).ok, false);
+  const r = await C.buy(a, 'set-starter');
+  assert.deepEqual([r.ok, r.credit], [true, 601]);
+  assert.equal((await C.options(a)).starter, false);
+  await C.grant(b, { credit: 1000, items: ['ic-doge'] });
+  assert.equal((await C.buy(b, 'set-starter')).ok, false, 'owning one piece must not turn the pack into a cheap nameplate');
+  assert.equal((await C.options(b)).credit, 1000);
+});
+
+test('a gift: paid by the buyer, used once by whoever has the code, and the buyer sees who used it', async () => {
+  const buyer = uuid(), friend = uuid(), late = uuid();
+  await C.grant(buyer, { credit: 700, items: ['ic-sakura'] });
+  const g = await C.buyGift(buyer, 'set-sakura', 'Buyer');
+  assert.deepEqual([g.ok, g.credit], [true, 1], 'full price, although the buyer owns a piece');
+  assert.match(g.code, /^GIFT(-[A-Z2-9]{4}){3}$/);
+  assert.ok(!(await C.getRecord(buyer)).own.has('rx-sakura'), 'the buyer does not get the item');
+  const typed = ' ' + g.code.toLowerCase().replace(/-/g, ' ');
+  assert.deepEqual(await C.peekGift(friend, typed), { ok: true, id: 'set-sakura', from: 'Buyer', owned: [], full: false });
+  const both = await Promise.all([C.redeemGift(friend, typed, 'Friend'), C.redeemGift(late, g.code, 'Late')]);
+  assert.equal(both.filter((x) => x.ok).length, 1, 'two people at once: one gets it');
+  assert.equal((await C.redeemGift(uuid(), g.code)).ok, false);
+  const o = await C.options(buyer);
+  assert.equal(o.gifts.length, 1);
+  assert.ok(['Friend', 'Late'].includes(o.gifts[0].to));
+  assert.ok(o.badges.includes('b-gifter'));
+});
+
+test('a gift code is not used up by someone who already owns the item, and short credit buys nothing', async () => {
+  const buyer = uuid(), has = uuid(), friend = uuid();
+  await C.grant(buyer, { credit: 400 }); await C.grant(has, { items: ['ic-doge'] });
+  const g = await C.buyGift(buyer, 'ic-doge');
+  const r = await C.redeemGift(has, g.code);
+  assert.deepEqual([r.ok, r.owned], [false, true]);
+  assert.equal((await C.redeemGift(friend, g.code)).ok, true);
+  assert.equal((await C.buyGift(buyer, 'ic-doge')).ok, false);
+  assert.equal((await C.options(buyer)).credit, 101, 'the failed try is given back');
+  assert.equal((await C.redeemGift(friend, 'GIFT-AAAA')).ok, false);
+});
+
+test('a month of membership can be a gift', async () => {
+  const buyer = uuid(), friend = uuid();
+  await C.grant(buyer, { credit: 399 });
+  const g = await C.buyGift(buyer, 'month-ember');
+  assert.equal((await C.redeemGift(friend, g.code)).look.tier, 'supporter');
+  assert.equal((await C.options(buyer)).tier, null);
+});
+
+test('a look put together in the shop: priced like its best mix of bundles and pieces, bought and worn in one go', async () => {
+  const id = 'ic-crown,ic-sakura,rx-sakura', it = C.itemOf(id);
+  assert.equal(it.price, 998);                                          // the Sakura set (6.99) + a badge (2.99)
+  assert.equal(C.itemOf('ic-doge,rx-end').price, 798);                   // no set in it: just the pieces
+  for (const bad of ['rx-end,rx-arcane', 'ic-doge,ic-crown,ic-fox,ic-king', 'month-ember,ic-doge', 'ic-doge,b-legend', 'ic-doge,', 'ic-doge,ic-doge', 'ic-doge,set-sakura']) assert.equal(C.itemOf(bad), null, bad);
+  assert.equal(C.forSale(C.itemOf('ic-queen,ic-doge'), Date.parse('2027-02-01')), false);   // one piece has left the shop
+  const a = 'd1'.repeat(16);
+  await C.grant(a, { credit: 900, items: ['ic-sakura'] });
+  const r = await C.buy(a, id, 'Looker');
+  assert.deepEqual([r.ok, r.credit], [true, 900 - 699]);                 // the rest of the set (4.00) + the crown
+  assert.deepEqual([r.look.rx, r.look.b.slice(0, 2)], ['rx-sakura', ['ic-crown', 'ic-sakura']]);
+  assert.equal((await C.buy(a, id)).owned, true);
+  const poor = 'd2'.repeat(16); await C.grant(poor, { credit: 500 });
+  assert.equal((await C.buy(poor, 'ic-doge,rx-end')).ok, false);
+  const o = await C.options(poor); assert.deepEqual([o.credit, o.owned.length], [500, 0]);
+});

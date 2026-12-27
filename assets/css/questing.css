@@ -453,3 +453,9 @@ body.ui-list .qt-group-body { padding: 0 14px 4px; }
   #qt-reset-row .qt-pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; border-radius: 10px; padding: 7px 12px; text-align: left; }
   #qt-reset-row .qt-pill small { grid-column: 1 / -1; margin-left: 0; }
 }
+
+/* a game's name always wins over its counters: where both don't fit, the XP goes instead of the name turning into "A." */
+.qt-group { container-type: inline-size; }
+.qt-gname { flex: 0 1 auto; min-width: 0; }
+@container (max-width: 300px) { .qt-gxp { display: none; } }
+@container (max-width: 400px) { html:is([data-theme="minecraft"], [data-font="minecraft"]) .qt-gxp { display: none; } }

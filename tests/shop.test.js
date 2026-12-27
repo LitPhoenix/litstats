@@ -40,7 +40,7 @@ test('the shop file becomes the catalog: default prices, own prices, bundles', (
   assert.equal(find('rx-sakura').price, built.prices.plate);
   assert.equal(find('set-sakura').price, built.prices.set);
   assert.equal(find('set-checkmate').price, 999, 'a bundle with its own price');
-  assert.deepEqual(find('set-checkmate').bundle, ['ic-knight', 'ic-king', 'ic-queen', 'rx-checkmate']);
+  assert.deepEqual(find('set-checkmate').bundle, ['ic-knight', 'ic-king', 'ic-rook', 'rx-checkmate']);
   assert.equal(S.build({ badges: [{ id: 'ic-x', name: 'X', art: 'img/badges/axolotl.png' }] }).badges[0].art, 'img/badges/axolotl.png', 'an item can point at art elsewhere');
   assert.equal(find('rx-storm').card, 'img/cosmetics/plates/storm-card.png');
   assert.deepEqual(C.badgeDefs()['rx-storm'], ['Storm', 'img/cosmetics/plates/storm.png', 'Nameplate', '#6f9fe8', 'img/cosmetics/plates/storm-card.png'], 'pages get a nameplate\'s colour and art with the map');
@@ -219,8 +219,15 @@ test('the saved badge art matches the art script, so rebuilding never changes it
 });
 
 test('a badge taken out of the shop stays with its owners but is not sold to anyone new', () => {
-  const rook = C.itemOf('ic-rook');
-  assert.equal(C.forSale(rook, Date.parse('2027-01-05')), false);
-  const rec = { uuid: 'x', sup: {}, own: new Set(['ic-rook']), eq: { b: 'ic-rook' }, aw: [] };
-  assert.deepEqual(C.resolveLook(rec).b, ['ic-rook']);
+  const queen = C.itemOf('ic-queen');
+  assert.equal(C.forSale(queen, Date.parse('2027-01-05')), false);
+  const rec = { uuid: 'x', sup: {}, own: new Set(['ic-queen']), eq: { b: 'ic-queen' }, aw: [] };
+  assert.deepEqual(C.resolveLook(rec).b, ['ic-queen']);
+});
+
+test('every badge has a filter group, every item in a bundle is on sale, and one welcome pack exists', () => {
+  const data = current();
+  for (const b of data.badges) assert.ok(['animals', 'royal', 'nature', 'style'].includes(b.group), b.id);
+  for (const s of data.bundles.filter((x) => C.forSale(C.ITEM[x.id]))) for (const id of s.items) assert.ok(C.forSale(C.ITEM[id]), `${s.id}: ${id}`);
+  assert.equal(data.bundles.filter((s) => s.starter).length, 1);
 });

@@ -97,77 +97,131 @@ S.embers = (w, h) => {
   return img;
 };
 
+/** A tapered, curved stroke (feather, horn, tail, wing bone): from a to b, bent towards m, w0 wide at a and w1 at b. */
+const blade = (a, m, b, w0, w1, belly = 0) => {
+  const P = Array.from({ length: 29 }, (_, i) => { const t = i / 28, u = 1 - t; return [u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], u * u * a[1] + 2 * u * t * m[1] + t * t * b[1], (w0 + (w1 - w0) * t + belly * Math.sin(Math.PI * t)) / 2]; });
+  return (x, y) => P.some(([px, py, r]) => (x - px) ** 2 + (y - py) ** 2 <= r * r);
+};
+
 S.arcane = (w, h) => {
-  const img = new Img(w, h), r = rng(23), c = isCard(h), k = c ? 2.2 : 1.25, cx = w - (c ? 34 : 24), cy = h * 0.43;
-  sky(img, ['#0c0616', '#150a25', '#1f1038', '#2b174e', '#3a2068']);
-  stars(img, r, h, '#5d3bb8', '#efe3ff');
-  glow(img, cx, cy, h * 0.9, ['#321a5e', '#4a2890', '#6a3fd0']);
-  const ry = h * 0.13, rx = h * 0.62, ringY = h * 0.84;
-  paint(img, minus(ell(cx, ringY, rx, ry), ell(cx, ringY, rx - 1.6, ry - 1)), '#c9a7ff');
-  paint(img, minus(ell(cx, ringY, rx * 0.68, ry * 0.62), ell(cx, ringY, rx * 0.68 - 1.4, ry * 0.62 - 0.9)), '#8f6bff');
-  // three sides, and each side's own slanted face up to the point: lit from the top left
-  const body = poly([[7.5, 0.6], [12.4, 5], [12.4, 10.4], [7.5, 15.2], [2.6, 10.4], [2.6, 5]]);
-  const face = (pts, base) => ({ pts, base });
-  const faces = [
-    face([[2, 4.6], [5.6, 6.2], [5.6, 10.8], [7.5, 16], [2, 11]], '#a884ff'), face([[5.6, 6.2], [9.4, 6.2], [9.4, 10.8], [7.5, 16], [5.6, 10.8]], '#8558ee'), face([[9.4, 6.2], [13, 4.6], [13, 11], [7.5, 16], [9.4, 10.8]], '#5a32b8'),
-    face([[7.5, 0], [2, 4.8], [5.6, 6.2]], '#f0e6ff'), face([[7.5, 0], [5.6, 6.2], [9.4, 6.2]], '#cdb2ff'), face([[7.5, 0], [9.4, 6.2], [13, 4.8]], '#8d63f2'),
-  ];
-  const crystal = (x, y, s) => { const ox = x - 7.5 * s, oy = y - 8 * s; art(img, [{ mask: at(body, ox, oy, s), base: '#5a32b8', flat: true }, ...faces.map((f) => ({ mask: at(and(body, poly(f.pts)), ox, oy, s), base: f.base, flat: true }))], '#160a30'); };
-  crystal(cx - h * 0.62, h * 0.38, k * 0.42); crystal(cx + h * 0.58, h * 0.3, k * 0.38); crystal(cx - h * 1.05, h * 0.62, k * 0.3);
-  crystal(cx, cy, k * 1.02);
-  const rune = () => Array.from({ length: 6 }, () => [Math.floor(r() * 3), Math.floor(r() * 5)]);
-  for (let i = 0; i < 7; i++) put(img, rune(), Math.floor(w * 0.28 + i * w * 0.055), Math.floor(h * (0.2 + 0.5 * r())), '#6a48c4');
+  const img = new Img(w, h), r = rng(23), c = isCard(h), u = c ? 1 : 0.56, cx = w - (c ? 40 : 27), top = Math.round(h * (c ? 0.77 : 0.8));
+  sky(img, ['#0b0518', '#140a2a', '#21103f', '#321858']);
+  // bookshelves on both sides, dim, so the book is the only bright thing
+  const shelf = (x0, x1, y0) => {
+    const H = c ? 13 : 8; paint(img, rect(x0, y0, x1, h), '#2a1530');
+    for (let y = h - H; y > y0 - H; y -= H) {
+      paint(img, rect(x0, Math.max(y0, y), x1, y + 1), '#5a3448');
+      for (let x = x0 + 1; x < x1 - 1;) { const bw = 1 + Math.floor(r() * 2.4), bh = Math.floor(r() * (c ? 4 : 2)), col = ['#6a2f58', '#3f3a86', '#2f5a6a', '#7a4a3a', '#533082'][Math.floor(r() * 5)]; paint(img, rect(x, Math.max(y0, y + 2 + bh), Math.min(x1 - 1, x + bw), y + H), (px) => (px === x ? '#8a63a8' : col)); x += bw + (r() < 0.25 ? 2 : 0) + (bw > 1 ? 0 : 1); }
+    }
+  };
+  shelf(cx - (c ? 70 : 62), cx - (c ? 43 : 36), Math.round(h * 0.42)); shelf(cx + (c ? 29 : 19), w, Math.round(h * 0.18));
+  glow(img, cx, h * 0.42, h * 0.92, ['#3a1c72', '#5a2ca8', '#7f45dc', '#b57bff']);
+  // the enchanting table: obsidian, red cloth, a diamond on each corner
+  const tw = (c ? 21 : 13), X = Math.round(cx);
+  paint(img, rect(X - tw, top + (c ? 3 : 2), X + tw, h), (x, y) => (x < X - tw + 1 ? '#4a3a78' : dither(x, y) < 0.18 ? '#33265a' : '#191030'));
+  paint(img, rect(X - tw - 1, top, X + tw + 1, top + (c ? 4 : 2)), (x, y) => (y === top ? '#ff5a7a' : '#a81f4a'));
+  for (const d of [-1, 1]) paint(img, rect(X + d * tw - (d > 0 ? 3 : 1), top - 1, X + d * tw + (d > 0 ? 1 : 3), top + (c ? 4 : 2)), (x, y) => (y === top - 1 ? '#d8ffff' : '#4fe0e8'));
+  if (c) paint(img, poly([[X, top + 6], [X + 4, top + 10], [X, top + 14], [X - 4, top + 10]]), '#5a3aa8');
+  // light pouring up out of the open book
+  const by = h * (c ? 0.6 : 0.62), q = 22 * u;
+  paint(img, poly([[cx - 6 * u, by], [cx + 6 * u, by], [cx + 20 * u, 0], [cx - 20 * u, 0]]), (x, y) => (dither(x, y) < 0.62 - (by - y) / (h * 1.0) ? '#d9b0ff' : null));
+  // the book: cover, then two curved pages
+  const page = (d, lift, col) => ({ mask: poly([[cx, by + 4 * u], [cx + d * q * 0.35, by - (3 + lift) * u], [cx + d * q * 0.72, by - (5 + lift) * u], [cx + d * q, by - (3.4 + lift) * u], [cx + d * q, by + (5 - lift) * u], [cx + d * q * 0.7, by + (3.6 - lift) * u], [cx + d * q * 0.35, by + (5.6 - lift) * u], [cx, by + 11 * u]]), base: col, flat: true });
+  art(img, [page(-1, -2.2, '#7a2f9a'), page(1, -2.2, '#5a2080'), page(-1, 0, '#fff6dc'), page(1, 0, '#e9d3f4')], '#1c0b38');
+  for (const d of [-1, 1]) for (let i = 0; i < (c ? 3 : 1); i++) for (let k = 0; k < (c ? 11 : 6); k++) if ((k + i) % 5 !== 3) { const t = 0.2 + (k / (c ? 11 : 6)) * 0.68, yy = by - (c ? 0.6 : 0) + i * 2.6 - Math.sin(t * 2.6) * 3.4 * u + 2 * u; img.set(Math.floor(cx + d * q * t), Math.round(yy), '#9a6fc8'); }
+  paint(img, rect(X - (c ? 1 : 0), by + 1 * u, X + 1, by + 9 * u), '#8a5ab0');
+  // letters of the enchanting table drifting up into the light
+  const G = [['#.#', '#..', '###'], ['.##', '#..', '#.#'], ['#..', '###', '..#'], ['##.', '.#.', '.##'], ['#.#', '.#.', '#.#'], ['###', '..#', '.#.']];
+  (c ? [[-27, 0.42], [-20, 0.18], [-11, 0.32], [-8, 0.07], [1, 0.2], [8, 0.36], [12, 0.1], [21, 0.24], [25, 0.44], [-36, 0.2], [-48, 0.1], [-54, 0.27]] : [[-22, 0.42], [-15, 0.1], [-6, 0.24], [3, 0.06], [9, 0.28], [16, 0.1], [-32, 0.18], [-46, 0.3], [-60, 0.12]])
+    .forEach(([dx, y], i) => put(img, fromRows(G[i % 6]), Math.round(cx + dx), Math.round(h * y), Math.abs(dx) < 16 ? '#ffffff' : Math.abs(dx) < 30 ? '#e3c4ff' : '#8a5fd8'));
+  scatter(img, r, w / 7, (t) => [M.dot, t() < 0.4 ? '#f3e2ff' : '#7a4fd0'], { x0: w * 0.1, y1: h * 0.7 });
   return img;
 };
 
 S.end = (w, h) => {
-  const img = new Img(w, h), r = rng(31), c = isCard(h);
-  sky(img, ['#05030a', '#0a0714', '#120c22', '#1b1232', '#2a1a48']);
-  stars(img, r, h, '#6d5a99', '#e9ddff');
-  const R = h * 0.3, cx = w - (c ? 62 : 58), cy = h * 0.38;
-  glow(img, cx, cy, R * 1.7, ['#22153e', '#35205e']);
-  paint(img, circ(cx, cy, R), (x, y) => { const d = (x - cx + (y - cy)) / R; return d < -0.55 ? '#a98be8' : d + dither(x, y) * 0.5 < 0.25 ? '#7a58c8' : d + dither(x, y) * 0.5 < 0.95 ? '#543a98' : '#35246a'; });
-  [[-0.3, 0.25, 0.22], [0.35, -0.3, 0.16], [0.1, -0.62, 0.1]].forEach(([dx, dy, s]) => paint(img, circ(cx + R * dx, cy + R * dy, R * s), '#46307e'));
-  // islands of end stone, with obsidian towers and their crystals
-  const isle = (x, y, W, H) => {
-    paint(img, (px, py) => py >= y && py < y + H && Math.abs(px - x) < W * Math.sqrt(1 - (py - y) / H) + Math.sin(py * 2.1) * 0.8, (px, py) => (py < y + 1 ? '#f0ecb8' : dither(px, py) < (py - y) / H ? '#8f8a5c' : '#cfca90'));
+  const img = new Img(w, h), r = rng(31), c = isCard(h), D = h * (c ? 0.47 : 0.5), cx = w - (c ? 48 : 34), cy = h * (c ? 0.52 : 0.54);
+  sky(img, ['#07030f', '#0f0720', '#1c0d38', '#331658']);
+  stars(img, r, h, '#6a4aa8', '#f0dcff');
+  glow(img, cx, cy - D * 0.1, h * 1.05, ['#37186a', '#5b2a9c', '#8a48cf', '#c07af0']);
+  // the island, with obsidian towers and their crystals
+  const gy = Math.round(h * 0.86), isle = (x, y, R, H) => paint(img, (px, py) => py >= y && py < y + H && Math.abs(px - x) < R * Math.sqrt(1 - (py - y) / H) + Math.sin(py * 2.1), (px, py) => (py < y + 1 ? '#f6f0bc' : dither(px, py) < (py - y) / H ? '#9a9464' : '#d6d096'));
+  const tower = (x, W, H) => { paint(img, rect(x, gy - H, x + W, gy), (px) => (px < x + 1 ? '#5a4590' : '#150c28')); const X = Math.round(x + W / 2 - 1.5), Y = gy - H - 4; paint(img, rect(X, Y, X + 3, Y + 3), '#ff8fe8'); img.set(X + 1, Y + 1, '#ffffff'); img.set(X + 1, Y + 3, '#d048c0'); };
+  if (c) { tower(w - 9, 6, 28); tower(cx - 41, 5, 17); tower(cx - 53, 4, 9); } else { tower(w - 6, 4, 14); tower(cx - 38, 3, 9); }
+  isle(cx - 2, gy, c ? 62 : 46, h * 0.3);
+  const at2 = ([x, y]) => [cx + x * D, cy + y * D], B = (a, m, b, w0, w1, belly) => blade(at2(a), at2(m), at2(b), Math.max(1.1, w0 * D), Math.max(c ? 0.9 : 1, w1 * D), (belly || 0) * D);
+  // wings: skin stretched between long fingers, the trailing edge scalloped
+  const wing = (sh, wr, tips, back) => {
+    const e = [], T = [...tips, back];
+    for (let i = 0; i < T.length - 1; i++) { const [a, b] = [T[i], T[i + 1]], m = [(a[0] + b[0]) / 2 * 0.72 + wr[0] * 0.28, (a[1] + b[1]) / 2 * 0.72 + wr[1] * 0.28]; for (let k = 0; k < 8; k++) { const t = k / 8, q = 1 - t; e.push([q * q * a[0] + 2 * q * t * m[0] + t * t * b[0], q * q * a[1] + 2 * q * t * m[1] + t * t * b[1]]); } }
+    return [
+      { mask: poly([sh, wr, ...e, back].map(at2)), base: (x, y) => (dither(x, y) < (y - cy + D) / (D * 1.7) ? '#33205a' : '#4a2f7c'), flat: true },
+      ...tips.map((t) => ({ mask: B(wr, [(wr[0] + t[0]) / 2, (wr[1] + t[1]) / 2 - 0.05], t, 0.055, 0.02), base: '#a48cd0', flat: true })),
+      { mask: B(sh, [(sh[0] + wr[0]) / 2 + (wr[0] < 0 ? -0.05 : 0.05), (sh[1] + wr[1]) / 2 + 0.06], wr, 0.13, 0.07), base: '#1d1430', hi: '#c4b0ea', sh: '#0d0718' },
+      { mask: B(wr, wr, [wr[0] * 1.02, wr[1] - 0.13], 0.06, 0.02), base: '#e8dcff', flat: true },
+    ];
   };
-  const tower = (x, y, W, H) => { paint(img, rect(x, y - H, x + W, y), (px) => (px < x + 1 ? '#4a3a72' : '#1a1230')); paint(img, rect(x + W / 2 - 1.5, y - H - 4, x + W / 2 + 1.5, y - H - 1), '#ff8fe0'); img.set(x + W / 2, y - H - 3, '#ffffff'); };
-  const iy = Math.round(h * 0.72), ix = w - (c ? 26 : 22);
-  tower(ix - (c ? 13 : 11), iy, c ? 5 : 3, Math.round(h * 0.3)); tower(ix + (c ? 6 : 6), iy, c ? 6 : 4, Math.round(h * 0.46));
-  isle(ix, iy, c ? 25 : 19, h * 0.24); isle(w - (c ? 72 : 74), h * 0.84, c ? 10 : 8, h * 0.1);
+  const K = { base: '#1d1430', hi: '#7a62ac', sh: '#0b0614' };
+  const L = [
+    ...wing([0.1, -0.08], [0.5, -0.8], [[1.5, -0.72], [1.38, -0.16], [0.95, 0.12]], [0.32, 0.14]),
+    { mask: B([0.25, 0.1], [0.85, 0.5], [1.32, 0.3], 0.24, 0.05), ...K },
+    { mask: poly([[1.24, 0.38], [1.52, 0.1], [1.4, 0.42]].map(at2)), base: '#1d1430', hi: '#7a62ac' },
+    ...wing([-0.12, -0.06], [-0.38, -0.86], [[-1.42, -0.84], [-1.34, -0.3], [-0.86, -0.04]], [-0.16, 0.12]),
+    { mask: B([-0.12, 0.2], [-0.2, 0.5], [-0.36, 0.52], 0.15, 0.08), ...K }, { mask: B([0.24, 0.2], [0.26, 0.5], [0.12, 0.56], 0.17, 0.08), ...K },
+    { mask: B([-0.2, 0.06], [0.05, 0.06], [0.34, 0.14], 0.36, 0.26, 0.08), ...K },
+    { mask: B([-0.1, 0.0], [-0.5, -0.12], [-0.72, 0.16], 0.26, 0.19), ...K },
+    // the head: skull, long snout, open jaw, two swept horns
+    { mask: B([-0.84, 0.32], [-0.98, 0.46], [-1.12, 0.46], 0.1, 0.05), ...K },
+    { mask: poly([[-0.62, 0.02], [-0.86, 0.06], [-1.22, 0.24], [-1.24, 0.34], [-0.86, 0.36], [-0.62, 0.34]].map(at2)), ...K },
+    { mask: B([-0.7, 0.05], [-0.62, -0.05], [-0.42, -0.15], 0.1, 0.03), base: '#e8dcff', flat: true },
+  ];
+  art(img, L, '#08040f');
+  const [ex, ey] = at2([-0.86, 0.2]).map(Math.round); put(img, c ? [[-1, -1], [0, -1], [1, -1], [0, 0], [1, 0], [2, -2]] : [[0, 0], [1, -1]], ex, ey, '#ff5cf0'); img.set(ex + (c ? 0 : 1), ey - 1, '#ffffff');
+  // spines down the neck and back
+  if (c) [[-0.55, -0.1], [-0.36, -0.12], [0.02, -0.16], [0.2, -0.12], [0.5, 0.14], [0.72, 0.24]].forEach((p) => { const [x, y] = at2(p).map(Math.round); put(img, [[0, 0], [0, -1], [1, 0]], x, y, '#a48cd0'); });
+  scatter(img, r, w / 12, () => [M.dot, '#e79bff'], { x0: w * 0.3, y1: h * 0.85 });
   return img;
 };
 
 S.phoenix = (w, h) => {
-  const img = new Img(w, h), r = rng(41), c = isCard(h), cx = w - (c ? 42 : 30), cy = h * (c ? 0.56 : 0.5), L = h * (c ? 0.5 : 0.52);
-  sky(img, ['#2a0a08', '#5a1a08', '#94400a', '#cc7a12', '#f2b632']);
-  // a gold sunburst, then the sun itself
-  for (let i = 0; i < 18; i++) { const a = (i * Math.PI) / 9 + 0.17, R = w; paint(img, poly([[cx, cy], [cx + Math.cos(a - 0.07) * R, cy + Math.sin(a - 0.07) * R], [cx + Math.cos(a + 0.07) * R, cy + Math.sin(a + 0.07) * R]]), (x, y) => (dither(x, y) < 0.85 - Math.hypot(x - cx, y - cy) / (h * 2.1) ? '#ffc23a' : null)); }
-  glow(img, cx, cy, h * 0.95, ['#e07a14', '#f7a81f']);
-  paint(img, circ(cx, cy - L * 0.1, L * 0.7), (x, y) => (dither(x, y) < 0.5 - (y - cy) / (L * 2) ? '#ffe58a' : '#ffd25a'));
-  paint(img, minus(circ(cx, cy - L * 0.1, L * 0.86), circ(cx, cy - L * 0.1, L * 0.86 - (c ? 1.5 : 1))), '#fff3b8');
-  // burning clouds along the bottom
+  const img = new Img(w, h), r = rng(41), c = isCard(h), L = h * (c ? 0.45 : 0.47), cx = w - (c ? 50 : 35), cy = h * (c ? 0.49 : 0.5);
+  sky(img, ['#1c0510', '#3c0a14', '#6e1814', '#a83412', '#d8631a']);
+  // the sun it rises out of
+  const sy = cy - L * 0.18; glow(img, cx, sy, h * 1.1, ['#8a2410', '#c24a12', '#ee8420']);
+  paint(img, circ(cx, sy, L * 0.86), (x, y) => (dither(x, y) < 0.45 + (y - sy) / (L * 2) ? '#ff9a2e' : '#ffbe4a'));
   const fire = (y, R, cols) => bank(img, Array.from({ length: Math.ceil(w / R) + 2 }, (_, i) => [i * R, y + (r() - 0.5) * R * 0.8, R * (0.7 + r() * 0.6)]), (px, py, e) => cols[e], -1);
-  fire(h * 0.99, h * 0.11, ['#ffb02e', '#c8500e', '#8a2a0a']); fire(h * 1.07, h * 0.11, ['#e0731a', '#6a1a0a', '#3a0c08']);
-  const OUT = '#4a1206';
-  // long tail plumes
-  art(img, [[-0.75, 0.42], [0.75, 0.42], [-0.36, 0.5], [0.36, 0.5], [0, 0.54]].map(([a, l], i) => ({ mask: ell(cx + a * L * 0.34, cy + L * 0.46, L * 0.085, L * l * 0.8, -a * 0.75), base: i === 4 ? '#fff0a0' : i > 1 ? '#ffc23a' : '#ff8a1f', hi: '#fff3b8', sh: '#e0531a' })), OUT);
-  if (c) wings(img, cx, cy + L * 0.12, L * 1.18, ['#ff9a1f', '#ffc93a', '#fff0a0', '#e0531a'], OUT);
-  else { // too small for shaded feathers: each one is a single stroke, gold and orange in turn
-    const F = []; for (const d of [-1, 1]) [-1.2, -0.85, -0.5, -0.15, 0.2].forEach((a, i) => { const l = L * (1.12 - i * 0.1); F.push({ mask: seg(cx + d * 2, cy + 1.5, cx + d * (2 + Math.cos(a) * l), cy + 1.5 + Math.sin(a) * l, 2.5), base: i % 2 ? '#ff9a1f' : '#ffd84a', flat: true }); });
-    art(img, F, OUT);
+  fire(h * 1.0, h * 0.1, ['#ff9a2e', '#a83410', '#6a1a0c']); fire(h * 1.07, h * 0.1, ['#e0601a', '#4a100a', '#2c0808']);
+  const at2 = ([x, y]) => [cx + x * L, cy + y * L], B = (a, m, b, w0, w1, belly) => blade(at2(a), at2(m), at2(b), Math.max(1.2, w0 * L), Math.max(0.9, w1 * L), (belly || 0) * L);
+  const OUT = '#4c0f08', F = [];
+  // a feather that burns: gold at the root, orange, then red at the tip
+  const plume = (a, m, b, w0, w1, belly, cut = [0.42, 0.78]) => {
+    const [ax, ay] = at2(a), [bx, by] = at2(b), len = (bx - ax) ** 2 + (by - ay) ** 2;
+    const col = (cs) => (x, y) => { const t = ((x + 0.5 - ax) * (bx - ax) + (y + 0.5 - ay) * (by - ay)) / len + (dither(x, y) - 0.5) * 0.16; return cs[t < cut[0] ? 0 : t < cut[1] ? 1 : 2]; };
+    return { mask: B(a, m, b, w0, w1, belly), base: col(['#ffd84a', '#ff9d26', '#ee5a18']), sh: '#c93a12' };
+  };
+  // the tail: a train of long plumes that sways to one side, red at the tips
+  [[-0.7, 0.98], [0.74, 0.96], [-0.4, 1.16], [0.44, 1.14], [-0.14, 1.26], [0.16, 1.26]].slice(c ? 0 : 2).forEach(([x, y]) => {
+    F.push(plume([x * 0.12, 0.3], [x * 0.25, 0.75], [x, y], 0.13, 0.05, 0.05, [0.36, 0.7]));
+  });
+  // wings spread wide: long flight feathers along a leading edge that sweeps up to the tip, a short gold row on top
+  for (const d of [-1, 1]) {
+    const edge = (t) => { const u = 1 - t; return [2 * u * t * 0.62 + t * t * 1.18 + u * u * 0.1, u * u * 0.02 + 2 * u * t * -0.32 + t * t * -0.86]; }, f = ([x, y]) => [d * x, y];
+    const row = (n, len, w0, mk) => { for (let i = 0; i < n; i++) { const t = 0.12 + (i / (n - 1)) * 0.88, o = edge(t), a = 1.42 - t * 1.62 - (t > 0.8 ? (t - 0.8) * 1.6 : 0), l = len * (0.62 + 0.5 * Math.sin(Math.PI * (0.2 + t * 0.62))), e = [o[0] + Math.cos(a) * l, o[1] + Math.sin(a) * l], m = [o[0] + Math.cos(a - 0.3) * l * 0.55, o[1] + Math.sin(a - 0.3) * l * 0.55]; F.push(mk(f(o), f(m), f(e), w0)); } };
+    row(c ? 10 : 6, 0.74, c ? 0.17 : 0.2, (o, m, e, q) => ({ ...plume(o, m, e, q, 0.05, 0.03), hi: '#ffc65a' }));
+    if (c) row(8, 0.34, 0.16, (o, m, e, q) => ({ mask: B(o, m, e, q, 0.07, 0.02), base: '#ffe27a', hi: '#fff6c4', sh: '#ffae2e' }));
+    F.push({ mask: B(f([0.08, 0.02]), f([0.62, -0.32]), f([1.18, -0.86]), 0.2, 0.08), base: '#fff0a8', hi: '#ffffff', sh: '#ffc23a' });
   }
-  // body, and the head from the side: beak, one eye, three crest feathers swept back
-  const hx = cx - L * 0.04, hy = cy - L * (c ? 0.4 : 0.42), q = L * (c ? 0.17 : 0.17);
-  art(img, [
-    { mask: or(seg(hx + q * 0.5, hy - q * 0.5, hx + q * 2.3, hy - q * 1.9, q * 0.5), seg(hx + q * 0.2, hy - q * 0.7, hx + q * 1.2, hy - q * 2.7, q * 0.5)), base: '#ff8a1f', hi: '#ffd25a' },
-    { mask: poly([[hx - q * 0.7, hy - q * 0.45], [hx - q * 2.2, hy + q * 0.35], [hx - q * 0.6, hy + q * 0.6]]), base: '#e0531a', flat: true },
-    { mask: or(ell(cx, cy + L * 0.13, L * 0.16, L * 0.27), seg(cx, cy - L * 0.05, hx, hy, q * 1.5), circ(hx, hy, q * 1.05)), base: '#ffd84a', hi: '#fff7cc', sh: '#ff9a1f' },
-  ], OUT);
-  if (c) { put(img, [[0, 0], [0, 1]], Math.round(hx - q * 0.45), Math.round(hy - q * 0.45), OUT); img.set(Math.round(hx - q * 0.45) + 1, Math.round(hy - q * 0.45), '#ffffff'); } else img.set(Math.floor(hx - 0.4), Math.floor(hy - 0.2), OUT);
-  if (c) for (let i = 0; i < 4; i++) put(img, [[-1, 0], [0, 1], [1, 0]], Math.round(cx), Math.round(cy + i * 4 - 1), '#ff9a1f');
-  scatter(img, r, w / 4, (t) => [t() < 0.45 ? M.rise : M.dot, ['#fff3b8', '#ffd84a', '#ffb02e'][Math.floor(t() * 3)]], { x0: w * 0.1, y1: h * 0.85 });
+  // body, a curved neck, and a small sharp head looking left with its crest swept back
+  const hd = [-0.02, -0.64];
+  [[0.36, -1.0], [0.44, -0.82], [0.4, -0.64]].slice(0, c ? 3 : 2).forEach(([x, y]) => F.push({ mask: B([hd[0] + 0.04, hd[1] - 0.05], [0.1, y + 0.02], [x, y], 0.1, 0.03), base: '#ee5a18', hi: '#ffb52e', sh: '#c93a12' }));
+  F.push({ mask: B([0, 0.42], [0, 0.16], [0.03, -0.1], 0.1, 0.3, 0.14), base: '#ffd84a', hi: '#fffbe0', sh: '#ff9a22' });
+  F.push({ mask: B([0.02, -0.02], [0.08, -0.34], [hd[0] + 0.04, hd[1] + 0.06], 0.3, 0.2), base: '#ffe98f', hi: '#ffffff', sh: '#ffb52e' });
+  art(img, F, OUT);
+  // the head by hand, pixel by pixel: hooked beak, bright cheek, one sharp eye
+  const HEAD = c ? ['....kkkk...', '..kkwwyyk..', '.kkwwwyyyk.', 'kbbwekyyyyk', 'kbbbwwyyyyk', 'kbkkwyyyyok', '.k..kyyyyok', '....kyyyyok'] : ['..kkk..', '.kwyyk.', 'kbkyyyk', 'kbwyyyk', '.kkyyok'];
+  const HC = { k: OUT, w: '#fffbe0', y: '#ffe07a', o: '#ffb52e', b: '#ff7a1f', e: '#d8401a' }, [hx, hy] = at2(hd).map(Math.round);
+  HEAD.forEach((q, y) => [...q].forEach((ch, x) => { if (HC[ch]) img.set(hx - (c ? 6 : 3) + x, hy - (c ? 4 : 2) + y, HC[ch]); }));
+  if (c) [[0, 0.02], [-0.05, 0.12], [0.06, 0.14], [0, 0.24]].forEach((q) => { const [x, y] = at2(q).map(Math.round); put(img, [[-1, 0], [0, 1], [1, 0]], x, y, '#ff9a22'); });
+  scatter(img, r, w / 5, (t) => [t() < 0.45 ? M.rise : M.dot, ['#fff3b8', '#ffd84a', '#ff9a2e'][Math.floor(t() * 3)]], { x0: w * 0.08, y1: h * 0.85 });
   return img;
 };
 
@@ -210,21 +264,33 @@ S.nether = (w, h) => {
 S.sakura = (w, h) => {
   const img = new Img(w, h), r = rng(67), c = isCard(h);
   sky(img, ['#2a1638', '#4a2150', '#7a3468', '#b45680', '#f090a0']);
-  const sx = w - (c ? 66 : 62), sy = h * 0.42; glow(img, sx, sy, h * 0.42, ['#c86a8c', '#ffd0b8']); paint(img, circ(sx, sy, h * 0.2), '#fff0d8');
+  const sx = w - (c ? 90 : 74), sy = h * 0.36; glow(img, sx, sy, h * 0.42, ['#c86a8c', '#ffd0b8']); paint(img, circ(sx, sy, h * 0.2), '#fff0d8');
   // the mountain with its snow cap
-  const mx = w - (c ? 58 : 52), my = h * 0.36, slope = c ? 0.62 : 0.42;
+  const mx = w - (c ? 72 : 58), my = h * 0.38, slope = c ? 0.62 : 0.42;
   paint(img, (x, y) => y > my + Math.max(0, Math.abs(x - mx) - 3) * slope, (x, y) => (y < my + h * 0.16 + Math.sin(x * 1.3) * h * 0.035 ? '#ffe9f2' : x < mx ? '#6a3c74' : '#523062'));
   ridge(img, h * 0.88, [[h * 0.03, 0.12, 0], [h * 0.02, 0.33, 1]], '#331a40', '#5a2e5e');
   // the branch
-  const k = h / 28, B = [[w + 2, 3 * k], [w - 14 * k, 9 * k], [w - 24 * k, 8 * k], [w - 36 * k, 13 * k]];
-  for (let i = 0; i < 3; i++) art(img, [{ mask: seg(...B[i], ...B[i + 1], (3 - i * 0.75) * Math.min(k, 1.6)), base: '#4a2430', hi: '#7a4248', sh: '#2c1420' }]);
-  art(img, [{ mask: seg(w - 14 * k, 9 * k, w - 21 * k, 17 * k, 1.4 * Math.min(k, 1.5)), base: '#4a2430', hi: '#7a4248', sh: '#2c1420' }]);
-  // blossom clouds, dark ones behind
-  const puffs = [[2, 3, 6], [9, 6, 5], [16, 7, 4.4], [24, 7, 4], [31, 10, 3.2], [37, 13, 2.3], [20, 17, 3.2], [5, 10, 4]];
-  puffs.forEach(([x, y, R]) => paint(img, circ(w - x * k, y * k + 1, R * k * 0.92), '#c85a8c'));
-  puffs.forEach(([x, y, R]) => paint(img, circ(w - x * k - 0.6, y * k - 0.4, R * k * 0.78), (px, py) => { const d = (px - w + x * k + py - y * k) / (R * k); return d + dither(px, py) * 0.8 < -0.1 ? '#ffe1ec' : d + dither(px, py) * 0.7 < 0.7 ? '#ffb3cc' : '#ee86ac'; }));
-  puffs.slice(0, 7).forEach(([x, y]) => { put(img, M.blossom, Math.round(w - x * k - 2), Math.round(y * k - 1), '#fff4f8'); img.set(Math.round(w - x * k - 1), Math.round(y * k), '#ffcf5a'); });
-  scatter(img, r, w / 6, (q) => [q() < 0.5 ? M.petal : M.petal2, ['#ffc6d9', '#f59ab9', '#ffe1ec'][Math.floor(q() * 3)]], { x0: w * 0.15, x1: w * 0.9, y0: h * 0.25 });
+  const k = h / 28, B = c ? [[w + 2, 6], [w - 12, 9], [w - 24, 11], [w - 40, 21]] : [[w + 2, 4], [w - 12, 7], [w - 22, 8], [w - 32, 12]];
+  for (let i = 0; i < 3; i++) art(img, [{ mask: seg(...B[i], ...B[i + 1], (c ? 3.4 : 2.4) - i * (c ? 0.8 : 0.6)), base: '#4a2430', hi: '#7a4248', sh: '#2c1420' }]);
+  art(img, [{ mask: (c ? seg(w - 8, 8, w - 21, 21, 1.8) : seg(w - 9, 6, w - 18, 15, 1.2)), base: '#4a2430', hi: '#7a4248', sh: '#2c1420' }]);
+  // single five-petalled flowers along the twigs, a few buds, and only small darker ones behind them
+  const petals5 = (x, y, R, turn, pal) => {
+    const ps = Array.from({ length: 5 }, (_, i) => turn + (i * 2 * Math.PI) / 5);
+    // each petal is an oval with a nick in its tip
+    const one = (a) => minus(ell(x + Math.cos(a) * R * 0.6, y + Math.sin(a) * R * 0.6, R * 0.52, R * 0.4, a), circ(x + Math.cos(a) * R * 1.16, y + Math.sin(a) * R * 1.16, R * 0.2));
+    ps.forEach((a) => paint(img, one(a), (px, py) => { const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / R; return d < 0.42 ? pal[2] : Math.cos(a) + Math.sin(a) > 0.7 ? pal[1] : pal[0]; }));
+    if (R > 3.4) ps.forEach((a) => img.set(x + Math.cos(a + 0.63) * R * 0.5, y + Math.sin(a + 0.63) * R * 0.5, pal[2]));
+    img.set(x, y, '#ffd86a'); if (R > 3.4) put(img, [[-1, 0], [0, -1], [1, 0], [0, 1]], Math.floor(x), Math.floor(y), '#f0a040');
+  };
+  const LIGHT = ['#ffe6ef', '#ffc4d8', '#ef86ac'], DEEP = ['#e58ab0', '#c9628f', '#a8446f'];
+  const F = c ? [[3, 5, 5.4], [12, 3, 4.6], [10, 13, 5], [21, 8, 4.8], [2, 16, 4.6], [30, 14, 3.8], [20, 20, 4.2], [38, 20, 3]]
+    : [[2, 3, 3.4], [9, 6, 3.2], [3, 11, 3.2], [16, 7, 3], [23, 9, 2.8], [30, 11, 2.4], [18, 15, 2.6]];
+  (c ? [[7, 9], [16, 5], [26, 11], [5, 1], [14, 17], [34, 17]] : [[6, 1], [13, 9], [20, 6], [6, 8], [27, 11]]).forEach(([x, y], i) => petals5(w - x, y, c ? 3.4 : 2.2, i, DEEP));
+  F.forEach(([x, y, R], i) => petals5(w - x, y, R, i * 1.3 - 1.57, LIGHT));
+  // loose petals: little curled ovals on the wind, bigger near the tree
+  const P1 = fromRows(['.##', '##.']), P2 = fromRows(['##.', '.##']), P3 = fromRows(['.##', '###', '##.']);
+  scatter(img, r, w / 9, (q) => [[P1, P2, M.petal, M.dot][Math.floor(q() * 4)], ['#ffc6d9', '#f59ab9', '#ffe1ec'][Math.floor(q() * 3)]], { x0: w * 0.1, x1: w * 0.92, y0: h * 0.3 });
+  if (c) scatter(img, r, 5, (q) => [P3, q() < 0.5 ? '#ffd3e2' : '#ffb3cc'], { x0: w * 0.3, x1: w * 0.9, y0: h * 0.5, y1: h * 0.92 });
   return img;
 };
 
@@ -264,7 +330,7 @@ S.storm = (w, h) => {
 };
 
 S.highroller = (w, h) => {
-  const img = new Img(w, h), r = rng(97), c = isCard(h), k = h / 28, cx = w - (c ? 40 : 28);
+  const img = new Img(w, h), r = rng(97), c = isCard(h), k = h / 28, cx = w - (c ? 44 : 30);
   sky(img, ['#04160c', '#072012', '#0a2c19', '#0e3a22', '#134a2c']);
   for (let y = 0; y < h; y += 7) for (let x = (y / 7) % 2 ? 4 : 0; x < w; x += 8) put(img, [[1, 0], [0, 1], [2, 1], [1, 2]], x, y, '#155032');
   glow(img, cx, h * 0.45, h * 0.85, ['#14532f', '#1f7042']);
@@ -288,7 +354,7 @@ S.highroller = (w, h) => {
     art(img, [{ mask: local((u, v) => Math.abs(u) < W && Math.abs(v) < H && Math.abs(u) + Math.abs(v) < W + H - 1.6), base: '#f6f2ea', hi: '#ffffff', sh: '#c9bfae' }], '#10241a');
     const shape = (u0, v0, s) => paint(img, local((u, v) => SUIT[suit]((u - u0) / s, (v - v0) / s)), col);
     if (c && !a) shape(0, 0, size);
-    else { const pts = PIPS[suit + (c ? '' : 's')], m = (i) => Math.max(...pts.map((p) => p[i])), u = a ? Math.sign(a) * 1.5 * k : 0; put(img, pts, Math.round(cx + u * co - (0 - L) * si - m(0) / 2 - 0.5), Math.round(py + u * si + (0 - L) * co - m(1) / 2 - 0.5), col); }
+    else { const pts = PIPS[suit + (c ? '' : 's')], m = (i) => Math.max(...pts.map((p) => p[i])), u = 0; put(img, pts, Math.round(cx + u * co - (0 - L) * si - m(0) / 2 - 0.5), Math.round(py + u * si + (0 - L) * co - m(1) / 2 - 0.5), col); }
     // the corner marks: an A with its suit on the big card, one small mark each on the row
     const dot = (u, v) => { const x = cx + u * co - (v - L) * si, y = py + u * si + (v - L) * co; img.set(x, y, col); };
     const A = [[1, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2], [0, 3], [2, 3]], small = suit === 'h' ? [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1], [1, 2]] : [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]];
@@ -297,11 +363,12 @@ S.highroller = (w, h) => {
     else if (c) { put2(A, -W + 2, -H + 2.2); put2(small, -W + 2, -H + 7.4); put2(small, W - 5, H - 4.6); }
     else { dot(side * (W - 1.7), -H + 2); dot(side * (W - 1.7), -H + 3); if (!a) { dot(W - 1.7, H - 2.4); dot(W - 1.7, H - 3.4); } }
   };
-  card(-0.42, 'h', '#d23a4a', k * 0.95); card(0.42, 'd', '#d23a4a', k * 0.95); card(0, 's', '#1a1522', k * 1.4);
+  const fan = c ? 0.49 : 0.52;   // wide enough that the middle of each side card is clear of the ace
+  card(-fan, 'h', '#d23a4a', k * 0.95); card(fan, 'd', '#d23a4a', k * 0.95); card(0, 's', '#1a1522', k * 1.4);
   // chip stacks
   const stack = (x, n, col, hi, sh) => { for (let i = 0; i < n; i++) { const y = h - 3 * k - i * 2.2 * k; art(img, [{ mask: or(ell(x, y, 5 * k, 1.7 * k), rect(x - 5 * k, y, x + 5 * k, y + 1.2 * k)), base: (px) => ((px - Math.floor(x) + 60) % Math.round(4 * k) < k ? '#f6f2ea' : col), hi, sh }], '#0c1a12'); } };
-  stack(cx - 20 * k, 4, '#d23a4a', '#ff7a86', '#8f2030'); stack(cx - 31 * k, 2, '#3a6ae0', '#7aa0ff', '#24449a'); if (!c) stack(cx + 21 * k, 3, '#f2b632', '#ffe08a', '#b87a10');
-  [[0.62, 0.16], [0.46, 0.42], [0.3, 0.2]].forEach(([x, y]) => put(img, M.twinkle, Math.round(w * (c ? x * 0.8 : x)), Math.round(h * y), '#ffe08a'));
+  stack(cx - (c ? 20 : 24) * k, 4, '#d23a4a', '#ff7a86', '#8f2030'); stack(cx - (c ? 31 : 35) * k, 2, '#3a6ae0', '#7aa0ff', '#24449a'); if (!c) stack(cx + 24 * k, 3, '#f2b632', '#ffe08a', '#b87a10');
+  [[0.5, 0.14], [0.4, 0.4], [0.26, 0.2]].forEach(([x, y]) => put(img, M.twinkle, Math.round(w * (c ? x * 0.8 : x)), Math.round(h * y), '#ffe08a'));
   return img;
 };
 
@@ -315,7 +382,7 @@ S.checkmate = (w, h) => {
   // the pieces, with their shadows
   const piece = (id, x, foot, s) => { paint(img, ell(x + 3 * s, foot - 0.5 * s, 8 * s, 1.7 * s), (px, py) => ((px + py) % 2 ? '#1a141c' : null)); img.draw(SPR[id], Math.round(x - 8 * s), Math.round(foot - 16 * s), s); };
   const s = c ? 2 : 1;
-  piece('ic-queen', cx - (c ? 32 : 25), h - (c ? 14 : 7), s); piece('ic-knight', cx + (c ? 22 : 17), h - (c ? 12 : 6), s); piece('ic-king', cx - (c ? 4 : 3), h - (c ? 5 : 2), s);
+  piece('ic-rook', cx - (c ? 32 : 25), h - (c ? 14 : 7), s); piece('ic-knight', cx + (c ? 22 : 17), h - (c ? 12 : 6), s); piece('ic-king', cx - (c ? 4 : 3), h - (c ? 5 : 2), s);
   return img;
 };
 
@@ -398,6 +465,12 @@ S.hotspring = (w, h) => {
   // a paper lantern on a post
   const lx = w - (c ? 11 : 9), ly = h * 0.3; glow(img, lx, ly, h * 0.34, ['#e07a4a', '#ffc86a']); paint(img, rect(lx - 0.6, h * 0.12, lx + 0.8, wy + 2), '#2a1620');
   art(img, [{ mask: ell(lx, ly, 3.2 * k, 3.6 * k), base: '#ff9a4a', hi: '#ffe08a', sh: '#d8542a' }], '#4a1c1c'); paint(img, rect(lx - 2.4 * k, ly - 0.6, lx + 2.4 * k, ly + 0.6), '#d8542a');
+  // steam, behind the capybara: a low bank of mist on the water, and curls rising from it in smooth unbroken S shapes
+  const mist = c ? [[4, 3], [11, 4.4], [19, 3.2], [33, 3], [41, 5], [50, 4], [58, 3], [97, 3], [104, 3.6]] : [[30, 1.8], [36, 2.6], [43, 1.8], [62, 2], [69, 3], [77, 2.2], [98, 2], [105, 3], [112, 2.2]];
+  bank(img, mist.map(([x, R]) => [x, wy + 0.5, R]), (x, y, e) => (y >= wy ? null : ['#fbe3d6', '#e3b4b0', '#c08c9c'][e]), -1);
+  (c ? [[11, 17, 0], [40, 23, 2.4], [51, 14, 0.6]] : [[37, 11, 0], [68, 13, 2.4], [76, 8, 0.6], [105, 10, 3]]).forEach(([x, H, ph]) => {
+    for (let j = 0; j < H; j++) { const t = j / H, X = Math.round(x + Math.sin(ph + (j / H) * 5.2) * (c ? 2.4 : 1.5)), y = wy - 3 - j; img.set(X, y, t < 0.55 ? '#fbe3d6' : '#d9a8ac'); if (t < 0.72 && t > 0.08) img.set(X + 1, y, t < 0.45 ? '#e3b4b0' : '#c08c9c'); }
+  });
   // the capybara, up to its shoulders, orange on its head
   const s = k * 1.12, ox = cx - 9 * s, oy = wy - 10.4 * s;
   art(img, [
@@ -413,8 +486,6 @@ S.hotspring = (w, h) => {
   paint(img, rect(ox - s, wy + 1, ox + 20 * s, wy + 2), (x) => (x % 5 ? '#d8fff4' : null));
   // rocks at the edge
   [[cx - 24 * k, 5], [cx - 31 * k, 3.4], [w - 2, 6], [cx + 17 * k, 3]].forEach(([x, R]) => art(img, [{ mask: ell(x, h + 0.5, R * 1.5 * k, R * 0.95 * k), base: '#5a4c68', hi: '#9a86a0', sh: '#3a2e4a' }], '#1c1428'));
-  // steam
-  for (let i = 0; i < 7; i++) { const x = w * 0.28 + r() * w * 0.62, H = h * (0.2 + r() * 0.3); for (let j = 0; j < H; j++) if (j % 5 < 4) img.set(x + Math.round(Math.sin(j / (2.2 * k)) * 1.3), wy - 2 - j, j < H * 0.6 ? '#f6d8d0' : '#c08a94'); }
   return img;
 };
 

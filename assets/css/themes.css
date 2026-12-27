@@ -392,13 +392,16 @@ html:not([data-theme="minecraft"]) body::after {
           mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 0%, rgba(0,0,0,.35) 55%, transparent 85%);
 }
 
-/* 5. Minecraft Horizon Ribbon + Tiled Stone */
+/* 5. Minecraft Horizon Ribbon + Tiled Stone (snowy during the winter look) */
+html[data-theme="minecraft"] { --mc-ribbon: url('../../img/minecraft.webp'); }
+html[data-theme="minecraft"][data-season="winter"] { --mc-ribbon: url('../../img/minecraft-snow.webp'); }
+html[data-theme="minecraft"] .ss-edge { display: none; }   /* this header is sky: the ribbon below it is the ground */
 html[data-theme="minecraft"] body::before {
   top: 0;
   left: 0;
   right: 0;
   height: 260px;
-  background-image: url('../../img/minecraft.webp');
+  background-image: var(--mc-ribbon);
   background-repeat: repeat-x;
   background-size: auto 260px;
   image-rendering: pixelated;
@@ -427,10 +430,13 @@ html[data-theme="minecraft"] *::after {
 }
 
 html[data-theme="minecraft"] header {
-  background: linear-gradient(180deg, #379bde00 0%, #aecbdc00 100%) !important;
+  /* the same sky as the ribbon behind it, lined up with it, so the page slides under the clouds instead of showing through */
+  background: var(--mc-ribbon) 0 0 / auto 260px repeat-x !important;
+  image-rendering: pixelated;
   border-bottom: none !important;
-  backdrop-filter: blur(4px) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html[data-theme="minecraft"] .logo-text,
@@ -496,3 +502,21 @@ html[data-theme="light"] .filter-pill-btn.maxed-game-pill {
 html[data-theme="cherry"] .filter-pill-btn.maxed-game-pill {
   border-color: #976700cc;
 }
+
+/* Minecraft theme: buttons and panels with the game's own light-from-the-top-left edges */
+html[data-theme="minecraft"] :is(.nav-btn, .settings-toggle-btn, .theme-toggle, .show-more-btn, .compare-btn, .to-top):is(:hover, :focus-visible) {
+  background-color: #6b7bb5 !important; border-color: #c9d3ff #39406a #39406a #c9d3ff !important; color: #ffffa0 !important;   /* the game's highlighted button */
+}
+html[data-theme="minecraft"] .nav-btn.active { background-color: #5e9433 !important; border-color: #a6dd77 #2f4d18 #2f4d18 #a6dd77 !important; }
+html[data-theme="minecraft"] .nav-btn.active::after { display: none; }
+html[data-theme="minecraft"] :is(.profile-card, .chart-container-box, .filter-icon-grid, .table-wrap, .mw-panel, .qt-group, .qt-fcard, .sp-panel, .sp-tier, .sp-card, .nav-dropdown-menu, .settings-dropdown-menu, .sfx-pop),
+html[data-theme="minecraft"] body:not(.density-list) .ach-card,
+html[data-theme="minecraft"] body.density-list .ach-grid-col {
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .07), inset -2px -2px 0 rgba(0, 0, 0, .35), 0 3px 0 rgba(0, 0, 0, .35) !important;
+}
+html[data-theme="minecraft"]::-webkit-scrollbar-track, html[data-theme="minecraft"] ::-webkit-scrollbar-track { background: #1b1715; }
+html[data-theme="minecraft"]::-webkit-scrollbar-thumb, html[data-theme="minecraft"] ::-webkit-scrollbar-thumb { background: #8b8b8b; border: 2px solid #2b2725; box-shadow: inset 1px 1px 0 #c6c6c6, inset -1px -1px 0 #555; }
+html[data-theme="minecraft"] ::-webkit-scrollbar-thumb:hover { background: #a6a6a6; border: 2px solid #2b2725; }
+@supports selector(::-webkit-scrollbar) { html[data-theme="minecraft"], html[data-theme="minecraft"] * { scrollbar-width: auto; scrollbar-color: auto; } }
+/* headings can sit over the snow or the grass, so they carry the game's text shadow */
+html[data-theme="minecraft"] :is(h2, h3):not(.gold-ink) { text-shadow: 2px 2px 0 rgba(0, 0, 0, .75); }

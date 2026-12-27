@@ -24,7 +24,7 @@ function build(data = {}) {
   const prices = { badge: cents(p.badge), plate: cents(p.nameplate), set: cents(p.bundle) };
   const badges = (data.badges || []).map((b) => ({
     id: b.id, slot: 'b', name: b.name, need: 'shop', kind: 'Badge', art: b.art || badgeArt(b.id),
-    price: has(b.price) ? cents(b.price) : prices.badge, ...(b.desc ? { desc: b.desc } : {}), ...dates(b),
+    price: has(b.price) ? cents(b.price) : prices.badge, ...(b.desc ? { desc: b.desc } : {}), ...(b.group ? { group: b.group } : {}), ...dates(b),
   }));
   const plates = (data.nameplates || []).map((x) => ({
     id: x.id, slot: 'rx', name: x.name, need: 'shop', kind: 'Nameplate', desc: x.desc || '',
@@ -33,7 +33,7 @@ function build(data = {}) {
   }));
   const bundles = (data.bundles || []).map((s) => ({
     id: s.id, slot: 'set', name: s.name, need: 'shop', kind: 'Bundle', bundle: [...(s.items || [])],
-    price: has(s.price) ? cents(s.price) : prices.set, ...dates(s),
+    price: has(s.price) ? cents(s.price) : prices.set, ...(s.starter ? { starter: true } : {}), ...dates(s),
   }));
   return { prices, badges, plates, bundles };
 }

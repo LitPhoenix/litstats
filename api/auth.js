@@ -107,7 +107,7 @@ module.exports = async (req, res) => {
       const item = body(req).item ? C.itemOf(String(body(req).item)) : null;
       if (body(req).item && !(item && item.price)) return fail(res, 400, 'That is not for sale.');
       const code = 'LS-' + crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
-      await kv.redis(['SET', 'ls:claim:' + code, item ? uuid + '|' + item.id : uuid, 'EX', String(7 * 86400)]);
+      await kv.redis(['SET', 'ls:claim:' + code, item ? uuid + '|' + item.id + (body(req).gift ? '|gift' : '') : uuid, 'EX', String(7 * 86400)]);
       return res.status(200).json({ code, expiresInDays: 7, item: item ? { id: item.id, name: item.name, price: item.price } : null });
     }
     return fail(res, 400, 'Unknown action');

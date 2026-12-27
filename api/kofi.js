@@ -21,8 +21,8 @@ async function whoPaid(d) {
     const v = await kv.redis(['GET', 'ls:claim:' + code.toUpperCase()]);
     if (v) {
       await kv.redis(['DEL', 'ls:claim:' + code.toUpperCase()]);
-      const [uuid, item] = String(v).split('|');              // "uuid" or "uuid|item to buy"
-      return { uuid, item: item || null, via: 'claim code' };
+      const [uuid, item, gift] = String(v).split('|');        // "uuid", "uuid|item to buy" or "uuid|item|gift"
+      return { uuid, item: item || null, gift: gift === 'gift', via: 'claim code' };
     }
   }
   if (d.discord_userid) {
@@ -74,7 +74,7 @@ module.exports = async (req, res) => {
     let look = await C.grant(who.uuid, { ...g, name: who.name });
     if (g.tier) await kv.pipeline([['LPUSH', 'ls:purchases', JSON.stringify({ t: Date.now(), uuid: who.uuid, id: 'tier:' + g.tier })], ['LTRIM', 'ls:purchases', '0', '999']]);
     let bought = null;
-    if (who.item && g.credit) { bought = await C.buy(who.uuid, who.item); if (bought.ok) look = bought.look; }
+    if (who.item && g.credit) { bought = await (who.gift ? C.buyGift : C.buy)(who.uuid, who.item); if (bought.ok && bought.look) look = bought.look; }
     await kv.pipeline([['LPUSH', 'ls:payments', JSON.stringify({ ...record, uuid: who.uuid, via: who.via, bought: bought && bought.ok ? who.item : null })], ['LTRIM', 'ls:payments', '0', '999']]);
     return res.status(200).json({ ok: true, uuid: who.uuid, via: who.via, look, bought: bought ? { item: who.item, ok: bought.ok, error: bought.error || null } : null });
   } catch (e) {

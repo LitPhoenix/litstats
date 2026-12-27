@@ -117,3 +117,19 @@ test('ordinary words are never guessed as a username; unmatched payments wait fo
   const rows = await kv.redis(['LRANGE', 'ls:unclaimed', '0', '0']);
   assert.match(rows[0], /keep up the great work/);
 });
+
+test('a claim code made for a gift turns the donation into a gift code, not an item for the buyer', async () => {
+  const id = uuid(), code = await claim(id + '|ic-doge|gift');
+  const r = await post(event({ amount: '3.50', message: code }));
+  assert.equal(r.body.bought.ok, true);
+  const o = await C.options(id);
+  assert.deepEqual([o.gifts.length, o.credit, o.owned.includes('ic-doge')], [1, 51, false]);
+});
+
+test('a claim code for a whole look buys every piece of it', async () => {
+  const id = uuid(), code = await claim(id + '|ic-doge,rx-end');
+  const r = await post(event({ amount: '8.00', message: code }));
+  assert.equal(r.body.bought.ok, true);
+  const o = await C.options(id);
+  assert.deepEqual([o.owned.includes('ic-doge'), o.owned.includes('rx-end'), o.credit], [true, true, 2]);
+});

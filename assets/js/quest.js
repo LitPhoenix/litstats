@@ -86,6 +86,22 @@ function renderQuestStatsHTML(container, data, uuid) {
   container.innerHTML = `<div class="lbx-body"><p class="lbx-cap">${top.length ? 'Most quests done in' : 'No quest breakdown for this player yet'}</p>${bars ? `<div class="lbx-quests">${bars}</div>` : ''}</div>${links}`;
 }
 
+/* The pinned player's own row: marked in the table, with a button that jumps to it. */
+function pinnedUuid() { try { const n = (localStorage.getItem('litstats_pinnedPlayer') || '').replace(/^"|"$/g, '').toLowerCase(); return n ? allPlayersList.find(p => p.username.toLowerCase() === n)?.uuid : null; } catch (e) { return null; } }
+function initYourRow() {
+  const me = allPlayersList.find(p => p.uuid === pinnedUuid()), title = document.querySelector('#panel-players .section-title');
+  if (!me || !title || document.querySelector('.lb-you')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-you'; b.title = 'Jump to your pinned player';
+  b.innerHTML = `<b>#${me.globalRank}</b> ${me.username}`;
+  b.addEventListener('click', () => {
+    if (!currentFilteredPlayers.some(p => p.uuid === me.uuid)) { searchInput.value = ''; runLocalSearch(''); }
+    while (!document.querySelector('.player-row.is-you') && playersRenderCount < currentFilteredPlayers.length) renderNextPlayersBatch();
+    const row = document.querySelector('.player-row.is-you'); if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'auto' }); row.classList.remove('you-flash'); void row.offsetWidth; row.classList.add('you-flash');
+  });
+  title.after(b);
+}
+
 function initPlayersRender(players) {
   currentFilteredPlayers = players;
   playersRenderCount = 0;
@@ -120,7 +136,7 @@ function renderNextPlayersBatch() {
                   p.previousRank > 0 ? `<span class="position-indicator pos-same">=</span>` : '';
 
     const tr = document.createElement('tr');
-    tr.className = 'player-row';
+    tr.className = p.uuid === pinnedUuid() ? 'player-row is-you' : 'player-row';
     tr.onclick = () => togglePlayerExpand(p.uuid);
     tr.innerHTML = `
         <td style="text-align: center;"><span class="rank ${rc}">${p.globalRank || ''} ${posHTML}</span></td>
@@ -286,6 +302,7 @@ async function loadData() {
     document.getElementById('countries-table').classList.remove('hidden');
 
     initPlayersRender(allPlayersList);
+    initYourRow();
     initCountriesRender(processedCountries);
   } catch (err) {
     // FIX: Print the exact Javascript error to the screen so we stop guessing

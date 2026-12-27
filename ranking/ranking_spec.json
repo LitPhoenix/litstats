@@ -253,7 +253,7 @@
    "id": "hypixel_says",
    "label": "Hypixel Says Wins",
    "group": "arcade",
-   "path": "stats.Arcade.wins_simon_says",
+   "path": "stats.Arcade.wins_simon_says+stats.Arcade.wins_santa_says",
    "ref": 56331,
    "icon": "arcade:hypixel_says",
    "signal": "wins"

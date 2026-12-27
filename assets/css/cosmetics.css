@@ -10,7 +10,7 @@
 /* ---------------- name styles: animated gradient text ---------------- */
 .ls-np {
   background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  background-size: 200% 100%; animation: ls-flow 7s linear infinite; text-shadow: none !important;
+  background-size: 200% 100%; animation: ls-flow 7s steps(105) infinite; /* 15 small steps a second: looks the same, a quarter of the repainting */ text-shadow: none !important;
 }
 /* rank tags ([MVP+]) and guild tags inside the name keep their own colours */
 .ls-np [style*="color"], .ls-np .mc-rank, .ls-np .guild-tag { -webkit-text-fill-color: currentColor; }

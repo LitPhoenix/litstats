@@ -27,3 +27,13 @@ test('full progress only counts as done when it was accepted this period', () =>
   assert.strictEqual(at(Date.now()), 'done');
   assert.strictEqual(at(beforeDay), 'progress');
 });
+
+test('duels quests keep unfinished progress through their reset too', () => {
+  const d = { quests: { duels: [def('duels_player', 'Daily', [int('play', 5)]), def('duels_weekly_kills', 'Weekly', [int('kill', 100)])] } };
+  const q = Object.fromEntries(buildQuestResponse({ quests: {
+    duels_player: { completions: [{ time: beforeDay }], active: { started: beforeDay, objectives: { play: 3 } } },
+    duels_weekly_kills: { active: { started: beforeWeek, objectives: { kill: 61 } } },
+  } }, d, null).quests.map(x => [x.id, x]));
+  assert.deepStrictEqual([q.duels_player.obj, q.duels_player.status], [[[3, 5]], 'progress']);
+  assert.deepStrictEqual([q.duels_weekly_kills.obj, q.duels_weekly_kills.status], [[[61, 100]], 'progress']);
+});

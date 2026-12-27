@@ -57,3 +57,9 @@ test('readPath copes with missing data instead of throwing', () => {
   assert.doesNotThrow(() => L.extractValues({}));
   assert.doesNotThrow(() => L.extractValues({ stats: null }));
 });
+
+test('Hypixel Says wins count Santa Says wins too', () => {
+  const lib = require('../api/_rank_lib.js'), wins = Arcade => lib.extractValues({ stats: { Arcade } }).hypixel_says;
+  assert.strictEqual(wins({ wins_simon_says: 40, wins_santa_says: 7 }), 47);
+  assert.strictEqual(wins({ wins_santa_says: 7 }), 7);
+});

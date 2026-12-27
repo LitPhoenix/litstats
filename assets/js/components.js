@@ -23,8 +23,10 @@
 
   /* ---------------- settings store ---------------- */
   const LIGHT_THEMES = ['light', 'cherry'];
-  const DEFAULTS = { theme: 'dark', a11y: 'default', contrast: 'off', font: 'default', icons: 'theme', sfx: 'on', shortcuts: 'on', music: 'off' };
-  const KEYS = { theme: 'litstats_theme', a11y: 'site-a11y', contrast: 'site-a11y-contrast', font: 'litstats_font_mode', icons: 'litstats_icon_mode', sfx: 'litstats_sfx', shortcuts: 'litstats_shortcuts', music: 'litstats_music' };
+  const DEFAULTS = { theme: 'dark', a11y: 'default', contrast: 'off', font: 'default', icons: 'theme', sfx: 'on', shortcuts: 'on', music: 'off', season: 'on' };
+  const KEYS = { theme: 'litstats_theme', a11y: 'site-a11y', contrast: 'site-a11y-contrast', font: 'litstats_font_mode', icons: 'litstats_icon_mode', sfx: 'litstats_sfx', shortcuts: 'litstats_shortcuts', music: 'litstats_music', season: 'litstats_season' };
+  // Seasonal looks: which one is on now, if any (dates in lit-boot.js).
+  const SEASON = window.LIT_SEASON || null;
 
   function read(key) {
     try {
@@ -60,6 +62,8 @@
       const f = effectiveFont(value);
       f === 'default' ? d.removeAttribute('data-font') : d.setAttribute('data-font', 'minecraft');
       f === 'faithful' ? d.setAttribute('data-font-face', 'faithful') : d.removeAttribute('data-font-face');
+    } else if (key === 'season') {
+      SEASON && value !== 'off' ? d.setAttribute('data-season', SEASON.id) : d.removeAttribute('data-season');
     } else if (key === 'icons') {
       d.setAttribute('data-icons', value);
     }
@@ -167,6 +171,7 @@
               ${select('a11y-palette-select', 'Colour Assist', [['default', 'Default'], ['protan-deutan', 'Red-Green Assist'], ['tritan', 'Blue-Yellow Assist']])}
               ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
               ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
+              ${SEASON ? toggle('season-toggle', 'Seasonal Look') : ''}
               ${toggle('sfx-toggle', 'Sound Effects')}
               ${select('music-selector', 'Music', [['off', 'Off'], ['cipher', 'Cipher (all of LitStats)']])}
               ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
@@ -347,6 +352,7 @@
       if (faithful) { faithful.disabled = !isMember(); faithful.title = isMember() ? '' : 'For LitStats members (litstats.com/supporter)'; }
       fs.value = effectiveFont(read('font'));
     }
+    if ($('season-toggle')) $('season-toggle').checked = read('season') !== 'off';
     if ($('sfx-toggle')) $('sfx-toggle').checked = read('sfx') !== 'off';
     if ($('sfx-volume') && window.LitSFX) $('sfx-volume').value = window.LitSFX.volume;
     if ($('music-selector')) $('music-selector').value = read('music');
@@ -373,6 +379,7 @@
     on('a11y-palette-select', (e) => LitSettings.set('a11y', e.target.value));
     on('global-icon-mode', (e) => LitSettings.set('icons', e.target.value));
     on('global-font-mode', (e) => LitSettings.set('font', e.target.value));
+    on('season-toggle', (e) => LitSettings.set('season', e.target.checked ? 'on' : 'off'));
     on('sfx-toggle', (e) => { LitSettings.set('sfx', e.target.checked ? 'on' : 'off'); if (e.target.checked && window.LitSFX) window.LitSFX.play('pop'); });
     /* the speaker button: a click mutes, and its volume slider opens on hover or focus.
        A finger cannot hover, so on touch the first tap opens the slider and the next one mutes. */
@@ -404,11 +411,113 @@
   // membership checked or changed (sign-in, sign-out, a new month on Ko-fi): re-apply the font and the menu
   document.addEventListener('lit:member', () => { reflect('font', read('font')); syncControls(); });
 
+  /* ---------------- seasonal looks ----------------
+     Decoration only (styles in global.css under "seasonal looks"): something drifting behind the page and inside the
+     header, a strip of scenery along the header's bottom edge, a hat on the logo, and one small greeting per season.
+     Every piece gets its own size, speed, sway and start, and the scenery is laid out anew on every visit, so nothing
+     repeats. It all moves by transform and translate only, which the browser does without redrawing the page. */
+  const LOOKS = {
+    winter: { hi: 'Happy holidays!', text: "It's snowing on LitStats", n: 1 },
+    easter: { hi: 'Happy Easter!', text: 'Petals are falling, and there are eggs in the grass', n: .7 },
+    summer: { hi: "It's summer!", text: 'LitStats went to the beach', n: .6 },
+    halloween: { hi: 'Happy Halloween!', text: 'The leaves are falling and the bats are out', n: .6 },
+  };
+  // scenery sprites: rows of letters, each a colour below
+  const INK = { k: '#1d1420', o: '#f08020', O: '#b8500e', y: '#ffd35a', g: '#5fae4a', G: '#3c7a35', w: '#ffffff', p: '#ff9ec4', P: '#e0648f', b: '#7cc6f5', B: '#3a8fd0', v: '#b79aff', V: '#7f5fd6', s: '#8b8798', S: '#5d5a6c', r: '#ff6a5a', R: '#cc3f3f', t: '#e9c98a', n: '#8a5a34' };
+  const DECO = {
+    winter: { step: [260, 620], list: [['....g....', '...ggG...', '..wggGG..', '...ggG...', '..gggGG..', '.wwggGGw.', '..gggGGG.', '.ggggGGGG', '....n....'], ['...kkk...', '..kkkkk..', '...www...', '..wkwkw..', '...wow...', '..rrrrr..', '.wwwwwww.', '.wwwkwww.', '..wwwww..']] },
+    halloween: { step: [130, 420], list: [['.....g...', '....G....', '..oOoOo..', '.okOoOko.', 'ooOoooOoo', 'oykykykyo', '.oykykyo.', '..ooooo..'], ['..sss..', '.ssssS.', '.skkkS.', '.ssssS.', '.skksS.', '.ssssS.', 'gssssSg'], ['...G...', '..oOo..', '.oooOo.', '.OoooO.', '..ooo..']] },
+    easter: { step: [90, 300], list: [['..pp..', '.pppP.', 'wpwpwp', 'pwpwpP', 'ppppPP', '.pppP.'], ['..bb..', '.bbbB.', 'yyyyyy', 'bbbbBB', 'wwwwww', '.bbbB.'], ['..vv..', '.vwvV.', 'vvvvwV', 'vwvvVV', 'vvvwVV', '.vvvV.'], ['.w.w..', 'wwyww.', '.w.w..', '..g...', '..g.g.', '..gg..']] },
+    summer: { step: [170, 460], list: [['...r...', '..rrR..', '.wrwRw.', 'rrwrwRR', '...n...', '...n...', '...n...', '...n...'], ['...y...', '.y.y.y.', '..yyy..', 'yyyyyyy', '..yyy..', '.yy.yy.'], ['.ppp.', 'pPpPp', 'pPpPp', '.ppp.', '..P..'], ['.G.G...', 'GgGgGG.', '..Gn.gG', '.G.n..G', '...nn..', '....n..', '....n..', '....n..']] },
+  };
+  const GROUND = { winter: [0, 5, .5], halloween: [1, 3, .35], easter: [1, 4, .8], summer: [1, 3, .22] };   // lowest, highest, how often it changes
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  /** Pieces drifting down (or, in summer, bubbles rising): n of them, spread by chance. */
+  function drift(n, near) {
+    return Array.from({ length: Math.round(n) }, () => {
+      const deep = Math.random(), size = Math.round((near ? 2 : 3) + deep * deep * (near ? 3 : 5));                 // mostly small, a few big
+      const time = (near ? rnd(5, 13) : rnd(15, 36)) * (1.25 - deep * .5);                                          // big ones are closer, so faster
+      return `<i class="ss-p ss-p${Math.floor(rnd(0, 3))}" style="left:${rnd(-2, 101).toFixed(1)}%;--s:${size}px;--o:${(.25 + deep * .45).toFixed(2)};--t:${time.toFixed(1)}s;--l:${(-rnd(0, time)).toFixed(1)}s;--w:${Math.round(rnd(6, near ? 16 : 46))}px;--u:${rnd(2.4, 7).toFixed(1)}s;--y:${rnd(0, 96).toFixed(0)}%"><b></b></i>`;
+    }).join('');
+  }
+  /** The strip along the header's bottom edge: uneven ground, with things standing on it at uneven distances. */
+  function scenery(id, head) {
+    // nothing stands behind the header's words and buttons
+    const busy = [...head.querySelectorAll('a, button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - 8, r.right + 8]);
+    const U = 3, W = Math.ceil(Math.max(screen.width, innerWidth) / U) + 4, H = 14, [lo, hi, often] = GROUND[id];
+    const top = []; let h = rnd(lo, hi), aim = h;
+    for (let x = 0; x < W; x++) {
+      if (Math.random() < often * .22) aim = Math.random() < .35 ? lo : rnd(lo, hi);
+      h += (aim - h) * .3; top.push(Math.max(0, Math.round(h + (id === 'easter' ? rnd(-1.2, 1.2) : 0))));
+    }
+    const ground = 'M0 ' + H + top.map((v, x) => `V${H - v}H${x + 1}`).join('') + `V${H}z`;
+    const by = {}, D = DECO[id]; let last = -1;
+    for (let x = Math.round(rnd(4, D.step[1] / U)); x < W - 10; x += Math.round(rnd(...D.step) / U)) {
+      let i; do { i = Math.floor(rnd(0, D.list.length)); } while (i === last && D.list.length > 2); last = i;
+      const g = D.list[i], flip = Math.random() < .5; if (busy.some(([a, b]) => (x + g[0].length) * U > a && x * U < b)) continue;
+      const y0 = H - top[x + 2] - g.length + 1;
+      g.forEach((row, y) => [...row].forEach((ch, c) => { if (INK[ch]) (by[ch] = by[ch] || []).push(`M${x + (flip ? row.length - 1 - c : c)} ${y0 + y}h1v1h-1z`); }));
+    }
+    return `<svg class="ss-edge" width="${W * U}" height="${H * U}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${Object.entries(by).map(([c, d]) => `<path fill="${INK[c]}" d="${d.join('')}"/>`).join('')}<path class="ss-ground" d="${ground}"/></svg>`;
+  }
+  function season() {
+    if (!SEASON || document.body.classList.contains('lm-page') || document.querySelector('.ss-page')) return;
+    const id = SEASON.id, L = LOOKS[id], head = document.querySelector('.site-header'), logo = head && head.querySelector('.logo'), phone = innerWidth < 700;
+    const bats = id === 'halloween' ? [0, 1, 2].slice(phone ? 2 : 0).map(() => { const t = rnd(16, 34); return `<i class="ss-bat" style="top:${rnd(8, 62).toFixed(0)}%;--t:${t.toFixed(1)}s;--l:${(-rnd(0, t)).toFixed(1)}s;--w:${Math.round(rnd(14, 60))}px;--u:${rnd(1.6, 3.4).toFixed(1)}s"><b><u></u></b></i>`; }).join('') : '';
+    if (head) head.insertAdjacentHTML('afterbegin', `<div class="ss-head" aria-hidden="true">${drift((phone ? 8 : 20) * L.n, true)}${scenery(id, head)}</div>`);
+    if (logo) logo.insertAdjacentHTML('beforeend', '<i class="ss-hat" aria-hidden="true"></i>');
+    document.body.insertAdjacentHTML('afterbegin', `<div class="ss-page" aria-hidden="true">${drift((phone ? 14 : 44) * L.n, false)}${bats}</div>`);
+    greet(id, L);
+  }
+  /** One small greeting per season, which leaves by itself. */
+  function greet(id, L) {
+    const key = 'litstats_season_hi', mark = `${id}-${new Date(SEASON.end).getFullYear()}`;
+    try { if (!SEASON.preview && (localStorage.getItem(key) === mark || read('season') === 'off')) return; } catch (e) { return; }
+    setTimeout(() => {
+      try { if (!SEASON.preview) localStorage.setItem(key, mark); } catch (e) {}
+      const until = new Date(SEASON.end - 864e5).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), el = document.createElement('div');
+      el.className = 'ss-hi'; el.setAttribute('role', 'status');
+      el.innerHTML = `<i class="ss-hat ss-hi-art" aria-hidden="true"></i><div><b>${L.hi}</b><span>${L.text} until ${until}.</span><span class="ss-hi-acts"><button type="button" data-ok>Nice</button><button type="button" data-off>Turn it off</button></span></div>`;
+      const bye = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); };
+      let t = setTimeout(bye, 12000);
+      el.addEventListener('pointerenter', () => clearTimeout(t)); el.addEventListener('pointerleave', () => { clearTimeout(t); t = setTimeout(bye, 5000); });
+      el.addEventListener('focusin', () => clearTimeout(t));
+      el.addEventListener('click', (e) => { if (e.target.closest('[data-off]')) { LitSettings.set('season', 'off'); if ($('season-toggle')) $('season-toggle').checked = false; } if (e.target.closest('button')) bye(); });
+      document.body.appendChild(el); void el.offsetWidth; el.classList.add('show');
+    }, 1600);
+  }
+
+  /* ---------------- back to top ---------------- */
+  /** Quicker than the browser's own smooth scroll, and stops the moment the visitor scrolls themselves. */
+  function toTop() {
+    const from = scrollY, t0 = performance.now(), ms = Math.min(420, 220 + from / 40); let stop = false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return window.scrollTo({ top: 0, behavior: 'instant' });
+    const halt = () => { stop = true; }; ['wheel', 'touchstart', 'keydown'].forEach((e) => addEventListener(e, halt, { passive: true, once: true }));
+    requestAnimationFrame(function step(now) {
+      if (stop) return;
+      const p = Math.min(1, Math.max(0, (now - t0) / ms));
+      window.scrollTo({ top: from * Math.pow(1 - p, 3), behavior: 'instant' });
+      if (p < 1) requestAnimationFrame(step); else ['wheel', 'touchstart', 'keydown'].forEach((e) => removeEventListener(e, halt));
+    });
+  }
+  function backToTop() {
+    if (document.body.classList.contains('lm-page')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'to-top'; b.title = 'Back to top'; b.setAttribute('aria-label', 'Back to top'); b.tabIndex = -1;
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    b.addEventListener('click', toTop);
+    document.body.appendChild(b);
+    let shown = false;
+    addEventListener('scroll', () => { const s = scrollY > innerHeight * 1.5; if (s !== shown) { shown = s; b.classList.toggle('show', s); b.tabIndex = s ? 0 : -1; } }, { passive: true });
+  }
+
   function injectLayout() {
     if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML());
     if (!document.querySelector('.made-by-tag')) document.body.insertAdjacentHTML('beforeend', creditHTML());
     // a page with its own compact footer (data-mini-footer, Lit Mines) skips the full one
     if (!document.querySelector('.site-footer') && !document.body.hasAttribute('data-mini-footer')) document.body.insertAdjacentHTML('beforeend', footerHTML());
+    season();
+    backToTop();
     initLoader();
     wireControls();
     // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.
@@ -418,7 +527,7 @@
     }
     // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
     if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=2d304e7c'; s.defer = true; s.dataset.litCosmetics = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=485a7405'; s.defer = true; s.dataset.litCosmetics = '1';
       document.head.appendChild(s);
     }
     paintAccount();
