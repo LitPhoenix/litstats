@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-28T09:00:36.064Z",
+ "last_update": "2026-12-28T20:28:43.083Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-28T09:00:35.687Z",
+ "source_update": "2026-12-28T20:28:42.291Z",
  "catalog": [
   {
    "id": "uhc",
@@ -1076,11 +1076,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
+     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
+     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -2650,11 +2650,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
+     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
+     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -2912,11 +2912,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
+     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3212,11 +3212,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
+     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
+     "uuid": "f2b587fe0b2347dca0908d4832e047d5",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -3434,11 +3434,11 @@
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
-     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
+     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
      "firstSeen": "2026-10-06T02:17:57.433Z"
     },
     {
@@ -4498,11 +4498,11 @@
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
+     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
-     "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
+     "uuid": "cdc3d11920c3401c9903468bc4d82fe3",
      "firstSeen": "2026-12-07T01:36:00.107Z"
     },
     {
@@ -5851,7 +5851,7 @@
    "uuid": "3bd74c4d69e04d76965f256b814b9a44",
    "username": "CowKou",
    "country": "Japan",
-   "ap": 27390,
+   "ap": 27415,
    "rank": "MVP+",
    "rankPlusColor": "LIGHT_PURPLE",
    "monthlyRankColor": "AQUA"
@@ -6023,7 +6023,7 @@
    "username": "Jyahp",
    "country": "USA",
    "ap": 23490,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -6139,7 +6139,7 @@
    "uuid": "8682b351e9c241639291935776608054",
    "username": "60c",
    "country": "UK",
-   "ap": 29490,
+   "ap": 29530,
    "rank": "MVP++",
    "rankPlusColor": "DARK_BLUE",
    "monthlyRankColor": "GOLD"
@@ -6319,7 +6319,7 @@
    "uuid": "af61bb5b6e3a426591e0049ca7a8330f",
    "username": "xPeyo",
    "country": "France",
-   "ap": 28235,
+   "ap": 28260,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
@@ -6356,7 +6356,7 @@
    "username": "enoitna",
    "country": "France",
    "ap": 26790,
-   "rank": "MVP+",
+   "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -6436,7 +6436,7 @@
    "uuid": "cdea33877a37413da44e365acc9f7a50",
    "username": "SeaOtterFan",
    "country": "USA",
-   "ap": 24365,
+   "ap": 24380,
    "rank": "MVP++",
    "rankPlusColor": "DARK_PURPLE",
    "monthlyRankColor": "GOLD"
@@ -6670,7 +6670,7 @@
    "uuid": "27a214e4b2644bcea2f5584ea2b994a3",
    "username": "jenidu",
    "country": "The Netherlands",
-   "ap": 24510,
+   "ap": 24535,
    "rank": "MVP++",
    "rankPlusColor": "DARK_PURPLE",
    "monthlyRankColor": "GOLD"
@@ -7198,7 +7198,7 @@
    "uuid": "9d3220330bfa402987411bf9baf75309",
    "username": "Smappy",
    "country": "Germany",
-   "ap": 25835,
+   "ap": 25850,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
