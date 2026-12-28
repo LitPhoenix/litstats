@@ -94,6 +94,8 @@ html[data-a11y="protan-deutan"] { --t-kill: var(--green); --t-bad: var(--red); -
 .st-door.sky { background: linear-gradient(110deg, #0c1f3d, #1c4f8a); } .st-door.dark { background: linear-gradient(110deg, #17131f, #43306b); } .st-door.blood { background: linear-gradient(110deg, #2a0c0e, #7a1f24); }
 /* two buttons side by side have less room: the art stays small and clear of the words */
 .st-doors:has(> :nth-child(2)) .st-door-art svg { width: 100%; max-width: 100%; height: auto; flex: 0 1 auto; } .st-door-art:has(img) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+/* the Minecraft font makes the button wider, so the pictures keep further away from it */
+@media (min-width: 641px) { html[data-theme="minecraft"] .st-door-art:has(img) { right: 212px; } }
 /* a tree picture stands between the words and the button, so neither can ever cover it, in any font */
 .st-door > .st-door-art:has(svg) { position: static; order: 2; flex: 1 1 200px; min-width: 0; max-width: none !important; } .st-door:has(.st-door-art svg) :is(.st-door-text) { flex: 0 1 auto; order: 1; } .st-door:has(.st-door-art svg) .st-door-go { order: 3; margin-left: auto; } .st-doors:has(> :nth-child(2)) .st-door-art { max-width: 27%; justify-content: flex-end; overflow: hidden; } .st-doors:has(> :nth-child(2)) .st-door-art img { width: 38px; height: 38px; }
 @media (max-width: 1240px) { .st-doors:has(> :nth-child(2)) .st-door-art { display: none; } }

@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const ctx = { document: { addEventListener() {}, getElementById() { return {}; } }, location: { search: '', pathname: '/mm', hash: '' }, URLSearchParams };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['statkit.js', 'mm-panels.js', 'skywars-panels.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js', f), 'utf8'), ctx);
+for (const f of ['statkit.js', 'mm-panels.js', 'skywars-panels.js', 'buildbattle.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js', f), 'utf8'), ctx);
 const good = (k, v) => vm.runInContext('StatKit', ctx).good(k, v), knives = (raw) => vm.runInContext('MMPanels', ctx).knives(raw);
 
 test('ratios turn yellow, light red and dark red only above their step', () => {
@@ -37,4 +37,19 @@ test('SkyWars kit prestige comes from the unlocks, never from the XP; Mega has i
   assert.equal(of('mega_mega_knight').next, 10000); assert.equal(of('mythical_end-lord').next, 0); assert.equal(of('mythical_end-lord').name, 'End Lord');
   assert.equal(of('attacking_team_scout').level, 0); assert.equal(of('attacking_team_scout').left, 0); assert.equal(of('attacking_team_scout').mode, 'Insane'); assert.equal(of('ranked_ranked_scout'), undefined);
   assert.equal(vm.runInContext('SkyPanels', ctx).kitPrestiges(undefined).length, 0);
+});
+test('Build Battle: wins per backdrop come from the API, no backdrop is kept apart, and unknown ones show up by themselves', () => {
+  const list = vm.runInContext('BuildBattle', ctx).backdrops({ backdrop_wins: { astro: 3, none: 2, brand_new: 1 }, packages: ['backdrops_city', 'hats_x'], selected_backdrop: 'backdrops_none' });
+  const of = (k) => list.find((x) => x.k === k);
+  assert.equal(of('astro').wins, 3); assert.equal(of('astro').owned, true); assert.equal(of('city').owned, true); assert.equal(of('city').wins, 0); assert.equal(of('pond').owned, false);
+  assert.equal(of('brand_new').name, 'Brand New'); assert.equal(of('none'), undefined); assert.equal(of('hats_x'), undefined); assert.equal(list.length, 47);
+  assert.equal(of('monastery').price, 0); assert.equal(of('greyspire').price, 200000); assert.ok(vm.runInContext('BuildBattle', ctx).backdrops(undefined).every((x) => !x.owned && !x.wins));
+});
+test('Build Battle titles: exact at their score, and none after the last', () => {
+  const t = (s) => vm.runInContext('BuildBattle', ctx).title(s);
+  assert.equal(t(0).name, 'Rookie'); assert.equal(t(99).next.left, 1); assert.equal(t(100).name, 'Untrained'); assert.equal(t(undefined).name, 'Rookie'); assert.equal(t(500000).name, 'Ascended'); assert.equal(t(6e5).next, null);
+});
+test('Build Battle: every mode keeps its own wins, most first', () => {
+  const list = vm.runInContext('BuildBattle', ctx).modeWins({ wins: 9, wins_solo_pro: 2, wins_teams_normal: 6, wins_halloween: 1, wins_solo_normal: 0, last_won: { TEAMS_NORMAL: 5 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(list)), [{ name: 'Teams', w: 6, at: 5 }, { name: 'Pro', w: 2, at: 0 }, { name: 'Halloween', w: 1, at: 0 }]);
 });

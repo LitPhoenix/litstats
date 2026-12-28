@@ -28,7 +28,7 @@
   const saved = Store.prefs();
 
   // Every option the Customize drawer controls, with its default. Saved in the browser with the other preferences.
-  const SECTION_KEYS = ['stats', 'board', 'games', 'calendar'];
+  const SECTION_KEYS = ['board', 'games', 'calendar'];
   const UI_DEFAULTS = {
     order: SECTION_KEYS.slice(),
     secStats: true, secGames: true, secCalendar: true, calAuto: true,
@@ -344,7 +344,6 @@
     const fr = $('qt-fresh'); if (fr) fr.innerHTML = LitAPI.fresh(d.fetchedAt);
     const r = $('p-rank'); r.className = ''; r.style.cssText = `font-size:${cs.fontSize};line-height:${cs.lineHeight};font-weight:${cs.fontWeight};margin:0 10px 0 0;color:${rv.c};display:${rv.tag ? 'inline' : 'none'}`; r.innerHTML = rv.tag;
     const nameRow = n.parentElement; if (nameRow) { nameRow.style.display = 'flex'; nameRow.style.alignItems = 'baseline'; }
-    renderPills();
     startCountdown();
     $('qt-cal-body').classList.toggle('hidden', !S.calOpen);
     $('qt-year').classList.toggle('hidden', !S.calOpen);
@@ -366,19 +365,10 @@
     set('qt-cd-d', r.dailyNext); set('qt-cd-w', r.weeklyNext); set('qt-cd-m', r.monthlyNext);
   }
 
-  function renderPills() {
-    const row = $('qt-reset-row'), d = S.data;
-    if (!row || !d) return;
-    const rs = d.resets, hasMonthly = d.quests.some(x => x.kind === 'monthly');
-    const p = primaryZone(), o = otherZone();
-    const wd = (ms, w) => new Date(ms).toLocaleDateString('en-US', { ...zoneOf(w), weekday: 'short' });
-    const md = (ms, w) => new Date(ms).toLocaleDateString('en-US', { ...zoneOf(w), month: 'short', day: 'numeric' });
-    const both = (ms, fmtDay) => [p, o].map(w => `${fmtDay ? fmtDay(ms, w) + ' ' : ''}${clock(ms, w)} ${zoneAbbr(ms, w)}`).join(' · ');
-    if (!UI.resetTimers) { row.innerHTML = ''; return; }
-    const pill = (on, label, id, ms, fmtDay) => on ? `<span class="qt-pill">${label} reset in <b id="${id}">-</b><small>${both(ms, fmtDay)}</small></span>` : '';
-    row.innerHTML = pill(true, 'Daily', 'qt-cd-d', rs.dailyNext) + pill(true, 'Weekly', 'qt-cd-w', rs.weeklyNext, wd) +
-      (hasMonthly && rs.monthlyNext ? pill(true, 'Monthly', 'qt-cd-m', rs.monthlyNext, md) : '');
-    updateCountdowns();
+  /** When a reset falls, in both time zones: what you see when you point at a countdown. */
+  function resetTip(ms, day) {
+    const at = w => new Date(ms).toLocaleDateString('en-US', { ...zoneOf(w), ...day });
+    return 'Resets ' + [primaryZone(), otherZone()].map(w => `${at(w)}, ${clock(ms, w)} ${zoneAbbr(ms, w)}`).join(' / ');
   }
 
   function startCountdown() {
@@ -400,17 +390,12 @@
     const q = S.data.quests.filter(x => !isHiddenQ(x) && !isCompOut(x));          // hidden quests, hidden games and excluded comp games don't count
     const nHidden = S.data.quests.filter(x => isHiddenQ(x) && !isCompOut(x)).length;
     const count = k => { const l = q.filter(x => x.kind === k); return { done: l.filter(x => x.status === 'done').length, all: l.length, xp: l.filter(x => x.status !== 'done').reduce((a, x) => a + x.xp, 0) }; };
-    const bar = (a, b) => `<div class="qt-bar ${a === b && b ? 'done' : ''}"><i style="width:${b ? Math.round(a / b * 100) : 0}%"></i></div>`;
-    const card = (label, value, sub, extra = '') => `<div class="qt-stat"><div class="qt-stat-label">${label}</div><div class="qt-stat-value">${value}</div>${extra}<div class="qt-stat-sub">${sub}</div></div>`;
-    const prog = (label, k) => { const c = count(k); return card(label, `${c.done}<small> / ${c.all}</small>`, `${c.all - c.done} left<span class="qt-xp-any">, ${fmt(c.xp)} XP</span>`, bar(c.done, c.all)); };
-    const top = Object.entries(S.data.byGame || {}).filter(([g]) => g !== 'other' && !(UI.excludeComp && COMP_GAMES.has(g))).sort((a, b) => b[1] - a[1])[0];
-    const xpLeft = q.filter(x => x.status !== 'done').reduce((a, x) => a + x.xp, 0), easyLeft = q.filter(x => x.easy && x.status !== 'done').length;
-    const st = getStreak(), days = n => `${n}<small> day${n === 1 ? '' : 's'}</small>`;
-    const out = [];
-    out.push(prog('Daily quests', 'daily'));
-    out.push(prog('Weekly quests', 'weekly'));
-    out.push(card('Current streak', st ? days(st.current) : '-', !st ? 'Loading...' : st.doneToday ? `Today counted ${TICK}` : st.current ? `Quest within ${dur(S.data.resets.dailyNext - Date.now())} to keep it` : 'Quest today to start one'));
-    $('qt-totals').innerHTML = out.join('');
+    const rs = S.data.resets, DAY = { weekday: 'short', month: 'short', day: 'numeric' };
+    const stat = (label, value, sub, tip = '', tone = '') => `<div class="qt-ps${tone}"${tip ? ` title="${tip}"` : ''}><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+    const prog = (label, k, id, ms) => { const c = count(k); if (!c.all) return ''; return stat(label, `${c.done}<i> / ${c.all}</i>`, UI.resetTimers && ms ? `in <em id="${id}">${dur(ms - Date.now())}</em>` : '', `${c.all - c.done} left, ${fmt(c.xp)} XP.${ms ? ' ' + resetTip(ms, DAY) : ''}`, c.done === c.all ? ' done' : ''); };
+    const st = getStreak();
+    $('qt-totals').innerHTML = prog('Daily', 'daily', 'qt-cd-d', rs.dailyNext) + prog('Weekly', 'weekly', 'qt-cd-w', rs.weeklyNext) + prog('Monthly', 'monthly', 'qt-cd-m', rs.monthlyNext) +
+      stat('Streak', st ? `${st.current}<i> day${st.current === 1 ? '' : 's'}</i>` : '-', !st ? 'Loading...' : st.doneToday ? `Today counted ${TICK}` : st.current ? 'Quest today to keep it' : 'Quest today to start one', st && st.best ? `Longest: ${st.best} days` : '');
   }
 
   // ---------- render: quest board ----------
@@ -933,7 +918,7 @@
   });
 
   // ---------- Page settings  ----------
-  const SECTION_NAMES = { stats: ['Summary cards', 'secStats'], board: ['Checklist'], games: ['Quests by game', 'secGames'], calendar: ['Calendar', 'secCalendar'] };
+  const SECTION_NAMES = { board: ['Checklist'], games: ['Quests by game', 'secGames'], calendar: ['Calendar', 'secCalendar'] };
   const ON_QUEST = [['rowDesc', 'Description'], ['rowBars', 'Progress bar'], ['rowPct', '% done'], ['showXp', 'XP reward'], ['showTags', 'Tags'], ['rowActions', 'Bookmark, ignore']];
 
   function renderCustomize() {
@@ -945,7 +930,7 @@
     $('qt-custom').innerHTML = '<div class="qs-head"><b>Page settings</b><button type="button" id="qt-custom-reset">Reset</button></div>' +
       group('Look', pick('layout', 'Quests as', [['cards', 'Cards'], ['compact', 'Compact'], ['list', 'List']]) + pick('columns', 'Columns', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + pick('timeMode', 'Times in', [['hypixel', 'Hypixel (EST)'], ['local', 'My time']])) +
       group('Show on each quest', `<div class="qs-chips">${ON_QUEST.map(([k, l]) => `<label><input type="checkbox" data-opt="${k}" ${UI[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`) +
-      group('Parts of the page', `<div class="qs-parts">${UI.order.map((k, i) => { const [name, key] = SECTION_NAMES[k]; return `<div class="qs-part"><span class="qs-move"><button type="button" data-move="${k}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button><button type="button" data-move="${k}:1" ${i === UI.order.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down">↓</button></span><span>${name}</span>${key ? sw(key) : '<small>Always on</small>'}</div>`; }).join('')}</div>` + onOff('resetTimers', 'Reset countdowns'), 'Arrows change the order') +
+      group('Parts of the page', `<div class="qs-parts">${UI.order.map((k, i) => { const [name, key] = SECTION_NAMES[k]; return `<div class="qs-part"><span class="qs-move"><button type="button" data-move="${k}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button><button type="button" data-move="${k}:1" ${i === UI.order.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down">↓</button></span><span>${name}</span>${key ? sw(key) : '<small>Always on</small>'}</div>`; }).join('')}</div>` + onOff('secStats', 'Daily, weekly and streak') + onOff('resetTimers', 'Reset countdowns'), 'Arrows change the order') +
       group('Games', onOff('excludeComp', 'Hide competitive games', 'Mega Walls, UHC and The Pit') + pick('gamesSort', 'Order', [['count', 'Most quests'], ['name', 'A to Z']]) + onOff('gamesOpen', 'Open "Quests by game" at the start') + onOff('gamesHidden', 'Include ignored games')) +
       group('Calendar', onOff('calAuto', 'Load it straight away', 'Off: it loads when you press Show calendar'));
   }
@@ -982,8 +967,9 @@
     Object.keys(flags).forEach(k => cl.toggle(flags[k], !UI[k]));
     cl.toggle('ui-compact', UI.layout === 'compact');
     cl.toggle('ui-list', UI.layout === 'list');
-    const els = { stats: $('qt-totals'), board: $('qt-board'), games: $('qt-games'), calendar: $('qt-calendar-card') };
-    const on = { stats: UI.secStats, board: true, games: UI.secGames, calendar: UI.secCalendar };
+    $('qt-totals').classList.toggle('hidden', !UI.secStats);
+    const els = { board: $('qt-board'), games: $('qt-games'), calendar: $('qt-calendar-card') };
+    const on = { board: true, games: UI.secGames, calendar: UI.secCalendar };
     UI.order.forEach((k, i) => { if (els[k]) { els[k].style.order = String(i + 1); els[k].classList.toggle('qt-off', !on[k]); } });
     const prof = document.querySelector('.qt-profile'); if (prof) prof.style.order = '0';
     if (!S.data) return;
@@ -997,7 +983,7 @@
       renderTotals(); renderGameSelect(); renderLists(); renderGames();
     }
     if (all || key === 'showXp') { renderTotals(); renderLists(); }
-    if (all || key === 'resetTimers' || key === 'timeMode') renderPills();
+    if (all || key === 'resetTimers') renderTotals();
     if (all || ['columns', 'order', 'layout', 'rowPct', 'rowActions', 'showTags'].includes(key)) renderLists();
     if (all || /^games/.test(key) || key === 'secGames') { renderGames(); if (key === 'gamesOpen') setGamesUI(!!UI.gamesOpen); }
     if ((all || key === 'timeMode') && S.calOpen && S.hasHist) renderCalendar();

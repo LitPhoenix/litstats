@@ -27,7 +27,7 @@
       "permanent": false
     },
     {
-      "source": "/:page(ap|quest|bedwars|skywars|mm|megawalls|blitz|ranking|cabinet|angel)/:name([A-Za-z0-9_]{1,16})",
+      "source": "/:page(ap|quest|bedwars|skywars|mm|buildbattle|megawalls|blitz|ranking|cabinet|angel)/:name([A-Za-z0-9_]{1,16})",
       "destination": "/:page?player=:name",
       "permanent": false
     },

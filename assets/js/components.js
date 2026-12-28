@@ -105,6 +105,7 @@
       { href: 'bedwars.html', icon: 'img/games/BedWars-64.png', label: 'Bed Wars', player: true },
       { href: 'mm.html', icon: 'img/games/MurderMystery-64.png', label: 'Murder Mystery', player: true },
       { href: 'blitz.html', icon: 'img/games/SG-64.png', label: 'Blitz SG', player: true },
+      { href: 'buildbattle.html', icon: 'img/games/BuildBattle-64.png', label: 'Build Battle', player: true },
     ] },
     { label: 'Leaderboards', items: [
       { href: 'aplb.html', icon: 'img/diamond_block.png', label: 'Achievements' },
@@ -119,7 +120,7 @@
     { label: 'More', items: [...NAV.filter((n) => !n.items), { href: 'supporter.html', label: 'Supporter shop' }, { href: 'index.html#trailer', label: 'Watch the trailer' }] },
   ];
 
-  const HOWTO = ['index', 'ap', 'quest', 'megawalls', 'ranking', 'blitz', 'aplb', 'questlb', 'armor', 'bedwars', 'skywars', 'mm'];   // pages with a "How does this page work?" walk
+  const HOWTO = ['index', 'ap', 'quest', 'megawalls', 'ranking', 'blitz', 'aplb', 'questlb', 'armor', 'bedwars', 'skywars', 'mm', 'buildbattle'];   // pages with a "How does this page work?" walk
   const here = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
   const tabNow = new URLSearchParams(location.search).get('tab');
   const tabHref = tabNow && NAV.flatMap((n) => n.items || [n]).some((i) => i.href === `${here}.html?tab=${tabNow}`) ? 'tab=' + tabNow : '';   // a tab without its own menu entry marks its page

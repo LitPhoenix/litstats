@@ -8,7 +8,8 @@
       { id: 'blitz', label: 'Blitz',          icon: 'img/games/SG-64.png', game: 'Blitz',             url: '/blitz?player={p}' },
       { id: 'bw',    label: 'Bed Wars',       icon: 'img/games/BedWars-64.png', game: 'Bed Wars',        url: '/bedwars?player={p}' },
       { id: 'sw',    label: 'SkyWars',        icon: 'img/games/Skywars-64.png', game: 'SkyWars',        url: '/skywars?player={p}' },
-      { id: 'mm',    label: 'Murder Mystery', icon: 'img/games/MurderMystery-64.png', game: 'Murder Mystery',  url: '/mm?player={p}' }
+      { id: 'mm',    label: 'Murder Mystery', icon: 'img/games/MurderMystery-64.png', game: 'Murder Mystery',  url: '/mm?player={p}' },
+      { id: 'bb',    label: 'Build Battle',   icon: 'img/games/BuildBattle-64.png', game: 'Build Battle',    url: '/buildbattle?player={p}' }
     ];
 
     const DICE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';

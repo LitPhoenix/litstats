@@ -168,6 +168,7 @@ const PAGES = [
   { id: 'angel', url: `/skywars?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'bedwars', url: `/bedwars?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'mm', url: `/mm?player=${P}`, ready: exists('.lit-fresh') },
+  { id: 'buildbattle', url: `/buildbattle?player=${P}`, ready: exists('.lit-fresh'), checks: { 'every backdrop listed': `document.querySelectorAll('.bb-drops li').length >= 45` } },
   { id: 'supporter', url: '/supporter' },
   { id: 'idle', url: '/limbo', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-row'), 'sprites drawn': exists('#im-tabs .im-hb .im-spr'),
     // a mid-game save (two generators with upgrades to buy) opens every menu; a menu that throws fails the page as a JS error

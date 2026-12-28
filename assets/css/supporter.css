@@ -516,18 +516,16 @@ html[data-theme="cherry"] { --sp-cta: #cf3f68; } html[data-theme="minecraft"] { 
 /* one-month passes are tickets: a tear line with a notch at each end, and a button in the tier's colour that is lined
    rather than filled, so the two memberships next to them stay the main choice */
 .sp-tier-once { gap: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 13%, var(--surface-block)), var(--surface-block) 62%); border-color: color-mix(in srgb, var(--tc) 34%, var(--hair)); }
-.sp-tier-once::before { display: none; }
 .sp-tier-once .sp-muted { flex: 1; color: var(--text-2); }
 /* the ticket is really cut out there, card edge and all; the circles below only draw the rim of the hole */
-.sp-tier-once { --hole: 73px; -webkit-mask: radial-gradient(circle 9px at 0 calc(100% - var(--hole)), #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% calc(100% - var(--hole)), #0000 96%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 9px at 0 calc(100% - var(--hole)), #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% calc(100% - var(--hole)), #0000 96%, #000) right / 51% 100% no-repeat; }
-.sp-tear { position: relative; margin: 2px -18px; border-top: 2px dashed color-mix(in srgb, var(--tc) 42%, var(--hair)); }
-.sp-tear::before, .sp-tear::after { content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 1px solid color-mix(in srgb, var(--tc) 34%, var(--hair)); box-sizing: border-box; }
-.sp-tear::before { left: -10px; clip-path: inset(0 0 0 50%); } .sp-tear::after { right: -10px; clip-path: inset(0 50% 0 0); }   /* only the half inside the ticket */
+.sp-tier-once { --hole: 73px; --edge: color-mix(in srgb, var(--tc) 48%, var(--hair)); border-color: var(--edge); -webkit-mask: radial-gradient(circle 9px at 0 calc(100% - var(--hole)), #0000 96%, #000), radial-gradient(circle 9px at 100% calc(100% - var(--hole)), #0000 96%, #000); -webkit-mask-composite: source-in; mask: radial-gradient(circle 9px at 0 calc(100% - var(--hole)), #0000 96%, #000), radial-gradient(circle 9px at 100% calc(100% - var(--hole)), #0000 96%, #000); mask-composite: intersect; }
+/* the outline carries on around each hole: drawn just outside the cut, so the cut cannot take it away */
+.sp-tier-once::before { content: ''; display: block; position: absolute; inset: -1px; width: auto; height: auto; border-radius: inherit; pointer-events: none; opacity: 1; background: radial-gradient(circle at 0 calc(100% - var(--hole)), #0000 8.6px, var(--edge) 9px 10.4px, #0000 10.9px), radial-gradient(circle at 100% calc(100% - var(--hole)), #0000 8.6px, var(--edge) 9px 10.4px, #0000 10.9px); }
+.sp-tear { position: relative; margin: 2px -4px; border-top: 2px dashed color-mix(in srgb, var(--tc) 42%, var(--hair)); }
 .sp-once-supporter { --pass-ink: color-mix(in srgb, var(--tc) 78%, var(--text)); } .sp-once-legend { --pass-ink: color-mix(in srgb, var(--tc) 82%, var(--text)); }
 html.light-theme .sp-once-supporter { --pass-ink: #a83c08; } html.light-theme .sp-once-legend { --pass-ink: #7d5700; }
 .sp-btn.sp-btn-pass { color: var(--pass-ink); border-color: transparent; background: color-mix(in srgb, var(--tc) 12%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 72%, transparent); transition: background .15s, color .15s; }
 .sp-btn.sp-btn-pass:hover { background: color-mix(in srgb, var(--tc) 24%, transparent); box-shadow: inset 0 0 0 2px var(--tc); }
-html[data-theme="minecraft"] .sp-tear::before, html[data-theme="minecraft"] .sp-tear::after { border-radius: 0; }
 @media (max-width: 1080px) { .sp-tb-chip > span:not(.sp-flag-strip) { display: none; } }
 @media (max-width: 700px) {
   /* two short lines: the look, then its pieces, price and button (gifting stays on the cards) */

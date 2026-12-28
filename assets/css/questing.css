@@ -24,22 +24,17 @@ main { max-width: min(1560px, 96vw); }
 .qt-empty strong { display: block; color: var(--text-2); font-size: 16px; margin-bottom: 6px; }
 .qt-loading { font-size: 13px; color: var(--text-3); }
 
-/* Reset countdowns in the profile card */
-.qt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 12px; font-weight: 600; }
-.qt-pill b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-
-/* ---- Summary cards ---- */
-.qt-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
-.qt-stat { padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--qt-shadow); }
-.qt-stat-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
-.qt-stat-value { margin-top: 4px; font-size: 26px; font-weight: 700; color: var(--text); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.qt-stat-value small { font-size: 14px; font-weight: 500; color: var(--text-3); }
-.qt-stat-sub { margin-top: 6px; font-size: 12px; color: var(--text-3); }
+/* Daily, weekly and streak in the player card, each with its own countdown */
+.qt-pstats { display: flex; flex-wrap: wrap; row-gap: 12px; margin-top: 10px; }
+.qt-ps { display: flex; flex-direction: column; gap: 5px; padding: 0 22px; border-left: 1px solid var(--border); text-align: left; } .qt-ps:first-child { padding-left: 0; border-left: 0; } .qt-ps[title] { cursor: help; }
+.qt-ps > span { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.qt-ps > b { font-size: 21px; line-height: 1; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; } .qt-ps > b i { font-size: 14px; font-style: normal; font-weight: 500; color: var(--text-2); } .qt-ps.done > b { color: var(--qt-green); }
+.qt-ps > small { min-height: 16px; font-size: 12.5px; line-height: 16px; color: var(--text-2); white-space: nowrap; } .qt-ps em { font-style: normal; font-variant-numeric: tabular-nums; }
+html[data-theme="minecraft"] .qt-ps :is(b, i, span) { font-weight: 400; }
 
 .qt-bar { height: 5px; border-radius: 5px; background: var(--border); overflow: hidden; }
 .qt-bar > i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
 .qt-bar.done > i { background: var(--qt-green); }
-.qt-stat .qt-bar { margin-top: 10px; }
 
 /* ---- Toolbar (sticks under the nav while you scroll the board) ---- */
 .qt-toolbar { position: sticky; top: 68px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin: 0 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%); box-shadow: var(--qt-shadow); }
@@ -182,7 +177,6 @@ main { max-width: min(1560px, 96vw); }
 
 .player-avatar { width: auto; height: 80px; border-radius: 4px; background: none; object-fit: contain; }
 
-@media (max-width: 1180px) { .qt-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .qt-toolbar { position: static; }
   #qt-toggle-easy { margin-left: 0; }
@@ -195,7 +189,6 @@ main { max-width: min(1560px, 96vw); }
 /* counts can be long ("1,500,000/1,500,000"): size the column to the text so it never spills out of the card */
 .qt-obj-head { grid-template-columns: minmax(0, 1fr) auto; }
 .qt-obj-head b { white-space: nowrap; }
-.qt-pill small { font-weight: 500; color: var(--text-3); margin-left: 2px; }
 
 /* a quest with several tasks: finished task = green + tick, started task = striped, untouched = empty track */
 .qt-bar.obj-done > i { background: var(--qt-green); }
@@ -224,7 +217,6 @@ main { max-width: min(1560px, 96vw); }
    ========================================================================= */
 #qt-content { display: flex; flex-direction: column; }
 .qt-off { display: none !important; }
-.qt-totals { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 
 /* checklist row options (body classes set from the Customize drawer) */
 body.ui-no-xp .qt-xp { display: none; }
@@ -427,13 +419,8 @@ body.ui-list .qt-group-body { padding: 0 14px 4px; }
   .qt-rail .qt-chips { max-height: none; min-height: 0; margin: 0; }
 }
 
-/* Reset countdowns on phones: one row per reset, countdown on the right, both time zones on a line of their own
-   (three squeezed columns wrapped every pill onto 2-3 lines) */
-@media (max-width: 600px) {
-  #qt-reset-row { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
-  #qt-reset-row .qt-pill { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; border-radius: 10px; padding: 7px 12px; text-align: left; }
-  #qt-reset-row .qt-pill small { grid-column: 1 / -1; margin-left: 0; }
-}
+@media (max-width: 720px) { .qt-profile .ls-card-plate { opacity: .28 !important; } }
+@media (max-width: 600px) { .qt-profile .profile-top { flex-wrap: wrap; } .qt-pstats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; } .qt-ps { padding: 0; border: 0; } }
 
 /* a game's name always wins over its counters: where both don't fit, the XP goes instead of the name turning into "A." */
 .qt-group { container-type: inline-size; }
