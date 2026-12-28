@@ -696,3 +696,11 @@ html[data-theme="minecraft"] .mw-cs-g .mw-cstats div { background: none; }
   .mw-pc, .mw-nav, .mw-pc-art img, .mw-nt, .mw-back { transition: none; }
   .mw-pc { transform: none; } .mw-pc:hover .mw-pc-art img { transform: none; }
 }
+
+/* numbers that count against you */
+.mw-bad { color: #ef7d74 !important; } html.light-theme .mw-bad { color: #b91c1c !important; }
+
+/* on a nameplate the small labels get the full text colour and a dark edge, so the picture behind never swallows them */
+.mw-hero.ls-plate :is(.mw-stat > span, .mw-hero-bar-label span) { color: var(--text) !important; }
+.mw-hero.ls-plate :is(.mw-stat, .mw-hero-bar-label) { text-shadow: 0 0 3px var(--surface-block), 0 0 5px var(--surface-block), 0 0 8px var(--surface-block); }
+.mw-hero.ls-plate .ls-card-plate { opacity: .24; }

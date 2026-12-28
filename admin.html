@@ -8,8 +8,8 @@
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
   <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/global.css?v=dc23b5d5">
-  <link rel="stylesheet" href="assets/css/cosmetics.css?v=50bf0191">
+  <link rel="stylesheet" href="assets/css/global.css?v=8782e585">
+  <link rel="stylesheet" href="assets/css/cosmetics.css?v=f801b0ed">
   <style>
     body { background: var(--bg); color: var(--text); }
     main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 80px; display: flex; flex-direction: column; gap: 16px; }
@@ -306,7 +306,7 @@
           <div class="cp-row"><select class="cp-sel" id="cp-give" style="flex:1"><option value="">Give an item…</option>${['b', 'rx', 'np', 'fr', 'font', 'set'].map((sl) => {
             const g = addable.filter((i) => i.slot === sl); if (!g.length) return '';
             return `<optgroup label="${{ b: 'Badges', rx: 'Nameplates', np: 'Name styles', fr: 'Frames', font: 'Fonts', set: 'Bundles' }[sl]}">${g.map((i) => `<option value="${i.id}">${esc(i.name)}${i.need === 'gift' ? ' (gift only)' : ''}</option>`).join('')}</optgroup>`;
-          }).join('')}</select><label class="muted"><input type="checkbox" id="cp-bought"> show in Recently</label><button class="cp-btn pri" data-a="give">Give</button></div>
+          }).join('')}</select><label class="muted"><input type="checkbox" id="cp-bought" checked> show in Recently</label><button class="cp-btn pri" data-a="give">Give</button></div>
           ${owned.length ? '<div class="cp-row"><button class="cp-btn bad" data-a="takeall">Remove all items</button></div>' : ''}
         </div>
         <div class="cp-sec"><b>Award badges (${(d.aw || []).length})</b>

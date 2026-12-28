@@ -104,7 +104,7 @@ module.exports = async (req, res) => {
     if (action === 'catalog') return res.status(200).json({ ...C.catalog(), badges: C.badgeDefs() });
     if (action === 'player') { const r = await who(); const rec = await C.getRecord(r.uuid); return res.status(200).json({ uuid: r.uuid, name: r.name || rec.sup.name || null, sup: rec.sup, tier: C.tierOf(rec.sup), untils: C.untils(rec.sup), own: [...rec.own], aw: rec.aw, eq: rec.eq, look: C.resolveLook(rec) }); }
     if (req.method !== 'POST') return fail(res, 405, 'Use POST');
-    if (action === 'grant') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.grant(r.uuid, { tier: b.tier, months: b.months, items: b.items, patron: !!b.patron, credit: Number(b.credit) || 0, name: r.name, bought: !!b.bought }) }); }
+    if (action === 'grant') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.grant(r.uuid, { tier: b.tier, months: b.months, items: b.items, patron: !!b.patron, credit: Number(b.credit) || 0, name: r.name, bought: b.bought !== false }) }); }
     if (action === 'equip') { const r = await who(); const out = await C.equip(r.uuid, b.loadout || {}); return res.status(200).json({ uuid: r.uuid, ...out }); }
     if (action === 'revoke') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.revoke(r.uuid, { items: !!b.items }) }); }
     if (action === 'rebuild') { const r = await who(); return res.status(200).json({ uuid: r.uuid, look: await C.rebuild(r.uuid) }); }

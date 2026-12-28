@@ -350,3 +350,45 @@
       });
     })();
   
+
+/* ---- trailer: the video loads only when it is asked for. YouTube's own buttons are switched off; ours talk to it by
+   message (its documented iframe API, without loading its script). ---- */
+(function () {
+  const box = document.getElementById('trailer'), open = document.getElementById('trailerOpen'); if (!box || !open) return;
+  const YT = 'https://www.youtube-nocookie.com', I = {
+    play: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    on: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', off: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' };
+  // a flame in pixels, drawn as rows: r red, o ember, y yellow
+  const FLAME = ['....r.....', '....rr....', '...rrr..r.', '.r.rorr.r.', '.rrroorrr.', 'rrroooorrr', 'rrooyyoorr', 'rooyyyyoor', 'rooyyyyoor', '.rooyyoor.', '..rrrrrr..'];
+  const flame = (c) => `<svg class="tp-flame ${c}" viewBox="0 0 10 11" shape-rendering="crispEdges" aria-hidden="true">${Object.entries({ r: '#d8330c', o: '#ff7a1f', y: '#ffd45e' }).map(([k, f]) => `<path fill="${f}" d="${FLAME.map((row, y) => [...row].map((ch, x) => (ch === k ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')}"/>`).join('')}</svg>`;
+  open.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;            // a new tab still opens YouTube
+    e.preventDefault(); box.classList.add('playing'); open.hidden = true; open.style.display = 'none';
+    const p = document.createElement('div'); p.className = 'tp loading'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'LitStats trailer');
+    p.innerHTML = `<div class="tp-v"><iframe src="${YT}/embed/MrSQXjH-vk4?autoplay=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="LitStats trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe></div>
+      <div class="tp-poster">${I.play}</div><button type="button" class="tp-hit" tabindex="-1" aria-hidden="true"></button>
+      <div class="tp-bar"><button type="button" data-p="play" aria-label="Pause">${I.pause}</button><button type="button" data-p="mute" aria-label="Mute">${I.on}</button><input type="range" min="0" max="100" value="60" aria-label="Volume"><a href="${open.href}" target="_blank" rel="noopener">Open on YouTube</a></div>
+      <button type="button" class="tp-x" aria-label="Close the trailer">${I.x}</button>${flame('a')}${flame('b')}`;
+    box.appendChild(p);
+    const f = p.querySelector('iframe'), play = p.querySelector('[data-p="play"]'), mute = p.querySelector('[data-p="mute"]'), vol = p.querySelector('input'); let on = true, quiet = false, ready = false;
+    const say = (func, ...args) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), YT);
+    const paint = () => { p.classList.toggle('paused', !on); play.innerHTML = on ? I.pause : I.play; play.setAttribute('aria-label', on ? 'Pause' : 'Play'); mute.innerHTML = quiet || vol.value === '0' ? I.off : I.on; mute.setAttribute('aria-label', quiet ? 'Unmute' : 'Mute'); };
+    const flip = () => { on = !on; say(on ? 'playVideo' : 'pauseVideo'); paint(); };
+    const heard = (m) => {
+      if (m.source !== f.contentWindow || m.origin !== YT) return; let d; try { d = JSON.parse(m.data); } catch (x) { return; }
+      if (!ready) { ready = true; say('setVolume', +vol.value); }
+      const st = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState; if (typeof st !== 'number') return;
+      if (st === 1) { p.classList.remove('loading'); on = true; } else if (st === 2 || st === 0) { p.classList.remove('loading'); on = false; } else return;   // 1 playing, 2 paused, 0 finished
+      paint();
+    };
+    addEventListener('message', heard);
+    f.addEventListener('load', () => { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'litstats' }), YT); setTimeout(() => { if (!p.classList.contains('loading')) return; p.classList.remove('loading'); on = false; paint(); }, 6000); });   // the browser refused to start it by itself: show our play button
+    p.querySelector('.tp-hit').addEventListener('click', flip); play.addEventListener('click', flip);
+    mute.addEventListener('click', () => { quiet = !quiet; say(quiet ? 'mute' : 'unMute'); paint(); });
+    vol.addEventListener('input', () => { quiet = false; say('unMute'); say('setVolume', +vol.value); paint(); });
+    const close = () => { removeEventListener('message', heard); p.remove(); box.classList.remove('playing'); open.hidden = false; open.style.display = ''; open.focus(); };
+    p.querySelector('.tp-x').addEventListener('click', close); p.addEventListener('keydown', (k) => { if (k.key === 'Escape') close(); });
+    play.focus({ preventScroll: true });
+  });
+})();

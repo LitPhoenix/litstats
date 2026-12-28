@@ -31,13 +31,13 @@
   <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=dc23b5d5">
+  <link rel="stylesheet" href="assets/css/global.css?v=8782e585">
 
-  <link rel="stylesheet" href="assets/css/home.css?v=d982db05">
+  <link rel="stylesheet" href="assets/css/home.css?v=4afb83cc">
 </head>
 <body>
 
-  <script src="assets/js/components.js?v=30196ba6"></script>
+  <script src="assets/js/components.js?v=a558ddbd"></script>
   <script src="assets/js/pin.js?v=d3a311c3" data-redirect="false"></script>
 
   <main>
@@ -50,7 +50,7 @@
 
       <!-- Clean Search Bar -->
       <div class="search-wrap">
-        <div class="search-bar">
+        <div class="search-bar" data-snow="more">
           <div class="platform-select" id="platformSelect">
             <button type="button" class="platform-trigger" id="platformTrigger" aria-haspopup="listbox" aria-expanded="false" onclick="togglePlatformMenu(event)">
               <img id="triggerIcon" src="" alt="">
@@ -61,7 +61,7 @@
           </div>
           <input type="text" id="portSearch" data-player-search class="search-input" placeholder="Enter username (e.g. litphoenix)" spellcheck="false" autocomplete="off" onkeydown="if(event.key==='Enter') goToSearch()">
         </div>
-        <button class="search-btn" onclick="goToSearch()">Search</button>
+        <button class="search-btn" data-snow="more" onclick="goToSearch()">Search</button>
       </div>
       <div id="portStatus" class="port-status" aria-live="polite"></div>
       <div id="portError" style="color: var(--red); margin-bottom: 20px; font-size: 14px; font-weight: 600; display:none;"></div>
@@ -96,27 +96,35 @@
         <div class="mini-lb-dots" id="miniLbDots"></div>
       </div>
 
+      <!-- Trailer: only a picture until it is pressed, so nothing loads from YouTube before that -->
+      <div class="trailer" id="trailer" data-snow="more">
+        <a class="trailer-open" id="trailerOpen" href="https://www.youtube.com/watch?v=MrSQXjH-vk4" target="_blank" rel="noopener">
+          <span class="trailer-pic"><img src="img/trailer/thumb.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></i></span>
+          <span class="trailer-text"><b>New here? Watch the trailer</b><span>Everything LitStats can do, and a hint about what's in the shadows.</span></span>
+        </a>
+      </div>
+
       <!-- Available Tools & Resources Showcase -->
       <div class="showcase-wrapper">
         <div class="showcase-header">
           <span class="showcase-title">Leaderboards & Standings</span>
         </div>
         <div class="showcase-grid">
-          <a href="ranking" class="tool-tile">
+          <a href="ranking" class="tool-tile" data-snow>
             <img src="img/mm/iron_sword.png" alt="Ranking">
             <div class="tool-info">
               <span class="tool-name">Ranking</span>
               <span class="tool-desc">Overall player scores across Hypixel</span>
             </div>
           </a>
-          <a href="aplb" class="tool-tile">
-            <img src="img/diamond_block.png" alt="AP Leaderboard">
+          <a href="aplb" class="tool-tile" data-snow>
+            <img src="img/diamond_block.png" alt="">
             <div class="tool-info">
-              <span class="tool-name">AP Leaderboard</span>
+              <span class="tool-name">Achievements Leaderboard</span>
               <span class="tool-desc">Global, country and max games rankings</span>
             </div>
           </a>
-          <a href="questlb" class="tool-tile">
+          <a href="questlb" class="tool-tile" data-snow>
             <img src="img/xp.png" alt="Quest Leaderboard">
             <div class="tool-info">
               <span class="tool-name">Quest Leaderboard</span>
@@ -129,28 +137,28 @@
           <span class="showcase-title">Tools</span>
         </div>
         <div class="showcase-grid">
-          <a href="ap" class="tool-tile">
+          <a href="ap" class="tool-tile" data-snow>
             <img src="img/diamond.png" alt="AP Tracker">
             <div class="tool-info">
               <span class="tool-name">AP Tracker</span>
               <span class="tool-desc">Every achievement, tier progress & player comparison</span>
             </div>
           </a>
-          <a href="quest" class="tool-tile">
+          <a href="quest" class="tool-tile" data-snow>
             <img src="img/book.png" alt="Quest Tracker">
             <div class="tool-info">
               <span class="tool-name">Quest Tracker</span>
               <span class="tool-desc">Daily & weekly quests, history & top questers</span>
             </div>
           </a>
-          <a href="armor" class="tool-tile">
+          <a href="armor" class="tool-tile" data-snow>
             <img src="https://api.minecraftitems.xyz/api/item/diamond_chestplate?size=2&glint=false" alt="Armor Checker">
             <div class="tool-info">
               <span class="tool-name">Armor Checker</span>
               <span class="tool-desc">Damage blocked & hits survived for any armor set</span>
             </div>
           </a>
-          <a href="#" class="tool-tile" id="shadowTile" aria-label="???">
+          <a href="#" class="tool-tile" data-snow id="shadowTile" aria-label="???">
             <img src="img/skywars/bedrock.png" alt="">
             <div class="tool-info">
               <span class="tool-name">???</span>
@@ -163,35 +171,35 @@
           <span class="showcase-title">Game Utilities</span>
         </div>
         <div class="showcase-grid">
-          <a href="bedwars.html" class="tool-tile">
-            <img src="img/games/BedWars-64.png" alt="Dreamfeast">
+          <a href="bedwars.html" class="tool-tile" data-snow>
+            <img src="img/games/BedWars-64.png" alt="Bed Wars">
             <div class="tool-info">
-              <span class="tool-name">Dreamfeast</span>
-              <span class="tool-desc">Bed Wars Dreamfeast tracker</span>
+              <span class="tool-name">Bed Wars</span>
+              <span class="tool-desc">Stats, Dreamfeast tree & Slumber Hotel</span>
             </div>
           </a>
-          <a href="skywars.html" class="tool-tile">
+          <a href="skywars.html" class="tool-tile" data-snow>
             <img src="img/games/Skywars-64.png" alt="Angel's Descent">
             <div class="tool-info">
               <span class="tool-name">Angel's Descent</span>
               <span class="tool-desc">SkyWars tree, opal upgrades & progression</span>
             </div>
           </a>
-          <a href="mm.html" class="tool-tile">
+          <a href="mm.html" class="tool-tile" data-snow>
             <img src="img/games/MurderMystery-64.png" alt="Descent Into Madness">
             <div class="tool-info">
               <span class="tool-name">Descent Into Madness</span>
               <span class="tool-desc">Murder Mystery tracker & progression</span>
             </div>
           </a>
-          <a href="megawalls.html" class="tool-tile">
+          <a href="megawalls.html" class="tool-tile" data-snow>
             <img src="img/games/MegaWalls-64.png" alt="Mega Walls">
             <div class="tool-info">
               <span class="tool-name">Mega Walls</span>
               <span class="tool-desc">Class stats, prestige progress & 3D skins</span>
             </div>
           </a>
-          <a href="blitz.html" class="tool-tile">
+          <a href="blitz.html" class="tool-tile" data-snow>
             <img src="img/games/SG-64.png" alt="Blitz Kits">
             <div class="tool-info">
               <span class="tool-name">Blitz Kits</span>
@@ -207,6 +215,6 @@
   <div class="bottom-fade"></div>
 
   <script src="assets/js/global.js?v=bc1dffeb"></script>
-  <script src="assets/js/home.js?v=362bef65"></script>
+  <script src="assets/js/home.js?v=f0fdb497"></script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+/* the unlock tree as the picture on its button (skywars-panels.js) */
+window.angelTreeArt = (live) => StatKit.treeArt(menuConfig.data.map((x, i) => (x && x.apiKey ? i : -1)).filter((i) => i >= 0), menuConfig.cols, (i) => (live && menuConfig.data[i].isLocked ? 'lock' : 'own'));
 /* angel.js: page script for skywars.html (moved out of the HTML so browsers can cache it). Loaded at the same spot, so it runs exactly as before. */
 let isMultiSelect = false;
 let selectedNodes = new Set();
@@ -211,54 +213,41 @@ function formatPlaytime(seconds) {
   return str;
 }
 
+const skyView = { coal: false, opals: 0 };
+/** Opals an item still costs. A tiered upgrade is bought one tier at a time, so its first tier is what opens the way. */
+const costOf = (it) => (it.maxTier ? Math.floor(it.opalCost / it.maxTier) : it.opalCost || 1);
+const isNode = (it) => !!(it && it.apiKey);
+const around = (i) => { const c = menuConfig.cols, x = i % c; return [i - c, i + c, x > 0 ? i - 1 : -1, x < c - 1 ? i + 1 : -1].filter((k) => isNode(menuConfig.data[k])); };
+const canUnlock = (i) => isLivePlayerLoaded && menuConfig.data[i].isLocked && (i === 4 || around(i).some((k) => !menuConfig.data[k].isLocked));
+
 function renderGrid() {
   const grid = document.getElementById('menu-grid');
   grid.style.setProperty('--cols', menuConfig.cols);
   grid.style.setProperty('--rows', menuConfig.rows);
-  
   let html = '';
-  const totalSlots = menuConfig.cols * menuConfig.rows;
-  
-  for (let i = 0; i < totalSlots; i++) {
-    const item = menuConfig.data[i];
-    if (!item) {
-      html += `<div class="slot" data-index="${i}"></div>`;
-    } else {
-      let texture = item.texture;
-      if (item.isLocked && item.isCosmetic) {
-        texture = "img/skywars/coal_block.png";
-      } else if (!item.isLocked && item.texture) {
-        texture = item.texture;
-      } else {
-        texture = MCEngine.getApiFallback(item);
-      }
-      
-      const slotHtml = MCEngine.makeSlotHtml(item, texture);
-      html += slotHtml.replace('<div class="slot', `<div class="slot" data-index="${i}"`);
-    }
+  for (let i = 0; i < menuConfig.cols * menuConfig.rows; i++) {
+    const item = menuConfig.data[i], at = `data-index="${i}"`;
+    if (!item || item.id === 'black_stained_glass_pane') { html += `<div class="slot bw-void" ${at}></div>`; continue; }
+    const hide = item.isLocked && skyView.coal, next = isNode(item) && canUnlock(i);
+    const cls = !isLivePlayerLoaded || !isNode(item) ? '' : !item.isLocked ? 'bw-own' : next ? (costOf(item) > skyView.opals ? 'bw-next bw-short' : 'bw-next') : 'bw-lock';
+    const texture = hide ? (item.isCosmetic ? 'img/skywars/coal_block.png' : MCEngine.getApiFallback({ id: 'coal' })) : getBaseItemTextureUrl(i, item);
+    html += MCEngine.makeSlotHtml(item, texture, null, { cls: cls + (hide ? ' bw-coal' : ''), attrs: isNode(item) ? at + ` tabindex="0" role="button" aria-label="${String(item.baseTitle).replace(/"/g, '&quot;')}"` : at });
   }
   grid.innerHTML = html;
   updateSelectedVisuals();
 }
 
 function updateSelectedVisuals() {
-  document.querySelectorAll('.slot').forEach(el => {
-    const idx = parseInt(el.getAttribute('data-index'));
-    el.classList.remove('target-node', 'path-node');
-    if (selectedNodes.has(idx)) {
-        el.classList.add('target-node');
-    } else if (currentPathNodes.has(idx)) {
-        el.classList.add('path-node');
-    }
+  document.querySelectorAll('#menu-grid .slot').forEach((el) => {
+    const idx = +el.dataset.index, pick = selectedNodes.has(idx);
+    el.classList.toggle('target-node', pick); el.classList.toggle('path-node', !pick && currentPathNodes.has(idx));
   });
 }
 
+/** Lets go of everything picked. The panel then shows what can be unlocked next. */
 function closePathPanel() {
-  const panel = document.getElementById('path-side-panel');
-  if (panel) panel.style.display = 'none';
-  selectedNodes.clear();
-  currentPathNodes.clear();
-  updateSelectedVisuals();
+  selectedNodes.clear(); currentPathNodes.clear();
+  updateSelectedVisuals(); renderPathPanel([]);
 }
 
 function getBaseItemTextureUrl(idx, item) {
@@ -270,11 +259,6 @@ function getBaseItemTextureUrl(idx, item) {
 function handleSlotClick(index) {
   const targetItem = menuConfig.data[index];
   if (!targetItem || !targetItem.apiKey) return;
-
-  if (isLivePlayerLoaded && !targetItem.isLocked) {
-    renderUnlockedPanel(index, targetItem);
-    return;
-  }
 
   if (isMultiSelect) {
     if (selectedNodes.has(index)) {
@@ -297,35 +281,6 @@ function handleSlotClick(index) {
   }
 
   calculateCombinedPaths();
-}
-
-function renderUnlockedPanel(index, item) {
-  const panel = document.getElementById('path-side-panel');
-  const targetNameEl = document.getElementById('path-target-name');
-  const stepsContainer = document.getElementById('path-steps-container');
-  const totalCostEl = document.getElementById('path-total-cost');
-
-  const textureUrl = getBaseItemTextureUrl(index, item);
-
-  targetNameEl.innerHTML = `
-    <div class="path-header-badge">
-      <img src="${textureUrl}" alt="" onerror="this.src='img/diamond.png'">
-      <div style="overflow:hidden;">
-        <div class="path-header-title">${item.baseTitle || 'Unlocked Item'}</div>
-        <div style="font-size:11px; color:var(--text-2);">${item.isCosmetic ? 'Cosmetic' : 'Perk / Upgrade'}</div>
-      </div>
-    </div>
-  `;
-
-  stepsContainer.innerHTML = `
-    <div class="path-unlocked-tag">✓ Already Unlocked</div>
-    <div style="font-size:12px; color:var(--text-2); padding: 6px 2px; text-align:center;">
-      This upgrade is already active on this profile.
-    </div>
-  `;
-
-  totalCostEl.textContent = '0 Opals';
-  panel.style.display = 'flex';
 }
 
 function calculateCombinedPaths() {
@@ -421,8 +376,8 @@ function calculateCombinedPaths() {
 
   if (!anyLocked && isLivePlayerLoaded) {
       currentPathNodes.clear();
-      const idx = Array.from(selectedNodes)[0];
-      renderUnlockedPanel(idx, menuConfig.data[idx]);
+      updateSelectedVisuals();
+      renderPathPanel([]);
   } else {
       // Sort remaining required nodes by their global depth to ensure strict top-down topological order
       let sortedRemaining = Array.from(allRemaining).sort((a,b) => globalDepths[a] - globalDepths[b]);
@@ -432,56 +387,29 @@ function calculateCombinedPaths() {
   }
 }
 
-function renderPathPanel(pathIndices) {
-  const panel = document.getElementById('path-side-panel');
-  const targetNameEl = document.getElementById('path-target-name');
-  const stepsContainer = document.getElementById('path-steps-container');
-  const totalCostEl = document.getElementById('path-total-cost');
+const skyIcon = (i) => `<img src="${getBaseItemTextureUrl(i, menuConfig.data[i])}" alt="" onerror="this.src='img/diamond.png'">`;
+const opals = (v) => `${v.toLocaleString()} ${v === 1 ? 'opal' : 'opals'}`;
+const stepHTML = (i, n) => { const it = menuConfig.data[i]; return `<button type="button" class="bw-step" data-go="${i}">${skyIcon(i)}<span><b>${n ? n + '. ' : ''}${it.baseTitle}${it.maxTier && n ? ' I' : ''}</b><small class="t-opal">${opals(costOf(it))}</small></span></button>`; };
 
-  let titleStr = "Selected Upgrade";
-  let imgStr = "img/diamond.png";
-  if(selectedNodes.size === 1) {
-      const idx = Array.from(selectedNodes)[0];
-      const item = menuConfig.data[idx];
-      titleStr = item.baseTitle || 'Selected Upgrade';
-      imgStr = getBaseItemTextureUrl(idx, item);
-  } else {
-      titleStr = `${selectedNodes.size} Items Selected`;
+function renderPathPanel(path) {
+  const box = document.getElementById('path-side-panel'), picks = [...selectedNodes];
+  if (!picks.length) {
+    const next = isLivePlayerLoaded ? menuConfig.data.map((it, i) => (isNode(it) && canUnlock(i) ? i : -1)).filter((i) => i >= 0).sort((a, b) => costOf(menuConfig.data[a]) - costOf(menuConfig.data[b])).slice(0, 5) : [];
+    box.innerHTML = `<h2 class="bw-h">Route</h2>${isLivePlayerLoaded && !next.length ? '<p class="bw-note">Everything is unlocked. Nothing left to plan.</p>'
+      : `<p class="bw-note">Click an item in the tree to see every step to it and what it costs.</p>${next.length ? `<h3 class="bw-sub">Cheapest next unlocks</h3><div class="bw-steps">${next.map((i) => stepHTML(i)).join('')}</div>` : ''}`}`;
+    return;
   }
+  const one = picks.length === 1 ? menuConfig.data[picks[0]] : null, need = path.reduce((t, i) => t + costOf(menuConfig.data[i]), 0), have = skyView.opals;
+  box.innerHTML = `
+    <div class="bw-h-row"><h2 class="bw-h">Route</h2><button type="button" class="bw-x" data-act="close" aria-label="Close route">✕</button></div>
+    <div class="bw-target">${one ? skyIcon(picks[0]) : ''}<div><b>${one ? one.baseTitle : `${picks.length} items picked`}</b><span>${path.length ? `${path.length} step${path.length === 1 ? '' : 's'} to go` : 'Already unlocked'}</span></div></div>
+    ${path.length ? `<div class="bw-steps">${path.map((i, n) => stepHTML(i, n + 1)).join('')}</div>
+    <h3 class="bw-sub">Total${isLivePlayerLoaded ? ' (have / need)' : ''}</h3><div class="bw-line"><span>Opals</span><b class="t-opal">${isLivePlayerLoaded ? `<small class="${have >= need ? 'ok' : ''}">${Math.min(have, need).toLocaleString()} / </small>` : ''}${need.toLocaleString()}</b></div>` : ''}`;
+}
 
-  targetNameEl.innerHTML = `
-    <div class="path-header-badge">
-      <img src="${imgStr}" alt="" onerror="this.src='img/diamond.png'">
-      <div style="overflow:hidden;">
-        <div class="path-header-title">${titleStr}</div>
-        <div style="font-size:11px; color:var(--text-2);">${pathIndices.length} step${pathIndices.length === 1 ? '' : 's'} away</div>
-      </div>
-    </div>
-  `;
-
-  let totalOpals = 0;
-  let stepsHtml = '';
-
-  pathIndices.forEach((idx, stepNum) => {
-    const it = menuConfig.data[idx];
-    const cost = it.maxTier ? Math.floor(it.opalCost / it.maxTier) : (it.opalCost || 1);
-    totalOpals += cost;
-    const stepTexture = getBaseItemTextureUrl(idx, it);
-
-    stepsHtml += `
-      <div class="path-step-item">
-        <div class="path-step-left">
-          <img class="path-step-img" src="${stepTexture}" alt="" onerror="this.src='img/diamond.png'">
-          <span class="path-step-name">${stepNum + 1}. ${it.baseTitle}${it.maxTier ? ' I' : ''}</span>
-        </div>
-        <span class="path-step-cost">${cost} Opal${cost > 1 ? 's' : ''}</span>
-      </div>
-    `;
-  });
-
-  stepsContainer.innerHTML = stepsHtml;
-  totalCostEl.textContent = `${totalOpals} Opal${totalOpals > 1 ? 's' : ''}`;
-  panel.style.display = 'flex';
+/** The panel on the left. rows = [label, value, colour]; part = 0 to 1 draws the bar. */
+function renderSide(title, rows, part) {
+  document.getElementById('stats-side-panel').innerHTML = `<h2 class="bw-h">${title}</h2>${part === undefined ? '' : `<i class="bw-bar"><i style="width:${(part * 100).toFixed(1)}%"></i></i>`}${rows.map(([l, v, tone]) => StatKit.line(l, v, tone)).join('')}`;
 }
 
 function resetToDefault() {
@@ -502,48 +430,20 @@ function resetToDefault() {
     }
   });
 
-  const defaultCard = document.getElementById('default-info-card');
   const summaryPanel = document.getElementById('player-summary-panel');
-  if (defaultCard) defaultCard.style.display = 'flex';
   if (summaryPanel) summaryPanel.style.display = 'none';
 
-  const sideTitle = document.getElementById('side-panel-title');
-  if (sideTitle) sideTitle.textContent = "Tree Overview";
-
-  const setLbl = (id, text) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
-
-  setLbl('lbl-1', 'Total Opal Cost');
-  setLbl('lbl-2', 'Items');
-  setLbl('lbl-3', 'Upgrades');
-  setLbl('lbl-4', 'Perks');
-  setLbl('lbl-5', 'Cosmetics');
-  setLbl('lbl-6', 'Highest Corruption');
-
-  document.getElementById('row-7').style.display = 'none';
-  document.getElementById('row-8').style.display = 'none';
-
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val;
-  };
-
-  setVal('sw-wins', '293');
-  setVal('sw-kills', '31');
-  setVal('sw-kdr', '10');
-  setVal('sw-wlr', '9');
-  setVal('sw-heads', '12');
-  setVal('sw-tokens', '14%');
+  skyView.opals = 0;
+  renderSide('The whole tree', [['Opals it costs', 293, 'opal'], ['Items', 31], ['Upgrades', 10], ['Perks', 9], ['Cosmetics', 12, 'potion'], ['Highest corruption', '14%', 'head']]);
 
   const statusEl = document.getElementById('search-status');
   if (statusEl) {
-    statusEl.textContent = "Previewing all max unlocked items";
+    statusEl.textContent = "Search a player to see their SkyWars";
     statusEl.className = "status-gray";
   }
 
   renderGrid();
+  SkyPanels.render(null);
 }
 
 async function fetchPlayerUnlocks(searchTerm) {
@@ -556,14 +456,14 @@ async function fetchPlayerUnlocks(searchTerm) {
   }
 
   if (typeof window.showLoader === 'function') {
-    window.showLoader("Loading Angel's Descent...");
+    window.showLoader("Loading SkyWars...");
   }
 
   try {
     const data = await LitAPI.player(searchTerm);   // one request; friendly errors (not found, Hypixel down, rate limit)
 
     isLivePlayerLoaded = true;
-    history.replaceState(null, '', '?player=' + encodeURIComponent(data.username)); // keeps the URL shareable
+    skyTabs.loaded(data.username); // keeps the URL shareable
 
     const swPackages = (data.angelsDescent?.packages || []).map(p => p.toLowerCase());
     const swStats = data.angelsDescent?.stats || {};
@@ -599,39 +499,14 @@ async function fetchPlayerUnlocks(searchTerm) {
       }
     }
 
-    const sideTitle = document.getElementById('side-panel-title');
-    if (sideTitle) sideTitle.textContent = "SkyWars Summary";
-
-    const setLbl = (id, text) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = text;
-    };
-
-    setLbl('lbl-1', 'Wins');
-    setLbl('lbl-2', 'Kills');
-    setLbl('lbl-3', 'KDR');
-    setLbl('lbl-4', 'WLR');
-    setLbl('lbl-5', 'Heads');
-    setLbl('lbl-6', 'Tokens');
-    setLbl('lbl-7', 'Potions Brewed');
-    setLbl('lbl-8', 'Playtime');
-
-    document.getElementById('row-7').style.display = 'flex';
-    document.getElementById('row-8').style.display = 'flex';
-
     const setVal = (id, val) => {
       const el = document.getElementById(id);
       if (el) el.textContent = val;
     };
 
-    setVal('sw-wins', (data.angelsDescent?.wins || 0).toLocaleString());
-    setVal('sw-kills', (data.angelsDescent?.kills || 0).toLocaleString());
-    setVal('sw-kdr', data.angelsDescent?.kdr || "0.00");
-    setVal('sw-wlr', data.angelsDescent?.wlr || "0.00");
-    setVal('sw-heads', (data.angelsDescent?.heads || 0).toLocaleString());
-    setVal('sw-tokens', (data.angelsDescent?.tokens || 0).toLocaleString());
-    setVal('sw-potions', (data.angelsDescent?.potionsBrewed || 0).toLocaleString());
-    setVal('sw-playtime', formatPlaytime(data.angelsDescent?.timePlayed || 0));
+    const deaths = data.rawStats?.SkyWars || {}, wins = data.angelsDescent?.wins || 0, kills = data.angelsDescent?.kills || 0;
+    setVal('pill-wins', wins.toLocaleString()); setVal('pill-kills', kills.toLocaleString());
+    [['pill-kdr', 'sw-kdr', kills, deaths.deaths || 0], ['pill-wlr', 'sw-wlr', wins, deaths.losses || 0]].forEach(([id, kind, a, b]) => { const el = document.getElementById(id), c = StatKit.good.cell(kind, a, b); if (el) { el.textContent = c.text; el.className = StatKit.good(kind, a / (b || 1)); } });
 
     let totalOpalsSpent = 0;
 
@@ -701,25 +576,21 @@ async function fetchPlayerUnlocks(searchTerm) {
       }
     });
 
-    const pillOpals = document.getElementById('pill-opals');
-    if (pillOpals) {
-      pillOpals.innerHTML = `<span style="color:var(--stat-blue)">${userOpals.toLocaleString()}</span> <span style="color:var(--text-3, var(--text-2))">(${totalOpalsSpent.toLocaleString()} Spent)</span>`;
-    }
-    setVal('pill-coins', userCoins.toLocaleString());
-    setVal('pill-souls', userSouls.toLocaleString());
-    setVal('pill-corruption', `${userCorruption}%`);
+    setVal('pill-coins', userCoins.toLocaleString()); setVal('pill-souls', userSouls.toLocaleString());
+    const nodes = menuConfig.data.filter(i => i && i.apiKey), owned = nodes.filter(i => !i.isLocked).length;
+    skyView.opals = userOpals;
+    renderSide('This player', [['Unlocked', `${owned} <small>/ ${nodes.length}</small>`], ['Opals to spend', userOpals, 'opal'], ['Opals spent', totalOpalsSpent, 'opal'], ['Corruption', `${userCorruption}%`, 'head'], ['Potions brewed', data.angelsDescent?.potionsBrewed || 0, 'potion']], owned / nodes.length);
+    SkyPanels.render(data, { owned, total: nodes.length, opals: userOpals });
     
-    const defaultCard = document.getElementById('default-info-card');
     const summaryPanel = document.getElementById('player-summary-panel');
-    if (defaultCard) defaultCard.style.display = 'none';
     if (summaryPanel) summaryPanel.style.display = 'flex';
 
     if (statusEl) {
-      statusEl.textContent = `Showing Angel's Descent unlocks for ${data.username}`;
+      statusEl.textContent = `Showing ${data.username}`;
       statusEl.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(data.fetchedAt));
       statusEl.className = "status-green";
     }
-    renderGrid();
+    renderGrid(); renderPathPanel([]);
 
   } catch (e) {
     if (statusEl) {
@@ -733,49 +604,23 @@ async function fetchPlayerUnlocks(searchTerm) {
   }
 }
 
-let angelTour = null;
-if (typeof LitTour !== 'undefined') {
-  angelTour = new LitTour('angel', [
-    {
-      target: '#player-input',
-      title: 'Search Player',
-      desc: 'Enter any username or UUID to inspect live tree unlocks, Opals spent, and stats.',
-      position: 'bottom'
-    },
-    {
-      target: '#stats-side-panel',
-      title: 'Tree & Player Stats',
-      desc: "Displays total Angel's Descent tree costs by default, and switches to live SkyWars summary stats when loaded.",
-      position: 'top'
-    },
-    {
-      target: '.slot[data-index="11"]',
-      title: 'Click to Pathfind',
-      desc: 'Click Tenacity to calculate its shortest unlock path!',
-      position: 'top',
-      interactive: true,
-      pad: 4,
-      onShow: () => closePathPanel()
-    }
-  ]);
-}
+const skyTabs = StatKit.tabs(['stats', 'prestige', 'descent'], 'stats', () => { if (typeof MCEngine !== 'undefined') MCEngine.hideTooltip(); window.dispatchEvent(new Event('resize')); });
+const angelTour = typeof LitTour === 'undefined' ? null : new LitTour('angel', () => (skyTabs.active === 'prestige' ? [
+  { target: '#tab-prestige .bw-panel', title: 'Kit prestiges', desc: 'Every kit they have played, the closest to its next prestige first.' },
+] : skyTabs.active === 'stats' ? [
+  { target: '#player-input', title: 'Search a player', desc: 'Any username or UUID. Their wins, kills and every mode show up here.' },
+  { target: '.st-door', title: "Angel's Descent", desc: 'The unlock tree: what each step costs and what is still missing.' },
+  { target: '#every-mode', title: 'Every mode', desc: 'Solo and Doubles are also split into Normal and Insane.' },
+] : [
+  { target: '#menu-grid', title: 'Plan a route', desc: 'Click any locked item to see each step to it and the opals it takes. Click it again to let go.', onShow: () => closePathPanel() },
+  { target: '#stats-side-panel', title: 'What it adds up to', desc: 'The cost of the whole tree. With a player loaded: their opals, what they spent and how much is unlocked.' },
+]));
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('display-title').innerText = menuConfig.title;
+  skyTabs.open(new URLSearchParams(location.search).get('tab') || 'stats');
+  document.getElementById('how-btn').addEventListener('click', () => angelTour?.start(true));
   resetToDefault();
-
-  document.getElementById('path-settings-btn').addEventListener('click', (e) => {
-      const menu = document.getElementById('path-settings-menu');
-      menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
-      e.stopPropagation();
-  });
-
-  document.addEventListener('click', (e) => {
-      const menu = document.getElementById('path-settings-menu');
-      if(menu && e.target.id !== 'path-settings-btn' && !menu.contains(e.target)) {
-          menu.style.display = 'none';
-      }
-  });
 
   document.getElementById('toggle-multiselect').addEventListener('change', (e) => {
       isMultiSelect = e.target.checked;
@@ -788,6 +633,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
   });
 
+  document.getElementById('toggle-coal').addEventListener('change', (e) => { skyView.coal = e.target.checked; renderGrid(); });
+  document.getElementById('path-side-panel').addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="close"]')) return closePathPanel();
+    const go = e.target.closest('[data-go]'); if (go && !selectedNodes.has(+go.dataset.go)) handleSlotClick(+go.dataset.go);
+  });
+  document.getElementById('menu-grid').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const s = e.target.closest('.slot[tabindex]'); if (s) { e.preventDefault(); handleSlotClick(+s.dataset.index); } });
+
   document.getElementById('search-btn').addEventListener('click', () => {
     const val = document.getElementById('player-input').value.trim();
     fetchPlayerUnlocks(val);
@@ -795,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('reset-btn').addEventListener('click', () => {
     document.getElementById('player-input').value = '';
-    resetToDefault();
+    resetToDefault(); skyTabs.loaded();
   });
 
   document.getElementById('player-input').addEventListener('keydown', e => {
@@ -826,7 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   setTimeout(() => {
     if (angelTour && !urlPlayer) angelTour.start(false);   // don't show the tour over a loaded player
-  }, 600);
+  }, 1500);
 });
 
 document.addEventListener('tt-format', (e) => {

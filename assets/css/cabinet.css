@@ -959,7 +959,7 @@ html[data-theme="light"] .ana-dates input, html[data-theme="cherry"] .ana-dates 
 #pinned-player-container { cursor: pointer; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; transition: 0.2s; white-space: nowrap; }
 #pinned-player-container:hover { border-color: var(--accent); }
 #toggle-completed-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
-.fancy-bar { background: linear-gradient(90deg, var(--accent), #ff8c00, var(--accent)); background-size: 200% 100%; animation: shimmerBar 3s infinite linear; box-shadow: 0 0 10px var(--accent-soft), inset 0 2px 4px rgba(255,255,255,0.3); position: relative; }
+.fancy-bar { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #ffd000), var(--accent)); background-size: 200% 100%; animation: shimmerBar 3s infinite linear; box-shadow: 0 0 10px var(--accent-soft), inset 0 2px 4px rgba(255,255,255,0.3); position: relative; }
 .fancy-bar::after { content: ''; position: absolute; top:0; left:0; right:0; bottom:0; background: linear-gradient(45deg, rgba(255,255,255,0.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.15) 75%, transparent 75%, transparent); background-size: 16px 16px; animation: moveStripes 1s linear infinite; border-radius: 6px; }
 @keyframes moveStripes { 0% {background-position: 0 0;} 100% {background-position: 16px 0;} }
 @keyframes shimmerBar { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }

@@ -1,11 +1,5 @@
-/* bedwars.js: page script for bedwars.html (moved out of the HTML so browsers can cache it). Loaded at the same spot, so it runs exactly as before. */
-let isMultiSelect = false;
-let showRawMats = false;
-let selectedNodes = new Set();
-let currentPathNodes = new Set();
-
-const defaultDiamondImg = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '';
-
+/* bedwars.js: the Bed Wars page: tabs, player loading, and the Dreamfeast tree. The trades table, Slumber Hotel and Stats
+   tabs are in bedwars-panels.js. Everything comes from the one /api/player answer. */
 const glass = { "id": "black_stained_glass_pane", "texture": "img/bedwars/black_stained_glass_pane.png", "rawName": "&r", "baseLore": "", "enchanted": false, "isLocked": false, "apiKey": "glass" };
 
 const menuConfig = {
@@ -27,9 +21,9 @@ const menuConfig = {
     { "id": "cauldron", "texture": "img/bedwars/cauldron.png", "apiKey": "feastfoods_cauldron", "rawName": "&aFeastfoods", "baseLore": "&8Edible Dreams\n\n&7Cooked up in the &9Midnight Crucible&7,\n&6Feastfoods &7allow you to progress\n&7through the &dDreamfeast&7.\n\n&7You have:\n&c{SOUL_SALSA} Jars of Soul Salsa\n&6{NIGHTMARE_NOODLES} Bowls of Nightmare Noodles\n&e{TICKET_TARTS} Ticket Tarts\n&a{SNORING_NACHOS} Snoring Nachos\n&d{DREAMCAKES} Dreamcakes\n\n&eClick to teleport!", "enchanted": false }, 
     glass, null, null, null,
     { "id": "carrot", "texture": "img/bedwars/carrot.png", "apiKey": "dream_of_animals", "costVal": 10, "rawCost": "&e10 Ticket Tarts", "baseTitle": "Dream of Animals", "rawName": "&aDream of Animals", "baseLore": "&8Feast Extension\n\n&7Unlocks animal related cosmetics.", "enchanted": false },
-    { "id": "beef", "texture": "img/bedwars/beef.png", "apiKey": "animal_beef", "rawCost": "&d5 Dreamcakes", "baseTitle": "Cow Pyramid Shopkeeper Skin", "rawName": "&aCow Pyramid Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Has gone unexplained by physicists\n&7and mathematicians alike for years.", "enchanted": false },
-    { "id": "egg", "texture": "img/bedwars/egg.png", "apiKey": "animal_egg_1", "rawCost": "&d10 Dreamcakes", "baseTitle": "Chicken Apocalypse Victory Dance", "rawName": "&aChicken Apocalypse Victory Dance", "baseLore": "&8New Cosmetic\n\n&7Tons of chickens, lots of eggs, it's\n&7the end of the world unless you like\n&7chicken.\n&8(Originally from Tournament Hall)", "enchanted": false },
-    { "id": "egg", "texture": "img/bedwars/egg.png", "apiKey": "animal_egg_2", "rawCost": "&d20 Dreamcakes", "baseTitle": "Cluck Stack Shopkeeper Skin", "rawName": "&aCluck Stack Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7An entirely explainable phenomenon\n&7by our current understanding of\n&7science.\n&8(Originally from Tournament Hall)", "stack": 5, "enchanted": false },
+    { "id": "beef", "texture": "img/bedwars/beef.png", "apiKey": "npcskin_cow_pyramid", "rawCost": "&d5 Dreamcakes", "baseTitle": "Cow Pyramid Shopkeeper Skin", "rawName": "&aCow Pyramid Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Has gone unexplained by physicists\n&7and mathematicians alike for years.", "enchanted": false },
+    { "id": "egg", "texture": "img/bedwars/egg.png", "apiKey": "victorydance_chicken_apocalypse", "rawCost": "&d10 Dreamcakes", "baseTitle": "Chicken Apocalypse Victory Dance", "rawName": "&aChicken Apocalypse Victory Dance", "baseLore": "&8New Cosmetic\n\n&7Tons of chickens, lots of eggs, it's\n&7the end of the world unless you like\n&7chicken.\n&8(Originally from Tournament Hall)", "enchanted": false },
+    { "id": "egg", "texture": "img/bedwars/egg.png", "apiKey": "npcskin_cluck_stack", "rawCost": "&d20 Dreamcakes", "baseTitle": "Cluck Stack Shopkeeper Skin", "rawName": "&aCluck Stack Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7An entirely explainable phenomenon\n&7by our current understanding of\n&7science.\n&8(Originally from Tournament Hall)", "stack": 5, "enchanted": false },
 
     glass, glass,
     { "id": "lime_wool", "texture": "img/bedwars/lime_wool.png", "apiKey": "challenge_no_dreaming", "rawCost": "&625 Bowls of Nightmare Noodles", "baseTitle": "No Dreaming", "rawName": "&aNo Dreaming", "baseLore": "&8New Challenge\n\n&7A new Bed Wars Challenge:\n &61. &7If you kill a player before their\n &7bed is broken, you'll fail the\n &7challenge\n &62. &7If you die for any reason, you\n &7fail the challenge\n\n&6Reward:\n &8- &cEvil Laugh Death Cry", "enchanted": false },
@@ -44,14 +38,14 @@ const menuConfig = {
 
     glass, glass, null, null, null,
     { "id": "nether_star", "texture": "img/bedwars/nether_star.png", "apiKey": "dream_of_prestige_stars", "costVal": 25, "rawCost": "&e25 Ticket Tarts", "baseTitle": "Dream of Prestige Stars", "rawName": "&aDream of Prestige Stars", "baseLore": "&8Feast Extension\n\n&7Unlocks selectable prestige stars.", "enchanted": false },
-    { "id": "prismarine_shard", "texture": "img/bedwars/prismarine_shard.png", "apiKey": "prestige_star_four_pointed", "rawCost": "&a15 Snoring Nachos\n&d15 Dreamcakes", "baseTitle": "Four-Pointed Prestige Star", "rawName": "&aFour-Pointed Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n&7Preview: &c[&61&e7&a6&b2&d★&5] &7→ &c[&61&e7&a6&b2&d✦&5]", "enchanted": false },
-    { "id": "hopper", "texture": "img/bedwars/hopper.png", "apiKey": "prestige_star_hollow", "rawCost": "&a20 Snoring Nachos\n&d20 Dreamcakes", "baseTitle": "Hollow Prestige Star", "rawName": "&aHollow Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n&7Preview: &c[&61&e7&a6&b2&d★&5] &7→ &c[&61&e7&a6&b2&d✰&5]", "enchanted": false },
-    { "id": "oak_boat", "texture": "img/bedwars/oak_boat.png", "apiKey": "prestige_star_nautical", "rawCost": "&a30 Snoring Nachos\n&d30 Dreamcakes", "baseTitle": "Nautical Prestige Star", "rawName": "&aNautical Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n&7Preview: &c[&61&e7&a6&b2&d★&5] &7→ &c[&61&e7&a6&b2&d✯&5]", "enchanted": false },
+    { "id": "prismarine_shard", "texture": "img/bedwars/prismarine_shard.png", "apiKey": "star_four_pointed", "preview": "star:✦", "rawCost": "&a15 Snoring Nachos\n&d15 Dreamcakes", "baseTitle": "Four-Pointed Prestige Star", "rawName": "&aFour-Pointed Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
+    { "id": "hopper", "texture": "img/bedwars/hopper.png", "apiKey": "star_hollow", "preview": "star:✰", "rawCost": "&a20 Snoring Nachos\n&d20 Dreamcakes", "baseTitle": "Hollow Prestige Star", "rawName": "&aHollow Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
+    { "id": "oak_boat", "texture": "img/bedwars/oak_boat.png", "apiKey": "star_nautical", "preview": "star:✯", "rawCost": "&a30 Snoring Nachos\n&d30 Dreamcakes", "baseTitle": "Nautical Prestige Star", "rawName": "&aNautical Prestige Star", "baseLore": "&8New Cosmetic\n\n&7Customize the star icon in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
 
     glass, glass,
-    { "id": "barrier", "texture": "img/bedwars/barrier.png", "apiKey": "shopkeeper_the_everyman", "rawCost": "&a35 Snoring Nachos\n&c35 Jars of Soul Salsa", "baseTitle": "The Everyman Shopkeeper Skin", "rawName": "&aThe Everyman Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7To be everyone is to lack identity.", "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/charged_creeper.png", "apiKey": "shopkeeper_skin_2", "rawCost": "&a25 Snoring Nachos\n&c25 Jars of Soul Salsa", "baseTitle": "Invisible Shopkeeper Skin", "rawName": "&aInvisible Shopkeeper Skin", "baseLore": "&8Shopkeeper Cosmetic", "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/upside_down.png", "apiKey": "shopkeeper_you_upside_down", "rawCost": "&a20 Snoring Nachos\n&c20 Jars of Soul Salsa", "baseTitle": "You! Upside-Down Shopkeeper Skin", "rawName": "&aYou! Upside-Down Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Despite inversion, it's still You!", "enchanted": false },
+    { "id": "barrier", "texture": "img/bedwars/barrier.png", "apiKey": "npcskin_the_everyman", "rawCost": "&a35 Snoring Nachos\n&c35 Jars of Soul Salsa", "baseTitle": "The Everyman Shopkeeper Skin", "rawName": "&aThe Everyman Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7To be everyone is to lack identity.", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/charged_creeper.png", "apiKey": "npcskin_invisible", "rawCost": "&a25 Snoring Nachos\n&c25 Jars of Soul Salsa", "baseTitle": "Invisible Shopkeeper Skin", "rawName": "&aInvisible Shopkeeper Skin", "baseLore": "&8Shopkeeper Cosmetic", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/upside_down.png", "apiKey": "npcskin_you_upside_down", "rawCost": "&a20 Snoring Nachos\n&c20 Jars of Soul Salsa", "baseTitle": "You! Upside-Down Shopkeeper Skin", "rawName": "&aYou! Upside-Down Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Despite inversion, it's still You!", "enchanted": false },
     { "id": "villager_spawn_egg", "apiKey": "first_dream_of_shopkeeper_skins", "costVal": 30, "rawCost": "&e30 Ticket Tarts", "baseTitle": "First Dream of Shopkeeper Skins", "rawName": "&aFirst Dream of Shopkeeper Skins", "baseLore": "&8Feast Extension\n\n&7Unlocks new shopkeeper skin selections.", "enchanted": false },
     null, null, null,
 
@@ -74,9 +68,9 @@ const menuConfig = {
 
     glass, glass, null, null, null,
     { "id": "dark_oak_fence", "texture": "img/bedwars/dark_oak_fence.png", "apiKey": "dream_of_prestige_brackets", "costVal": 50, "rawCost": "&e50 Ticket Tarts", "baseTitle": "Dream of Prestige Brackets", "rawName": "&aDream of Prestige Brackets", "baseLore": "&8Feast Extension\n\n&7Lucid will dream up 3 new Prestige\n&7Brackets that can be purchased.", "enchanted": false },
-    { "id": "spruce_fence", "texture": "img/bedwars/spruce_fence.png", "apiKey": "prestige_bracket_parenthesis", "rawCost": "&c35 Jars of Soul Salsa\n&d35 Dreamcakes", "baseTitle": "Parenthesis Prestige Bracket", "rawName": "&aParenthesis Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n&7Preview: &c[&e1762&d★&c] &7→ &c(&e1762&d★&c)", "enchanted": false },
-    { "id": "oak_fence", "texture": "img/bedwars/oak_fence.png", "apiKey": "prestige_bracket_curly_brace", "rawCost": "&c40 Jars of Soul Salsa\n&d40 Dreamcakes", "baseTitle": "Curly Brace Prestige Bracket", "rawName": "&aCurly Brace Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n&7Preview: &c[&e1762&d★&c] &7→ &c{&e1762&d★&c}", "enchanted": false },
-    { "id": "birch_fence", "texture": "img/bedwars/birch_fence.png", "apiKey": "prestige_bracket_angled", "rawCost": "&c50 Jars of Soul Salsa\n&d50 Dreamcakes", "baseTitle": "Angled Prestige Bracket", "rawName": "&aAngled Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n&7Preview: &c[&e1762&d★&c] &7→ &c<&e1762&d★&c>", "enchanted": false },
+    { "id": "spruce_fence", "texture": "img/bedwars/spruce_fence.png", "apiKey": "prestige_bracket_parenthesis", "preview": "bracket:()", "rawCost": "&c35 Jars of Soul Salsa\n&d35 Dreamcakes", "baseTitle": "Parenthesis Prestige Bracket", "rawName": "&aParenthesis Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
+    { "id": "oak_fence", "texture": "img/bedwars/oak_fence.png", "apiKey": "prestige_bracket_curly_brace", "preview": "bracket:{}", "rawCost": "&c40 Jars of Soul Salsa\n&d40 Dreamcakes", "baseTitle": "Curly Brace Prestige Bracket", "rawName": "&aCurly Brace Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
+    { "id": "birch_fence", "texture": "img/bedwars/birch_fence.png", "apiKey": "prestige_bracket_angled", "preview": "bracket:<>", "rawCost": "&c50 Jars of Soul Salsa\n&d50 Dreamcakes", "baseTitle": "Angled Prestige Bracket", "rawName": "&aAngled Prestige Bracket", "baseLore": "&8New Cosmetic\n\n&7Customize the brackets in your\n&7prestige.\n\n{PREVIEW}", "enchanted": false },
 
     glass, glass,
     { "id": "feather", "texture": "img/bedwars/feather.png", "apiKey": "challenge_halved_and_doubled", "rawCost": "&655 Bowls of Nightmare Noodles", "baseTitle": "Halved & Doubled", "rawName": "&aHalved & Doubled", "baseLore": "&8New Challenge\n\n&7A new Bed Wars Challenge:\n &61. &7You deal half the damage and\n &7take double the damage\n &62. &7Items in the shop cost double and\n &7give half as much\n\n&6Reward:\n &8- &cYin & Yang Shopkeeper Skin\n &8- &cArrow Spiral Projectile Trail", "enchanted": false },
@@ -95,9 +89,9 @@ const menuConfig = {
 
     glass, glass, null, null, null,
     { "id": "activator_rail", "texture": "img/bedwars/activator_rail.png", "apiKey": "dream_of_prestige_formatting", "costVal": 70, "rawCost": "&e70 Ticket Tarts", "baseTitle": "Dream of Prestige Formatting", "rawName": "&aDream of Prestige Formatting", "baseLore": "&8Feast Extension\n\n&7Prestige badge format styles.", "enchanted": false },
-    { "id": "ladder", "apiKey": "toggle_bold_numbers", "rawCost": "&d50 Dreamcakes", "baseTitle": "Toggle &lBOLD&r Numbers", "rawName": "&aToggle &lBOLD&r&a Numbers", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want the\n&7numbers in your Prestige bolded or\n&7not!\n\n&7Preview: &c[&e1762&d✪&c] &7→ &c[&e&l1762&d&l✪&c]", "enchanted": false },
-    { "id": "rail", "texture": "img/bedwars/rail.png", "apiKey": "toggle_underlined_prestige", "rawCost": "&d55 Dreamcakes", "baseTitle": "Toggle &nUnderlined&r Prestiges", "rawName": "&aToggle &nUnderlined&r&a Prestiges", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want your\n&7Prestige underlined or not!\n\n&7Preview: &c[&e1762&d✪&c] &7→ &n&c[&e1762&d✪&c]&r", "enchanted": false },
-    { "id": "powered_rail", "texture": "img/bedwars/powered_rail.png", "apiKey": "toggle_strikethrough_brackets", "rawCost": "&d65 Dreamcakes", "baseTitle": "Toggle &mStrikethrough&r Brackets", "rawName": "&aToggle &mStrikethrough&r&a Brackets", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want the\n&7brackets in your Prestige\n&7struckthrough or not!\n\n&7Preview: &c[&e1762&d✪&c] &7→ &c&m[&r&e1762&d✪&c&m]&r", "enchanted": false },
+    { "id": "ladder", "apiKey": "toggle_bold_numbers", "preview": "bold", "rawCost": "&d50 Dreamcakes", "baseTitle": "Toggle &lBOLD&r Numbers", "rawName": "&aToggle &lBOLD&r&a Numbers", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want the\n&7numbers in your Prestige bolded or\n&7not!\n\n{PREVIEW}", "enchanted": false },
+    { "id": "rail", "texture": "img/bedwars/rail.png", "apiKey": "toggle_underlined_prestige", "preview": "underline", "rawCost": "&d55 Dreamcakes", "baseTitle": "Toggle &nUnderlined&r Prestiges", "rawName": "&aToggle &nUnderlined&r&a Prestiges", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want your\n&7Prestige underlined or not!\n\n{PREVIEW}", "enchanted": false },
+    { "id": "powered_rail", "texture": "img/bedwars/powered_rail.png", "apiKey": "toggle_strikethrough_brackets", "preview": "strike", "rawCost": "&d65 Dreamcakes", "baseTitle": "Toggle &mStrikethrough&r Brackets", "rawName": "&aToggle &mStrikethrough&r&a Brackets", "baseLore": "&8Prestige Formatting\n\n&7Toggle whether you want the\n&7brackets in your Prestige\n&7struckthrough or not!\n\n{PREVIEW}", "enchanted": false },
 
     glass, glass,
     { "id": "golden_helmet", "texture": "img/bedwars/golden_helmet.png", "apiKey": "killmessages_glorious", "rawCost": "&c70 Jars of Soul Salsa", "baseTitle": "Glorious Kill Messages", "rawName": "&aGlorious Kill Messages", "baseLore": "&8New Cosmetic\n\n&7Shouts your number of final kills and\n&7bed destroys.\n&8(Originally from Tournament Hall)", "enchanted": false },
@@ -112,14 +106,14 @@ const menuConfig = {
 
     glass, glass, null, null, null,
     { "id": "villager_spawn_egg", "apiKey": "second_dream_of_shopkeeper_skins", "costVal": 85, "rawCost": "&e85 Ticket Tarts", "baseTitle": "Second Dream of Shopkeeper Skins", "rawName": "&aSecond Dream of Shopkeeper Skins", "baseLore": "&8Feast Extension\n\n&7Lucid will dream up 3 new Shopkeeper\n&7Skins that can be purchased.", "stack": 2, "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/baker.png", "apiKey": "shopkeeper_aiden_allpillow", "rawCost": "&a65 Snoring Nachos\n&d65 Dreamcakes", "baseTitle": "Aiden Allpillow Shopkeeper Skin", "rawName": "&aAiden Allpillow Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Anyone who enters Lucid's chamber\n&7is at risk of falling asleep. Aiden\n&7doesn't want to take any chances\n&7falling over.", "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/wizard.png", "apiKey": "shopkeeper_hotel_owner", "rawCost": "&a75 Snoring Nachos\n&d75 Dreamcakes", "baseTitle": "Hotel Owner Shopkeeper Skin", "rawName": "&aHotel Owner Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7He built up the Slumber Hotel to what\n&7it is today along with Lucid.", "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/galaxy.png", "apiKey": "shopkeeper_visions_of_lucid", "rawCost": "&a90 Snoring Nachos\n&d90 Dreamcakes", "baseTitle": "Visions of Lucid Shopkeeper Skin", "rawName": "&aVisions of Lucid Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7The one who originally dreamt up Bed\n&7Wars. At risk of destroying his own\n&7creation, he put himself in an eternal\n&7slumber.", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/baker.png", "apiKey": "npcskin_aiden_allpillow", "rawCost": "&a65 Snoring Nachos\n&d65 Dreamcakes", "baseTitle": "Aiden Allpillow Shopkeeper Skin", "rawName": "&aAiden Allpillow Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7Anyone who enters Lucid's chamber\n&7is at risk of falling asleep. Aiden\n&7doesn't want to take any chances\n&7falling over.", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/wizard.png", "apiKey": "npcskin_hotel_owner", "rawCost": "&a75 Snoring Nachos\n&d75 Dreamcakes", "baseTitle": "Hotel Owner Shopkeeper Skin", "rawName": "&aHotel Owner Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7He built up the Slumber Hotel to what\n&7it is today along with Lucid.", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/galaxy.png", "apiKey": "npcskin_visions_of_lucid", "rawCost": "&a90 Snoring Nachos\n&d90 Dreamcakes", "baseTitle": "Visions of Lucid Shopkeeper Skin", "rawName": "&aVisions of Lucid Shopkeeper Skin", "baseLore": "&8New Cosmetic\n\n&7The one who originally dreamt up Bed\n&7Wars. At risk of destroying his own\n&7creation, he put himself in an eternal\n&7slumber.", "enchanted": false },
 
     glass, glass,
     { "id": "feather", "texture": "img/bedwars/feather.png", "apiKey": "prestige_ascension_cloak", "rawCost": "&a100 Snoring Nachos\n&6100 Bowls of Nightmare Noodles\n&d100 Dreamcakes\n&c100 Jars of Soul Salsa", "baseTitle": "Prestige Ascension Cloak", "rawName": "&aPrestige Ascension Cloak", "baseLore": "&8New Lobby Cosmetic\n\n&7Show off your current Bed Wars\n&7Level with this Cloak, available in all\n&7lobbies.", "enchanted": false },
-    { "id": "arrow", "texture": "img/bedwars/arrow.png", "apiKey": "prestige_projectile_trail", "rawCost": "&a85 Snoring Nachos\n&685 Bowls of Nightmare Noodles\n&d85 Dreamcakes\n&c85 Jars of Soul Salsa", "baseTitle": "Prestigious Projectile Trail", "rawName": "&aPrestigious Projectile Trail", "baseLore": "&8New Cosmetic\n\n&7The particle trail matches the color\n&7of your current Prestige!", "enchanted": false },
-    { "id": "player_head", "texture": "img/bedwars/tophat.png", "apiKey": "prestige_island_topper", "rawCost": "&a75 Snoring Nachos\n&675 Bowls of Nightmare Noodles\n&d75 Dreamcakes\n&c75 Jars of Soul Salsa", "baseTitle": "Prestigious Island Topper", "rawName": "&aPrestigious Island Topper", "baseLore": "&8New Cosmetic\n\n&7The Island Topper matches the color\n&7of your current Prestige!", "enchanted": false },
+    { "id": "arrow", "texture": "img/bedwars/arrow.png", "apiKey": "projectiletrail_prestigious", "rawCost": "&a85 Snoring Nachos\n&685 Bowls of Nightmare Noodles\n&d85 Dreamcakes\n&c85 Jars of Soul Salsa", "baseTitle": "Prestigious Projectile Trail", "rawName": "&aPrestigious Projectile Trail", "baseLore": "&8New Cosmetic\n\n&7The particle trail matches the color\n&7of your current Prestige!", "enchanted": false },
+    { "id": "player_head", "texture": "img/bedwars/tophat.png", "apiKey": "islandtopper_prestigious", "rawCost": "&a75 Snoring Nachos\n&675 Bowls of Nightmare Noodles\n&d75 Dreamcakes\n&c75 Jars of Soul Salsa", "baseTitle": "Prestigious Island Topper", "rawName": "&aPrestigious Island Topper", "baseLore": "&8New Cosmetic\n\n&7The Island Topper matches the color\n&7of your current Prestige!", "enchanted": false },
     { "id": "diamond", "texture": "img/bedwars/diamond.png", "apiKey": "dream_of_prestige", "costVal": 90, "rawCost": "&e90 Ticket Tarts", "baseTitle": "Dream of Prestige", "rawName": "&aDream of Prestige", "baseLore": "&8Feast Extension\n\n&7Lucid will dream up 3 new prestigious\n&7cosmetics that can be purchased:\n &a1. &6Prestigious &7Island Topper\n &a2. &6Prestigious &7Projectile Trail\n &a3. &6Prestige Ascension &7Cloak", "enchanted": false },
     null, null, null,
 
@@ -133,11 +127,10 @@ const menuConfig = {
   ]
 };
 
-const defaultItemsBackup = JSON.parse(JSON.stringify(menuConfig.data));
 const starMap = {
   '✰': 'hollow',
   '✯': 'nautical',
-  '✦': 'four_pointed', 
+  '✦': 'four_pointed',
   '✥': 'four_clubs',
   '✵': 'pinwheel',
   '✫': 'black_open',
@@ -146,866 +139,438 @@ const starMap = {
   '✪': 'white_circled',
   '❀': 'flower'
 };
-let isLivePlayerLoaded = false;
 
-function formatNumberCompact(num) {
-  if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return num.toLocaleString();
+const $id = (id) => document.getElementById(id);
+const fmtN = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+const escB = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+/* ---------------- feastfoods ----------------
+   One of each food costs tickets plus these ingredients (amounts per food). Item names, icons and trade rates are in
+   MATERIALS; "per" = how many of that item the Dreamfeast swaps for 50 tickets. */
+const TRADE_TICKETS = 50;
+const MATERIALS = {
+  iron_essence: { name: 'Iron Essence', icon: 'iron_ingot', color: '#ffffff', per: 4000 },
+  gold_essence: { name: 'Gold Essence', icon: 'gold_ingot', color: '#ffaa00', per: 400 },
+  diamond_essence: { name: 'Diamond Essence', icon: 'diamond', color: '#55ffff', per: 150 },
+  emerald_essence: { name: 'Emerald Essence', icon: 'emerald', color: '#55ff55', per: 35 },
+  shop_spice: { name: 'Shop Spice', icon: 'redstone', color: '#ff5555', per: 550 },
+  bed_sheets: { name: 'Bed Sheet', icon: 'paper', color: '#ffffff', per: 20 },
+  potion_bottle: { name: 'Potion Bottle', icon: 'glass_bottle', color: '#aaaaaa', per: 5 },
+  void_husk: { name: 'Void Husk', icon: 'coal_block', color: '#c04bc0', per: 30 },
+  forge_coal: { name: 'Forge Coal', icon: 'coal', color: '#ffaa00', per: 15 },
+  player_soul: { name: 'Player Soul', icon: 'skeleton_skull', color: '#ff5555', per: 40 },
+  nether_star: { name: 'Nether Star', icon: 'nether_star', color: '#7d7dff', per: 5 },
+  ender_dust: { name: 'Ender Dust', icon: 'gunpowder', color: '#00aaaa', per: 100 },
+};
+const FOODS = {
+  tarts: { name: 'Ticket Tart', plural: 'Ticket Tarts', item: 'ticket_tart', color: '--stat-yellow', tickets: 750, needs: {}, match: /([\d,]+)\s*Ticket\s*Tarts?/i },
+  cakes: { name: 'Dreamcake', plural: 'Dreamcakes', item: 'dreamcake', color: '--stat-pink', tickets: 500, needs: { shop_spice: 550, iron_essence: 4000, forge_coal: 15 }, match: /([\d,]+)\s*Dreamcakes?/i },
+  salsa: { name: 'Soul Salsa', plural: 'Soul Salsa', item: 'soul_salsa', color: '--stat-red', tickets: 500, needs: { player_soul: 40, ender_dust: 100, potion_bottle: 5 }, match: /([\d,]+)\s*Jars?\s*of\s*Soul/i },
+  noodles: { name: 'Nightmare Noodles', plural: 'Nightmare Noodles', item: 'nightmare_noodles', color: '--stat-gold', tickets: 500, needs: { void_husk: 30, gold_essence: 400, bed_sheets: 20 }, match: /([\d,]+)\s*Bowls?\s*of\s*Nightmare/i },
+  nachos: { name: 'Snoring Nachos', plural: 'Snoring Nachos', item: 'snoring_nachos', color: '--stat-green', tickets: 500, needs: { emerald_essence: 35, diamond_essence: 150, nether_star: 5 }, match: /([\d,]+)\s*Snoring/i },
+};
+const FOOD_KEYS = Object.keys(FOODS);
+const LOCAL_ICONS = { coal_block: 'img/mm/coal_block.png', skeleton_skull: 'img/blitz/items/skeleton_skull.png', gold_ingot: 'img/gold_ingot.png', diamond: 'img/diamond.png' };
+const itemIcon = (id) => LOCAL_ICONS[id] || MCEngine.getApiFallback({ id });
+const materialIcon = (m) => itemIcon(MATERIALS[m].icon);
+
+/* ---------------- the tree ---------------- */
+const ROOT = 5, COLS = menuConfig.cols;
+const TREE = [];                                   // indexes of the real unlocks (no glass, no cauldron)
+menuConfig.data.forEach((it, i) => {
+  if (!it || it.apiKey === 'glass') return;
+  it.icon = it.id;
+  if (it.apiKey === 'feastfoods_cauldron') return;
+  const plain = (it.rawCost || '').replace(/&./g, '');
+  it.cost = {};
+  FOOD_KEYS.forEach((f) => { const m = plain.match(FOODS[f].match); if (m) it.cost[f] = Number(m[1].replace(/,/g, '')); });
+  it.main = it.costVal !== undefined;
+  it.plainTitle = it.baseTitle.replace(/&./g, '');
+  TREE.push(i);
+});
+const IN_TREE = new Set(TREE);
+const PARENT = { [ROOT]: null }, DEPTH = { [ROOT]: 0 };        // shortest way to every item from the pumpkin pie
+for (let q = [ROOT], n = 0; n < q.length; n++) {
+  const i = q[n], c = i % COLS;
+  [i - COLS, i + COLS, c > 0 ? i - 1 : -1, c < COLS - 1 ? i + 1 : -1].forEach((j) => { if (IN_TREE.has(j) && !(j in PARENT)) { PARENT[j] = i; DEPTH[j] = DEPTH[i] + 1; q.push(j); } });
+}
+const addCost = (sum, cost) => { FOOD_KEYS.forEach((f) => { if (cost[f]) sum[f] = (sum[f] || 0) + cost[f]; }); return sum; };
+const costOf = (idxs) => idxs.reduce((s, i) => addCost(s, menuConfig.data[i].cost), {});
+const ticketsFor = (cost) => FOOD_KEYS.reduce((s, f) => s + (cost[f] || 0) * FOODS[f].tickets, 0);
+const TOTAL_COST = costOf(TREE), TOTAL_MAIN = TREE.filter((i) => menuConfig.data[i].main).length;
+
+/* Names an unlock may have in the API. The first one is what Hypixel sends; the others are the page's older guesses,
+   kept only for the four skins nobody we could check owns yet. */
+const OLD_KEYS = { npcskin_the_everyman: ['shopkeeper_the_everyman'], npcskin_aiden_allpillow: ['shopkeeper_aiden_allpillow'], npcskin_hotel_owner: ['shopkeeper_hotel_owner'], npcskin_visions_of_lucid: ['shopkeeper_visions_of_lucid'] };
+
+const BW = { data: null, items: {}, tickets: 0, owned: new Set(), level: null };   // the loaded player (null = preview)
+const view = { multi: false, raw: false, coal: false, ...store.get('litstats_bw_view', {}) };
+let selected = new Set(), route = [];
+
+/** Unlocked = the API says so. A switch that is turned off still counts when its own unlock key is there. */
+function isOwned(it, bw) {
+  const boon = bw.boon || {}, feast = bw.dreamfeast || {}, toggles = bw.toggles || {};
+  return [it.apiKey, ...(OLD_KEYS[it.apiKey] || [])].some((k) => feast[k] || toggles[k] || boon[k] || (it.isBoon && boon[k.replace('_boon', '')]));
+}
+const isNext = (i) => Boolean(BW.data) && !BW.owned.has(i) && (PARENT[i] === null || BW.owned.has(PARENT[i]));
+/** What is missing to unlock one item right now: the food they own is used first, the rest is cooked from their tickets
+ *  and items (all foods share one wallet). An empty list means they can afford it. */
+function missingFor(i) {
+  const need = { tickets: 0 };
+  Object.entries(menuConfig.data[i].cost).forEach(([f, n]) => {
+    const cook = Math.max(0, n - (BW.items[FOODS[f].item] || 0)); if (!cook) return;
+    need.tickets += cook * FOODS[f].tickets;
+    Object.entries(FOODS[f].needs).forEach(([m, k]) => { need[m] = (need[m] || 0) + cook * k; });
+  });
+  return Object.entries(need).map(([k, n]) => [k === 'tickets' ? 'Tickets' : MATERIALS[k].name, n - ((k === 'tickets' ? BW.tickets : BW.items[k]) || 0)]).filter(([, n]) => n > 0);
+}
+/** What is still missing on the way to an item, nearest first. Without a player that is the whole way. */
+function routeTo(i) {
+  const way = [];
+  for (let n = i; n !== null && n !== undefined; n = PARENT[n]) if (!BW.owned.has(n)) way.unshift(n);
+  return way;
 }
 
+/* ---------------- Minecraft text ---------------- */
+function starsToIcons(text) {
+  let t = escB(text);
+  for (const [symbol, file] of Object.entries(starMap)) {
+    if (t.includes(symbol)) t = t.replaceAll(symbol, `<span class="custom-star" style="-webkit-mask-image:url('img/bedwars/stars/${file}.png');mask-image:url('img/bedwars/stars/${file}.png')"></span>`);
+  }
+  return t;
+}
+const MC_COLORS = { 0: '#000000', 1: '#0000AA', 2: '#00AA00', 3: '#00AAAA', 4: '#AA0000', 5: '#AA00AA', 6: '#FFAA00', 7: '#AAAAAA', 8: '#555555', 9: '#5555FF', a: '#55FF55', b: '#55FFFF', c: '#FF5555', d: '#FF55FF', e: '#FFFF55', f: '#FFFFFF' };
+/** & or § codes to HTML. A colour ends bold / underline / strikethrough, as in the game. */
 function parseMinecraftColors(text) {
   if (!text || text.trim() === '') return '&nbsp;';
-  const colorMap = { 
-    '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA', 
-    '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA', 
-    '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF', 
-    'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF' 
-  };
-  
-  let html = '';
-  let state = { color: '#AAAAAA', bold: false, italic: false, underline: false, strikethrough: false };
-
-  function buildStyleString(s) {
-    let styles = `color: ${s.color};`;
-    if (s.bold) styles += ' font-weight: bold;';
-    if (s.italic) styles += ' font-style: italic;';
-    let decoration = [];
-    if (s.underline) decoration.push('underline');
-    if (s.strikethrough) decoration.push('line-through');
-    if (decoration.length > 0) {
-      styles += ` text-decoration: ${decoration.join(' ')}; text-decoration-skip-ink: none;`;
+  let color = '#AAAAAA', on = {}, html = '';
+  for (const part of text.split(/(?=[&§][0-9a-fl-or])/i)) {
+    let body = part;
+    if (/^[&§][0-9a-fl-or]/i.test(part)) {
+      const code = part[1].toLowerCase(); body = part.slice(2);
+      if (MC_COLORS[code]) { color = MC_COLORS[code]; on = {}; } else if (code === 'r') { color = '#AAAAAA'; on = {}; } else on[code] = true;
     }
-    return styles;
-  }
-
-  let parts = text.split(/(?=[&§][0-9a-flmno-r])/i);
-  for (let part of parts) {
-    if ((part.startsWith('&') || part.startsWith('§')) && part.length >= 2) {
-      let code = part[1].toLowerCase();
-      let textContent = part.substring(2);
-      if (colorMap[code]) { 
-        state.color = colorMap[code]; 
-      } 
-      else if (code === 'l') { state.bold = true; } 
-      else if (code === 'm') { state.strikethrough = true; }
-      else if (code === 'n') { state.underline = true; }
-      else if (code === 'o') { state.italic = true; }
-      else if (code === 'r') { 
-        state.color = '#AAAAAA'; 
-        state.bold = state.italic = state.underline = state.strikethrough = false;
-      }
-
-      for (const [symbol, filename] of Object.entries(starMap)) {
-        if (textContent.includes(symbol)) {
-          textContent = textContent.replaceAll(symbol, `<span class="custom-star" style="-webkit-mask-image: url('img/bedwars/stars/${filename}.png'); mask-image: url('img/bedwars/stars/${filename}.png');"></span>`);
-        }
-      }
-
-      html += `<span style="${buildStyleString(state)}">${textContent}</span>`;
-    } else {
-      let textContent = part;
-      for (const [symbol, filename] of Object.entries(starMap)) {
-        if (textContent.includes(symbol)) {
-          textContent = textContent.replaceAll(symbol, `<span class="custom-star" style="-webkit-mask-image: url('img/bedwars/stars/${filename}.png'); mask-image: url('img/bedwars/stars/${filename}.png');"></span>`);
-        }
-      }
-      html += `<span style="${buildStyleString(state)}">${textContent}</span>`;
-    }
+    if (!body) continue;
+    const deco = [on.n && 'underline', on.m && 'line-through'].filter(Boolean).join(' ');
+    html += `<span${on.l ? ' class="mc-b"' : ''} style="color:${color}${on.o ? ';font-style:italic' : ''}${deco ? `;text-decoration:${deco};text-decoration-skip-ink:none` : ''}">${starsToIcons(body)}</span>`;
   }
   return html;
 }
 
+/* ---------------- level previews ----------------
+   The star, bracket and formatting unlocks show the searched player's own level before and after. */
+const RAINBOW_LEVEL = '&c[&61&e2&a3&b4&d✪&5]';
+function levelCells(text) {
+  const cells = []; let c = '7', f = {};
+  const s = String(text || '');
+  for (let i = 0; i < s.length; i++) {
+    if (/[&§]/.test(s[i]) && /[0-9a-fl-or]/i.test(s[i + 1] || '')) {
+      const k = s[++i].toLowerCase();
+      if (MC_COLORS[k]) { c = k; f = {}; } else if (k === 'r') { c = '7'; f = {}; } else f = { ...f, [k]: true };
+    } else cells.push({ ch: s[i], c, f });
+  }
+  return cells;
+}
+const cellsToText = (cells) => cells.map((x) => `&${x.c}${Object.keys(x.f).map((k) => '&' + k).join('')}${x.ch}`).join('') + '&r';
+function levelPreview(kind) {
+  const [what, arg] = kind.split(':');
+  const now = levelCells(BW.level || RAINBOW_LEVEL), last = now.length - 1;
+  const isEdge = (i) => i === 0 || i === last, isStar = (x, i) => !isEdge(i) && !/\d/.test(x.ch);
+  const strip = (k, x) => { const f = { ...x.f }; delete f[k]; return { ...x, f }; }, put = (k, x) => ({ ...x, f: { ...x.f, [k]: true } });
+  let before = now, after;
+  if (what === 'star') after = now.map((x, i) => (isStar(x, i) ? { ...x, ch: arg } : x));
+  else if (what === 'bracket') after = now.map((x, i) => (i === 0 ? { ...x, ch: arg[0] } : i === last ? { ...x, ch: arg[1] } : x));
+  else {
+    const k = { bold: 'l', underline: 'n', strike: 'm' }[what];
+    before = now.map((x) => strip(k, x));
+    after = before.map((x, i) => (what === 'underline' || (what === 'strike') === isEdge(i) ? put(k, x) : x));
+  }
+  return `&7Preview: ${cellsToText(before)} &7→ ${cellsToText(after)}`;
+}
+
+/* ---------------- drawing the tree ---------------- */
+function loreFor(it, i) {
+  if (it.apiKey === 'feastfoods_cauldron') {
+    const n = (k) => fmtN(BW.items[k]);
+    return it.baseLore.replace('{SOUL_SALSA}', n('soul_salsa')).replace('{NIGHTMARE_NOODLES}', n('nightmare_noodles')).replace('{TICKET_TARTS}', n('ticket_tart')).replace('{SNORING_NACHOS}', n('snoring_nachos')).replace('{DREAMCAKES}', n('dreamcake')).replace('\n\n&eClick to teleport!', '');
+  }
+  const lore = (it.baseLore || '').replace('{PREVIEW}', () => levelPreview(it.preview));
+  const cost = `\n\n&7Cost:\n${it.rawCost}`;
+  if (!BW.data) return `${lore}${cost}\n\n&eClick to see the way there`;
+  if (BW.owned.has(i)) return `${lore}\n\n&aUNLOCKED`;
+  return `${lore}${cost}\n\n${!isNext(i) ? '&cLocked!' : missingFor(i).length ? `&cNot enough yet. Missing:\n${missingFor(i).map(([n, k]) => `&7${fmtN(k)} ${n}`).join('\n')}` : '&eEnough to unlock it now'}\n&eClick to see the way there`;
+}
+function textureOf(it) { return it.texture || itemIcon(it.icon); }
+/** An item picture outside the tree. Some come from the item service instead of this site, like the slots do. */
+const noFile = window.BW_NO_FILE = new Set();                 // pictures this site does not have: asked for once, not again on every click
+const itemImg = (it) => { const own = textureOf(it), other = MCEngine.getApiFallback({ id: it.icon }); return noFile.has(own) ? `<img src="${escB(other)}" alt="">` : `<img src="${escB(own)}" alt="" onerror="this.onerror=null;BW_NO_FILE.add('${escB(own)}');this.src='${escB(other)}'">`; };
+
+/* Only slots that changed are drawn again: a click lights up the way to an item and leaves every picture where it is. */
+let drawn = [];
 function renderGrid() {
-  const grid = document.getElementById('menu-grid');
-  grid.style.setProperty('--cols', menuConfig.cols);
+  const grid = $id('menu-grid'), goals = new Set(goalList());
+  grid.style.setProperty('--cols', COLS);
   grid.style.setProperty('--rows', menuConfig.rows);
-  
-  let html = '';
-  const totalSlots = menuConfig.cols * menuConfig.rows;
-  
-  const defaultFallbackImg = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '';
-
-  for (let i = 0; i < totalSlots; i++) {
-    const item = menuConfig.data[i];
-    if (!item) {
-      html += `<div class="slot" data-index="${i}"></div>`;
-    } else {
-      let texture = item.texture;
-      if (item.isLocked) {
-        texture = "img/skywars/coal_block.png";
-      } else if (!item.isLocked && item.texture) {
-        texture = item.texture;
-      } else {
-        texture = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: item.originalId || item.id}) : defaultFallbackImg;
-      }
-      
-      const itemToRender = { ...item };
-      if (item.isLocked) {
-        delete itemToRender.stack;
-        itemToRender.id = "coal_block"; 
-      }
-
-      const slotHtml = typeof MCEngine !== 'undefined' 
-        ? MCEngine.makeSlotHtml(itemToRender, texture)
-        : `<div class="slot"><img src="${texture}"></div>`;
-      
-      html += slotHtml.replace('<div class="slot', `<div class="slot" data-index="${i}"`);
-    }
-  }
-  grid.innerHTML = html;
-  updateSelectedVisuals();
-}
-
-function updateSelectedVisuals() {
-  document.querySelectorAll('.slot').forEach(el => {
-    const idx = parseInt(el.getAttribute('data-index'));
-    
-    // Wipe inline tracking styles
-    el.style.removeProperty('background-color');
-    el.style.removeProperty('box-shadow');
-    el.style.removeProperty('z-index');
-
-    if (selectedNodes.has(idx)) {
-        el.style.setProperty('background-color', 'rgba(85, 255, 255, 0.6)', 'important');
-        el.style.setProperty('box-shadow', 'inset 0 0 10px rgba(0, 0, 0, 0.8)', 'important');
-        el.style.setProperty('z-index', '3', 'important');
-    } else if (currentPathNodes.has(idx)) {
-        el.style.setProperty('background-color', 'rgba(85, 255, 85, 0.45)', 'important');
-        el.style.setProperty('box-shadow', 'inset 0 0 6px rgba(0, 0, 0, 0.5)', 'important');
-        el.style.setProperty('z-index', '2', 'important');
-    }
+  const html = Array.from({ length: COLS * menuConfig.rows }, (_, i) => {
+    const it = menuConfig.data[i], at = `data-index="${i}"`;
+    if (!it || it.apiKey === 'glass') return `<div class="slot bw-void" ${at}></div>`;
+    const inTree = IN_TREE.has(i), own = !inTree || !BW.data || BW.owned.has(i), next = isNext(i), hide = view.coal && !own;
+    const cls = [!inTree && 'bw-pot', BW.data && inTree && (own ? 'bw-own' : next ? (missingFor(i).length ? 'bw-next bw-short' : 'bw-next') : 'bw-lock'), hide && 'bw-coal', goals.has(it.apiKey) && !BW.owned.has(i) && 'bw-goal'].filter(Boolean).join(' ');
+    const slot = { id: hide ? 'coal_block' : it.icon, stack: hide ? undefined : it.stack, rawName: `&${own ? 'a' : 'c'}${it.baseTitle || 'Feastfoods'}`, rawLore: loreFor(it, i) };
+    return MCEngine.makeSlotHtml(slot, hide ? 'img/mm/coal_block.png' : textureOf(it), null, { cls, attrs: `${at}${inTree ? ` tabindex="0" role="button" aria-label="${escB(it.plainTitle)}"` : ''}` });
   });
+  if (grid.children.length !== html.length) grid.innerHTML = html.join('');
+  else html.forEach((h, i) => { if (h !== drawn[i]) grid.children[i].outerHTML = h; });
+  drawn = html;
+  [...grid.children].forEach((el, i) => { el.classList.toggle('target-node', selected.has(i)); el.classList.toggle('path-node', !selected.has(i) && route.includes(i)); });
 }
 
-function closePathPanel() {
-  const panel = document.getElementById('path-side-panel');
-  if (panel) panel.style.display = 'none';
-  selectedNodes.clear();
-  currentPathNodes.clear();
-  updateSelectedVisuals();
+/* ---------------- progress and kitchen (left) ---------------- */
+const pct = (a, b) => (b ? Math.min(100, (a / b) * 100) : 0);
+const bar = (a, b, color) => `<span class="bw-bar" aria-hidden="true"><i style="width:${pct(a, b).toFixed(1)}%${color ? `;background:var(${color})` : ''}"></i></span>`;
+
+function renderProgress() {
+  const own = TREE.filter((i) => BW.owned.has(i)), main = own.filter((i) => menuConfig.data[i].main).length;
+  const spent = costOf(own), total = ticketsFor(TOTAL_COST), used = ticketsFor(spent), live = Boolean(BW.data);
+  $id('stats-side-panel').innerHTML = live ? `
+    <h2 class="bw-h">Progress</h2>
+    <p class="bw-big"><b>${own.length}</b> of ${TREE.length} unlocks</p>
+    ${bar(own.length, TREE.length)}
+    <div class="bw-line"><span>Main path</span><b>${main} / ${TOTAL_MAIN}</b></div>
+    <div class="bw-line"><span>Branches</span><b>${own.length - main} / ${TREE.length - TOTAL_MAIN}</b></div>
+    <h3 class="bw-sub">Feastfoods spent</h3>
+    ${FOOD_KEYS.map((f) => `<div class="bw-food"><span>${FOODS[f].plural}</span><b>${fmtN(spent[f])}<small> / ${fmtN(TOTAL_COST[f])}</small></b>${bar(spent[f] || 0, TOTAL_COST[f], FOODS[f].color)}</div>`).join('')}
+    <div class="bw-line bw-line-top"><span>Tickets left to finish</span><b>${total === used ? 'Done' : fmtN(total - used)}</b></div>`
+    : `
+    <h2 class="bw-h">The whole tree</h2>
+    <p class="bw-big"><b>${TREE.length}</b> unlocks</p>
+    <div class="bw-line"><span>Main path</span><b>${TOTAL_MAIN}</b></div>
+    <div class="bw-line"><span>Branches</span><b>${TREE.length - TOTAL_MAIN}</b></div>
+    <h3 class="bw-sub">What it all costs</h3>
+    ${FOOD_KEYS.map((f) => `<div class="bw-line"><span>${FOODS[f].plural}</span><b>${fmtN(TOTAL_COST[f])}</b></div>`).join('')}
+    <div class="bw-line bw-line-top"><span>Tickets to cook it all</span><b>${fmtN(total)}</b></div>`;
 }
 
-function getBaseItemTextureUrl(idx, item) {
-  const defaultItem = defaultItemsBackup[idx] || item;
-  if (defaultItem.texture) return defaultItem.texture;
-  if (typeof MCEngine !== 'undefined' && typeof MCEngine.getApiFallback === 'function') {
-    return MCEngine.getApiFallback({id: defaultItem.originalId || defaultItem.id});
-  }
-  return typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '';
+/** How many of one food the player could cook right now, if they cooked nothing else. */
+const canCook = (f) => Math.max(0, Math.min(Math.floor(BW.tickets / FOODS[f].tickets), ...Object.entries(FOODS[f].needs).map(([m, n]) => Math.floor((BW.items[m] || 0) / n))));
+
+function renderKitchen() {
+  const live = Boolean(BW.data);
+  $id('bw-kitchen').innerHTML = `
+    <h2 class="bw-h">Kitchen</h2>
+    ${live ? `<div class="bw-line"><span>Tickets in wallet</span><b>${fmtN(BW.tickets)}</b></div>` : '<p class="bw-note">What one of each food takes.</p>'}
+    ${FOOD_KEYS.map((f) => {
+      const F = FOODS[f];
+      return `<div class="bw-recipe"><div class="bw-recipe-top"><span style="color:var(${F.color})">${F.name}</span>${live ? `<b>${fmtN(BW.items[F.item])}<small> owned</small></b>` : ''}</div>
+        <ul>${[[`Tickets`, F.tickets, BW.tickets], ...Object.entries(F.needs).map(([m, n]) => [MATERIALS[m].name, n, BW.items[m] || 0])].map(([name, n, have]) => `<li${live && have < n ? ' class="short"' : ''}><b>${fmtN(n)}</b> ${name}</li>`).join('')}</ul>
+        ${live ? `<p class="bw-cook">${canCook(f) ? `Enough to cook <b>${fmtN(canCook(f))}</b>` : 'Not enough to cook one yet'}</p>` : ''}</div>`;
+    }).join('')}`;
 }
 
-function handleSlotClick(index) {
-  const targetItem = menuConfig.data[index];
-  if (!targetItem || !targetItem.apiKey || targetItem.apiKey === "glass") return;
-  if (targetItem.apiKey === "feastfoods_cauldron") return;
+/* ---------------- route and pinned goals (right) ---------------- */
+function costLines(cost) {
+  const rows = [];
+  if (view.raw) {
+    const t = ticketsFor(cost), mats = {};
+    if (t) rows.push(['Tickets', t, BW.tickets, '--stat-aqua']);
+    FOOD_KEYS.forEach((f) => Object.entries(FOODS[f].needs).forEach(([m, n]) => { if (cost[f]) mats[m] = (mats[m] || 0) + n * cost[f]; }));
+    Object.keys(MATERIALS).forEach((m) => { if (mats[m]) rows.push([MATERIALS[m].name, mats[m], BW.items[m] || 0]); });
+  } else FOOD_KEYS.forEach((f) => { if (cost[f]) rows.push([FOODS[f].plural, cost[f], BW.items[FOODS[f].item] || 0, FOODS[f].color]); });
+  return rows.map(([name, need, have, color]) => `<div class="bw-line"><span${color ? ` style="color:var(${color})"` : ''}>${name}</span><b>${BW.data ? `<small class="${have >= need ? 'ok' : ''}">${fmtN(Math.min(have, need))} / </small>` : ''}${fmtN(need)}</b></div>`).join('');
+}
 
-  if (isMultiSelect) {
-    if (selectedNodes.has(index)) {
-        selectedNodes.delete(index);
-    } else {
-        selectedNodes.add(index);
-    }
-  } else {
-    if (selectedNodes.has(index)) {
-        selectedNodes.clear();
-    } else {
-        selectedNodes.clear();
-        selectedNodes.add(index);
-    }
-  }
-
-  if (selectedNodes.size === 0) {
-    closePathPanel();
+function renderRoute() {
+  const box = $id('path-side-panel');
+  if (!selected.size) {
+    const next = TREE.filter(isNext).sort((a, b) => ticketsFor(menuConfig.data[a].cost) - ticketsFor(menuConfig.data[b].cost)).slice(0, 4);
+    box.innerHTML = `<h2 class="bw-h">Route</h2>${BW.data && !next.length ? '<p class="bw-note">Everything is unlocked. Nothing left to plan.</p>'
+      : `<p class="bw-note">Click an item in the tree to see every step to it and what it costs.</p>${next.length ? `<h3 class="bw-sub">Cheapest next unlocks</h3><div class="bw-steps">${next.map((i) => stepHTML(i)).join('')}</div>` : ''}`}`;
     return;
   }
-
-  calculateCombinedPaths();
+  const picks = [...selected], one = picks.length === 1 ? menuConfig.data[picks[0]] : null, cost = costOf(route);
+  const pinned = goalList(), allPinned = picks.every((i) => pinned.includes(menuConfig.data[i].apiKey));
+  box.innerHTML = `
+    <div class="bw-h-row"><h2 class="bw-h">Route</h2><button type="button" class="bw-x" data-act="close" aria-label="Close route">✕</button></div>
+    <div class="bw-target">${one ? `${itemImg(one)}` : ''}<div><b>${one ? escB(one.plainTitle) : `${picks.length} items picked`}</b>
+      <span>${route.length ? `${route.length} step${route.length === 1 ? '' : 's'} to go` : 'Already unlocked'}</span></div></div>
+    ${route.length ? `<div class="bw-steps">${route.map((i, n) => stepHTML(i, n + 1)).join('')}</div>
+    <h3 class="bw-sub">Total${BW.data ? ' (have / need)' : ''}</h3>${costLines(cost)}
+    <button type="button" class="bw-pin" data-act="pin" aria-pressed="${allPinned}">${allPinned ? 'Unpin goal' : `Pin as goal`}</button>` : ''}`;
+}
+function stepHTML(i, n) {
+  const it = menuConfig.data[i];
+  return `<button type="button" class="bw-step" data-go="${i}">${itemImg(it)}<span><b>${n ? n + '. ' : ''}${escB(it.plainTitle)}</b><small>${FOOD_KEYS.filter((f) => it.cost[f]).map((f) => `<i style="color:var(${FOODS[f].color})">${fmtN(it.cost[f])} ${it.cost[f] === 1 ? FOODS[f].name : FOODS[f].plural}</i>`).join('')}</small></span></button>`;
 }
 
-function renderUnlockedPanel() {
-  const panel = document.getElementById('path-side-panel');
-  const targetNameEl = document.getElementById('path-target-name');
-  const stepsContainer = document.getElementById('path-steps-container');
-  const totalCostEl = document.getElementById('path-total-cost');
-  const defaultFallbackImg = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '';
+/* Pinned goals live in this browser (and follow a Discord sign-in, lit-sync.js), one list per player (and one for the preview, which the first player without their own list takes over). */
+const GOALS = 'litstats_bw_goals';
+const goalOwner = () => (BW.data ? LitAPI.clean(BW.data.uuid) : 'preview');
+function goalList() { const all = store.get(GOALS, {}); return Array.isArray(all[goalOwner()]) ? all[goalOwner()] : []; }
+function saveGoals(list) { const all = store.get(GOALS, {}); all[goalOwner()] = list; store.set(GOALS, all); }
+function adoptPreviewGoals() { const all = store.get(GOALS, {}), me = goalOwner(); if (me !== 'preview' && !all[me] && all.preview?.length) { all[me] = all.preview; delete all.preview; store.set(GOALS, all); } }
 
-  currentPathNodes.clear();
-  updateSelectedVisuals();
-
-  let titleStr = "Selected Item";
-  let imgStr = defaultFallbackImg;
-  let headerFallback = defaultFallbackImg;
-  
-  if(selectedNodes.size === 1) {
-      const idx = Array.from(selectedNodes)[0];
-      const item = menuConfig.data[idx];
-      titleStr = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(item.baseTitle) : item.baseTitle;
-      imgStr = getBaseItemTextureUrl(idx, item);
-      headerFallback = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: item.originalId || item.id}) : defaultFallbackImg;
-  } else {
-      titleStr = `${selectedNodes.size} Items Selected`;
-  }
-
-  targetNameEl.innerHTML = `
-    <div class="path-header-badge">
-      <img src="${imgStr}" alt="" onerror="this.onerror=null; this.src='${headerFallback}'">
-      <div style="overflow:hidden;">
-        <div class="path-header-title">${titleStr}</div>
-        <div style="font-size:11px; color:var(--text-2);">Progression</div>
-      </div>
-    </div>
-  `;
-
-  stepsContainer.innerHTML = `
-    <div class="path-unlocked-tag">✓ Already Unlocked</div>
-    <div style="font-size:12px; color:var(--text-2); padding: 6px 2px; text-align:center;">
-      The selected unlock(s) are already active.
-    </div>
-  `;
-
-  totalCostEl.innerHTML = '<div style="color:var(--stat-green);">0</div>';
-  panel.style.display = 'flex';
+function renderGoals() {
+  const list = goalList().map((k) => TREE.find((i) => menuConfig.data[i].apiKey === k)).filter((i) => i !== undefined);
+  const open = [...new Set(list.flatMap(routeTo))];
+  const html = `<h2 class="bw-h">Pinned goals</h2>${list.length ? `
+    <ul class="bw-goal-list">${list.map((i) => { const it = menuConfig.data[i], way = routeTo(i), done = BW.data && !way.length;
+      return `<li class="${done ? 'done' : ''}"><button type="button" data-go="${i}">${itemImg(it)}<span><b>${escB(it.plainTitle)}</b><small>${done ? 'Unlocked' : `${way.length} step${way.length === 1 ? '' : 's'}, ${fmtN(ticketsFor(costOf(way)))} tickets`}</small></span></button><button type="button" class="bw-x" data-unpin="${escB(it.apiKey)}" aria-label="Unpin ${escB(it.plainTitle)}">✕</button></li>`; }).join('')}</ul>
+    ${open.length ? `<h3 class="bw-sub">For all of them${BW.data ? ' (have / need)' : ''}</h3>${costLines(costOf(open))}` : ''}`
+    : '<p class="bw-note">Pick an item, then press "Pin as goal". It stays here next time you visit.</p>'}`;
+  if (html !== goalsDrawn) $id('bw-goals').innerHTML = goalsDrawn = html;
 }
 
-function renderPathPanel(pathIndices) {
-  const panel = document.getElementById('path-side-panel');
-  const targetNameEl = document.getElementById('path-target-name');
-  const stepsContainer = document.getElementById('path-steps-container');
-  const totalCostEl = document.getElementById('path-total-cost');
-  const defaultFallbackImg = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '';
-
-  let titleStr = "Selected Unlock";
-  let imgStr = defaultFallbackImg;
-  let headerFallback = defaultFallbackImg;
-
-  if(selectedNodes.size === 1) {
-      const idx = Array.from(selectedNodes)[0];
-      const item = menuConfig.data[idx];
-      titleStr = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(item.baseTitle) : item.baseTitle;
-      imgStr = getBaseItemTextureUrl(idx, item);
-      headerFallback = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: item.originalId || item.id}) : defaultFallbackImg;
-  } else {
-      titleStr = `${selectedNodes.size} Items Selected`;
-  }
-
-  targetNameEl.innerHTML = `
-    <div class="path-header-badge">
-      <img src="${imgStr}" alt="" onerror="this.onerror=null; this.src='${headerFallback}'">
-      <div style="overflow:hidden;">
-        <div class="path-header-title">${titleStr}</div>
-        <div style="font-size:11px; color:var(--text-2);">${pathIndices.length} step${pathIndices.length === 1 ? '' : 's'} away</div>
-      </div>
-    </div>
-  `;
-
-  let reqTarts = 0, reqCakes = 0, reqSalsa = 0, reqNoodles = 0, reqNachos = 0;
-  let stepsHtml = '';
-
-  pathIndices.forEach((idx, stepNum) => {
-    const it = menuConfig.data[idx];
-    const stepTexture = getBaseItemTextureUrl(idx, it); 
-    const trueId = it.originalId || it.id;
-    const itemFallback = typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: trueId}) : defaultFallbackImg;
-
-    if (it.rawCost && it.rawCost.toLowerCase().includes("free")) {
-      return; 
-    }
-
-    const plainCost = it.rawCost ? it.rawCost.replace(/&[0-9a-fk-or]/gi, '') : '';
-    
-    let tMatch = plainCost.match(/([0-9,]+)\s*(Ticket\s)?Tarts?/i);
-    if (!tMatch) {
-      tMatch = plainCost.match(/([0-9,]+)\s*Ticket\sTart/i);
-    }
-    
-    let val = 0;
-    if (tMatch) {
-      val = parseInt(tMatch[1].replace(/,/g, ''));
-      reqTarts += val;
-    } else if (it.costVal) {
-      val = it.costVal;
-      reqTarts += val;
-    }
-
-    const cMatch = plainCost.match(/([0-9,]+)\s*Dreamcakes?/i);
-    if (cMatch) reqCakes += parseInt(cMatch[1].replace(/,/g, ''));
-
-    const sMatch = plainCost.match(/([0-9,]+)\s*Jars?\sof\sSoul\sSalsa/i);
-    if (sMatch) reqSalsa += parseInt(sMatch[1].replace(/,/g, ''));
-
-    const nMatch = plainCost.match(/([0-9,]+)\s*Bowls?\sof\sNightmare\sNoodles/i);
-    if (nMatch) reqNoodles += parseInt(nMatch[1].replace(/,/g, ''));
-
-    const naMatch = plainCost.match(/([0-9,]+)\s*Snoring\sNachos/i);
-    if (naMatch) reqNachos += parseInt(naMatch[1].replace(/,/g, ''));
-
-    let shortCost = it.rawCost;
-    
-    if (!shortCost && val > 0) {
-      shortCost = `&e${val} Ticket Tarts`;
-    }
-    
-    if (shortCost) {
-      shortCost = shortCost
-        .replace(/Jars of Soul Salsa/gi, 'Salsa')
-        .replace(/Bowls of Nightmare Noodles/gi, 'Noodles')
-        .replace(/Snoring Nachos/gi, 'Nachos')
-        .replace(/Ticket Tarts/gi, 'Tarts')
-        .replace(/Ticket Tart/gi, 'Tart');
-
-      shortCost = shortCost.replace(/\n/g, '\n');
-    }
-
-    let formattedCost = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(shortCost || '') : (shortCost || '');
-
-    formattedCost = formattedCost.replace(/color:\s*#FFFF55/gi, 'color: var(--stat-yellow)');
-    formattedCost = formattedCost.replace(/color:\s*#FF55FF/gi, 'color: var(--stat-pink)');
-    formattedCost = formattedCost.replace(/color:\s*#FF5555/gi, 'color: var(--stat-red, #ef4444)');
-    formattedCost = formattedCost.replace(/color:\s*#FFAA00/gi, 'color: var(--stat-gold)');
-    formattedCost = formattedCost.replace(/color:\s*#55FF55/gi, 'color: var(--stat-green)');
-
-    let formattedTitle = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(it.baseTitle) : it.baseTitle;
-
-    stepsHtml += `
-      <div class="path-step-item">
-        <div class="path-step-left">
-          <img class="path-step-img" src="${stepTexture}" alt="" onerror="this.onerror=null; this.src='${itemFallback}'">
-          <span class="path-step-name">${stepNum + 1}. ${formattedTitle}</span>
-        </div>
-        <div class="path-step-cost">${formattedCost}</div>
-      </div>
-    `;
-  });
-
-  stepsContainer.innerHTML = stepsHtml;
-
-  let totalHtml = '';
-  
-  if (showRawMats) {
-      let tickets = (reqTarts * 750) + (reqCakes * 500) + (reqSalsa * 500) + (reqNoodles * 500) + (reqNachos * 500);
-      let shopSpice = reqCakes * 550;
-      let ironEssence = reqCakes * 4000;
-      let forgeCoal = reqCakes * 15;
-      let playerSouls = reqSalsa * 40;
-      let enderDust = reqSalsa * 100;
-      let potionBottles = reqSalsa * 5;
-      let voidHusks = reqNoodles * 30;
-      let goldEssence = reqNoodles * 400;
-      let bedSheets = reqNoodles * 20;
-      let emeraldEssence = reqNachos * 35;
-      let diamondEssence = reqNachos * 150;
-      let netherStars = reqNachos * 5;
-
-      if(tickets > 0) totalHtml += `<div style="color:var(--stat-aqua);">${tickets.toLocaleString()} Tickets</div>`;
-      if(shopSpice > 0) totalHtml += `<div style="color:#ef4444;">${shopSpice.toLocaleString()} Shop Spice</div>`;
-      if(ironEssence > 0) totalHtml += `<div style="color:var(--text);">${ironEssence.toLocaleString()} Iron Essence</div>`;
-      if(forgeCoal > 0) totalHtml += `<div style="color:#ffa500;">${forgeCoal.toLocaleString()} Forge Coal</div>`;
-      if(playerSouls > 0) totalHtml += `<div style="color:#ef4444;">${playerSouls.toLocaleString()} Player Souls</div>`;
-      if(enderDust > 0) totalHtml += `<div style="color:#00aaaa;">${enderDust.toLocaleString()} Ender Dust</div>`;
-      if(potionBottles > 0) totalHtml += `<div style="color:var(--text);">${potionBottles.toLocaleString()} Potion Bottles</div>`;
-      if(voidHusks > 0) totalHtml += `<div style="color:#a855f7;">${voidHusks.toLocaleString()} Void Husks</div>`;
-      if(goldEssence > 0) totalHtml += `<div style="color:#ffa500;">${goldEssence.toLocaleString()} Gold Essence</div>`;
-      if(bedSheets > 0) totalHtml += `<div style="color:var(--text);">${bedSheets.toLocaleString()} Bed Sheets</div>`;
-      if(emeraldEssence > 0) totalHtml += `<div style="color:#22c55e;">${emeraldEssence.toLocaleString()} Emerald Essence</div>`;
-      if(diamondEssence > 0) totalHtml += `<div style="color:#00aaaa;">${diamondEssence.toLocaleString()} Diamond Essence</div>`;
-      if(netherStars > 0) totalHtml += `<div style="color:#3b82f6;">${netherStars.toLocaleString()} Nether Stars</div>`;
-  } else {
-      if (reqTarts > 0) totalHtml += `<div style="color:var(--stat-yellow);">${reqTarts.toLocaleString()} ${reqTarts===1?'Tart':'Tarts'}</div>`;
-      if (reqCakes > 0) totalHtml += `<div style="color:var(--stat-pink);">${reqCakes.toLocaleString()} ${reqCakes===1?'Dreamcake':'Dreamcakes'}</div>`;
-      if (reqSalsa > 0) totalHtml += `<div style="color:#ef4444;">${reqSalsa.toLocaleString()} Salsa</div>`;
-      if (reqNoodles > 0) totalHtml += `<div style="color:var(--stat-gold);">${reqNoodles.toLocaleString()} Noodles</div>`;
-      if (reqNachos > 0) totalHtml += `<div style="color:var(--stat-green);">${reqNachos.toLocaleString()} Nachos</div>`;
-  }
-
-  if (totalHtml === '') totalHtml = '<div style="color:var(--stat-green);">Free</div>';
-
-  totalCostEl.innerHTML = `<div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px;">${totalHtml}</div>`;
-  panel.style.display = 'flex';
+let goalsDrawn = '';
+function redraw() { renderGrid(); renderRoute(); renderGoals(); }
+function setSelection(list) {
+  selected = new Set(list);
+  route = [...new Set([...selected].flatMap(routeTo))].sort((a, b) => DEPTH[a] - DEPTH[b]);
+  redraw();
+}
+function closePathPanel() { setSelection([]); }
+function handleSlotClick(i) {
+  if (!IN_TREE.has(i)) return;
+  if (view.multi) setSelection(selected.has(i) ? [...selected].filter((x) => x !== i) : [...selected, i]);
+  else setSelection(selected.has(i) ? [] : [i]);
 }
 
-function calculateCombinedPaths() {
-  let allRemaining = new Set();
-  let anyLocked = false;
-  let globalDepths = {};
-  
-  let queue = [{ current: 5, depth: 0 }];
-  let visitedBFS = new Set([5]);
-  globalDepths[5] = 0;
-
-  while(queue.length > 0) {
-      const { current, depth } = queue.shift();
-      const r = Math.floor(current / menuConfig.cols);
-      const c = current % menuConfig.cols;
-      const neighbours = [ { r: r - 1, c: c }, { r: r + 1, c: c }, { r: r, c: c - 1 }, { r: r, c: c + 1 } ];
-
-      for (const nb of neighbours) {
-          if (nb.r >= 0 && nb.r < menuConfig.rows && nb.c >= 0 && nb.c < menuConfig.cols) {
-              const nextIdx = nb.r * menuConfig.cols + nb.c;
-              const nextItem = menuConfig.data[nextIdx];
-              if (nextItem && nextItem.apiKey && nextItem.apiKey !== "glass" && nextItem.apiKey !== "feastfoods_cauldron" && !visitedBFS.has(nextIdx)) {
-                  visitedBFS.add(nextIdx);
-                  globalDepths[nextIdx] = depth + 1;
-                  queue.push({ current: nextIdx, depth: depth + 1 });
-              }
-          }
-      }
-  }
-
-  selectedNodes.forEach(targetIndex => {
-      let pQueue = [{ current: 5, path: [5] }];
-      let pVisited = new Set([5]);
-      let shortestPath = null;
-
-      while (pQueue.length > 0) {
-          const { current, path } = pQueue.shift();
-          if (current === targetIndex) {
-              shortestPath = path;
-              break;
-          }
-          const r = Math.floor(current / menuConfig.cols);
-          const c = current % menuConfig.cols;
-          const neighbours = [ { r: r - 1, c: c }, { r: r + 1, c: c }, { r: r, c: c - 1 }, { r: r, c: c + 1 } ];
-
-          for (const nb of neighbours) {
-              if (nb.r >= 0 && nb.r < menuConfig.rows && nb.c >= 0 && nb.c < menuConfig.cols) {
-                  const nextIdx = nb.r * menuConfig.cols + nb.c;
-                  const nextItem = menuConfig.data[nextIdx];
-                  if (nextItem && nextItem.apiKey && nextItem.apiKey !== "glass" && nextItem.apiKey !== "feastfoods_cauldron" && !pVisited.has(nextIdx)) {
-                      pVisited.add(nextIdx);
-                      pQueue.push({ current: nextIdx, path: [...path, nextIdx] });
-                  }
-              }
-          }
-      }
-
-      if (!shortestPath) shortestPath = [targetIndex];
-      
-      let targetLocked = false;
-      for (let i = 0; i < shortestPath.length; i++) {
-          const item = menuConfig.data[shortestPath[i]];
-          // Force path calculation if no live player is loaded, OR if the item is locked
-          if (!isLivePlayerLoaded || (item && item.isLocked)) {
-              targetLocked = true;
-              anyLocked = true;
-              for (let j = i; j < shortestPath.length; j++) {
-                  allRemaining.add(shortestPath[j]);
-              }
-              break;
-          }
-      }
-  });
-
-  if (!anyLocked) {
-      currentPathNodes.clear();
-      renderUnlockedPanel();
-  } else {
-      let sortedRemaining = Array.from(allRemaining).sort((a,b) => globalDepths[a] - globalDepths[b]);
-      currentPathNodes = new Set(sortedRemaining);
-      updateSelectedVisuals();
-      renderPathPanel(sortedRemaining);
-  }
+/* ---------------- loading a player ---------------- */
+function renderAll() {
+  renderProgress(); renderKitchen(); setSelection([...selected]);
+  window.BedwarsPanels?.render(BW);
 }
+function clearPlayer() { BW.data = null; BW.items = {}; BW.tickets = 0; BW.owned = new Set(); BW.level = null; }
 
+function setStatus(text, cls, fresh) {
+  const el = $id('search-status'); el.textContent = text; el.className = cls;
+  if (fresh) el.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(fresh));
+}
 function resetToDefault() {
-  isLivePlayerLoaded = false;
-  closePathPanel();
-  menuConfig.data = JSON.parse(JSON.stringify(defaultItemsBackup));
-  menuConfig.data.forEach(item => {
-    if (item && item.apiKey !== "glass") {
-      item.isLocked = false;
-
-      if (item.apiKey === "feastfoods_cauldron") {
-        item.rawLore = item.baseLore
-          .replace("{SOUL_SALSA}", "0")
-          .replace("{NIGHTMARE_NOODLES}", "0")
-          .replace("{TICKET_TARTS}", "0")
-          .replace("{SNORING_NACHOS}", "0")
-          .replace("{DREAMCAKES}", "0");
-      } else {
-        const costText = item.rawCost ? `\n\n&7Cost:\n${item.rawCost}` : '';
-        item.rawLore = (item.baseLore || '') + costText + "\n\n&aUNLOCKED";
-      }
-    }
-  });
-
-  const defaultCard = document.getElementById('default-info-card');
-  const summaryPanel = document.getElementById('player-summary-panel');
-  if (defaultCard) defaultCard.style.display = 'flex';
-  if (summaryPanel) summaryPanel.style.display = 'none';
-
-  const sideTitle = document.getElementById('side-panel-title');
-  if (sideTitle) sideTitle.textContent = "Tree Overview";
-
-  const setLbl = (id, text) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
-
-  setLbl('lbl-1', 'Unlocks');
-  setLbl('lbl-2', 'Spent');
-  setLbl('lbl-3', 'Main Path Items');
-  setLbl('lbl-4', 'Branch Items');
-
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val;
-  };
-
-  setVal('bw-val-1', '51 / 51');
-  setVal('bw-val-2', '1,051 Tarts');
-  setVal('bw-val-3', '885 Dreamcakes');
-  setVal('bw-val-4', '750 Salsa');
-  setVal('bw-val-5', '545 Noodles');
-  setVal('bw-val-6', '755 Nachos');
-  setVal('bw-val-6b', '2,218,500 Tickets');
-  setVal('bw-val-7', '21 / 21');
-  setVal('bw-val-8', '39 / 39');
-  setVal('stash-tickets', '');
-
-  setVal('stash-tarts', '');
-  setVal('stash-cakes', '');
-  setVal('stash-salsa', '');
-  setVal('stash-noodles', '');
-  setVal('stash-nachos', '');
-
-  const statusEl = document.getElementById('search-status');
-  if (statusEl) {
-    statusEl.textContent = "Previewing all max unlocked items";
-    statusEl.className = "status-gray";
-  }
-
-  renderGrid();
+  clearPlayer(); selected.clear();
+  $id('player-summary-panel').style.display = 'none';
+  setStatus('Search a player to see their Bed Wars', 'status-gray');
+  bwTabs.loaded();
+  renderAll();
 }
 
-function getSlumberItem(obj, exactKey) {
-  if (!obj) return 0;
-  let total = 0;
-  for (const key in obj) {
-    if (typeof obj[key] === 'object' && obj[key] !== null) {
-      total += getSlumberItem(obj[key], exactKey);
-    } else if (key === exactKey && typeof obj[key] === 'number') {
-      total += obj[key];
-    }
-  }
-  return total;
-}
-
+let loadId = 0;
 async function fetchPlayerUnlocks(searchTerm) {
   if (!searchTerm) return;
-  closePathPanel();
-  const statusEl = document.getElementById('search-status');
-  if (statusEl) {
-    statusEl.textContent = "Loading player stats...";
-    statusEl.className = "status-gray";
-  }
-
-  if (typeof window.showLoader === 'function') {
-    window.showLoader("Loading Bedwars Dreamfeast...");
-  }
-
+  const mine = ++loadId;
+  setStatus('Loading player stats...', 'status-gray');
+  window.showLoader?.('Loading Bed Wars...');
   try {
     const data = await LitAPI.player(searchTerm);   // one request; friendly errors (not found, Hypixel down, rate limit)
+    if (mine !== loadId) return;                    // a newer search has started
+    const bw = data.bedwars || {}, hotel = bw.slumber || data.rawStats?.Bedwars?.slumber || {};
+    BW.data = data; BW.level = bw.levelFormatted && !bw.levelFormatted.includes('<') ? bw.levelFormatted : null;
+    BW.items = {};
+    Object.entries(hotel.quest?.item || hotel.item || {}).forEach(([k, v]) => { if (typeof v === 'number') BW.items[k.replace('slumber_item_', '')] = v; });
+    BW.tickets = hotel.tickets ?? hotel.slumber_ticket ?? 0;
+    BW.owned = new Set(TREE.filter((i) => isOwned(menuConfig.data[i], bw)));
+    selected.clear(); adoptPreviewGoals();
+    bwTabs.loaded(data.username);   // keeps the URL shareable
+    window.syncNavigationLinks?.(data.username);
 
-    isLivePlayerLoaded = true;
-    history.replaceState(null, '', '?player=' + encodeURIComponent(data.username)); // keeps the URL shareable
+    const av = $id('player-avatar-img');
+    av.onerror = () => { av.onerror = null; av.src = `https://vzge.me/bust/${data.uuid}.png`; };
+    av.src = `https://visage.surgeplay.com/bust/${data.uuid}`;
+    $id('player-level-badge').innerHTML = parseMinecraftColors(bw.levelFormatted || `&7[${bw.level || 1}✫]`);
+    $id('player-rank-html').innerHTML = formatRankHtml(data.rank, data.rankPlusColor, data.monthlyRankColor);
+    const name = $id('player-username-text');
+    name.textContent = data.username;
+    name.style.color = getRankBaseColourHex(data.rank, data.monthlyRankColor);
+    name.dataset.cos = data.uuid || '';   // supporter look (lit-cosmetics.js)
+    name.parentNode.querySelectorAll('.guild-tag').forEach((e) => e.remove());
+    if (data.guildTag) name.insertAdjacentHTML('afterend', guildTagHTML(data.guildTag, data.guildColor));
+    $id('pill-wins').textContent = fmtN(bw.wins);
+    $id('pill-finals').textContent = fmtN(bw.final_kills);
+    const raw = data.rawStats?.Bedwars || {}, per = (id, kind, x, y) => { const v = (raw[x] || 0) / (raw[y] || 1), el = $id(id); el.textContent = v.toFixed(2); el.className = StatKit.good(kind, v); };
+    per('pill-fkdr', 'fkdr', 'final_kills_bedwars', 'final_deaths_bedwars'); per('pill-wlr', 'wlr', 'wins_bedwars', 'losses_bedwars'); per('pill-bblr', 'bblr', 'beds_broken_bedwars', 'beds_lost_bedwars');
+    $id('pill-beds').textContent = fmtN(raw.beds_broken_bedwars);
+    const streak = typeof raw.winstreak === 'number'; $id('pill-streak').textContent = streak ? fmtN(raw.winstreak) : 'Hidden'; $id('pill-streak').parentNode.title = streak ? '' : 'Turned off in their API settings';
+    $id('pill-tokens').textContent = fmtN(bw.coins);
+    $id('player-summary-panel').style.display = 'flex';
 
-    const bwData = data.bedwars || {};
-    const boonMap = bwData.boon || {};
-    const dreamfeastMap = bwData.dreamfeast || {};
-    const togglesMap = bwData.toggles || {};
-    
-    const slumb = bwData.slumber || {};
-    const userSalsa = getSlumberItem(slumb, "slumber_item_soul_salsa");
-    const userNoodles = getSlumberItem(slumb, "slumber_item_nightmare_noodles");
-    const userTarts = getSlumberItem(slumb, "slumber_item_ticket_tart");
-    const userNachos = getSlumberItem(slumb, "slumber_item_snoring_nachos");
-    const userCakes = getSlumberItem(slumb, "slumber_item_dreamcake");
-    let userTickets = slumb.slumber_ticket !== undefined ? slumb.slumber_ticket : (slumb.tickets || 0);
-
-    const avatarImg = document.getElementById('player-avatar-img');
-    if (avatarImg) {
-      avatarImg.src = `https://visage.surgeplay.com/bust/${data.uuid}`;
-      avatarImg.onerror = function() {
-        this.src = `https://vzge.me/bust/${data.uuid}.png`;
-      };
-    }
-
-    const rankHtml = typeof formatRankHtml === 'function' ? formatRankHtml(data.rank, data.rankPlusColor, data.monthlyRankColor) : '';
-    const lvlBadge = document.getElementById('player-level-badge');
-    
-    if (lvlBadge) {
-      if (bwData.levelFormatted && bwData.levelFormatted.includes('<span')) {
-        lvlBadge.innerHTML = bwData.levelFormatted;
-      } else {
-        lvlBadge.innerHTML = typeof parseMinecraftColors === 'function' 
-            ? parseMinecraftColors(bwData.levelFormatted || `[${bwData.level || 1}✫]`) 
-            : (bwData.levelFormatted || `[${bwData.level || 1}✫]`);
-      }
-    }
-
-    const rankEl = document.getElementById('player-rank-html');
-    if (rankEl) rankEl.innerHTML = rankHtml;
-    const uText = document.getElementById('player-username-text');
-    if (uText) {
-      uText.textContent = data.username;
-      uText.style.color = typeof getRankBaseColourHex === 'function' ? getRankBaseColourHex(data.rank, data.monthlyRankColor) : '#AAAAAA';
-      uText.dataset.cos = data.uuid || '';   // supporter look (lit-cosmetics.js)
-
-      uText.parentNode.querySelectorAll('.guild-tag').forEach(e => e.remove());
-      if (data.guildTag && typeof guildTagHTML === 'function') {
-        uText.insertAdjacentHTML('afterend', guildTagHTML(data.guildTag, data.guildColor));
-      }
-    }
-
-    const setVal = (id, val) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val;
-    };
-
-    setVal('pill-wins', (bwData.wins || 0).toLocaleString());
-    setVal('pill-finals', (bwData.final_kills || 0).toLocaleString());
-    setVal('pill-fkdr', bwData.fkdr || "0.00");
-    setVal('pill-tokens', typeof formatNumberCompact === 'function' ? formatNumberCompact(bwData.coins || 0) : (bwData.coins || 0));
-
-    let unlockedCount = 0;
-    
-    let spentTarts = 0;
-    let spentCakes = 0;
-    let spentSalsa = 0;
-    let spentNoodles = 0;
-    let spentNachos = 0;
-
-    let mainUnlocked = 0;
-    let branchUnlocked = 0;
-
-    menuConfig.data.forEach(item => {
-      if (!item || !item.apiKey) return;
-      if (item.apiKey === "glass") return;
-
-      if (item.apiKey === "feastfoods_cauldron") {
-        item.rawLore = item.baseLore
-          .replace("{SOUL_SALSA}", userSalsa.toLocaleString())
-          .replace("{NIGHTMARE_NOODLES}", userNoodles.toLocaleString())
-          .replace("{TICKET_TARTS}", userTarts.toLocaleString())
-          .replace("{SNORING_NACHOS}", userNachos.toLocaleString())
-          .replace("{DREAMCAKES}", userCakes.toLocaleString());
-        item.isLocked = false;
-        return;
-      }
-
-      const key = item.apiKey;
-      const keyLower = key.toLowerCase();
-
-      const isUnlocked = Boolean(
-        boonMap[key] || 
-        boonMap[keyLower] ||
-        boonMap[key.replace('_boon', '')] ||
-        dreamfeastMap[key] || 
-        dreamfeastMap[keyLower] || 
-        dreamfeastMap[`${key}_boon`] ||
-        togglesMap[key] ||
-        togglesMap[keyLower]
-      );
-
-      const titleBase = item.baseTitle || item.rawName;
-
-      if (isUnlocked) {
-        unlockedCount++;
-        
-        if (item.costVal !== undefined) {
-          mainUnlocked++;
-          spentTarts += item.costVal;
-        } else {
-          branchUnlocked++;
-        }
-
-        if (item.rawCost) {
-            const plain = item.rawCost.replace(/&./g, '');
-            const cMatch = plain.match(/([0-9,]+)\s*Dreamcakes/i);
-            if (cMatch) spentCakes += parseInt(cMatch[1].replace(/,/g, ''));
-            const sMatch = plain.match(/([0-9,]+)\s*Jars/i);
-            if (sMatch) spentSalsa += parseInt(sMatch[1].replace(/,/g, ''));
-            const nMatch = plain.match(/([0-9,]+)\s*Bowls/i);
-            if (nMatch) spentNoodles += parseInt(nMatch[1].replace(/,/g, ''));
-            const naMatch = plain.match(/([0-9,]+)\s*Snoring/i);
-            if (naMatch) spentNachos += parseInt(naMatch[1].replace(/,/g, ''));
-        }
-        
-        item.id = item.originalId || item.id;
-        item.isLocked = false;
-        item.rawName = `&a${titleBase}`;
-        item.rawLore = (item.baseLore || '') + `\n\n&aUNLOCKED`;
-      } else {
-        if (!item.originalId) item.originalId = item.id;
-        item.id = "coal_block";
-        item.isLocked = true;
-        item.rawName = `&c${titleBase}`;
-        item.rawLore = (item.baseLore || '') + `\n\n&7Cost:\n${item.rawCost || ''}\n\n&cLocked!\n&eClick to show unlock path`;
-      }
-    });
-
-    const sideTitle = document.getElementById('side-panel-title');
-    if (sideTitle) sideTitle.textContent = "Dreamfeast Progress";
-
-    const totalTicketsSpent = (spentTarts * 750) + ((spentCakes + spentSalsa + spentNoodles + spentNachos) * 500);
-
-    setVal('bw-val-1', `${unlockedCount} / 51`);
-    setVal('bw-val-2', `${spentTarts.toLocaleString()} / 1,051 Tarts`);
-    setVal('bw-val-3', `${spentCakes.toLocaleString()} / 885 Dreamcakes`);
-    setVal('bw-val-4', `${spentSalsa.toLocaleString()} / 750 Salsa`);
-    setVal('bw-val-5', `${spentNoodles.toLocaleString()} / 545 Noodles`);
-    setVal('bw-val-6', `${spentNachos.toLocaleString()} / 755 Nachos`);
-    setVal('bw-val-6b', `${totalTicketsSpent.toLocaleString()} / 2.2M Tickets`);
-    setVal('bw-val-7', `${mainUnlocked} / 21`);
-    setVal('bw-val-8', `${branchUnlocked} / 39`);
-
-    document.getElementById('lbl-2').textContent = "Spent";
-
-    setVal('stash-tickets', `${userTickets.toLocaleString()}`);
-    setVal('stash-tarts', `${userTarts.toLocaleString()}`);
-    setVal('stash-cakes', `${userCakes.toLocaleString()}`);
-    setVal('stash-salsa', `${userSalsa.toLocaleString()}`);
-    setVal('stash-noodles', `${userNoodles.toLocaleString()}`);
-    setVal('stash-nachos', `${userNachos.toLocaleString()}`);
-
-    const defaultCard = document.getElementById('default-info-card');
-    const summaryPanel = document.getElementById('player-summary-panel');
-    if (defaultCard) defaultCard.style.display = 'none';
-    if (summaryPanel) summaryPanel.style.display = 'flex';
-
-    if (statusEl) {
-      statusEl.textContent = `Showing Dreamfeast unlocks for ${data.username}`;
-      statusEl.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(data.fetchedAt));
-      statusEl.className = "status-green";
-    }
-    renderGrid();
-
+    renderAll();
+    setStatus(`Showing Bed Wars for ${data.username}`, 'status-green', data.fetchedAt);
   } catch (e) {
-    console.error("Fetch error:", e);
-    if (statusEl) {
-      statusEl.textContent = e.message || "Failed to fetch player data.";
-      statusEl.className = "status-red";
-    }
+    if (mine !== loadId) return;
+    console.error('Fetch error:', e);
+    setStatus(e.message || 'Failed to fetch player data.', 'status-red');
   } finally {
-    if (typeof window.hideLoader === 'function') {
-      window.hideLoader();
-    }
+    if (mine === loadId) window.hideLoader?.();
   }
 }
 
-let bedwarsTour = null;
-if (typeof LitTour !== 'undefined') {
-  bedwarsTour = new LitTour('bedwars', [
-    {
-      target: '#player-input',
-      title: 'Search Player',
-      desc: 'Enter any username or UUID to inspect live tree unlocks, Tickets spent, and stats.',
-      position: 'bottom'
-    },
-    {
-      target: '#stats-side-panel',
-      title: 'Tree & Player Stats',
-      desc: "Displays total Dreamfeast tree costs by default, and switches to live Bed Wars summary stats when loaded.",
-      position: 'top'
-    },
-    {
-      target: '.slot[data-index="14"]',
-      fallbackTarget: '.slot[data-index="41"]',
-      title: 'Click to Pathfind',
-      desc: 'Click an item to calculate its shortest continuous unlock path and required tickets!',
-      position: 'top',
-      interactive: true,
-      pad: 4,
-      onShow: () => closePathPanel()
-    }
-  ]);
-}
+/* ---------------- tabs ---------------- */
+const bwTabs = StatKit.tabs(['stats', 'dreamfeast', 'slumber'], 'stats');
+
+const bedwarsTour = typeof LitTour === 'undefined' ? null : new LitTour('bedwars', () => ({
+  stats: [
+    { target: '#player-input', title: 'Search a player', desc: 'Any username or UUID. Their level, ratios and every mode show up here.' },
+    { target: '.bw-door-feast', title: 'The Dreamfeast', desc: 'All 60 unlocks, what they cost and the way to each one.' },
+    { target: '.bw-door-hotel', title: 'Slumber Hotel', desc: 'Every room, guest and quest. A lit window is an open room.' },
+    { target: '#every-mode', title: 'Every mode', desc: 'Ratios are coloured by how good they are: yellow, light red, then dark red for the very best. Solo needs a little less, teams of 3 and 4 a little more and 4v4 a lot more.' },
+  ],
+  dreamfeast: [
+    { target: '#menu-grid', title: 'Plan a route', desc: 'Click any item to see each step to it and the total cost. Click it again to let go.', onShow: () => closePathPanel() },
+    { target: '#path-side-panel', title: 'The way there', desc: 'The steps and what they cost show up here, with a button to pin the item as a goal.' },
+    { target: '.bw-tools', title: 'Reading the tree', desc: 'What the slot colours mean, and three switches: pick several items, show ingredients, hide locked items.' },
+    { target: '#bw-trades', title: 'Trades', desc: 'What spare items are worth in tickets. With a player loaded it adds up everything they own.' },
+  ],
+  slumber: [
+    { target: '.ho-top', title: 'The hotel', desc: 'One window for every room. With a player loaded, the lit ones are open and the next guest is named.' },
+    { target: '.ho-rooms', title: 'Rooms', desc: 'Click a door to jump to the guest who lives there.' },
+    { target: '.ho-phases', title: 'Quests', desc: 'Four phases, in order. Open one to see what each guest wants and where to find them.' },
+  ],
+})[bwTabs.active]);
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('display-title').innerText = menuConfig.title;
-  resetToDefault();
+  const params = new URLSearchParams(location.search), urlPlayer = (params.get('player') || '').trim(), input = $id('player-input');
+  bwTabs.open(params.get('tab') || 'stats');
+  renderAll();
 
-  document.getElementById('path-settings-btn').addEventListener('click', (e) => {
-      const menu = document.getElementById('path-settings-menu');
-      menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
-      e.stopPropagation();
+  // goals pinned on another device arrived (lit-sync.js)
+  document.addEventListener('lit:synced', (e) => { if (e.detail.keys.includes('litstats_bw_goals')) redraw(); });
+
+  [['toggle-multiselect', 'multi'], ['toggle-raw-mats', 'raw'], ['toggle-coal', 'coal']].forEach(([id, key]) => {
+    const box = $id(id); box.checked = Boolean(view[key]);
+    box.addEventListener('change', () => { view[key] = box.checked; store.set('litstats_bw_view', view); setSelection(key === 'multi' && !box.checked ? [...selected].slice(0, 1) : [...selected]); });
   });
+  $id('how-btn').addEventListener('click', () => bedwarsTour?.start(true));
+  $id('search-btn').addEventListener('click', () => fetchPlayerUnlocks(input.value.trim()));
+  $id('reset-btn').addEventListener('click', () => { loadId++; window.hideLoader?.(); input.value = ''; resetToDefault(); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchPlayerUnlocks(input.value.trim()); });
 
-  document.addEventListener('click', (e) => {
-      const menu = document.getElementById('path-settings-menu');
-      if(menu && e.target.id !== 'path-settings-btn' && !menu.contains(e.target)) {
-          menu.style.display = 'none';
-      }
+  const grid = $id('menu-grid');
+  const pick = (e) => { const slot = e.target.closest('.slot'); if (!slot) return; if (bedwarsTour?.active) bedwarsTour.skip(); handleSlotClick(Number(slot.dataset.index)); };
+  grid.addEventListener('click', pick);
+  grid.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); const i = e.target.closest('.slot')?.dataset.index; pick(e); grid.querySelector(`[data-index="${i}"]`)?.focus();
   });
-
-  document.getElementById('toggle-multiselect').addEventListener('change', (e) => {
-      isMultiSelect = e.target.checked;
-      if(!isMultiSelect && selectedNodes.size > 1) {
-          const first = Array.from(selectedNodes)[0];
-          selectedNodes.clear();
-          if(first !== undefined) selectedNodes.add(first);
-          updateSelectedVisuals();
-          if (selectedNodes.size > 0) calculateCombinedPaths();
-      }
-  });
-
-  document.getElementById('toggle-raw-mats').addEventListener('change', (e) => {
-      showRawMats = e.target.checked;
-      if(selectedNodes.size > 0) calculateCombinedPaths();
-  });
-
-  document.getElementById('search-btn').addEventListener('click', () => {
-    fetchPlayerUnlocks(document.getElementById('player-input').value.trim());
-  });
-
-  document.getElementById('reset-btn').addEventListener('click', () => {
-    document.getElementById('player-input').value = '';
-    resetToDefault();
-  });
-
-  document.getElementById('player-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      fetchPlayerUnlocks(document.getElementById('player-input').value.trim());
+  document.querySelector('.bw-right').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.go) setSelection([Number(t.dataset.go)]);
+    else if (t.dataset.act === 'close') closePathPanel();
+    else if (t.dataset.unpin) { saveGoals(goalList().filter((k) => k !== t.dataset.unpin)); redraw(); }
+    else if (t.dataset.act === 'pin') {
+      const keys = [...selected].map((i) => menuConfig.data[i].apiKey), list = goalList(), all = keys.every((k) => list.includes(k));
+      saveGoals(all ? list.filter((k) => !keys.includes(k)) : [...new Set([...list, ...keys])]); redraw();
     }
   });
 
-  document.getElementById('menu-grid').addEventListener('click', (e) => {
-    const slotEl = e.target.closest('.slot');
-    if (!slotEl) return;
-    const index = parseInt(slotEl.getAttribute('data-index'), 10);
-    if (!isNaN(index)) {
-      if (bedwarsTour && bedwarsTour.active) {
-        bedwarsTour.skip();
-      }
-      handleSlotClick(index);
-    }
-  });
-
-  // Deep-link: /bedwars?player=NAME loads that player straight away
-  const urlPlayer = (new URLSearchParams(window.location.search).get('player') || '').trim();
-  if (urlPlayer) {
-    document.getElementById('player-input').value = urlPlayer;
-    fetchPlayerUnlocks(urlPlayer);
-  }
-
-  setTimeout(() => {
-    if (bedwarsTour && !urlPlayer) bedwarsTour.start(false);
-  }, 600);
+  if (urlPlayer) { input.value = urlPlayer; fetchPlayerUnlocks(urlPlayer); }   // /bedwars?player=NAME
+  else setTimeout(() => bedwarsTour?.start(false), 1500);
 });
 
 document.addEventListener('tt-format', (e) => {
   const it = e.detail.item;
-  
-  let formattedName = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(it.rawName || '&f' + it.id) : (it.rawName || '&f' + it.id);
-  let h = `<span class="tt-name" style="text-shadow: 2px 2px 2px rgba(0,0,0,0.6);">${formattedName}</span>`;
-  
-  if (it.rawLore) {
-    const lines = it.rawLore.split('\n');
-    for (const l of lines) {
-      let formattedLine = typeof parseMinecraftColors === 'function' ? parseMinecraftColors(l) : l;
-      h += `<span class="tt-line" style="text-shadow: 2px 2px 2px rgba(0,0,0,0.6); min-height: 16px;">${formattedLine}</span>`;
-    }
-  }
-  e.detail.html = h;
+  e.detail.html = `<span class="tt-name">${parseMinecraftColors(it.rawName)}</span>`
+    + (it.rawLore ? it.rawLore.split('\n').map((l) => `<span class="tt-line">${parseMinecraftColors(l)}</span>`).join('') : '');
 });

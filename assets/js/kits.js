@@ -843,12 +843,13 @@ window.ArmourCalc = (function () {
   const SWORD = { wooden: 4, golden: 4, stone: 5, iron: 6, diamond: 7 };
   const AXE = { wooden: 3, golden: 3, stone: 4, iron: 5, diamond: 6 };
   const SHOVEL = { wooden: 1, golden: 1, stone: 2, iron: 3, diamond: 4 };
+  const PICKAXE = { wooden: 2, golden: 2, stone: 3, iron: 4, diamond: 5 };
   const PLAYER_BASE = 1;
   // { base, sharp } for an item id ('diamond_sword', 'iron_axe', ...) and a Sharpness level.
   function weaponParts(id, sharp) {
     id = String(id || '').toLowerCase();
-    const m = /^(wooden|golden|stone|iron|diamond)_(sword|axe|shovel|spade)$/.exec(id);
-    const table = m && (m[2] === 'sword' ? SWORD : m[2] === 'axe' ? AXE : SHOVEL);
+    const m = /^(wooden|golden|stone|iron|diamond)_(sword|axe|shovel|spade|pickaxe)$/.exec(id);
+    const table = m && (m[2] === 'sword' ? SWORD : m[2] === 'axe' ? AXE : m[2] === 'pickaxe' ? PICKAXE : SHOVEL);
     return { base: PLAYER_BASE + (table ? table[m[1]] : 0), sharp: (sharp || 0) * 1.25 };
   }
   // A hit's damage: normal and critical.

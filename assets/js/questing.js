@@ -932,44 +932,22 @@
     renderGames();
   });
 
-  // ---------- Page settings (same look as the achievement dashboard's settings menu) ----------
-  const opt = (key, label, hint) => ({ key, label, hint });
-  const selOpt = (key, label, options) => ({ type: 'select', key, label, options });
-  // Grouped by what the setting changes: which quests, how they're laid out, what each quest shows, the rest of the page.
-  const OPTIONS = [
-    { title: 'Which quests', items: [opt('excludeComp', 'Hide competitive games', 'Mega Walls, UHC and The Pit.')] },
-    { title: 'Layout', items: [
-      selOpt('layout', 'Style', [['cards', 'Cards'], ['compact', 'Compact cards'], ['list', 'List (one row each)']]),
-      selOpt('columns', 'Columns', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]),
-      selOpt('timeMode', 'Times', [['hypixel', 'Hypixel time (US Eastern)'], ['local', 'My time']])
-    ] },
-    { title: 'On each quest', items: [
-      opt('rowDesc', 'Description'), opt('rowBars', 'Progress bar'), opt('rowPct', '% complete'),
-      opt('showXp', 'XP reward'), opt('showTags', 'Tags', 'Easy, Mythic, One-time, Daily / Weekly.'), opt('rowActions', 'Bookmark and ignore buttons')
-    ] },
-    { title: 'Page', items: [
-      opt('resetTimers', 'Reset countdowns', 'Time until daily, weekly and monthly quests reset.'),
-      opt('secStats', 'Summary cards'), opt('secGames', 'Quests by game'), opt('secCalendar', 'Calendar'),
-      opt('calAuto', 'Load the calendar straight away', 'Off: it loads when you press Show calendar.'),
-      { type: 'order' }
-    ] },
-    { title: 'Quests by game', items: [
-      opt('gamesOpen', 'Start expanded'), selOpt('gamesSort', 'Order', [['count', 'Most quests first'], ['name', 'A to Z']]),
-      opt('gamesHidden', 'Include ignored games')
-    ] }
-  ];
-  const SECTION_NAMES = { stats: 'Summary cards', board: 'Checklist', games: 'Quests by game', calendar: 'Calendar' };
+  // ---------- Page settings  ----------
+  const SECTION_NAMES = { stats: ['Summary cards', 'secStats'], board: ['Checklist'], games: ['Quests by game', 'secGames'], calendar: ['Calendar', 'secCalendar'] };
+  const ON_QUEST = [['rowDesc', 'Description'], ['rowBars', 'Progress bar'], ['rowPct', '% done'], ['showXp', 'XP reward'], ['showTags', 'Tags'], ['rowActions', 'Bookmark, ignore']];
 
   function renderCustomize() {
-    const item = it => {
-      if (it.type === 'order') return `<div class="qt-set-sub">Section order</div><div class="qt-order">${UI.order.map((k, i) => `<div class="qt-order-row"><span>${SECTION_NAMES[k]}</span><span>` +
-        `<button type="button" data-move="${k}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${SECTION_NAMES[k]} up">↑</button>` +
-        `<button type="button" data-move="${k}:1" ${i === UI.order.length - 1 ? 'disabled' : ''} aria-label="Move ${SECTION_NAMES[k]} down">↓</button></span></div>`).join('')}</div>`;
-      if (it.type === 'select') return `<div class="setting-item qt-set-select"><span>${it.label}</span><select class="todo-select" data-opt="${it.key}">${it.options.map(([v, l]) => `<option value="${v}" ${String(UI[it.key]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-      return `<div class="setting-item"><span class="qt-set-label">${it.label}${it.hint ? `<small>${it.hint}</small>` : ''}</span><label class="toggle-switch"><input type="checkbox" data-opt="${it.key}" ${UI[it.key] ? 'checked' : ''}><span class="slider"></span></label></div>`;
-    };
-    $('qt-custom').innerHTML = '<div class="qt-set-head"><b>Page settings</b><span>Saved in this browser</span></div>' + OPTIONS.map(g => (g.title ? `<div class="qt-set-title">${g.title}</div>` : '') + g.items.map(item).join('')).join('') +
-      '<div class="qt-set-foot"><button type="button" class="settings-btn" id="qt-custom-reset">Reset to defaults</button></div>';
+    // one row of buttons where exactly one is on
+    const pick = (key, label, options) => `<div class="qs-row"><span>${label}</span><div class="qs-seg" role="radiogroup" aria-label="${label}">${options.map(([v, l]) => `<label><input type="radio" name="qs-${key}" value="${v}" data-opt="${key}" ${String(UI[key]) === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>`;
+    const sw = (key) => `<label class="toggle-switch"><input type="checkbox" data-opt="${key}" ${UI[key] ? 'checked' : ''}><span class="slider"></span></label>`;
+    const onOff = (key, label, hint) => `<label class="qs-row"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span>${sw(key)}</label>`;
+    const group = (title, body, note) => `<section class="qs-group"><h3>${title}${note ? `<small>${note}</small>` : ''}</h3>${body}</section>`;
+    $('qt-custom').innerHTML = '<div class="qs-head"><b>Page settings</b><button type="button" id="qt-custom-reset">Reset</button></div>' +
+      group('Look', pick('layout', 'Quests as', [['cards', 'Cards'], ['compact', 'Compact'], ['list', 'List']]) + pick('columns', 'Columns', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + pick('timeMode', 'Times in', [['hypixel', 'Hypixel (EST)'], ['local', 'My time']])) +
+      group('Show on each quest', `<div class="qs-chips">${ON_QUEST.map(([k, l]) => `<label><input type="checkbox" data-opt="${k}" ${UI[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`) +
+      group('Parts of the page', `<div class="qs-parts">${UI.order.map((k, i) => { const [name, key] = SECTION_NAMES[k]; return `<div class="qs-part"><span class="qs-move"><button type="button" data-move="${k}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button><button type="button" data-move="${k}:1" ${i === UI.order.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down">↓</button></span><span>${name}</span>${key ? sw(key) : '<small>Always on</small>'}</div>`; }).join('')}</div>` + onOff('resetTimers', 'Reset countdowns'), 'Arrows change the order') +
+      group('Games', onOff('excludeComp', 'Hide competitive games', 'Mega Walls, UHC and The Pit') + pick('gamesSort', 'Order', [['count', 'Most quests'], ['name', 'A to Z']]) + onOff('gamesOpen', 'Open "Quests by game" at the start') + onOff('gamesHidden', 'Include ignored games')) +
+      group('Calendar', onOff('calAuto', 'Load it straight away', 'Off: it loads when you press Show calendar'));
   }
   const closeCustomize = () => { const m = $('qt-custom'); if (m) m.classList.add('hidden'); const b = $('qt-custom-open'); if (b) b.classList.remove('active'); };
   window.toggleCustomize = e => {

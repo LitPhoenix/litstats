@@ -2,7 +2,7 @@
    material: inventory slots from mc-gui.css, the HUD's armour and heart sprites (drawn in armour.js), and the
    Minecraft font for the score, never bold. */
 
-main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
+main.ar { --page-max: 1240px; padding-top: 28px; gap: 0; }
 .ar ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .ar-head { text-align: center; max-width: 640px; margin: 0 auto 22px; }
@@ -10,7 +10,7 @@ main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
 .ar-head p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
 
 /* ---------------- board ---------------- */
-.ar-board { display: grid; grid-template-columns: minmax(0, 780px); justify-content: center; gap: 16px; }
+.ar-board { display: grid; grid-template-columns: minmax(0, 920px); justify-content: center; gap: 16px; }
 .ar-board.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .ar-set {
@@ -62,9 +62,16 @@ main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
 /* ---------------- set body: the armour column | the readout ---------------- */
 .ar-set-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; padding: 18px; align-items: start; }
 
-.ar-gear.mc-container { --slot-size: 52px; display: flex; flex-direction: column; align-items: center; padding: 8px; }
-.ar-gear-label.mc-title { margin: 10px 0 4px; font-size: 14px; line-height: 1; }
-.ar-hitby { display: flex; flex-direction: column; align-items: center; }
+/* like the inventory screen: the four slots, the player wearing them on black, the weapon underneath */
+.ar-gear.mc-container { --slot-size: 52px; display: grid; grid-template-columns: auto auto; gap: 8px; padding: 10px; }
+.ar-gear-slots { display: flex; flex-direction: column; }
+.ar-doll { display: grid; place-items: center; width: 136px; box-sizing: border-box; background: #000; border: 2px solid #373737; border-right-color: #fff; border-bottom-color: #fff; }
+html:not(.light-theme) .ar-doll { background: #0b0b0c; border-color: #1b1b1b #4a4a4a #4a4a4a #1b1b1b; }
+.ar-doll canvas { display: block; width: 112px; height: 196px; image-rendering: pixelated; }
+.ar-doll.hurt canvas { filter: sepia(1) saturate(6) hue-rotate(-35deg) brightness(.8); }
+.ar-hitby { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ar-hitby-txt.mc-title { margin: 0; min-width: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.1; }
+.ar-hitby-txt b { font-size: 14px; } .ar-hitby-txt span, .ar-hitby-txt small { font-size: 11px; opacity: .75; }
 .ar-slotbtn { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 0; }
 .ar-slotbtn .slot { cursor: pointer; }
 .ar-slotbtn .item-wrapper { width: 40px; height: 40px; }
@@ -118,19 +125,6 @@ main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
 .ar-compare[hidden] { display: none; }
 
 /* ---------------- how it's worked out, tools ---------------- */
-/* ⓘ beside the title: the "how it's worked out" notes, on hover or keyboard focus (tap on phones) */
-.ar-info { position: relative; display: inline-block; vertical-align: middle; margin-left: 6px; }
-.ar-info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border, var(--hair)); background: var(--surface-2, transparent); color: var(--text-2);
-  font: italic 600 13px/1 Georgia, serif; cursor: help; display: inline-flex; align-items: center; justify-content: center; padding: 0; transform: translateY(-3px); }
-.ar-info-btn:hover, .ar-info-btn:focus-visible { color: var(--text); border-color: var(--accent); outline: none; }
-.ar-info-tip {
-  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 50; width: min(360px, calc(100vw - 32px));
-  display: none; flex-direction: column; gap: 6px; padding: 12px 14px; text-align: left;
-  background: var(--surface, #1b1b1f); border: 1px solid var(--border, var(--hair)); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.35);
-  font: 400 13px/1.45 var(--font-ui, 'DM Sans', sans-serif); letter-spacing: 0; color: var(--text-2);
-}
-.ar-info-tip b { color: var(--text); font-weight: 600; }
-.ar-info:hover .ar-info-tip, .ar-info:focus-within .ar-info-tip { display: flex; }
 .ar-tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
 .ar-tool {
   display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: var(--r-sm);
@@ -220,14 +214,12 @@ main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
 .ar-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------------- smaller screens ---------------- */
-@media (max-width: 1000px) { .ar-board.compare { grid-template-columns: minmax(0, 780px); } }
+@media (max-width: 1080px) { .ar-board.compare { grid-template-columns: minmax(0, 780px); } }
 @media (max-width: 420px) { .ar-grid.mc-container { --slot-size: 32px !important; } .ar-kitbtn .item-wrapper { width: 26px !important; height: 26px !important; } }
 @media (max-width: 640px) {
   .ar-head h1 { font-size: 26px; }
   .ar-set-body { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
-  .ar-gear.mc-container { --slot-size: 46px; flex-direction: row; align-items: flex-end; justify-content: center; align-self: center; }
-  .ar-hitby { margin-left: 10px; }
-  .ar-gear-label.mc-title { margin: 0 0 4px; }
+  .ar-gear.mc-container { --slot-size: 48px; justify-self: center; }
   .ar-slotbtn .item-wrapper { width: 36px; height: 36px; }
   .ar-hud { --hud: 2.5px; }
   .ar-score-n { font-size: 44px; }
@@ -238,8 +230,53 @@ main.ar { --page-max: 1120px; padding-top: 28px; gap: 0; }
 
 /* No weapon picked: the hearts stay, greyed out, with a prompt in place of the hit count */
 .ar-hud.no-weapon .ar-hearts { filter: grayscale(1); opacity: .45; }
-.ar-hits.no-weapon { grid-template-columns: 1fr; }
+.ar-hits.no-weapon { grid-template-columns: 1fr auto; }
 .ar-hits-empty { align-items: center; }
 .ar-linkbtn { padding: 0; border: 0; background: none; color: var(--text-2); font: 600 14px var(--font-ui, 'DM Sans', sans-serif); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .ar-linkbtn:hover, .ar-linkbtn:focus-visible { color: var(--accent); }
-.ar-hitby-from { margin-top: 4px; font: 11px/1 var(--font-mc); font-weight: normal; color: #555; white-space: nowrap; }
+
+/* ---------------- version tabs, quick picks, common weapons ---------------- */
+.ar-vers { display: flex; justify-content: center; gap: 4px; width: max-content; margin: 0 auto 20px; padding: 4px; border: 1px solid var(--hair); border-radius: var(--r); background: var(--panel-glass); }
+.ar-vers button { display: flex; align-items: baseline; gap: 9px; padding: 9px 18px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--text-2); font: 500 13px 'DM Sans', sans-serif; cursor: pointer; transition: color .15s, background-color .15s; }
+.ar-vers b { font: 17px/1 var(--font-mc); font-weight: normal; }
+.ar-vers button:hover { color: var(--text); }
+.ar-vers button[aria-selected="true"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); }
+.ar-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 10px 14px; border-top: 1px solid var(--hair); }
+.ar-quick-mats { display: flex; flex-wrap: wrap; gap: 2px; }
+.ar-qm { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; padding: 6px 5px 5px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--text-3); font: 600 11.5px 'DM Sans', sans-serif; cursor: pointer; transition: background-color .12s, color .12s; }
+.ar-qm img { width: 26px; height: 26px; image-rendering: pixelated; }
+.ar-qm:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.ar-qm.on { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); color: var(--text); }
+.ar-quick-prot { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ar-quick .ar-seg button { min-width: 34px; height: 30px; }
+.ar-hits-main small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
+.ar-hits-main:has(small) { align-items: center; }
+.ar-opts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--hair); }
+.ar-pop-edit { --w: 520px; }
+
+#ar-foes { width: 100%; max-width: 920px; margin: 28px auto 0; }
+.ar-foes { border: 1px solid var(--hair); border-radius: var(--r); background: var(--panel-glass); box-shadow: var(--edge-hi); overflow: hidden; }
+.ar-foes-head { padding: 14px 16px 10px; } .ar-foes-head h2 { margin: 0; font-size: 16px; font-weight: 700; } .ar-foes-head p { margin: 3px 0 0; font-size: 13px; color: var(--text-3); }
+.ar-foe { display: grid; grid-template-columns: 36px minmax(0, 210px) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 8px 16px; border: 0; border-top: 1px solid var(--hair); background: transparent; color: var(--text); font-family: inherit; text-align: left; cursor: pointer; transition: background-color .12s; }
+.ar-foe:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } .ar-foe.on { background: var(--accent-soft); }
+.ar-foe-n b { display: block; font-size: 14px; font-weight: 600; } .ar-foe-n small { font-size: 12px; color: var(--text-3); }
+.ar-foe-bars { display: grid; gap: 5px; }
+.ar-foe-bar { display: grid; grid-template-columns: minmax(0, 1fr) 30px 84px; align-items: center; gap: 10px; } .ar-foe-bar:has(em) { grid-template-columns: 12px minmax(0, 1fr) 30px 84px; }
+.ar-foe-bar em { font: 12px/1 var(--font-mc); color: var(--text-3); }
+.ar-foe-bar i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; } .ar-foe-bar u { display: block; height: 100%; min-width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); text-decoration: none; transition: width .25s cubic-bezier(.2, .8, .2, 1); }
+.ar-foe-bar u.s1 { background: color-mix(in srgb, var(--mc-aqua) 80%, #000); }
+.ar-foe-bar b { text-align: right; font: 600 15px var(--font-num); } .ar-foe-bar small { text-align: right; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.ar-how { width: 100%; max-width: 920px; box-sizing: border-box; margin: 12px auto 0; padding: 0 16px; border: 1px solid var(--hair); border-radius: var(--r); background: var(--panel-glass); }
+.ar-how summary { padding: 13px 0; font-size: 14px; font-weight: 600; cursor: pointer; } .ar-how summary:hover { color: var(--accent); }
+.ar-how ul { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 7px; font-size: 13.5px; line-height: 1.5; color: var(--text-2); } .ar-how ul[hidden] { display: none; } .ar-how li b { color: var(--text); font-weight: 600; }
+.ar-board.compare .ar-doll { width: 116px; } .ar-board.compare .ar-doll canvas { width: 96px; height: 168px; } .ar-board.compare .ar-set-body { gap: 16px; padding: 14px; } .ar-board.compare .ar-hud { --hud: 2.6px; padding: 10px; } .ar-board.compare .ar-score-n { font-size: 42px; }
+@media (max-width: 640px) {
+  .ar-vers { width: 100%; box-sizing: border-box; } .ar-vers button { flex: 1; flex-direction: column; align-items: center; gap: 4px; padding: 9px 6px; }
+  .ar-qm { min-width: 0; flex: 1 1 0; padding-inline: 0; font-size: 9px; letter-spacing: -.01em; } .ar-quick-mats { width: 100%; flex-wrap: nowrap; gap: 0; }
+  .ar-foe { grid-template-columns: 36px minmax(0, 1fr); gap: 6px 10px; } .ar-foe-bars { grid-column: 1 / -1; }
+}
+
+/* set B's close button sits in the card's own corner */
+.ar-set { position: relative; } .ar-remove { position: absolute; z-index: 1; top: 8px; right: 8px; } .ar-set:has(> .ar-remove) .ar-set-bar { padding-right: 52px; }
+.ar-seg .ar-own { min-width: 44px; }

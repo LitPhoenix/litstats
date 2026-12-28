@@ -51,9 +51,17 @@ html.light-theme .ls-badge img { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18))
 /* large renders (profile busts) are transparent PNGs: outline the silhouette itself */
 /* big heads (profile avatars): the outline hugs the PNG's own edges. Each side is one colour, so the ring looks even
    all the way round (two colours made it look lopsided). */
-.ls-fr.ls-fr-big { border-radius: 0 !important; box-shadow: none !important; }
+/* the outline follows whatever is painted, so a big avatar may never have a background, border or outline of its own:
+   with one, the gold line boxes the character in instead of tracing it */
+.ls-fr.ls-fr-big { border-radius: 0 !important; box-shadow: none !important; background: none !important; border: 0 !important; outline: 0 !important; }
+.profile-card .player-avatar { background: none !important; }
 .ls-fr-ember.ls-fr-big { filter: drop-shadow(2px 0 0 #ff7a2f) drop-shadow(-2px 0 0 #ff7a2f) drop-shadow(0 2px 0 #ff7a2f) drop-shadow(0 -2px 0 #ff7a2f) !important; }
 .ls-fr-crown.ls-fr-big { filter: drop-shadow(2px 0 0 #f2b632) drop-shadow(-2px 0 0 #f2b632) drop-shadow(0 2px 0 #f2b632) drop-shadow(0 -2px 0 #f2b632) !important; }
+
+/* a whole card as the frame (data-cos-frame, Blitz): a solid ring just outside the card's edge */
+.profile-card.ls-fr-card { border-color: transparent !important; }
+.profile-card.ls-fr-ember.ls-fr-card { box-shadow: 0 0 0 2px #ff7a2f, var(--lift, 0 0 transparent) !important; }
+.profile-card.ls-fr-crown.ls-fr-card { box-shadow: 0 0 0 2px #f2b632, var(--lift, 0 0 transparent) !important; }
 
 /* ---------------- nameplates ----------------
    The tint is one background on the whole row (never on the cells, which cut the glow into one piece per column).
@@ -86,6 +94,12 @@ html.light-theme .ls-row:hover::after {
 tr.ls-row > td:first-child, .ls-row:not(tr) { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ls-c, var(--accent)) 60%, transparent); }
 .ls-row:hover { --ls-tint: color-mix(in srgb, var(--ls-c, var(--accent)) 10%, transparent); }
 .ls-row:hover::after { opacity: .85; }
+/* numbers sit at the right-hand end, right on top of the scene: they get a quiet backing and the full text colour */
+.ls-row .val, tr.ls-row > td :is(.gain-pos, .gain-neg, .gain-zero, .gain-new) { background: color-mix(in srgb, var(--bg) 84%, transparent) !important; border-radius: 6px; padding: 2px 8px; }
+.ls-row .val { color: var(--text) !important; } .ls-row .val small { color: var(--text-2) !important; }
+tr.ls-row > td:not(:first-child) { text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg), 0 0 6px var(--bg), 0 0 8px var(--bg); }
+tr.ls-row > td:not(:first-child) :is(.rk-dim, small) { color: var(--text-2); }
+tr.ls-row > td :is(.ls-np, .gain-pos, .gain-neg, .gain-zero, .gain-new) { text-shadow: none; }
 
 /* Each nameplate's colour (--plate-c) and art (--plate, --plate-card) are set on the row or card by lit-cosmetics.js
    (and supporter.js) from the shop data in img/cosmetics/shop.json, so adding a nameplate needs no CSS here. */
@@ -111,3 +125,6 @@ html.light-theme .mw-hero .ls-card-plate { opacity: .4; }
   .ls-np { animation: none !important; }
   .ls-badge { transition: none; }
 }
+
+/* ranking: the radar and the score sit on the right, so the picture stays faint and fades out before the text on the left */
+.rk-hero .ls-card-plate, html.light-theme .rk-hero .ls-card-plate { opacity: .26; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }

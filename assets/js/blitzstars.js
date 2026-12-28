@@ -1,6 +1,6 @@
 /* blitzstars.js: the Stars tab of blitz.html (Blitz Star unlocks). Wrapped so its names never clash with blitz.js. */
 (() => {
-let loadedName = null;
+let loadedName = null, starCoins = 0;
 const STAR_COSTS = {
   'assassin': 10000,
   'stasis': 20000,
@@ -320,23 +320,7 @@ function formatRankHtml(rank, plusColour, monthlyRankColor) {
   if (cleanRank.includes('++')) formatted = `MVP${plusSpan(plusColour, '++')}`;
   else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}${plusSpan(plusColour, '+')}`;
 
-  return `<span style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">[${formatted}]</span>`;
-}
-
-function renderPlayerSkinViewer(usernameOrUuid) {
-    if (typeof MCEngine === 'undefined' || !MCEngine.viewers) return;
-    const target = usernameOrUuid || 'MHF_Steve';
-    const skinUrl = `https://minotar.net/skin/${target}`;
-
-    [MCEngine.viewers['star-canvas-main']].filter(Boolean).forEach(viewer => {
-        try {
-            if (typeof viewer.loadSkin === 'function') {
-                viewer.loadSkin(skinUrl);
-            }
-        } catch(err) {
-            console.warn("Could not load 3D skin viewer:", err);
-        }
-    });
+  return `<span style="color:${baseColor}">[${formatted}]</span>`;
 }
 
 function getStarAssetUrl(it) {
@@ -345,7 +329,22 @@ function getStarAssetUrl(it) {
   return `https://api.minecraftitems.xyz/api/item/${it.id}?size=2&glint=false`;
 }
 
+/** What is still locked, cheapest first (or every star and its price when nobody is loaded). */
+function renderStarList() {
+  const box = document.getElementById('star-list'); if (!box) return;
+  const have = window.PLAYER_STARS ? new Set(window.PLAYER_STARS.map(resolveStarKey)) : null;
+  const left = starMap.filter(s => s && STAR_COSTS[s.key] > 0 && !(have && have.has(resolveStarKey(s.key)))).sort((a, b) => STAR_COSTS[a.key] - STAR_COSTS[b.key] || a.name.localeCompare(b.name));
+  const all = Object.values(STAR_COSTS).filter(c => c > 0).length, done = all - left.length, sum = left.reduce((t, s) => t + STAR_COSTS[s.key], 0);
+  const got = have ? starMap.filter(s => s && STAR_COSTS[s.key] > 0 && have.has(resolveStarKey(s.key))).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const pic = (s) => `<img src="${getStarAssetUrl(s)}" alt="" width="24" height="24" loading="lazy" onerror="this.onerror=null;this.src='img/blitz/items/${s.id}.png'">`;
+  const owned = got.length ? `<h3 class="bw-sub">${left.length ? 'Unlocked' : 'All of them'}</h3><ul class="bz-stars">${got.map(s => `<li class="done">${pic(s)}<span>${s.name}</span><b title="Unlocked">&#10003;</b></li>`).join('')}</ul>` : '';
+  box.innerHTML = (!left.length ? '<h2 class="bw-h">Every star is unlocked</h2>' : `<h2 class="bw-h">${have ? 'Still to unlock' : 'What they cost'}</h2>${have ? `<div class="bw-bar" title="${done} of ${all}"><i style="width:${(100 * done / all).toFixed(1)}%"></i></div>` : ''}
+    <ul class="bz-stars">${left.map(s => `<li>${pic(s)}<span>${s.name}</span><b class="${have && starCoins >= STAR_COSTS[s.key] ? 'can' : ''}"${have && starCoins >= STAR_COSTS[s.key] ? ' title="They have enough coins for this one"' : ''}>${STAR_COSTS[s.key].toLocaleString()}</b></li>`).join('')}</ul>
+    <div class="bw-line bw-line-top"><span>All of them</span><b class="t-coin">${sum.toLocaleString()}</b></div>`) + owned;
+}
+
 function initStarChest() {
+  renderStarList();
   const grid = document.getElementById('star-grid');
   if (!grid) return;
 
@@ -444,10 +443,7 @@ function initStarChest() {
 }
 
 function updateStarCoinPanel() {
-  if (!window.PLAYER_STARS) {
-    document.getElementById('player-star-panel').style.display = 'none';
-    return;
-  }
+  if (!window.PLAYER_STARS) return;
 
   const userStars = new Set(window.PLAYER_STARS.map(resolveStarKey));
   let spent = 0;
@@ -463,12 +459,10 @@ function updateStarCoinPanel() {
 
   const remaining = Math.max(0, MAX_TOTAL_STAR_COST - spent);
 
-  document.getElementById('star-total-display').textContent = spent.toLocaleString();
   document.getElementById('star-unlocked-count').textContent = `${unlockedCount} / ${totalPurchasable}`;
   document.getElementById('star-coins-spent').textContent = spent.toLocaleString();
   document.getElementById('star-coins-remaining').textContent = remaining.toLocaleString();
-
-  document.getElementById('player-star-panel').style.display = 'flex';
+  document.getElementById('star-coins-now').textContent = starCoins.toLocaleString();
 }
 
 const starSearchInput = document.getElementById('star-player-search');
@@ -494,7 +488,7 @@ window.enablePreviewAllStars = function() {
 
   const errEl = document.getElementById('star-error-msg');
   if (errEl) {
-    errEl.textContent = "Previewing all Blitz Stars.";
+    errEl.textContent = "Showing every star";
     errEl.style.color = "var(--text-3)";
   }
 
@@ -504,9 +498,6 @@ window.enablePreviewAllStars = function() {
     sideLabel.style.color = 'var(--text)';
   }
   document.getElementById('star-avatar-panel').style.display = 'none';
-  document.getElementById('player-star-panel').style.display = 'none';
-
-  renderPlayerSkinViewer('MHF_Steve');
 
   if (typeof window.syncNavigationLinks === 'function') {
     window.syncNavigationLinks('');
@@ -538,7 +529,7 @@ async function fetchStarPlayer(customUsername) {
     const realName = vData.username || username;
 
     window.PLAYER_STARS = vData.blitzStars || [];
-    loadedName = realName;
+    loadedName = realName; starCoins = vData.currentCoins || 0;
     sessionStorage.setItem('active_player_session', realName);
     sessionStorage.setItem('blitz_user', realName);
 
@@ -556,13 +547,15 @@ async function fetchStarPlayer(customUsername) {
     const baseColor = getRankBaseColourHex(vData.rank, vData.monthlyRankColor);
     const sideLabel = document.getElementById('star-username-label');
     if (sideLabel) {
-      sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span data-cos="${uuid}" style="color:${baseColor}; font-family: var(--mc-font), monospace; font-weight: normal;">${realName}</span>`;
+      sideLabel.innerHTML = `${rankHtml}${rankHtml ? ' ' : ''}<span data-cos="${uuid}" data-cos-profile style="color:${baseColor}">${realName}</span>${vData.guildTag ? guildTagHTML(vData.guildTag, vData.guildColor) : ''}`;
     }
 
     const avatarPanel = document.getElementById('star-avatar-panel');
     if (avatarPanel) avatarPanel.style.display = 'flex';
 
-    renderPlayerSkinViewer(uuid || realName);
+    const bust = document.getElementById('star-avatar');
+    bust.onerror = () => { bust.onerror = null; bust.src = `https://vzge.me/bust/${uuid}.png`; };
+    bust.src = `https://visage.surgeplay.com/bust/${uuid}`;
 
     updateStarCoinPanel();
     initStarChest();
@@ -608,11 +601,9 @@ document.addEventListener('tt-format', (e) => {
 // Started by blitz.js the first time the Stars tab opens (the canvas needs a visible box to size itself).
 let started = false;
 function startStars(name) {
-  const first = !started;
   if (!started) {
     started = true;
     initStarChest();
-    setTimeout(() => { MCEngine.initPlayerCanvas('star-canvas-main', 'star-player-box-id'); }, 50);
     const searchInput = document.getElementById('star-player-search');
     if (searchInput) {
       searchInput.addEventListener('input', e => {
@@ -621,7 +612,7 @@ function startStars(name) {
     }
   }
   const go = () => { if (name && name.toLowerCase() !== (loadedName || '').toLowerCase()) fetchStarPlayer(name); };
-  if (first) setTimeout(go, 80); else go();     // first open: let the skin canvas exist before the skin loads
+  go();
 }
 window.fetchStarPlayer = fetchStarPlayer;
 window.BlitzStars = { start: startStars, loaded: () => loadedName };

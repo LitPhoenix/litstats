@@ -350,13 +350,13 @@
     const rt = (a, b) => has(a) && (a || b) ? ratio(a || 0, b || 0) : null;
     const fired = g('arrows_fired'), hit = g('arrows_hit');
     const groups = [
-      ['Games', [['Games played', pc.games_played], ['Wins', pc.wins], ['Losses', pc.losses], ['W/L', rt(pc.wins, pc.losses)], ['Time played', has(g('time_played')) ? hrs(g('time_played')) : null]]],
+      ['Games', [['Wins', pc.wins], ['Losses', pc.losses], ['W/L', rt(pc.wins, pc.losses)], ['Games played', pc.games_played], ['Time played', has(g('time_played')) ? hrs(g('time_played')) : null]]],
       ['Combat', [['Kills', pc.kills], ['Deaths', pc.deaths], ['K/D', rt(pc.kills, pc.deaths)], ['Assists', pc.assists]]],
       ['Finals', [['Final kills', pc.final_kills], ['Final deaths', pc.final_deaths], ['FKDR', rt(pc.final_kills, pc.final_deaths)], ['Final assists', pc.final_assists]]],
       ['Wither and walls', [['Wither damage', g('wither_damage')], ['Defender kills', g('defender_kills')], ['Arrow accuracy', fired ? (hit || 0) / fired * 100 : null, fired ? `${n0(hit)} of ${n0(fired)}` : ''], ['Health healed', g('amount_healed')]]],
       ['Around the map', [['Blocks placed', g('blocks_placed')], ['Blocks broken', g('blocks_broken')], ['Treasures found', g('treasures_found')], ['Distance walked', has(g('meters_walked')) ? km(g('meters_walked')) : null]]]
     ];
-    const cell = ([l, v, sub]) => `<div><span>${l}</span><b>${typeof v === 'number' ? (l === 'Arrow accuracy' ? v.toFixed(1) + '%' : n0(v)) : esc(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const cell = ([l, v, sub]) => `<div><span>${l}</span><b${/^(Losses|Deaths|Final deaths)$/.test(l) ? ' class="mw-bad"' : ''}>${typeof v === 'number' ? (l === 'Arrow accuracy' ? v.toFixed(1) + '%' : n0(v)) : esc(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     // the groups side by side (Games, Combat, Finals, Wither and walls), each a small grid of cells
     const html = groups.map(([h, rows]) => { const ok = rows.filter(x => has(x[1])); return ok.length ? `<section class="mw-cs-g" style="--n:${ok.length}"><h3>${h}</h3><div class="mw-cstats">${ok.map(cell).join('')}</div></section>` : ''; }).join('');
     return html ? `<div class="mw-cs-row">${html}</div>` : '<p class="mw-muted">No stats on this class yet.</p>';
@@ -1070,6 +1070,8 @@
 
   /* ================= planner ================= */
   let goals = store.get('litstats_mw_goals', {}), cpg = store.get('litstats_mw_cpg', 8);
+  let plSort = { k: '', d: 1 };
+  const PL_COLS = [['c', 'Class'], ['p', 'Now'], ['t', 'Goal'], ['coins', 'Coins needed'], ['cp', 'Class points needed'], ['cp', 'Games']];
   const saveGoals = () => store.set('litstats_mw_goals', goals);
   function renderPlanner() {
     const rows = Object.keys(goals).filter(c => CLASSES.includes(c)).map(c => {
@@ -1077,9 +1079,10 @@
       const cp = t > p ? Math.max(0, MW_PRESTIGE[t].cp - (d?.cp ?? 0)) : 0;
       return { c, p, t, coins, cp, base: mwBaseCoins(t) - mwBaseCoins(p), known: d?.cp != null, done: t <= p };
     });
+    if (plSort.k) rows.sort((a, b) => plSort.d * (plSort.k === 'c' ? a.c.localeCompare(b.c) : a[plSort.k] - b[plSort.k]));
     const tc = rows.reduce((a, r) => a + r.coins, 0), tp = rows.reduce((a, r) => a + r.cp, 0), tb = rows.reduce((a, r) => a + r.base, 0), baseNow = CLASSES.reduce((a, c) => a + mwBaseCoins(CD[c]?.prestige), 0), have = MW?.stats?.coins ?? null;
     $('#pl-root').innerHTML = `<div class="mw-panel"><div class="mw-panel-bar"><h2>Goals</h2><div class="mw-chips"><button type="button" class="mw-chipbtn" id="pl-near">Add closest 5</button><button type="button" class="mw-chipbtn" id="pl-clear">Clear</button></div></div>
-        ${rows.length ? `<div class="mw-scroll"><table class="mw-table"><thead><tr><th>Class</th><th>Now</th><th>Goal</th><th>Coins needed</th><th>Class points needed</th><th>Games</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="mw-goal" data-c="${r.c}" style="cursor:default"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}</span></td><td>${r.p ? prPill(r.p) : 'None'}${CD[r.c]?.cp != null ? ` · ${n0(CD[r.c].cp)} CP` : ''}</td>
+        ${rows.length ? `<div class="mw-scroll"><table class="mw-table"><thead><tr>${PL_COLS.map(([k, l]) => `<th data-k="${k}"${plSort.k === k ? ` aria-sort="${plSort.d < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r => `<tr class="mw-goal" data-c="${r.c}" style="cursor:default"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}</span></td><td>${r.p ? prPill(r.p) : 'None'}${CD[r.c]?.cp != null ? ` · ${n0(CD[r.c].cp)} CP` : ''}</td>
           <td><select data-c="${r.c}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}" ${i === goals[r.c] ? 'selected' : ''}>Prestige ${ROM[i]}</option>`).join('')}</select></td>
           <td>${r.done ? 'Done' : `<span class="mw-coin">${n0(r.coins)}</span>`}</td><td>${r.done ? 'Done' : `<span class="mw-cp">${n0(r.cp)}</span>`}${r.known || r.done ? '' : ' <span class="mw-muted" title="Class points unknown, showing full requirement">*</span>'}</td><td>${r.done ? '—' : n0(Math.ceil(r.cp / (cpg || 1)))}</td><td><button class="mw-x" type="button" data-rm="${r.c}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mw-empty">Pick classes below to set prestige goals.</p>'}
         <h2 style="margin-top:18px">Add a class</h2><div class="mw-pick">${CLASSES.map(c => `<button type="button" class="mw-pk" data-c="${c}" title="${c}" aria-pressed="${c in goals}">${face(equipped(c))}</button>`).join('')}</div></div>
@@ -1092,6 +1095,7 @@
         <p class="mw-muted" style="font-size:12px;margin-top:14px">Class points are a requirement, only coins are spent. Wins give 10, being in the game when it ends gives 2, plus small bonuses.</p></div>`;
   }
   $('#pl-root').addEventListener('click', e => {
+    const th = e.target.closest('th[data-k]'); if (th) { const k = th.dataset.k; plSort = { k, d: plSort.k === k ? -plSort.d : (k === 'c' ? 1 : -1) }; return renderPlanner(); }
     const pk = e.target.closest('.mw-pk'), rm = e.target.closest('[data-rm]');
     if (pk) { const c = pk.dataset.c; if (c in goals) delete goals[c]; else goals[c] = Math.min(5, (CD[c]?.prestige ?? 0) + 1); }
     else if (rm) delete goals[rm.dataset.rm];

@@ -204,11 +204,12 @@ S.phoenix = (w, h) => {
   });
   // wings spread wide: long flight feathers along a leading edge that sweeps up to the tip, a short gold row on top
   for (const d of [-1, 1]) {
-    const edge = (t) => { const u = 1 - t; return [2 * u * t * 0.62 + t * t * 1.18 + u * u * 0.1, u * u * 0.02 + 2 * u * t * -0.32 + t * t * -0.86]; }, f = ([x, y]) => [d * x, y];
+    const lift = c ? 0.14 : 0;                       // on the big card the wings leave the body at the shoulder, not the chest
+    const edge = (t) => { const u = 1 - t; return [2 * u * t * 0.62 + t * t * 1.18 + u * u * 0.1, u * u * (0.02 - lift) + 2 * u * t * (-0.32 - lift * 0.8) + t * t * (-0.86 - lift * 0.25)]; }, f = ([x, y]) => [d * x, y];
     const row = (n, len, w0, mk) => { for (let i = 0; i < n; i++) { const t = 0.12 + (i / (n - 1)) * 0.88, o = edge(t), a = 1.42 - t * 1.62 - (t > 0.8 ? (t - 0.8) * 1.6 : 0), l = len * (0.62 + 0.5 * Math.sin(Math.PI * (0.2 + t * 0.62))), e = [o[0] + Math.cos(a) * l, o[1] + Math.sin(a) * l], m = [o[0] + Math.cos(a - 0.3) * l * 0.55, o[1] + Math.sin(a - 0.3) * l * 0.55]; F.push(mk(f(o), f(m), f(e), w0)); } };
     row(c ? 10 : 6, 0.74, c ? 0.17 : 0.2, (o, m, e, q) => ({ ...plume(o, m, e, q, 0.05, 0.03), hi: '#ffc65a' }));
     if (c) row(8, 0.34, 0.16, (o, m, e, q) => ({ mask: B(o, m, e, q, 0.07, 0.02), base: '#ffe27a', hi: '#fff6c4', sh: '#ffae2e' }));
-    F.push({ mask: B(f([0.08, 0.02]), f([0.62, -0.32]), f([1.18, -0.86]), 0.2, 0.08), base: '#fff0a8', hi: '#ffffff', sh: '#ffc23a' });
+    F.push({ mask: B(f([0.08, 0.02 - lift]), f([0.62, -0.32 - lift * 0.8]), f([1.18, -0.86 - lift * 0.25]), 0.2, 0.08), base: '#fff0a8', hi: '#ffffff', sh: '#ffc23a' });
   }
   // body, a curved neck, and a small sharp head looking left with its crest swept back
   const hd = [-0.02, -0.64];
@@ -217,9 +218,9 @@ S.phoenix = (w, h) => {
   F.push({ mask: B([0.02, -0.02], [0.08, -0.34], [hd[0] + 0.04, hd[1] + 0.06], 0.3, 0.2), base: '#ffe98f', hi: '#ffffff', sh: '#ffb52e' });
   art(img, F, OUT);
   // the head by hand, pixel by pixel: hooked beak, bright cheek, one sharp eye
-  const HEAD = c ? ['....kkkk...', '..kkwwyyk..', '.kkwwwyyyk.', 'kbbwekyyyyk', 'kbbbwwyyyyk', 'kbkkwyyyyok', '.k..kyyyyok', '....kyyyyok'] : ['..kkk..', '.kwyyk.', 'kbkyyyk', 'kbwyyyk', '.kkyyok'];
+  const HEAD = c ? ['....kkkk...', '..kkwwyyk..', '.kkwwwyyyk.', 'kbbwekyyyyk', 'kbbbwwyyyyk', 'kbkkwyyyyok', '.k..kyyyyok', '....kyyyyok'] : ['...kkk..', '..kwyyk.', '.kbkyyyk', 'kbkwyyyk', '.k.kyyok'];
   const HC = { k: OUT, w: '#fffbe0', y: '#ffe07a', o: '#ffb52e', b: '#ff7a1f', e: '#d8401a' }, [hx, hy] = at2(hd).map(Math.round);
-  HEAD.forEach((q, y) => [...q].forEach((ch, x) => { if (HC[ch]) img.set(hx - (c ? 6 : 3) + x, hy - (c ? 4 : 2) + y, HC[ch]); }));
+  HEAD.forEach((q, y) => [...q].forEach((ch, x) => { if (HC[ch]) img.set(hx - (c ? 6 : 4) + x, hy - (c ? 4 : 2) + y, HC[ch]); }));
   if (c) [[0, 0.02], [-0.05, 0.12], [0.06, 0.14], [0, 0.24]].forEach((q) => { const [x, y] = at2(q).map(Math.round); put(img, [[-1, 0], [0, 1], [1, 0]], x, y, '#ff9a22'); });
   scatter(img, r, w / 5, (t) => [t() < 0.45 ? M.rise : M.dot, ['#fff3b8', '#ffd84a', '#ff9a2e'][Math.floor(t() * 3)]], { x0: w * 0.08, y1: h * 0.85 });
   return img;

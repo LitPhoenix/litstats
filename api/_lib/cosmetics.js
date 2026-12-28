@@ -21,6 +21,7 @@ const SHOP = require('./shop').build(require('./shop').load());
 const BADGE_PRICE = SHOP.prices.badge, PLATE_PRICE = SHOP.prices.plate;   // US cents
 const SET_PRICE = SHOP.prices.set;                     // a standard bundle: one badge + its matching nameplate
 const MONTH_PRICE = 399;                               // the "1 month of Ember" shop item (same as the membership)
+const PASS = 'pass-mines', PASS_PRICE = 499;           // Lit Mines pass: the game's perks, bought once, kept for good
 const PHOENIX_MONTH_PRICE = 1200;                      // the "1 month of Phoenix" shop item (same as the membership)
 
 const badge = (id, name, need, extra = {}) => ({ id, slot: 'b', name, need, art: `img/cosmetics/badges/${id}.png`, ...extra });
@@ -59,6 +60,8 @@ const ITEMS = [
 
   { id: 'month-ember', slot: 'time', name: '1 month of Ember', need: 'shop', price: MONTH_PRICE, kind: 'Membership', tier: 'supporter', desc: 'Ember perks for a month, no subscription.', grant: { tier: 'supporter', months: 1 } },
   { id: 'month-phoenix', slot: 'time', name: '1 month of Phoenix', need: 'shop', price: PHOENIX_MONTH_PRICE, kind: 'Membership', tier: 'legend', desc: 'Phoenix perks for a month, no subscription.', grant: { tier: 'legend', months: 1 } },
+  // Ember and Phoenix include the game's perks while they run (hasGamePerks); this keeps them without a membership.
+  { id: PASS, slot: 'pass', name: 'Lit Mines pass', need: 'shop', price: PASS_PRICE, kind: 'Game pass', art: 'img/limbo-favicon.png', desc: 'Every Lit Mines perk, forever. One payment.' },
   // Bundles (sets): a badge and its matching nameplate for one price (SET_PRICE, or the bundle's own). Owning a piece
   // already means paying the difference: what the bundle costs minus what the owned pieces cost on their own (never
   // more than the missing pieces bought separately). Either way a whole bundle ends up costing the bundle price.
@@ -335,7 +338,7 @@ async function wearNow(uuid, ids) {
 }
 
 /** The welcome pack is only for someone who owns nothing from the shop yet. */
-const starterFor = (rec) => ![...rec.own].some((id) => itemOf(id)?.need === 'shop');
+const starterFor = (rec) => ![...rec.own].some((id) => itemOf(id)?.need === 'shop' && id !== PASS);
 
 /* ---------------- gifts ----------------
    A gift is paid for by the buyer and becomes a one-time code. Whoever types the code in (signed in, with their own
@@ -505,7 +508,7 @@ async function options(uuid) {
     owned: [...rec.own], starter: starterFor(rec), gifts: await giftsOf(rec), free: freePick(rec), early: rankOf(tier) >= EARLY_RANK,
     badges: wardrobe(rec), included: ITEMS.filter((i) => included(rec, i) && !rec.own.has(i.id)).map((i) => i.id),
     flags: rankOf(tier) > 0,                             // members can wear any country's flag
-    items: [...ITEMS, ...flagPlates].filter((i) => i.slot !== 'b' && i.slot !== 'time').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
+    items: [...ITEMS, ...flagPlates].filter((i) => i.slot !== 'b' && i.slot !== 'time' && i.slot !== 'pass').map((i) => ({ id: i.id, slot: i.slot, name: i.name, unlocked: canUse(rec, i.id) })),
     titles: Object.entries(TITLES).filter(([r]) => rankOf(tier) >= +r).flatMap(([, l]) => l),
     accents: tier ? ACCENTS : [],
     equipped: rec.eq, look: resolveLook(rec),
@@ -521,7 +524,7 @@ async function stats() {
   const nameOf = (uuid) => (map[uuid] && map[uuid].s && map[uuid].s.name) || null;
   const bought = (recentRaw || []).map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter(Boolean)
     .map((r) => ({ t: r.t, id: r.id, uuid: r.uuid, name: r.name || nameOf(r.uuid), ...(r.free ? { free: 1 } : {}), ...(r.sent ? { sent: 1 } : {}) }));
-  const awarded = AW.recent().map((r) => ({ t: r.t, id: r.id, name: nameOf(r.uuid) || r.name }));   // contributor badges etc.
+  const awarded = AW.recent().map((r) => ({ t: r.t, id: r.id, uuid: r.uuid, name: nameOf(r.uuid) || r.name }));   // contributor badges etc.
   const ranked = [...bought, ...awarded].sort((a, b) => b.t - a.t).slice(0, 16);
   // Buys logged before the name was stored on the record have no name here; fill them from the player cache
   // (ls:p:<uuid>.name) so real purchases still show. Bounded to the 16 newest; the catalog reply is CDN-cached.
@@ -537,8 +540,8 @@ async function stats() {
 const catalog = () => ({
   flags: FLAGS.list, tiers: TIERS, awards: Object.values(AW.BADGES), titles: TITLES, accents: ACCENTS,
   items: ITEMS.map(({ grant: _g, ...i }) => ({ ...i, ...(i.need === 'shop' && !released(i) ? { soon: i.from } : {}), ...(i.need === 'shop' && !forSale(i, Date.now(), true) ? { gone: true } : {}) })),
-  prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE }, keep: KEEP, wear: WEAR, earlyRank: EARLY_RANK, currency: 'USD',
+  prices: { badge: BADGE_PRICE, plate: PLATE_PRICE, set: SET_PRICE, month: MONTH_PRICE, pass: PASS_PRICE }, keep: KEEP, wear: WEAR, earlyRank: EARLY_RANK, currency: 'USD',
   keepCap: Object.fromEntries(Object.keys(KEEP).map((r) => [r, keepCap(r)])),
 });
 
-module.exports = { KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, FLAGS, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, buyGift, peekGift, redeemGift, revoke, equip, options, stats, catalog };
+module.exports = { PASS, KEEP, WEAR, EARLY_RANK, keepCap, reservedIds, priceFor, untils, tierOf, addTime, setTier, freePick, claimFree, forSale, released, included, wardrobe, TIERS, ITEMS, ITEM, FLAGS, TITLES, ACCENTS, KOFI_SHOP, MONTH_PRICE, BADGE_PRICE, PLATE_PRICE, SET_PRICE, itemOf, usd, cleanUuid, getRecord, badgePool, canUse, resolveLook, publicMap, badgeDefs, rebuild, grant, buy, buyGift, peekGift, redeemGift, revoke, equip, options, stats, catalog };

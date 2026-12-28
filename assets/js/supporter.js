@@ -7,6 +7,7 @@
 (() => {
   const KOFI_URL = 'https://ko-fi.com/litstats';          // <- your Ko-fi page (memberships + donations)
   const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';  // same-origin in prod (no cross-origin preflight)
+  const PASS = 'pass-mines';                              // the Lit Mines pass: game perks for good
   const PENDING = 'litstats_pending_buy';                 // item to resume buying after the Discord round trip ("gift:<id>" for a gift)
   const GIFTCODE = 'litstats_gift_code';                  // a gift code being used, kept over the Discord round trip
   const $ = (s, r = document) => r.querySelector(s);
@@ -28,6 +29,7 @@
     items: [], awards: [], prices: { badge: 299, plate: 499, set: 699 }, keep: { 1: { slots: ['b'], n: 1 }, 2: { slots: ['b', 'rx'], n: 2 } }, stats: null,
   };
   let FLAGS = {}, FLAG = null, FLAG_PICKED = false;       // country flags: item id -> item, and the country being shown
+  let READY = false, AUTHED = false;                       // the shop's items and the account have both answered (or failed)
   let CAT = FALLBACK, DEFS = {}, USER = null, ACCOUNTS = [], CUR = null, NAME = '', TRY = null, DRAFT = null;
 
   /* ---------------- helpers ---------------- */
@@ -53,7 +55,7 @@
   const tierBadge = (k) => CAT.tiers?.[k]?.badge || FALLBACK.tiers[k]?.badge || 'b-supporter';
   const owns = (id) => { const a = account(), it = byId(id); if (!a || !it) return false; return it.bundle ? it.bundle.every((p) => a.owned.includes(p)) : a.owned.includes(id); };
   // wearable through the membership (not owned): a set counts when every piece is either owned or included
-  const inc = (id) => { const a = account(); return !!(a && (a.included?.includes(id) || (a.flags && FLAGS[id] && !a.owned.includes(id)))); };
+  const inc = (id) => { const a = account(); return !!(a && ((a.tier && id === PASS) || a.included?.includes(id) || (a.flags && FLAGS[id] && !a.owned.includes(id)))); };
   const included = (it) => !owns(it.id) && (it.bundle ? it.bundle.every((p) => owns(p) || inc(p)) : inc(it.id));
   const wearing = (it) => {
     const l = account()?.look || {};
@@ -126,6 +128,7 @@
   /** The sticky strip: what you're trying on, with its buy button; otherwise your account. */
   function renderBar() {
     const a = account(), bar = $('#sp-bar');
+    if (!AUTHED && !TRY) { bar.innerHTML = `<span class="sp-bar-brand">${img('ic-crown')} Supporter shop</span><span class="sp-bar-gap"></span>${bone('150px', '34px')}`; return; }
     bar.classList.toggle('is-trying', !!TRY);
     if (TRY) {
       const v = TRY.tier && CAT.tiers[TRY.tier], it = !v && byId(TRY.id), parts = [...(v ? ['tier:' + TRY.tier] : []), ...TRY.add];
@@ -144,21 +147,35 @@
       ${a ? `<span class="sp-bar-credit">Credit <b>${usd(a.credit || 0)}</b></span><button class="sp-btn sp-btn-sm" type="button" data-topup>Add credit</button>` : ''}`;
   }
   function renderHeroCta() {
-    $('#sp-hero-cta').innerHTML = `<button class="sp-btn sp-btn-lg sp-btn-primary" type="button" data-scroll="sets">Browse the shop</button>
-      ${USER ? `<button class="sp-btn sp-btn-lg" type="button" data-scroll="${account()?.tier ? 'mine' : 'memberships'}">${account()?.tier ? 'My looks' : 'See memberships'}</button>` : discordBtn('Sign in with Discord', 'sp-btn-lg')}`;
+    // whatever the name above is wearing, with its price; nothing chosen yet: this week's bundle
+    const v = TRY?.tier && CAT.tiers[TRY.tier], it = v ? null : TRY ? byId(TRY.id) : feature(), el = $('#sp-hero-cta');
+    if (!v && !it) { el.innerHTML = '<button class="sp-btn sp-btn-lg sp-btn-primary" type="button" data-scroll="badges">Browse the shop</button>'; return; }
+    const mine = it && (owns(it.id) || included(it));
+    el.innerHTML = `<div class="sp-hero-what"><b>${esc(v ? v.name : it.name.replace(/ set$/, ' bundle'))}</b><span>${v ? 'Everything in the shop, for a month at a time' : it.bundle ? `${names(it.bundle.filter((p) => !/^rx-/.test(p)))}${it.bundle.some((p) => /^rx-/.test(p)) ? ` + ${esc(byId(it.bundle.find((p) => /^rx-/.test(p)))?.name || '')} nameplate` : ''}` : it.slot === 'rx' ? 'Nameplate' : 'Badge'}${TRY ? ' <button type="button" class="sp-link-btn" data-untry>Take it off</button>' : ''}</span></div>
+      <div class="sp-hero-price">${v ? `<b>${esc(String(v.price).split(' / ')[0])}</b>` : mine ? `<b>${owns(it.id) ? 'Yours' : 'Included'}</b>` : `${was(it)}<b>${usd(priceOf(it))}</b>`}</div>
+      ${v ? `<button class="sp-btn sp-btn-primary sp-btn-t-${TRY.tier}" type="button" data-join="${TRY.tier}">Join ${esc(v.name)}</button>` : action(it)}`;
   }
   function renderPreview() {
     const t = CAT.tiers, a = account();
     const m = t.supporter || FALLBACK.tiers.supporter;
     const base = a?.look ? { rx: a.look.rx, np: a.look.np, b: a.look.b, font: a.look.font, fr: a.look.fr, ac: a.look.ac } : { rx: m.rx, np: m.np, fr: m.fr, b: ['ic-crown', 'ic-doge', tierBadge('supporter')] };
-    const mine = TRY || DRAFT || base;
+    const f = feature(), wearF = f && { ...base, ...(a?.look ? {} : { np: null, fr: null }), rx: f.bundle.find((p) => /^rx-/.test(p)), b: f.bundle.filter((p) => !/^rx-/.test(p)) };
+    const mine = TRY || DRAFT || wearF || base, scene = byId(mine.rx)?.card || DEFS[mine.rx]?.[4], at = $('#sp-hero-scene');
+    if (scene && at.dataset.rx !== mine.rx) { at.dataset.rx = mine.rx; const im = new Image(), key = mine.rx; im.alt = ''; im.src = abs(scene); const show = () => { if (at.dataset.rx === key) { at.append(im); setTimeout(() => { while (at.firstChild && at.firstChild !== im) at.firstChild.remove(); }, 400); } }; if (im.decode) im.decode().then(show, show); else im.onload = show; }
+    renderHeroCta(); renderStrip();
     $('#sp-preview').innerHTML = `<div class="sp-board">
       ${row({ pos: 1, ...mine, value: '32,520' })}
       ${row({ pos: 2, name: 'Rival_Player', uuid: 'MHF_Alex', value: '32,205' })}
       ${row({ pos: 3, name: 'EveryoneElse', uuid: 'MHF_Steve', value: '31,990' })}</div>`;
-    $('#sp-try-hint').innerHTML = TRY ? `Trying on <b>${esc(TRY.label)}</b>. Click more items to add them. <button type="button" class="sp-link-btn" data-untry>Reset</button>`
-      : DRAFT ? `Previewing your unsaved look. <button type="button" class="sp-link-btn" data-scroll="mine">Save it in My looks</button>`
-      : 'Click a nameplate, then a badge or two. They go on together.';
+  }
+  /** The looks under the hero, always in this order. Any other bundle only shows when one of these is gone. */
+  const STRIP = ['sakura', 'reef', 'rooftops', 'hotspring', 'cyberpunk', 'highroller', 'aurora', 'checkmate'];
+  function renderStrip() {
+    const f = feature(), el = $('#sp-hero-strip'); el.hidden = !f; if (!f) return;
+    const at = (s) => { const n = STRIP.indexOf(s.id.slice(4)); return n < 0 ? 99 : n; };
+    const list = items((i) => i.slot === 'set' && !i.starter && !i.soon).sort((x, y) => at(x) - at(y)).slice(0, 8);
+    const now = TRY ? null : f.id;
+    el.innerHTML = list.map((s) => { const rx = byId(s.bundle.find((p) => /^rx-/.test(p))), n = s.name.replace(/ set$/, ''); return `<button type="button" class="sp-look-btn${now === s.id ? ' now' : ''}${on(s.id)}" data-try="${s.id}" aria-pressed="${isOn(s.id) || now === s.id}"><img src="${esc(rx.card || rx.art)}" alt="" width="128" height="56" loading="lazy"><span>${esc(n)}</span></button>`; }).join('');
   }
   function renderTicker() {
     const el = $('#sp-ticker');
@@ -166,11 +183,16 @@
       const it = byId(x.id), tk = /^tier:/.test(x.id) ? x.id.slice(5) : null, tier = tk && CAT.tiers[tk];
       if (!it && !tier) return '';                                 // an item that no longer exists: leave it out
       const verb = !tier && it.id === 'aw-contributor' ? 'earned' : x.sent ? 'gifted' : 'bought';    // everything reads "bought", except the Contributor award
-      const icon = tier ? img(tierBadge(tk)) : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : it.bundle?.some((p) => !/^rx-/.test(p)) ? img(it.bundle.find((p) => !/^rx-/.test(p))) : img(tierBadge(it.tier || 'supporter'));
-      return `<span class="sp-tick">${icon}<b>${esc(x.name)}</b> ${verb} <b>${esc(tier ? tier.name : it.name)}</b> <em>${ago(x.t)}</em></span>`;
+      const icon = tier ? img(tierBadge(tk)) : it.id === PASS ? '<img class="sp-px" src="img/limbo-favicon.png" alt="" width="16" height="16">' : it.slot === 'b' ? img(it.id) : it.slot === 'rx' ? `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>` : it.bundle?.some((p) => !/^rx-/.test(p)) ? img(it.bundle.find((p) => !/^rx-/.test(p))) : img(tierBadge(it.tier || 'supporter'));
+      return `<span class="sp-tick">${icon}<b>${esc(x.name)}</b> ${verb} <b>${esc(tier ? tier.name : it.name)}</b> ${Date.now() - x.t < 7 * 86400000 ? `<em>${ago(x.t)}</em>` : ''}</span>`;
     }).filter(Boolean).slice(0, 6);
-    el.hidden = !r.length;
-    if (r.length) el.innerHTML = `<span class="sp-ticker-label"><i></i> Recently</span>${r.join('')}`;
+    // One line, never scrolled: what does not fit is left out (supporter.css). When nothing sold lately, old dates
+    // would only look sad, so the line shows what most people have instead. Those counts are real as well.
+    const newest = Math.max(0, ...(CAT.stats?.recent || []).map((x) => x.t)), fresh = r.length >= 3 && Date.now() - newest < 7 * 86400000;
+    const top = Object.entries(CAT.stats?.owners || {}).filter(([id, c]) => c > 0 && byId(id) && ['b', 'rx'].includes(byId(id).slot)).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([id]) => { const it = byId(id); return `<span class="sp-tick">${it.slot === 'b' ? img(id) : `<span class="sp-tick-plate" style="background-image:url('${esc(it.art)}')"></span>`}<b>${esc(it.name)}</b></span>`; });
+    const show = fresh ? r : top.length >= 4 ? top : [];
+    el.hidden = !show.length;
+    if (show.length) el.innerHTML = `<span class="sp-ticker-label"><i></i> ${fresh ? 'Recently' : 'Popular'}</span><div class="sp-ticks">${show.join('')}</div>`;
   }
   function renderFree() {
     const a = account(), el = $('#sp-free'), f = a?.free;
@@ -209,6 +231,7 @@
     if (owns(it.id)) t.push('<span class="sp-tag sp-tag-own">Owned</span>');
     else if (it.soon) t.push(`<span class="sp-tag sp-tag-soon">${account()?.early ? 'Early access' : 'Out ' + dateOf(it.soon)}</span>`);
     else if (!included(it) && (CAT.stats?.owners?.[it.id] || 0) >= 3) t.push('<span class="sp-tag">Popular</span>');
+    else if (!included(it) && it.id === PICKS.b?.id || it.id === PICKS.rx?.id) t.push('<span class="sp-tag sp-tag-pick">Pick of the week</span>');
     if (it.until) t.push(`<span class="sp-tag sp-tag-hot">Leaves in ${days(Date.parse(it.until) + 86400000)}d</span>`);
     return t.join('');
   };
@@ -229,18 +252,21 @@
   };
   const isOn = (id) => { if (!TRY) return false; if (/^tier:/.test(id)) return TRY.tier === id.slice(5); const it = byId(id); return !!it && (it.bundle || [id]).every((p) => TRY.add.includes(p)); };
   const on = (id) => (isOn(id) ? ' trying' : '');
+  // what the bundle takes off its own pieces' prices
+  const saving = (s) => { const d = partsOf(s) - s.price; return d > 0 && was(s) && !owns(s.id) && !included(s) ? `<span class="sp-tag sp-tag-save">Save ${usd(d)}</span>` : ''; };
   const setCard = (s) => {
     const plate = s.bundle.find((p) => /^rx-/.test(p)), bs = s.bundle.filter((p) => !/^rx-/.test(p));
     return `<article class="sp-card sp-card-set${on(s.id)}" data-try="${s.id}">
         ${media(plate, `<span class="sp-media-badges${bs.length > 1 ? ' sp-many' : ''}">${bs.map((b) => img(b, 56)).join('')}</span>`)}
-        <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(s.name.replace(/ set$/, ''))}${tags(s)}${owns(s.id) || included(s) ? '' : `<span class="sp-now">${was(s)}${usd(priceOf(s))}</span>`}</b><span>${names(bs)} ${bs.length > 1 ? 'badges' : 'badge'} + ${esc(byId(plate)?.name || '')} nameplate</span>${partOwned(s)}</div>${action(s)}</div>
+        <div class="sp-card-foot"><div class="sp-card-text"><b>${esc(s.name.replace(/ set$/, ''))}${tags(s)}${saving(s)}${owns(s.id) || included(s) ? '' : `<span class="sp-now">${was(s)}${usd(priceOf(s))}</span>`}</b><span>${names(bs)} ${bs.length > 1 ? 'badges' : 'badge'} + ${esc(byId(plate)?.name || '')} nameplate</span>${partOwned(s)}</div>${action(s)}</div>
       </article>`;
   };
+  const SPARK = '<svg class="sp-spark" viewBox="0 0 40 32" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 5h1v1h1v1H7v1H6V7H5V6h1zM33 8h1v1h1v1h-1v1h-1v-1h-1V9h1zM8 24h1v1H8zM34 25h1v1h-1zM30 3h1v1h-1zM3 15h1v1H3zM36 17h1v1h-1z"/></svg>';
   const badgeCard = (it) => {
     const s = setOf(it.id), plate = s && byId(s.bundle.find((p) => /^rx-/.test(p)));
     return `<article class="sp-card sp-card-badge${on(it.id)}" data-try="${it.id}">
         ${tags(it)}
-        <div class="sp-card-art">${img(it.id, 64)}</div>
+        <div class="sp-card-art">${img(it.id, 96)}${SPARK}</div>
         <div class="sp-card-text"><b>${esc(it.name)}</b><span>${plate ? `Matches the ${esc(plate.name)} nameplate` : '&nbsp;'}</span></div>
         ${action(it)}
       </article>`;
@@ -251,51 +277,60 @@
       </article>`;
   /* A few things at a time: each list starts short and opens on request, and badges have filters. */
   const small = matchMedia('(max-width: 600px)');
-  const FIRST = () => (small.matches ? { sets: 4, plates: 4, badges: 8 } : { sets: 6, plates: 6, badges: 12 });
+  const FIRST = () => (small.matches ? { sets: 4, plates: 4, badges: 8 } : { sets: 6, plates: 6, badges: 15 });
   const OPEN = {}; let GROUP = 'picks';
   const GROUPS = [['picks', 'Our picks'], ['animals', 'Animals'], ['royal', 'Chess and cards'], ['nature', 'Nature'], ['style', 'Style'], ['all', 'All']];
   const firstOf = (key, list) => (OPEN[key] ? list : list.slice(0, FIRST()[key]));
   const more = (key, list, what) => (list.length > FIRST()[key] ? `<button class="sp-btn sp-more" type="button" data-more="${key}" aria-expanded="${!!OPEN[key]}">${OPEN[key] ? 'Show fewer' : `Show all ${list.length} ${what}`}</button>` : '');
-  /* This week's picks: one bundle, one nameplate and one badge, the same for everyone, new every Monday (UTC).
-     Everything in them is always in the shop as well, at the same price. */
+  /* This week's picks: one bundle (the shop window), one nameplate and one badge, the same for everyone, new every
+     Monday (UTC). They are always in the shop as well, at the same price, so nothing is ever about to run out. */
   const WEEK = 7 * 86400000, MONDAY = 4 * 86400000;
-  function weekPicks(sets, plates, badgesList) {
+  let PICKS = {};
+  const feature = () => PICKS.s || null;             // the shop window: always one of the looks in the strip
+  function setPicks() {
+    const sets = items((i) => i.slot === 'set' && !i.starter && !i.soon), plates = items((i) => i.slot === 'rx' && i.need === 'shop' && !i.soon), bs = items((i) => i.slot === 'b' && i.need === 'shop' && !i.soon);
     const w = Math.floor((Date.now() - MONDAY) / WEEK), at = (list, step) => list[(w * step) % list.length];
-    const s = at(sets, 1), rest = plates.filter((p) => !s?.bundle.includes(p.id)), rx = at(rest, 7), b = at(badgesList.slice(0, 16).filter((x) => !s?.bundle.includes(x.id) && setOf(x.id) !== setOf(rx?.id)), 11);
-    return { list: [s && setCard(s), rx && plateCard(rx), b && badgeCard(b)].filter(Boolean), left: days((w + 1) * WEEK + MONDAY) };
+    const inStrip = sets.filter((x) => STRIP.includes(x.id.slice(4))), s = at(inStrip.length ? inStrip : sets, 1), rx = at(plates.filter((p) => !s?.bundle.includes(p.id)), 7), b = at(bs.slice(0, 16).filter((x) => !s?.bundle.includes(x.id) && setOf(x.id) !== setOf(rx?.id)), 11);
+    PICKS = { s, rx, b };
   }
-  function renderPicks(sets, plates, shopBadges) {
-    const { list, left } = weekPicks(sets, plates, shopBadges), st = starter(), el = $('#week');
-    el.hidden = !list.length; if (!list.length) return;
-    $('#sp-week-left').textContent = left === 1 ? 'New picks tomorrow.' : `New picks in ${left} days.`;
-    $('#sp-week').innerHTML = list.join('');
-    const box = $('#sp-starter'); box.hidden = !st;
-    if (st) {
-      const rx = st.bundle.find((p) => /^rx-/.test(p)), bs = st.bundle.filter((p) => p !== rx);
-      box.dataset.try = st.id; box.className = `sp-starter${on(st.id)}`;
-      box.innerHTML = `<div class="sp-starter-look">${row({ rx, b: bs })}</div><div class="sp-starter-text"><b>${esc(st.name)}</b><span>First time here? ${names(bs)} badge and ${esc(byId(rx)?.name || '')} nameplate, once per player.</span></div><span class="sp-now sp-now-lg">${was(st)}${usd(st.price)}</span>${action(st)}`;
-    }
+  /** Three ways in: something small, everything for a month, and the gold one. Drawn once the account is known, and it
+   *  stays for members too, with their own membership marked, so the cards never vanish after loading. */
+  function renderWays() {
+    if (!AUTHED) { $('#sp-ways').innerHTML = WAY_BONES; return; }
+    const has = account()?.tier || null;
+    const el = $('#start'), t = CAT.tiers, st = starter(), e = t.supporter, p = t.legend; el.hidden = !e || !p; if (el.hidden) return;
+    const mineTag = '<span class="sp-way-tag sp-way-mine">Your membership</span>', looks = '<div class="sp-acts"><button class="sp-btn sp-way-quiet" type="button" data-scroll="mine">Change my look</button></div>';
+    const worth = items((i) => (i.slot === 'b' || i.slot === 'rx') && i.need === 'shop' && !i.soon).reduce((s, i) => s + i.price, 0), first = st || feature(), rx = first?.bundle.find((x) => /^rx-/.test(x));
+    const li = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    const way = (cls, id, look, name, price, list, btn, tag = '') => `<article class="sp-way ${cls}${on(id)}" data-try="${id}">${tag}<div class="sp-way-look">${row(look)}</div><div class="sp-way-head"><h3>${name}</h3><p class="sp-way-price">${price}</p></div>${list}${btn}</article>`;
+    $('#sp-ways').innerHTML = (first ? way('', first.id, { rx, b: first.bundle.filter((x) => x !== rx) }, esc(st ? st.name : first.name.replace(/ set$/, ' bundle')), `${was(first)}<b>${usd(priceOf(first))}</b> once`,
+        li([`${names(first.bundle.filter((x) => x !== rx))} badge`, `${esc(byId(rx)?.name || '')} nameplate`, st ? 'Yours forever, one pack per player' : 'Yours forever']), `${owns(first.id) || included(first) ? action(first) : `<div class="sp-acts"><button class="sp-btn sp-way-quiet" type="button" data-buy="${first.id}">${st ? 'Get the welcome pack' : 'Get the bundle'}</button></div>`}`) : '')
+      + way('sp-way-main', 'tier:supporter', { rx: e.rx, np: e.np, b: [tierBadge('supporter')] }, esc(e.name), `<b>${esc(String(e.price).split(' / ')[0])}</b> a month`,
+        li([`Wear <b>everything</b> in the shop${worth ? `, ${usd(worth)} bought one by one` : ''}`, 'Keep one badge every month', 'Cancel any time on Ko-fi']), has === 'supporter' ? looks : has ? '<div class="sp-acts"><button class="sp-btn sp-way-quiet" type="button" disabled>Part of your Phoenix</button></div>' : '<div class="sp-acts"><button class="sp-btn sp-btn-primary" type="button" data-join="supporter">Join Ember</button></div>', has === 'supporter' ? mineTag : has ? '' : '<span class="sp-way-tag">Most for your money</span>')
+      + way('sp-way-gold', 'tier:legend', { rx: p.rx, np: p.np, b: [tierBadge('legend')] }, esc(p.name), `<b>${esc(String(p.price).split(' / ')[0])}</b> a month`,
+        li(['Everything in Ember', 'The gold Phoenix look, only for members', 'Keep two badges or nameplates every month']), has === 'legend' ? looks : '<div class="sp-acts"><button class="sp-btn sp-way-goldbtn" type="button" data-join="legend">Join Phoenix</button></div>', has === 'legend' ? mineTag : '');
   }
   function renderBadges(shopBadges) {
-    const list = GROUP === 'all' ? shopBadges : GROUP === 'picks' ? shopBadges.slice(0, FIRST().badges) : shopBadges.filter((b) => b.group === GROUP);
+    const list = GROUP === 'all' ? shopBadges : GROUP === 'picks' ? [...(PICKS.b ? [PICKS.b] : []), ...shopBadges.filter((x) => x !== PICKS.b)].slice(0, FIRST().badges) : shopBadges.filter((b) => b.group === GROUP);
     $('#sp-badge-tabs').innerHTML = GROUPS.map(([k, n]) => `<button type="button" class="sp-tab" data-group="${k}" aria-pressed="${GROUP === k}">${n}${k === 'all' ? ` <span>${shopBadges.length}</span>` : ''}</button>`).join('');
     $('#sp-badges').innerHTML = list.map(badgeCard).join('');
     tintWells();
   }
   function renderShop() {
+    setPicks();
     const P = CAT.prices || FALLBACK.prices;
     const sets = items((i) => i.slot === 'set' && !i.starter), shopBadges = items((i) => i.slot === 'b' && i.need === 'shop'), plates = items((i) => i.slot === 'rx' && i.need === 'shop');
     // bundles: "from $6.99" when one of them (Checkmate) costs more
     const setFrom = new Set(sets.map((i) => i.price)).size > 1;
     document.querySelectorAll('[data-price]').forEach((el) => { const c = P[el.dataset.price]; if (c) el.textContent = (el.dataset.price === 'set' && setFrom ? 'from ' : '') + usd(c); });
     if (!sets.length && !shopBadges.length) { $('#sp-badges').innerHTML = '<p class="sp-muted">The shop is unavailable right now. Please try again later.</p>'; return; }
-    renderPicks(sets, plates, shopBadges);
-    $('#sp-sets').innerHTML = firstOf('sets', sets).map(setCard).join(''); $('#sp-sets-more').innerHTML = more('sets', sets, 'bundles');
-    $('#sp-plates').innerHTML = firstOf('plates', plates).map(plateCard).join(''); $('#sp-plates-more').innerHTML = more('plates', plates, 'nameplates');
+    renderWays();
+    $('#sp-sets').innerHTML = firstOf('sets', PICKS.s ? [PICKS.s, ...sets.filter((x) => x !== PICKS.s)] : sets).map(setCard).join(''); $('#sp-sets-more').innerHTML = more('sets', sets, 'bundles');
+    $('#sp-plates').innerHTML = firstOf('plates', PICKS.rx ? [PICKS.rx, ...plates.filter((x) => x !== PICKS.rx)] : plates).map(plateCard).join(''); $('#sp-plates-more').innerHTML = more('plates', plates, 'nameplates');
     renderBadges(shopBadges);
     const ember = CAT.tiers.supporter || FALLBACK.tiers.supporter, pass = $('#sp-pass');
     pass.hidden = !!account()?.tier;
-    pass.innerHTML = `${img(tierBadge('supporter'), 32)}<div><b>Can't pick just one?</b><span>Ember members wear every badge, nameplate and flag in the shop, and keep a badge every month.</span></div><button class="sp-btn sp-btn-primary" type="button" data-join="supporter">Join Ember for ${esc(String(ember.price).split(' / ')[0])} a month</button>`;
+    pass.innerHTML = `${img(tierBadge('supporter'), 32)}<div><b>Like more than one?</b><span>Ember members wear every badge, nameplate and flag in the shop, and keep a badge every month.</span></div><button class="sp-btn sp-btn-primary" type="button" data-join="supporter">Join Ember for ${esc(String(ember.price).split(' / ')[0])} a month</button>`;
     renderFlag();
   }
   /** Mark the card being tried on, without drawing the whole shop again. */
@@ -453,7 +488,7 @@
     const nb = items((i) => i.slot === 'b' && i.need === 'shop' && !i.soon).length, np = items((i) => i.slot === 'rx' && i.need === 'shop' && !i.soon).length;
     if (k === 'legend') return ['Everything in Ember', 'The gold Phoenix nameplate, badge and Crown frame', 'Gilded name style, and titles like Mythic and The Final Boss', 'New drops before anyone else'];
     const all = items((i) => (i.slot === 'b' || i.slot === 'rx') && i.need === 'shop' && !i.soon).reduce((s, i) => s + i.price, 0);
-    return [`Wear all ${nb} shop badges, ${np} nameplates and any country's flag${all ? ` (${usd(all)} bought one by one)` : ''}`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Faithful font for your name and the whole site'];
+    return [`Wear all ${nb} shop badges, ${np} nameplates and any country's flag${all ? ` (${usd(all)} bought one by one)` : ''}`, 'The Ember badge and name styles', 'Head frames, titles and your own accent colour', 'Every Lit Mines perk', 'Faithful font for your name and the whole site'];
   }
   function renderTiers() {
     const a = account();
@@ -470,6 +505,17 @@
       </article>`;
     }).join('') + onceCards();
   }
+  /** The Lit Mines pass: one payment for the game's perks. Members have them already, for as long as they are members. */
+  function renderPass() {
+    const sec = $('#mines'), it = byId(PASS); sec.hidden = !it || !!it.gone; if (sec.hidden) return;
+    const a = account(), own = owns(PASS), member = !own && a?.tier;
+    $('#sp-mines').innerHTML = `<div class="sp-mines-art"><img class="sp-px" src="img/limbo-favicon.png" alt="" width="96" height="96"></div>
+      <div class="sp-mines-text"><h3>${esc(it.name)}${own ? '<span class="sp-tag sp-tag-own">Yours</span>' : ''}</h3>
+        <ul>${['Your crew works 12 hours while you are away, not 4, and brings 25% more', 'Autocrafting, automatic lift and lamps that relight', 'Open every crate at once', 'Six saved puzzles instead of three', 'Extra looks for your cabin, pickaxe and sky'].map((x) => `<li>${x}</li>`).join('')}</ul>
+        <p class="sp-muted">It never makes you luckier. <a href="/mines1337">Play Lit Mines</a></p></div>
+      <div class="sp-mines-buy">${own ? '<p class="sp-price"><b>Yours</b></p><p class="sp-muted">For good. Have fun in the mines.</p>' : `<p class="sp-price"><b>${usd(it.price)}</b> once</p><p class="sp-muted">${member ? `You have these perks while ${esc(CAT.tiers[a.tier]?.name || 'your membership')} runs. The pass keeps them after that.` : 'Yours forever, no subscription. Also part of Ember and Phoenix while you are a member.'}</p>`}
+        <div class="sp-acts">${own ? '' : `<button class="sp-btn sp-btn-primary" type="button" data-buy="${PASS}">${member ? 'Keep them for good' : 'Get the pass'}</button>`}${giftBtn(it)}</div></div>`;
+  }
   // The one-month passes share the third column, stacked, so the row is always three cards: Ember, Phoenix, passes
   function onceCards() {
     const once = items((i) => i.slot === 'time').sort((x, y) => y.price - x.price);
@@ -485,8 +531,8 @@
   const dlg = () => $('#sp-dialog');
   function openDialog(html) { $('#sp-dialog-body').innerHTML = html; if (!dlg().open) { if (dlg().showModal) dlg().showModal(); else dlg().setAttribute('open', ''); } }
   const mine = () => (account()?.name ? { name: account().name, uuid: CUR } : {});      // in dialogs: the account it goes to
-  const artOf = (it) => it.slot === 'rx' ? row({ ...mine(), rx: it.id }) : it.slot === 'set' ? row({ ...mine(), rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge(it.tier || 'supporter') : it.id, 64)}</div>`;
-  const linkForm = (note) => `<form class="sp-linkform" data-linkform><label for="sp-lf">Your Minecraft name</label><div class="sp-lf-row"><input id="sp-lf" maxlength="16" autocomplete="off" required value="${esc(NAME)}"><button class="sp-btn sp-btn-primary" type="submit">Link</button></div>
+  const artOf = (it) => it.slot === 'pass' ? '<div class="sp-dialog-icon"><img class="sp-px" src="img/limbo-favicon.png" alt="" width="64" height="64"></div>' : it.slot === 'rx' ? row({ ...mine(), rx: it.id }) : it.slot === 'set' ? row({ ...mine(), rx: it.bundle.find((p) => /^rx-/.test(p)), b: it.bundle.filter((p) => !/^rx-/.test(p)) }) : `<div class="sp-dialog-icon">${img(it.slot === 'time' ? tierBadge(it.tier || 'supporter') : it.id, 64)}</div>`;
+  const linkForm = (note) => `<form class="sp-linkform" data-linkform><label for="sp-lf">Your Minecraft name</label><div class="sp-lf-row"><input id="sp-lf" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Minecraft name" required><button class="sp-btn sp-btn-primary" type="submit">Link</button></div>
     <p class="sp-muted">${note || 'First, on Hypixel: <code>/profile</code> &gt; Social Media &gt; Discord, and enter your Discord username. That proves the account is yours.'}</p><p class="sp-msg" role="status"></p></form>`;
   /** Buy for me, or as a gift: the same dialog with a switch at the top. */
   async function startBuy(id, gift = false) {
@@ -504,9 +550,9 @@
     if (!USER) return openDialog(`${head}${title(1)}${how}<p>Sign in with Discord ${gift ? 'to get your code' : 'so it goes to your Minecraft account'}. You'll come straight back here to finish.</p>${discordBtn('Sign in with Discord', 'sp-btn-lg sp-wide', (gift ? 'gift:' : '') + id)}`);
     if (!ACCOUNTS.length) { store.set(PENDING, (gift ? 'gift:' : '') + id); return openDialog(`${head}<h2 id="sp-dialog-title">One last step: link your account</h2>${linkForm()}`); }
     if (claiming) return openDialog(`${head}<h2 id="sp-dialog-title">Claim ${esc(it.name)}</h2><p>Use ${a.free.n > 1 ? `one of this month's ${a.free.n} claims` : "this month's claim"} on it? It stays yours forever, even without a membership.</p><div class="sp-actions"><button class="sp-btn sp-btn-gold sp-btn-lg" type="button" data-free-confirm="${it.id}">Claim</button><span class="sp-msg" role="status"></span></div>`);
-    const keepNote = gift ? '' : (included(it) ? ' You can already wear it with your membership; buying it means it stays yours after that.' : '')
+    const keepNote = gift ? '' : (included(it) ? (it.id === PASS ? ' You have these perks while your membership runs; the pass keeps them after that.' : ' You can already wear it with your membership; buying it means it stays yours after that.') : '')
       + (a.free?.left && a.free.slots.includes(it.slot) && overCap(it) ? ` Monthly claims cover items up to ${usd(a.free.cap)}, so this one is bought.` : '');
-    if ((a.credit || 0) >= price) return openDialog(`${head}${title()}${how}<p>Pay <b>${usd(price)}</b> from your credit (${usd(a.credit)}).${gift ? '' : ` It shows on <b>${esc(a.name || 'your account')}</b> right away.${keepNote}`}</p>${offer}
+    if ((a.credit || 0) >= price) return openDialog(`${head}${title()}${how}<p>Pay <b>${usd(price)}</b> from your credit (${usd(a.credit)}).${gift ? '' : ` ${it.id === PASS ? 'The perks are for' : 'It shows on'} <b>${esc(a.name || 'your account')}</b>${it.id === PASS ? '.' : ' right away.'}${keepNote}`}</p>${offer}
       <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-confirm="${it.id}"${gift ? ' data-as-gift' : ''}>${gift ? 'Buy the gift' : 'Buy'} for ${usd(price)}</button><span class="sp-msg" role="status"></span></div>`);
     openDialog(`${head}${title(1)}<p class="sp-muted">Getting your code…</p>`);
     try {
@@ -516,7 +562,7 @@
         <ol class="sp-steps">
           <li>Copy your payment code: <button class="sp-code-btn" type="button" data-copy="${esc(d.code)}">${esc(d.code)}</button></li>
           <li>On Ko-fi, donate <b>${usd(short)}</b> or more and paste the code in the message.${a.credit ? ` (Your ${usd(a.credit)} credit covers the rest.)` : ''}</li>
-          <li>${gift ? 'Your gift code shows up here and in My looks' : `<b>${esc(it.name)}</b> appears on <b>${esc(a.name || 'your account')}</b>`} within a minute. Anything extra stays as credit.</li>
+          <li>${gift ? 'Your gift code shows up here and in My looks' : `<b>${esc(it.name)}</b> ${it.id === PASS ? 'starts' : 'appears'} on <b>${esc(a.name || 'your account')}</b>`} within a minute. Anything extra stays as credit.</li>
         </ol>
         <a class="sp-btn sp-btn-primary sp-btn-lg sp-wide" href="${KOFI_URL}" target="_blank" rel="noopener" data-copy-on="${esc(d.code)}" data-await="${it.id}"${gift ? ' data-as-gift' : ''}>Copy code & open Ko-fi</a>
         <p class="sp-muted sp-center" id="sp-await">The code works for ${d.expiresInDays} days.</p>`;
@@ -552,9 +598,9 @@
     if (CAT.stats && who) CAT.stats.recent = [{ t: Date.now(), id, name: who, ...(free ? { free: 1 } : {}) }, ...(CAT.stats.recent || [])].slice(0, 8);
     await changed(CUR, look); TRY = null; DRAFT = null; renderAll();
     const s = it && !it.bundle ? setOf(id) : null, rest = s && !s.soon && !owns(s.id) && !included(s) ? s : null, l = account()?.look || look || {};
-    openDialog(`<div class="sp-dialog-art">${it?.slot === 'time' ? artOf(it) : row({ rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', ...mine() })}</div><h2 id="sp-dialog-title">${title}</h2><p>${it?.slot === 'time' ? 'Your membership has started.' : `${esc(it?.name || '')} ${it?.look ? 'are' : 'is'} on your name right now, everywhere on LitStats, and yours to keep.`}</p>
+    openDialog(`<div class="sp-dialog-art">${it?.slot === 'time' || id === PASS ? artOf(it) : row({ rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', ...mine() })}</div><h2 id="sp-dialog-title">${title}</h2><p>${id === PASS ? 'The perks switch on in Lit Mines within 10 minutes. If the game is open, reload it then.' : it?.slot === 'time' ? 'Your membership has started.' : `${esc(it?.name || '')} ${it?.look ? 'are' : 'is'} on your name right now, everywhere on LitStats, and yours to keep.`}</p>
       ${rest ? `<button class="sp-offer" type="button" data-buy="${rest.id}"><span class="sp-offer-art">${rest.bundle.filter((p) => !owns(p)).map((p) => (/^rx-/.test(p) ? `<span class="sp-flag-strip" style="background-image:url('${esc(byId(p).art)}')"></span>` : img(p, 32))).join('')}</span><span><b>Finish the set for ${usd(priceOf(rest))}</b><span>${names(rest.bundle.filter((p) => !owns(p)))}: you only pay the difference</span></span></button>` : ''}
-      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-close>Done</button><button class="sp-btn sp-btn-lg" type="button" data-scroll="mine">Change my look</button></div>`);
+      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-close>Done</button>${id === PASS ? '<a class="sp-btn sp-btn-lg" href="/mines1337">Play Lit Mines</a>' : '<button class="sp-btn sp-btn-lg" type="button" data-scroll="mine">Change my look</button>'}</div>`);
     confetti();
   }
 
@@ -592,7 +638,7 @@
     try {
       const d = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, redeem: code }) }), it = byId(d.id);
       window.LitSFX?.play?.('levelup'); await changed(a.uuid, d.look); TRY = null; renderAll();
-      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">It's yours!</h2><p>${esc(it.name)} is on your account${it.slot === 'time' ? ', and your membership has started' : ' for good'}.</p><div class="sp-actions">${it.slot === 'time' || wearing(it) ? `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-scroll="mine">Go to My looks</button>` : `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-wear="${it.id}">Wear it now</button><button class="sp-btn sp-btn-lg" type="button" data-close>Later</button>`}</div>`);
+      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">It's yours!</h2><p>${esc(it.name)} is on your account${it.slot === 'time' ? ', and your membership has started' : ' for good'}.</p><div class="sp-actions">${it.id === PASS ? '<a class="sp-btn sp-btn-primary sp-btn-lg" href="/mines1337">Play Lit Mines</a>' : it.slot === 'time' || wearing(it) ? `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-scroll="mine">Go to My looks</button>` : `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-wear="${it.id}">Wear it now</button><button class="sp-btn sp-btn-lg" type="button" data-close>Later</button>`}</div>`);
       confetti();
     } catch (err) { btn.disabled = false; msg.textContent = err.message; }
   }
@@ -642,6 +688,7 @@
             ${l.ti ? `<span class="ls-title">${esc(l.ti)}</span>` : ''}</div>
         </div></div>`;
   }
+  let PART = 'b';                                          // which part of the look is open in the editor
   function editor(a) {
     const eq = a.equipped || {}, look = a.look || {}, incl = new Set(a.included || []);
     const chosen = (eq.b !== undefined ? eq.b.split(',') : look.b || []).filter((b) => b && a.badges.includes(b));   // '' = all off
@@ -651,22 +698,28 @@
       return `<label class="sp-field"><span>${label}</span><select data-slot="${slot}"><option value="${slot === 'font' ? '' : 'none'}">None</option>${list.map((i) => `<option value="${i.id}" ${i.id === cur(slot) ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></label>`; };
     const title = a.titles.length ? `<label class="sp-field"><span>Title</span><select data-slot="ti"><option value="">None</option>${a.titles.map((x) => `<option ${eq.ti === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : '';
     const accent = a.accents.length ? `<div class="sp-field"><span>Accent</span><div class="sp-accents">${a.accents.map((c) => `<button type="button" class="sp-acc${eq.ac === c ? ' on' : ''}" data-ac="${c}" style="--c:${c}" aria-label="Accent ${c}"></button>`).join('')}</div></div>` : '';
-    const status = a.tier ? `<span class="sp-status on">${esc(CAT.tiers[a.tier]?.name || a.tier)} until ${new Date(a.until).toLocaleDateString()}</span>` : '<span class="sp-status">No membership</span>';
+    const status = a.tier ? `${img(tierBadge(a.tier))}<b>${esc(CAT.tiers[a.tier]?.name || a.tier)}</b> until ${new Date(a.until).toLocaleDateString()}` : 'No membership';
+    const extras = `${sel('fr', 'Head frame')}${sel('font', 'Font')}${title}${accent}`;
+    const parts = [['b', 'Badges'], ...(pick('rx').length ? [['rx', 'Nameplate']] : []), ...(pick('np').length ? [['np', 'Name style']] : []), ...(extras ? [['x', 'Extras']] : [])], open = parts.some(([k]) => k === PART) ? PART : 'b';
+    const part = (k, note, html) => `<div class="sp-part" data-part="${k}"${k === open ? '' : ' hidden'}>${note ? `<p class="sp-muted">${note}</p>` : ''}${html}</div>`;
     return `<div class="sp-acct" data-uuid="${a.uuid}">
-      <div class="sp-acct-head"><img src="${head(a.uuid, 40)}" alt="" width="40" height="40"><div><span class="sp-acct-line"><b class="sp-acct-name" data-cos="${a.uuid}">${esc(a.name || a.uuid)}</b></span>
-        <span class="sp-acct-meta">${status} · Credit ${usd(a.credit || 0)}</span></div></div>
-      <div class="sp-look" data-look aria-live="polite" aria-label="Preview of your look">${lookPreview(a, a.look)}</div>
-      ${a.badges.length ? `<div class="sp-field"><span>Badges <em>(tap up to 3, in order${incl.size ? '; dotted ones come with your membership' : ''})</em></span><div class="sp-badge-pick" data-order="${chosen.join(',')}">${a.badges.map((id) => {
+      <aside class="sp-acct-side">
+        <div class="sp-acct-head"><img src="${head(a.uuid, 40)}" alt="" width="40" height="40"><div><b class="sp-acct-name">${esc(a.name || a.uuid)}</b><span class="sp-acct-meta">${status}</span></div></div>
+        <div class="sp-look" data-look aria-live="polite" aria-label="Preview of your look">${lookPreview(a, a.look)}</div>
+        <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg sp-wide sp-save" type="button">Save look</button><span class="sp-msg" role="status"></span></div>
+      </aside>
+      <div class="sp-acct-main">
+      <div class="sp-parts" role="group" aria-label="What to change">${parts.map(([k, l]) => `<button type="button" data-partpick="${k}" aria-pressed="${k === open}">${l}</button>`).join('')}</div>
+      ${part('b', a.badges.length ? `Pick up to 3. They show in the order you click them.${incl.size ? ' Dashed ones come with your membership.' : ''}` : '', a.badges.length ? `<div class="sp-badge-pick" data-order="${chosen.join(',')}">${a.badges.map((id) => {
         const n = chosen.indexOf(id);
         return `<button type="button" class="sp-bp${n >= 0 ? ' on' : ''}${incl.has(id) ? ' incl' : ''}" data-b="${id}" title="${esc(DEFS[id]?.[0] || id)}${incl.has(id) ? ' · included with your membership' : ''}">${img(id, 32)}${n >= 0 ? `<i>${n + 1}</i>` : ''}</button>`;
-      }).join('')}</div></div>` : `<p class="sp-muted">No badges yet. <button class="sp-link-btn" type="button" data-scroll="badges">Browse badges</button></p>`}
-      ${pick('np').length ? `<div class="sp-field"><span>Name style</span><div class="sp-chips" data-slot="np"><button type="button" class="sp-chip${cur('np') === 'none' ? ' on' : ''}" data-v="none">Plain</button>${pick('np').map((i) =>
-        `<button type="button" class="sp-chip${cur('np') === i.id ? ' on' : ''}" data-v="${i.id}"><span class="ls-np ls-${i.id}">${esc(a.name || 'Name')}</span></button>`).join('')}</div></div>` : ''}
-      ${pick('rx').length ? `<div class="sp-field"><span>Nameplate</span><div class="sp-plates" data-slot="rx"><button type="button" class="sp-plate-pick${cur('rx') === 'none' ? ' on' : ''}" data-v="none"><span class="sp-row"><span class="sp-pname">No nameplate</span></span><span class="sp-plate-cap">None</span></button>${pick('rx').map((i) =>
-        `<button type="button" class="sp-plate-pick${cur('rx') === i.id ? ' on' : ''}" data-v="${i.id}">${row({ rx: i.id, name: a.name || 'Name', uuid: a.uuid })}<span class="sp-plate-cap">${esc(i.name)}${incl.has(i.id) ? ' · membership' : ''}</span></button>`).join('')}</div></div>` : ''}
-      <div class="sp-editor">${sel('fr', 'Head frame')}${sel('font', 'Font')}${title}${accent}</div>
-      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-save" type="button">Save look</button><span class="sp-msg" role="status"></span></div>
-    </div>`;
+      }).join('')}</div>` : `<p class="sp-muted">No badges yet. <button class="sp-link-btn" type="button" data-scroll="badges">Browse badges</button></p>`)}
+      ${pick('np').length ? part('np', '', `<div class="sp-chips" data-slot="np"><button type="button" class="sp-chip${cur('np') === 'none' ? ' on' : ''}" data-v="none">Plain</button>${pick('np').map((i) =>
+        `<button type="button" class="sp-chip${cur('np') === i.id ? ' on' : ''}" data-v="${i.id}"><span class="ls-np ls-${i.id}">${esc(a.name || 'Name')}</span></button>`).join('')}</div>`) : ''}
+      ${pick('rx').length ? part('rx', '', `<div class="sp-plates" data-slot="rx"><button type="button" class="sp-plate-pick${cur('rx') === 'none' ? ' on' : ''}" data-v="none"><span class="sp-row"><span class="sp-pname">No nameplate</span></span><span class="sp-plate-cap">None</span></button>${pick('rx').map((i) =>
+        `<button type="button" class="sp-plate-pick${cur('rx') === i.id ? ' on' : ''}" data-v="${i.id}">${row({ rx: i.id, name: a.name || 'Name', uuid: a.uuid })}<span class="sp-plate-cap">${esc(i.name)}${incl.has(i.id) ? ' · membership' : ''}</span></button>`).join('')}</div>`) : ''}
+      ${extras ? part('x', '', `<div class="sp-editor">${extras}</div>`) : ''}
+      </div></div>`;
   }
   /** What the editor box currently says (saved or not), as a loadout. */
   function readEditor(box) {
@@ -692,15 +745,14 @@
   }
   function renderAccount() {
     const box = $('#sp-account');
+    if (!AUTHED || !READY) { box.innerHTML = `<div class="sp-panel sp-loading" aria-hidden="true">${bone('40%', '24px')}${bone('100%', '72px')}${bone('70%', '18px')}</div>`; return; }
     if (!USER) { box.innerHTML = `<div class="sp-panel sp-signin"><div><b>Sign in to choose your look</b><p class="sp-muted">Discord sign-in takes two clicks. Then link your Minecraft account once.</p></div>${discordBtn('Sign in with Discord', 'sp-btn-lg')}</div><div class="sp-panel">${giftForm()}</div>`; return; }
-    box.innerHTML = `<div class="sp-panel">
-      <div class="sp-user">${USER.avatar ? `<img src="${esc(USER.avatar)}" alt="" width="36" height="36">` : ''}<div><b>${esc(USER.name)}</b><span class="sp-muted">Signed in with Discord</span></div><button class="sp-btn sp-btn-sm" type="button" data-logout>Sign out</button></div>
-      ${ACCOUNTS.map(editor).join('') || '<p class="sp-muted">No Minecraft account linked yet.</p>'}
-      ${giftList()}
-      <div class="sp-link-wrap">${giftForm()}</div>
-      <div class="sp-link-wrap">${linkForm(ACCOUNTS.length ? 'Link another account. On Hypixel: <code>/profile</code> &gt; Social Media &gt; Discord must be your Discord username.' : null)}</div>
-    </div>`;
-    box.querySelectorAll('[data-cos]').forEach((el) => window.LitCosmetics?.decorate?.(el));
+    const link = ACCOUNTS.length ? `<details class="sp-more-acc"><summary>Link another Minecraft account</summary>${linkForm('On Hypixel, <code>/profile</code> &gt; Social Media &gt; Discord must be your Discord username.')}</details>` : '';
+    box.innerHTML = `${ACCOUNTS.map((a) => `<div class="sp-panel">${editor(a)}</div>`).join('') || `<div class="sp-panel"><h3>Link your Minecraft account</h3>${linkForm()}</div>`}
+      <div class="sp-mine-row">
+        <div class="sp-panel"><h3>Gifts</h3>${giftForm()}${giftList()}</div>
+        <div class="sp-panel"><h3>Account</h3><div class="sp-user">${USER.avatar ? `<img src="${esc(USER.avatar)}" alt="" width="36" height="36">` : ''}<div><b>${esc(USER.name)}</b><span class="sp-muted">Signed in with Discord</span></div><button class="sp-btn sp-btn-sm" type="button" data-logout>Sign out</button></div>${link}</div>
+      </div>`;
   }
   function renderThanks() {
     const n = CAT.stats?.supporters || 0, el = $('#sp-thanks'); if (!el) return;
@@ -708,11 +760,26 @@
     if (n >= 100) el.innerHTML = `${img('b-patron')} <span><b>${n.toLocaleString()}</b> ${n === 1 ? 'person has' : 'people have'} chipped in so far. Thank you.</span>`;
   }
 
-  function renderAll() { renderBar(); renderHeroCta(); renderKinds(); renderPreview(); renderTicker(); renderFree(); renderShop(); renderTiers(); renderAccount(); renderThanks(); }
+  /** Grey shapes in the places the real cards will take, so nothing jumps or bunches up while the shop loads. */
+  const bone = (w, h, extra = '') => `<span class="sp-bone" style="width:${w};height:${h};${extra}"></span>`;
+  const bones = (n, cls, inner) => Array.from({ length: n }, () => `<div class="${cls} sp-loading" aria-hidden="true">${inner}</div>`).join('');
+  const WAY_BONES = bones(3, 'sp-way', `${bone('100%', '54px')}${bone('55%', '24px')}${bone('90%', '14px')}${bone('75%', '14px')}${bone('82%', '14px')}${bone('100%', '44px')}`);
+  function renderLoading() {
+    const f = FIRST(), card = (art, foot) => `${bone('100%', 'auto', `aspect-ratio:${art};border-radius:0`)}<div class="sp-bone-foot">${bone('60%', '18px')}${bone('85%', '13px')}${bone('100%', '40px')}</div>`;
+    renderBar();
+    $('#sp-preview').innerHTML = `<div class="sp-board">${bone('100%', '66px')}${bone('100%', '42px')}${bone('100%', '42px')}</div>`;
+    $('#sp-hero-cta').innerHTML = `${bone('45%', '36px')}${bone('128px', '46px', 'margin-left:auto')}`;
+    $('#sp-hero-strip').innerHTML = Array.from({ length: 8 }, () => `<span class="sp-look-btn sp-loading" aria-hidden="true">${bone('100%', 'auto', 'aspect-ratio:128/56')}${bone('60%', '12px')}</span>`).join('');
+    $('#sp-ways').innerHTML = WAY_BONES;
+    $('#sp-sets').innerHTML = bones(f.sets, 'sp-card', card('512 / 224')); $('#sp-plates').innerHTML = bones(f.plates, 'sp-card', card('512 / 224')); $('#sp-badges').innerHTML = bones(f.badges, 'sp-card', card('1'));
+    $('#sp-tiers').innerHTML = bones(3, 'sp-tier', `${bone('60%', '36px')}${bone('100%', '44px')}${bone('90%', '14px')}${bone('80%', '14px')}${bone('85%', '14px')}${bone('100%', '44px')}`);
+    renderAccount();
+  }
+  function renderAll() { if (!READY) return renderLoading(); setPicks(); renderBar(); renderKinds(); renderPreview(); renderTicker(); renderFree(); renderShop(); renderTiers(); renderPass(); renderAccount(); renderThanks(); }
   async function loadAccounts() {
-    USER = window.LitAuth ? await window.LitAuth.getUser(true) : null;
-    ACCOUNTS = [];
-    if (USER) { try { ACCOUNTS = (await api('/api/cosmetics?mine=1')).accounts || []; } catch (e) {} }
+    const user = window.LitAuth ? await window.LitAuth.getUser(true) : null;
+    let list = []; if (user) { try { list = (await api('/api/cosmetics?mine=1')).accounts || []; } catch (e) {} }
+    USER = user; ACCOUNTS = list; AUTHED = true;                 // both at once, so no half-loaded account is ever drawn
     if (!ACCOUNTS.some((a) => a.uuid === CUR)) CUR = ACCOUNTS[0]?.uuid || null;
     if (!NAME && account()?.name) { NAME = account().name; $('#sp-name').value = NAME; }
   }
@@ -749,7 +816,8 @@
       catch (err) { conf.disabled = false; msg.textContent = err.message; }
       return;
     }
-    const tr = t.closest('[data-try]'); if (tr && !t.closest('button, a')) return tryOn(tr.dataset.try);
+    const pp = t.closest('[data-partpick]'); if (pp) { PART = pp.dataset.partpick; const box = pp.closest('.sp-acct'); box.querySelectorAll('[data-partpick]').forEach((x) => x.setAttribute('aria-pressed', String(x === pp))); box.querySelectorAll('.sp-part').forEach((x) => { x.hidden = x.dataset.part !== PART; }); return; }
+    const tr = t.closest('[data-try]'); if (tr && (tr.matches('button') || !t.closest('button, a'))) return tryOn(tr.dataset.try);
     const acc = t.closest('.sp-acc'); if (acc) { acc.parentElement.querySelectorAll('.sp-acc').forEach((x) => x.classList.toggle('on', x === acc)); return draftFrom(acc.closest('.sp-acct')); }
     const chip = t.closest('.sp-chip, .sp-plate-pick'); if (chip) { chip.parentElement.querySelectorAll(':scope > button').forEach((x) => x.classList.toggle('on', x === chip)); return draftFrom(chip.closest('.sp-acct')); }
     const bp = t.closest('.sp-bp');
@@ -794,14 +862,14 @@
   });
   const resume = (p) => startBuy(p.replace(/^gift:/, ''), p.startsWith('gift:'));
   let tmr = 0, TYPED = false;
-  $('#sp-name').addEventListener('input', (e) => { TYPED = true; clearTimeout(tmr); tmr = setTimeout(() => { NAME = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); renderPreview(); renderBar(); renderShop(); renderTiers(); }, 150); });
+  $('#sp-name').addEventListener('input', (e) => { TYPED = true; if (!READY) { NAME = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); return; } clearTimeout(tmr); tmr = setTimeout(() => { NAME = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); renderPreview(); renderBar(); renderShop(); renderTiers(); }, 150); });
 
   /* ---------------- start ---------------- */
   // The previews wear the pinned player's name (else the last one searched), until somebody types another one.
   const pinned = () => { try { return (localStorage.getItem('litstats_pinnedPlayer') || (JSON.parse(localStorage.getItem('litstats_recent') || '[]')[0] || {}).name || '').replace(/^"|"$/g, '').slice(0, 16); } catch (e) { return ''; } };
   const usePin = () => { const n = pinned(); if (n && n !== NAME) { NAME = n; $('#sp-name').value = n; return true; } return false; };
   usePin();
-  const repin = () => { if (!TYPED && usePin()) { renderPreview(); renderBar(); renderKinds(); renderShop(); renderTiers(); } };
+  const repin = () => { if (!TYPED && usePin() && READY) { renderPreview(); renderBar(); renderKinds(); renderShop(); renderTiers(); } };
   window.addEventListener('storage', (e) => { if (e.key === 'litstats_pinnedPlayer') repin(); }); window.addEventListener('litpin:change', repin);
   const flagItems = (cat) => {
     const out = {}, P = cat.prices || FALLBACK.prices, at = (code, end) => `img/cosmetics/flags/${code}${end}.png`;
@@ -820,10 +888,12 @@
   wireCombo(); renderAll();
   const catReady = fetch(API + '/api/cosmetics?catalog=1').then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d || !d.tiers) return;
-    CAT = d; FLAGS = flagItems(d); DEFS = { ...DEFS, ...defsFrom(d) }; window.LitCosmetics?.setDefs?.(DEFS); renderAll();
-  }).catch(() => renderShop());
+    READY = true; CAT = d; FLAGS = flagItems(d); DEFS = { ...DEFS, ...defsFrom(d) }; window.LitCosmetics?.setDefs?.(DEFS); renderAll();
+  }).catch(() => {}).then(() => { if (!READY) { READY = true; renderAll(); } });
+  // a slow sign-in answer must not hold the page back: show it signed out, and fill the account in when it comes
+  setTimeout(() => { if (!AUTHED) { AUTHED = true; renderAll(); } }, 2500);
   (function waitAuth(n = 0) {
-    if (!window.LitAuth) { if (n < 40) setTimeout(() => waitAuth(n + 1), 150); return; }
+    if (!window.LitAuth) { if (n < 40) setTimeout(() => waitAuth(n + 1), 150); else { AUTHED = true; renderAll(); } return; }
     // signed out somewhere else on the page (the header's settings menu): drop the account view
     window.LitAuth.onChange((u) => { if (!u && USER) { USER = null; ACCOUNTS = []; CUR = null; TRY = null; DRAFT = null; renderAll(); } });
     loadAccounts().then(() => {

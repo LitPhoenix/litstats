@@ -83,6 +83,8 @@ const modesData = {
 };
 
 const layoutConfig = { "cols": 9, "rows": 9 };
+/* the three trees side by side as the picture on the Descent button (mm-panels.js) */
+const descentArt = (done) => Object.values(modesData).map((list) => StatKit.treeArt(list.map((x, i) => (x && x.apiKey && x.apiKey !== 'glass' ? i : -1)).filter((i) => i >= 0), layoutConfig.cols, (i) => (done(list[i]) ? 'own' : 'lock'))).join('');
 
 const starMap = {
   '✰': 'hollow',
@@ -490,9 +492,7 @@ function resetToDefault() {
     });
   }
 
-  const defaultCard = document.getElementById('default-info-card');
   const summaryPanel = document.getElementById('player-summary-panel');
-  if (defaultCard) defaultCard.style.display = 'flex';
   if (summaryPanel) summaryPanel.style.display = 'none';
 
   const setVal = (id, val) => {
@@ -508,11 +508,12 @@ function resetToDefault() {
 
   const statusEl = document.getElementById('search-status');
   if (statusEl) {
-    statusEl.textContent = "Previewing all max unlocked items";
+    statusEl.textContent = "Search a player to see their Murder Mystery";
     statusEl.className = "status-gray";
   }
 
   renderGrid(currentMode);
+  MMPanels.render(null, null, descentArt(() => true));
 }
 
 async function fetchPlayerUnlocks(searchTerm) {
@@ -525,14 +526,14 @@ async function fetchPlayerUnlocks(searchTerm) {
   }
 
   if (typeof window.showLoader === 'function') {
-    window.showLoader("Loading Descent Into Madness...");
+    window.showLoader("Loading Murder Mystery...");
   }
 
   try {
     const data = await LitAPI.player(searchTerm);   // one request; friendly errors (not found, Hypixel down, rate limit)
 
     isLivePlayerLoaded = true;
-    history.replaceState(null, '', '?player=' + encodeURIComponent(data.username)); // keeps the URL shareable
+    mmTabs.loaded(data.username); // keeps the URL shareable
     playerRawStats = data;
 
     const mmStats = data.murderMystery || {};
@@ -572,9 +573,13 @@ async function fetchPlayerUnlocks(searchTerm) {
     
     setVal('pill-wins', wins.toLocaleString());
     setVal('pill-kills', kills.toLocaleString());
+    const games = data.rawStats?.MurderMystery?.games || 0;
+    setVal('pill-games', games.toLocaleString()); setVal('pill-rate', games ? StatKit.share(wins, games) : '0%');
     setVal('pill-fkdr', fkdr);
+    [['pill-fkdr', 'mm-kdr', kills / (deaths || 1)], ['pill-rate', 'mm-rate', wins / (games || 1)]].forEach(([id, kind, v]) => { const el = document.getElementById(id); if (el) el.className = StatKit.good(kind, v); });
     setVal('pill-coins', typeof formatNumberCompact === 'function' ? formatNumberCompact(mmStats.coins || 0) : (mmStats.coins || 0));
 
+    const doneItems = new Set();
     let totalUnlocked = 0;
     let tokensEarned = 0;
     let modeCounts = { classic: 0, infection: 0, assassins: 0 };
@@ -598,6 +603,7 @@ async function fetchPlayerUnlocks(searchTerm) {
           }
 
           if (isCompleted) {
+            doneItems.add(item);
             totalUnlocked++;
             modeCounts[mode]++;
             if (item.rewardTokens) tokensEarned += item.rewardTokens;
@@ -607,18 +613,17 @@ async function fetchPlayerUnlocks(searchTerm) {
     }
 
     setVal('mm-val-1', `${totalUnlocked} / 51`);
+    MMPanels.render(data, { owned: totalUnlocked, total: 51, art: descentArt((x) => doneItems.has(x)) });
     setVal('mm-val-2', tokensEarned.toLocaleString());
     setVal('mm-classic', `${modeCounts.classic} / 19`);
     setVal('mm-infection', `${modeCounts.infection} / 17`);
     setVal('mm-assassins', `${modeCounts.assassins} / 15`);
 
-    const defaultCard = document.getElementById('default-info-card');
     const summaryPanel = document.getElementById('player-summary-panel');
-    if (defaultCard) defaultCard.style.display = 'none';
     if (summaryPanel) summaryPanel.style.display = 'flex';
 
     if (statusEl) {
-      statusEl.textContent = `Showing Descent unlocks for ${data.username}`;
+      statusEl.textContent = `Showing ${data.username}`;
       statusEl.insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(data.fetchedAt));
       statusEl.className = "status-green";
     }
@@ -637,40 +642,31 @@ async function fetchPlayerUnlocks(searchTerm) {
   }
 }
 
-let mmTour = null;
-if (typeof LitTour !== 'undefined') {
-  mmTour = new LitTour('mm', [
-    {
-      target: '#player-input',
-      title: 'Search for a Player',
-      desc: 'Enter any username or UUID to view their Descent Into Madness challenges.',
-      position: 'bottom'
-    },
-    {
-      target: '#stats-side-panel',
-      title: 'Tree & Player Stats',
-      desc: 'Displays total unlocked challenges, tokens earned, and other stats for the selected player.',
-      position: 'top'
-    },
-    {
-      target: '.slot[data-index="15"]',
-      fallbackTarget: '.slot[data-index="21"]',
-      title: 'Click to Pathfind',
-      desc: 'Click on any challenge to view the steps required to unlock it. You can also select multiple challenges to see a combined path.',
-      position: 'top',
-      interactive: true,
-      pad: 4,
-      onShow: () => closePathPanel()
-    }
-  ]);
-}
+const mmTabs = StatKit.tabs(['stats', 'knives', 'descent'], 'stats', () => { if (typeof MCEngine !== 'undefined') MCEngine.hideTooltip(); window.dispatchEvent(new Event('resize')); });
+const mmTour = typeof LitTour === 'undefined' ? null : new LitTour('mm', () => ({
+  stats: [
+    { target: '#player-input', title: 'Search a player', desc: 'Any username or UUID. Their wins, kills and every mode show up here.' },
+    { target: '.st-door.blood', title: 'Knife skins', desc: 'Which knives they own and how close each one is to prestige.' },
+    { target: '.st-door.dark', title: 'Descent Into Madness', desc: 'All 51 challenges, and the way to each one.' },
+  ],
+  knives: [
+    { target: '.mm-chips', title: 'Pick what to see', desc: 'Knives in progress come first, the closest to prestige on top.' },
+    { target: '.mm-knives', title: 'Every knife', desc: 'The bar is its XP. A purple card means it is prestiged.', pad: 4 },
+    { target: '.mm-kn aside', title: 'Earning XP', desc: 'What each kill and win is worth. Only the knife you hold gets it.' },
+  ],
+  descent: [
+    { target: '.gui-icon-tabs', title: 'Three trees', desc: 'Classic and Double Up!, Infection and Assassins each have their own.' },
+    { target: '#menu-grid', title: 'Plan a route', desc: 'Click a challenge to see everything you need to do before it. Click it again to let go.', onShow: () => closePathPanel() },
+    { target: '#stats-side-panel', title: 'Progress', desc: 'Challenges done and tokens earned, per mode.' },
+  ],
+})[mmTabs.active]);
 
 function switchMode(mode) {
   if (!modesData[mode]) return;
   currentMode = mode;
-  document.querySelectorAll('.gui-icon-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.gui-icon-tab').forEach(tab => { tab.classList.remove('active'); tab.removeAttribute('aria-current'); });
   const activeTab = document.getElementById(`tab-${mode}`);
-  if (activeTab) activeTab.classList.add('active');
+  if (activeTab) { activeTab.classList.add('active'); activeTab.setAttribute('aria-current', 'true'); }
   
   selectedNodes.clear();
   currentPathNodes.clear();
@@ -687,6 +683,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let initialMode = window.location.hash.replace('#', '').toLowerCase();
   if (!modesData[initialMode]) initialMode = 'classic';
   switchMode(initialMode);
+  mmTabs.open(new URLSearchParams(location.search).get('tab') || (modesData[location.hash.slice(1).toLowerCase()] ? 'descent' : 'stats'));   // old links like /mm#infection still open the tree
+  document.getElementById('how-btn').addEventListener('click', () => mmTour?.start(true));
 
   document.getElementById('path-settings-btn').addEventListener('click', (e) => {
       const menu = document.getElementById('path-settings-menu');
@@ -719,7 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('reset-btn').addEventListener('click', () => {
     document.getElementById('player-input').value = '';
-    resetToDefault();
+    resetToDefault(); mmTabs.loaded();
   });
 
   document.getElementById('player-input').addEventListener('keydown', e => {
@@ -750,7 +748,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   setTimeout(() => {
     if (mmTour && !urlPlayer) mmTour.start(false);
-  }, 500);
+  }, 1500);
 });
 
 window.addEventListener('hashchange', () => {

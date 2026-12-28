@@ -50,14 +50,14 @@
   }
 
   .search-container input:focus {
-    border-color: var(--accent, var(--accent-orange));
+    border-color: var(--accent);
   }
 
   .btn-primary {
     padding: 10px 20px;
     border-radius: 8px;
     border: none;
-    background: var(--accent, var(--accent-orange));
+    background: var(--accent);
     color: #fff;
     font-weight: 600;
     font-size: 14px;
@@ -66,7 +66,7 @@
   }
 
   .btn-primary:hover {
-    background: var(--accent-orange-hover);
+    background: color-mix(in srgb, var(--accent) 86%, #000);
   }
 
   .btn-icon {
@@ -84,7 +84,7 @@
 
   .btn-icon:hover {
     color: var(--text);
-    border-color: var(--accent, var(--accent-orange));
+    border-color: var(--accent);
   }
 
   #search-status {
@@ -99,17 +99,7 @@
   .status-red { color: var(--red, #ef4444); }
   .status-gray { color: var(--text-3, var(--text-2)); }
 
-  .p-avatar-box img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
 
-  .p-details {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
 
   .p-level-badge {
     background: var(--surface-2, var(--input-bg));
@@ -121,11 +111,6 @@
     text-shadow: 2px 2px 2px rgba(0,0,0,0.6);
   }
 
-  .p-pills-row {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
 
   .info-card-icon img {
     width: 32px;
@@ -165,7 +150,7 @@
   .take-tour-btn:hover {
     background: var(--surface-2, var(--input-bg));
     color: var(--text);
-    border-color: var(--accent, var(--accent-orange));
+    border-color: var(--accent);
   }
 
   .descent-layout {
@@ -300,9 +285,45 @@
     cursor: pointer;
   }
 
-/* Player card on phones: the name and stat pills shrink and wrap instead of running off the right edge */
-.player-summary-panel > .p-details { min-width: 0; }
-@media (max-width: 600px) {
-  .p-name-line { flex-wrap: wrap; row-gap: 4px; }
-  #player-username-text { min-width: 0; overflow-wrap: anywhere; }
+/* ---------------- player card ----------------
+   The same card as the AP tracker: bust, name, labelled numbers, and the supporter nameplate fading in on the right
+   (lit-cosmetics.js puts it there, plus the avatar frame and badges). */
+.pc-card.profile-card {
+  flex-direction: row; align-items: center; gap: 18px; padding: 16px 22px !important; margin: 0 auto 22px !important;
+  width: 100% !important; max-width: 940px !important; overflow: hidden; isolation: isolate;
 }
+.pc-card .player-avatar { flex: none; width: auto; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+.pc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pc-card .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.pc-card .player-name-row > * { min-width: 0; }
+#player-username-text { overflow-wrap: anywhere; }
+.pc-card .p-level-badge { font: 400 16px/1.2 var(--font-mc); white-space: nowrap; } .pc-card .p-level-badge * { font-family: inherit; }
+.pc-stats { display: flex; flex-wrap: wrap; row-gap: 10px; }
+.pc-stat { display: flex; flex-direction: column; gap: 5px; padding: 0 20px; border-left: 1px solid var(--hair); }
+.pc-stat:first-child { padding-left: 0; border-left: 0; }
+.pc-stat > span { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.pc-stat > b { font: 600 19px/1 var(--font-num); letter-spacing: -.02em; color: var(--text); white-space: nowrap; }
+.pc-stat small { font: 500 12px var(--font-ui); letter-spacing: 0; color: var(--text-3); }
+@media (max-width: 600px) {
+  .pc-card.profile-card { gap: 12px; padding: 14px !important; }
+  .pc-card .ls-card-plate { opacity: .32 !important; }      /* the text covers the whole card here */
+  .pc-card .player-avatar { height: 68px; align-self: flex-start; }
+  .pc-card .player-name-row { font-size: 1.15rem; }
+  .pc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .pc-stat { padding: 0; border: 0; }
+}
+
+/* page tabs (Bed Wars: Dreamfeast, Slumber Hotel, Stats) */
+.st-tabs { display: flex; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto 18px; padding: 4px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.st-tab { padding: 8px 18px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font: 600 13px var(--font-ui); white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
+.st-tab:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.st-tab.active { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+@media (max-width: 420px) { .st-tab { padding: 9px 12px; } }
+
+/* no nameplate on the right: the numbers use the whole card, with a few more of them (.pc-extra) */
+.pc-card:has(> .ls-card-plate) .pc-extra { display: none; }
+@media (min-width: 761px) {
+  .pc-card:not(:has(> .ls-card-plate)) .pc-stat { padding: 0 24px; } .pc-card:not(:has(> .ls-card-plate)) .pc-stat:first-child { padding-left: 0; }   /* each as wide as its number, the same gap between all of them */
+  .pc-card:not(:has(> .ls-card-plate)) .pc-stat > b { font-size: 21px; }
+}
+@media (max-width: 600px) { .pc-extra { display: none; } }

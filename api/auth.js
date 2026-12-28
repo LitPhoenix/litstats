@@ -6,6 +6,7 @@ const S = require('./_lib/session');
 const { resolve } = require('./_lib/players');
 const kv = require('./_kv');
 const C = require('./_lib/cosmetics');
+const P = require('./_lib/prefs');
 
 const RETURN_OK = /^https:\/\/(www\.)?litstats\.com(\/|$)|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
 const apiOrigin = (req) => (process.env.PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production' && 'https://api.litstats.com') || `${/^(localhost|127\.)/.test(req.headers.host || '') ? 'http' : 'https'}://${req.headers.host}`).replace(/\/$/, '');
@@ -26,6 +27,14 @@ async function memberOf(user) {
     if (!best || C.TIERS[tier].rank > C.TIERS[best.tier].rank || (C.TIERS[tier].rank === C.TIERS[best.tier].rank && until > best.until)) best = { tier, until };
   }
   return best;
+}
+
+/** Does this person have the Lit Mines perks? Members do while their membership runs; the pass is for good. */
+async function hasGamePerks(user) {
+  if (await memberOf(user)) return true;
+  if (!user.uuids.length) return false;
+  const rows = await kv.pipeline(user.uuids.map((u) => ['SMEMBERS', 'ls:own:' + u]));
+  return (rows || []).some((own) => (own || []).includes(C.PASS));
 }
 
 // Sign-in and its callback are page navigations, so their errors are shown as a small page (not raw JSON).
@@ -79,6 +88,12 @@ module.exports = async (req, res) => {
     if (action === 'logout') { await S.destroySession(req, res); return res.status(200).json({ ok: true }); }
     if (!user) return fail(res, 401, 'Sign in with Discord first.');
 
+    // site settings that follow the sign-in: { changes: { name: [value, time] } } in, everything (merged) out
+    if (action === 'prefs') {
+      const r = await P.save(user.id, body(req).changes);
+      return r.ok ? res.status(200).json({ prefs: r.prefs }) : fail(res, 413, 'Too many settings to save.');
+    }
+
     if (action === 'link') {
       const who = await resolve(body(req).name);
       const key = require('./_lib/hypixelkey').key();
@@ -117,3 +132,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.memberOf = memberOf;
+module.exports.hasGamePerks = hasGamePerks;

@@ -5,6 +5,8 @@
    Pages opt names in with  data-cos="<uuid>"  (or the older data-ident="<uuid>").
    Optional extras on the same element:
      data-cos-profile   = this is the big profile name: bigger badges, title line, nameplate scene + avatar frame on the card
+   and on its .profile-card:
+     data-cos-frame     = draw the avatar frame around the whole card (Blitz: its avatar is a 3D canvas, not a picture)
    Everything degrades to nothing: no supporters, API down, or JS off = the page looks exactly as before.
 
    window.LitCosmetics = { get(uuid), put(uuid, look), decorate(el, uuid), refresh(), map }
@@ -53,7 +55,7 @@
   }
   function loadCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=50bf0191'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=f801b0ed'; document.head.appendChild(l);
   }
 
   const accentOf = (look) => look.ac || TIER_C[look.tier] || 'var(--accent)';
@@ -81,15 +83,23 @@
   // Remove every trace of a previous look (the page reused this element for another player).
   // Class lists are copied before removing: removing while iterating a live classList skips entries.
   const dropClasses = (node, re) => { if (node) [...node.classList].forEach((c) => { if (re.test(c)) node.classList.remove(c); }); };
+  function cleanCard(card) {
+    if (!card) return;
+    card.style.removeProperty('--ls-c');
+    clearPlate(card);
+    dropClasses(card, /^ls-(bn|plate|rx|fr)(-|$)/);
+    card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove());
+    card.querySelectorAll('img.ls-fr').forEach((i) => dropClasses(i, /^ls-fr(-|$)/));
+  }
+  const BADGES = new WeakMap();      // name element -> the badge strip put after it (a guild tag can land in between)
   function undecorate(el) {
     dropClasses(el, /^ls-(np|font)(-|$)/);
     if (/ name style · LitStats /.test(el.title || '')) el.removeAttribute('title');
-    const next = el.nextElementSibling; if (next && next.classList.contains('ls-badges')) next.remove();
+    BADGES.get(el)?.remove(); BADGES.delete(el);
     const host = el.closest('.player-name-row') || el.parentElement;
     host?.querySelectorAll(':scope > .ls-title').forEach((t) => t.remove());
     if (el.hasAttribute('data-cos-profile')) {
-      const card = el.closest('.profile-card');
-      if (card) { card.style.removeProperty('--ls-c'); clearPlate(card); dropClasses(card, /^ls-(bn|plate|rx)(-|$)/); card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove()); card.querySelectorAll('img.ls-fr').forEach((i) => dropClasses(i, /^ls-fr(-|$)/)); }
+      cleanCard(el.closest('.profile-card'));
     } else {
       const row = el.closest('tr, [data-cos-row]');
       if (row) { dropClasses(row, /^ls-(row|rx-)/); row.style.removeProperty('--ls-c'); clearPlate(row); }
@@ -105,13 +115,15 @@
     if (el.dataset.cosDone === sig) return;
     if (el.dataset.cosDone) undecorate(el);
     el.dataset.cosDone = sig;
-    if (!look) return;
     const profile = el.hasAttribute('data-cos-profile');
+    if (profile) cleanCard(el.closest('.profile-card'));      // the page may have written a new name element into a card another player had dressed up
+    if (!look) return;
     el.dataset.cosTier = look.tier || 'patron';
     if (look.np) el.classList.add('ls-np', 'ls-' + look.np);
     if (look.font) el.classList.add('ls-' + look.font);
     if (look.np && NP_NAME[look.np] && !el.title) el.title = `${NP_NAME[look.np]} name style · LitStats ${TIER_NAME[look.tier] || 'supporter'}`;
-    el.insertAdjacentHTML('afterend', badgesHTML(look, profile));
+    const strip = badgesHTML(look, profile);
+    if (strip) { el.insertAdjacentHTML('afterend', strip); BADGES.set(el, el.nextElementSibling); }
     const c = accentOf(look);
     if (profile) {
       const host = el.closest('.player-name-row') || el.parentElement;
@@ -119,14 +131,15 @@
       const card = el.closest('.profile-card');
       if (card) {
         card.style.setProperty('--ls-c', c);
-        dropClasses(card, /^ls-(bn|plate|rx)(-|$)/);
+        dropClasses(card, /^ls-(bn|plate|rx|fr)(-|$)/);
         // The nameplate scene gets its own layer on every profile card (cabinet, questing, Mega Walls...), so it fades
         // the same way whatever the page's card already has (a flag, a gradient, hidden layers).
         card.querySelectorAll(':scope > .ls-card-plate').forEach((p) => p.remove());
         clearPlate(card);
         if (look.rx) { card.classList.add('ls-plate', 'ls-' + look.rx); setPlate(card, look.rx); card.insertAdjacentHTML('afterbegin', '<span class="ls-card-plate" aria-hidden="true"></span>'); }
         const av = card.querySelector('img.player-avatar');
-        if (av && look.fr) { av.classList.add('ls-fr', 'ls-fr-big', 'ls-' + look.fr); }
+        if (look.fr && card.hasAttribute('data-cos-frame')) card.classList.add('ls-fr-card', 'ls-' + look.fr);
+        else if (av && look.fr) { av.classList.add('ls-fr', 'ls-fr-big', 'ls-' + look.fr); }
       }
     } else {
       const row = el.closest('tr, [data-cos-row]');
@@ -152,7 +165,8 @@
     ready = true;
     if (!Object.keys(MAP).length) return;            // nobody to decorate: no CSS, no observer
     loadCss(); scan();
-    new MutationObserver((muts) => { for (const m of muts) if (m.addedNodes.length) { schedule(); break; } }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver((muts) => { for (const m of muts) if (m.type === 'attributes' || m.addedNodes.length) { schedule(); break; } })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-cos', 'data-ident'] });   // the same name element can be given another player
   }
 
   window.LitCosmetics = {

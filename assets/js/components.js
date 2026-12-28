@@ -79,6 +79,8 @@
       syncControls();
       document.dispatchEvent(new CustomEvent('lit:settings', { detail: { key, value } }));
     },
+    /** Settings that arrived from another device (lit-sync.js): show them now. */
+    reload() { Object.keys(KEYS).forEach((k) => { reflect(k, read(k)); document.dispatchEvent(new CustomEvent('lit:settings', { detail: { key: k, value: read(k) } })); }); syncControls(); },
     onChange(fn) { document.addEventListener('lit:settings', (e) => fn(e.detail.key, e.detail.value)); },
   };
   window.LitSettings = LitSettings;
@@ -111,14 +113,17 @@
     ] },
     { href: 'armor.html', label: 'Armor Checker' },
   ];
-  // Footer columns: the menu groups, plus one "Tools" column for the single links.
+  // Footer: the trackers in three short columns, so every group is three lines tall.
   const FOOTER = [
     ...NAV.filter((n) => n.items),
-    { label: 'Tools', items: NAV.filter((n) => !n.items) },
+    { label: 'More', items: [...NAV.filter((n) => !n.items), { href: 'supporter.html', label: 'Supporter shop' }, { href: 'index.html#trailer', label: 'Watch the trailer' }] },
   ];
 
+  const HOWTO = ['index', 'ap', 'quest', 'megawalls', 'ranking', 'blitz', 'aplb', 'questlb', 'armor', 'bedwars', 'skywars', 'mm'];   // pages with a "How does this page work?" walk
   const here = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
-  const isHere = (href) => href.replace(/\.html(\?.*)?$/, '') === here && (href.split('?')[1] || '') === (new URLSearchParams(location.search).get('tab') ? 'tab=' + new URLSearchParams(location.search).get('tab') : '');
+  const tabNow = new URLSearchParams(location.search).get('tab');
+  const tabHref = tabNow && NAV.flatMap((n) => n.items || [n]).some((i) => i.href === `${here}.html?tab=${tabNow}`) ? 'tab=' + tabNow : '';   // a tab without its own menu entry marks its page
+  const isHere = (href) => href.replace(/\.html(\?.*)?$/, '') === here && (href.split('?')[1] || '') === tabHref;
   const linkAttrs = (l) => `href="${l.href}"${l.player ? ' data-player-link' : ''}${isHere(l.href) ? ' aria-current="page"' : ''}`;
   const img = (src) => `<img src="${src}" alt="" loading="lazy" decoding="async">`;
 
@@ -139,13 +144,19 @@
   const select = (id, label, opts) => `
     <div class="settings-item">
       <label for="${id}">${label}</label>
-      <select id="${id}" class="todo-select" style="width:100%">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+      <select id="${id}" class="todo-select">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
     </div>`;
-  const toggle = (id, label) => `
+  /** three picture buttons: opts = [value, name, picture] */
+  const picks = (key, label, opts) => `
+    <p class="pick-label" id="pick-${key}">${label}</p>
+    <div class="pick-row" role="group" aria-labelledby="pick-${key}">${opts.map(([v, t, art]) => `<button type="button" class="pick" data-pick="${key}" data-v="${v}" aria-pressed="false">${art}<span>${t}</span></button>`).join('')}</div>`;
+  const toggle = (id, label, hint) => `
     <div class="settings-item-row">
-      <label for="${id}">${label}</label>
+      <label for="${id}">${label}${hint ? `<small>${hint}</small>` : ''}</label>
       <label class="toggle-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>
     </div>`;
+
+  const THEMES = [['dark', 'Dark Ember'], ['midnight', 'Stealth'], ['amethyst', 'Amethyst'], ['light', 'Light Ember'], ['cherry', 'Cherry'], ['minecraft', 'Minecraft']];
 
   function headerHTML() {
     const sfxOn = read('sfx') !== 'off';
@@ -167,15 +178,24 @@
                 <span class="settings-account-who" id="settings-account-who"></span>
                 <button type="button" class="settings-signout" id="settings-signout">Sign out</button>
               </div>
-              ${select('theme-selector', 'Site Theme', [['dark', 'Dark Ember'], ['midnight', 'Stealth'], ['amethyst', 'Amethyst'], ['light', 'Light Ember'], ['cherry', 'Cherry Blossom'], ['minecraft', 'Minecraft']])}
-              ${select('a11y-palette-select', 'Colour Assist', [['default', 'Default'], ['protan-deutan', 'Red-Green Assist'], ['tritan', 'Blue-Yellow Assist']])}
-              ${select('global-icon-mode', 'Game Icon Style', [['theme', 'Theme Default'], ['classic', 'Classic Minecraft Items'], ['modern', 'Modern Badges']])}
-              ${select('global-font-mode', 'Font Style', [['default', 'Default Modern'], ['minecraft', 'Minecraft Pixel'], ['faithful', 'Faithful Pixel (members)']])}
-              ${SEASON ? toggle('season-toggle', 'Seasonal Look') : ''}
-              ${toggle('sfx-toggle', 'Sound Effects')}
-              ${select('music-selector', 'Music', [['off', 'Off'], ['cipher', 'Cipher (all of LitStats)']])}
-              ${toggle('shortcuts-toggle', 'Keyboard Shortcuts')}
-              ${toggle('a11y-contrast-toggle', 'High Contrast')}
+              <div class="settings-head"><b>Settings</b><span id="settings-saved">Saved on this device</span></div>
+              <button type="button" class="settings-signin" id="settings-signin">Sign in with Discord to save your settings across different devices!</button>
+              <p class="settings-group">Look</p>
+              <div class="theme-swatches" id="theme-swatches" role="group" aria-label="Site theme">${THEMES.map(([v, t]) => `<button type="button" class="theme-swatch" data-theme-pick="${v}" aria-pressed="false"><i class="sw-${v}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}</div>
+              <select id="theme-selector" hidden aria-hidden="true" tabindex="-1">${THEMES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+              ${picks('icons', 'Game icons', [['theme', 'Default', '<i class="pick-auto"></i>'], ['classic', 'Minecraft', '<img src="img/mc/bed.png" alt="">'], ['modern', 'Badges', '<img src="img/games/BedWars-64.png?pick" alt="">']])}
+              ${picks('font', 'Font', [['default', 'Modern', '<i class="pick-aa">Aa</i>'], ['minecraft', 'Minecraft', '<i class="pick-aa mc">Aa</i>'], ['faithful', 'Faithful', '<i class="pick-aa fa">Aa</i>']])}
+              <select id="global-icon-mode" hidden aria-hidden="true" tabindex="-1"><option value="theme"></option><option value="classic"></option><option value="modern"></option></select>
+              <select id="global-font-mode" hidden aria-hidden="true" tabindex="-1"><option value="default"></option><option value="minecraft"></option><option value="faithful"></option></select>
+              ${SEASON ? toggle('season-toggle', 'Seasonal look') : ''}
+              <p class="settings-group">Sound</p>
+              ${toggle('sfx-toggle', 'Sound effects')}
+              ${select('music-selector', 'Music', [['off', 'Off'], ['cipher', 'Cipher']])}
+              <p class="settings-group">Ease of use</p>
+              ${select('a11y-palette-select', 'Colour assist', [['default', 'Off'], ['protan-deutan', 'Red and green'], ['tritan', 'Blue and yellow']])}
+              ${toggle('a11y-contrast-toggle', 'High contrast')}
+              ${toggle('shortcuts-toggle', 'Keyboard shortcuts')}
+              ${HOWTO.includes(here) ? '<button type="button" class="settings-signin settings-howto" id="settings-howto">How does this page work?</button>' : ''}
             </div>
           </div>
           <div class="sfx-wrap" id="sfxWrap">
@@ -199,10 +219,9 @@
           <div class="footer-about">
             <a class="footer-brand" href="index.html"><img src="img/lq-favicon.png" alt="" class="footer-logo"><span>LitStats</span></a>
             <p class="footer-tagline">Hypixel stats, trackers and leaderboards.</p>
-            <a class="footer-support" href="supporter.html"${isHere('supporter.html') ? ' aria-current="page"' : ''}>${ICON.heart}<span>Support LitStats</span></a>
           </div>
           <nav class="footer-cols" aria-label="Footer">${FOOTER.map((g) => `
-            <div class="footer-col"><p class="footer-heading">${g.label}</p>${g.items.map((l) => `<a ${linkAttrs(l)}>${l.label}</a>`).join('')}</div>`).join('')}
+            <div class="footer-col${g.items.length > 6 ? ' footer-wide' : ''}"><p class="footer-heading">${g.label}</p><div class="footer-links">${g.items.map((l) => `<a ${linkAttrs(l)}>${l.label}</a>`).join('')}</div></div>`).join('')}
           </nav>
         </div>
         <div class="footer-bottom">&copy; ${new Date().getFullYear()} LitPhoenix. Not affiliated with Hypixel or Mojang.</div>
@@ -213,9 +232,11 @@
   /* ---------------- "made by" credit ----------------
      On every page, just above the footer. global.css makes it ride the bottom-left corner while you scroll and come to
      rest there; hovering (or tabbing to) it lists the people and services that helped. */
+  // [name, what for, link, Minecraft UUID]: a UUID puts the player's head in front, and still works after a name change.
   const CREDITS = [
-    ['Brooke', 'Life advice'], ['Stuffy', 'Maxed games logic'], ['Mo', 'Life advice & icon design'], ['tobias49', 'Feature ideas'],
-    ['Melongan', "Angel's Descent & MM trees"], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
+    ['Brooke', 'Life advice', '', '3457688aa57c4d71ab9d22b04f9160db'], ['Stuffy', 'Maxed games logic', '', '2cfc8db571ed4eb3aacd53b8abff5ee2'],
+    ['Mo', 'Life advice & icon design', '', '96f645ba026b4e45bc34dd8f0531334c'], ['tobias49', 'Feature ideas', '', '24132c1e1e504da499e1c2953880acd9'],
+    ['Melongan', "Angel's Descent & MM trees", '', 'e20c8b534c054c3db9c079a6fd982c9b'], ['Unsplash', 'Background textures'], ['Minotar & Vzge', 'Avatar rendering'],
     ['Nadeshiko', 'Data archiving'], ['PlayerDB', 'UUID resolution'], ['Vercel', 'Hosting'],
     ['Kevin MacLeod', '"Cipher" music, CC BY 4.0', 'https://incompetech.com'], ['Kenney', 'Sound effects, CC0', 'https://kenney.nl'],
     ['rubberduck, AntumDeluge', 'Lit Mines sounds, CC0', 'https://opengameart.org'], ['cynicmusic, omfgdude, qubodup', 'Lit Mines songs, CC0', 'https://opengameart.org'],
@@ -229,7 +250,7 @@
       <span>made by <a href="https://namemc.com/profile/litphoenix.1" target="_blank" rel="noopener" aria-describedby="lit-credits">litphoenix</a></span>
       <div class="credits-tooltip" id="lit-credits" role="tooltip">
         <p class="credits-title">LitStats credits</p>
-        <ul>${CREDITS.map((c) => `<li><strong>${c[2] ? `<a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a>` : c[0]}</strong><span>${c[1]}</span></li>`).join('')}</ul>
+        <ul>${CREDITS.map((c) => `<li><strong>${c[3] ? `<img src="https://minotar.net/helm/${c[3]}/36.png" alt="" width="18" height="18" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}${c[2] ? `<a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a>` : c[0]}</strong><span>${c[1]}</span></li>`).join('')}</ul>
       </div>
     </div>`;
   }
@@ -309,6 +330,11 @@
     const box = document.getElementById('settings-account'), who = document.getElementById('settings-account-who');
     if (!box || !who) return;
     box.classList.toggle('hidden', !u);
+    document.getElementById('settings-signin')?.classList.toggle('hidden', !!u);
+    if (u && !window.LitSync && !document.querySelector('script[data-lit-sync]')) {      // settings, pins and goals follow the sign-in
+      const s = document.createElement('script'); s.src = 'assets/js/lit-sync.js?v=e2fe7048'; s.dataset.litSync = '1';
+      document.head.appendChild(s);
+    }
     who.innerHTML = u ? `${u.avatar ? `<img src="${escText(u.avatar)}" alt="" width="28" height="28">` : ''}<span><b>${escText(u.name || 'Account')}</b><small>Signed in with Discord</small></span>` : '';
     const out = document.getElementById('settings-signout');
     if (out) { out.disabled = false; out.textContent = 'Sign out'; }
@@ -318,6 +344,7 @@
     window.LitAuth.getUser().then(setAccount); window.LitAuth.onChange(setAccount);
   }
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('#settings-signin')) return window.LitAuth?.login();
     const out = e.target.closest('#settings-signout');
     if (!out || !window.LitAuth) return;
     out.disabled = true; out.textContent = 'Signing out…';
@@ -345,6 +372,7 @@
   function syncControls() {
     const $ = (id) => document.getElementById(id);
     if ($('theme-selector')) $('theme-selector').value = read('theme');
+    document.querySelectorAll('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === read('theme'))));
     if ($('a11y-palette-select')) $('a11y-palette-select').value = read('a11y');
     if ($('global-icon-mode')) $('global-icon-mode').value = read('icons');
     if ($('global-font-mode')) {
@@ -352,6 +380,11 @@
       if (faithful) { faithful.disabled = !isMember(); faithful.title = isMember() ? '' : 'For LitStats members (litstats.com/supporter)'; }
       fs.value = effectiveFont(read('font'));
     }
+    document.querySelectorAll('[data-pick]').forEach((b) => {
+      const v = b.dataset.v, locked = v === 'faithful' && !isMember();
+      b.setAttribute('aria-pressed', String(v === (b.dataset.pick === 'font' ? effectiveFont(read('font')) : read('icons'))));
+      if (v === 'faithful') { b.setAttribute('aria-disabled', String(locked)); b.title = locked ? 'For LitStats members' : ''; }
+    });
     if ($('season-toggle')) $('season-toggle').checked = read('season') !== 'off';
     if ($('sfx-toggle')) $('sfx-toggle').checked = read('sfx') !== 'off';
     if ($('sfx-volume') && window.LitSFX) $('sfx-volume').value = window.LitSFX.volume;
@@ -374,8 +407,11 @@
   }
 
   function wireControls() {
+    document.getElementById('settings-howto')?.addEventListener('click', () => { document.getElementById('global-settings-dropdown').classList.add('hidden'); document.getElementById('global-settings-btn').setAttribute('aria-expanded', 'false'); LitHowTo(true); });
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('change', fn); };
     on('theme-selector', (e) => LitSettings.set('theme', e.target.value));
+    document.getElementById('theme-swatches')?.addEventListener('click', (e) => { const b = e.target.closest('[data-theme-pick]'); if (b) LitSettings.set('theme', b.dataset.themePick); });
+    document.getElementById('global-settings-dropdown')?.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b && b.getAttribute('aria-disabled') !== 'true') LitSettings.set(b.dataset.pick, b.dataset.v); });
     on('a11y-palette-select', (e) => LitSettings.set('a11y', e.target.value));
     on('global-icon-mode', (e) => LitSettings.set('icons', e.target.value));
     on('global-font-mode', (e) => LitSettings.set('font', e.target.value));
@@ -440,6 +476,13 @@
       return `<i class="ss-p ss-p${Math.floor(rnd(0, 3))}" style="left:${rnd(-2, 101).toFixed(1)}%;--s:${size}px;--o:${(.25 + deep * .45).toFixed(2)};--t:${time.toFixed(1)}s;--l:${(-rnd(0, time)).toFixed(1)}s;--w:${Math.round(rnd(6, near ? 16 : 46))}px;--u:${rnd(2.4, 7).toFixed(1)}s;--y:${rnd(0, 96).toFixed(0)}%"><b></b></i>`;
     }).join('');
   }
+  /** The grain of the game's snow block: a 16 by 16 tile of short flat runs in three pale blue greys on
+   *  white, about half of it covered, painted over every bit of snow. */
+  function snowTexture() {
+    let sd = 7; const ink = ['', '', ''], r = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16;) { const v = r(), n = Math.min(16 - x, 1 + Math.floor(r() * 3)); if (v < .54) { const k = v < .3 ? 0 : v < .46 ? 1 : 2, w = k === 2 ? 1 : n; ink[k] += `M${x} ${y}h${w}v1H${x}z`; x += w; } else x += n; }
+    return `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="ss-flakes" width="16" height="16" patternUnits="userSpaceOnUse">${ink.map((d, i) => `<path class="ss-fl${i + 1}" d="${d}"/>`).join('')}</pattern></defs></svg>`;
+  }
   /** The strip along the header's bottom edge: uneven ground, with things standing on it at uneven distances. */
   function scenery(id, head) {
     // nothing stands behind the header's words and buttons
@@ -450,6 +493,9 @@
       if (Math.random() < often * .22) aim = Math.random() < .35 ? lo : rnd(lo, hi);
       h += (aim - h) * .3; top.push(Math.max(0, Math.round(h + (id === 'easter' ? rnd(-1.2, 1.2) : 0))));
     }
+    // the ember marker of the page you are on melts the ground around it
+    const on = head.querySelector('.desktop-nav .nav-btn.active'), hot = on && on.getBoundingClientRect();
+    if (hot && hot.width) for (let x = 0; x < W; x++) { const far = Math.max(hot.left - 4 - x * U, x * U - hot.right - 4); if (far < 0) top[x] = 0; else if (far < 24) top[x] = Math.min(top[x], Math.floor(far / 8)); }
     const ground = 'M0 ' + H + top.map((v, x) => `V${H - v}H${x + 1}`).join('') + `V${H}z`;
     const by = {}, D = DECO[id]; let last = -1;
     for (let x = Math.round(rnd(4, D.step[1] / U)); x < W - 10; x += Math.round(rnd(...D.step) / U)) {
@@ -458,16 +504,67 @@
       const y0 = H - top[x + 2] - g.length + 1;
       g.forEach((row, y) => [...row].forEach((ch, c) => { if (INK[ch]) (by[ch] = by[ch] || []).push(`M${x + (flip ? row.length - 1 - c : c)} ${y0 + y}h1v1h-1z`); }));
     }
-    return `<svg class="ss-edge" width="${W * U}" height="${H * U}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${Object.entries(by).map(([c, d]) => `<path fill="${INK[c]}" d="${d.join('')}"/>`).join('')}<path class="ss-ground" d="${ground}"/></svg>`;
+    return `<svg class="ss-edge" width="${W * U}" height="${H * U}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${Object.entries(by).map(([c, d]) => `<path fill="${INK[c]}" d="${d.join('')}"/>`).join('')}<path class="ss-ground" d="${ground}"/>${id === 'winter' ? `<path fill="url(#ss-flakes)" d="${ground}"/>` : ''}</svg>`;
   }
   function season() {
     if (!SEASON || document.body.classList.contains('lm-page') || document.querySelector('.ss-page')) return;
     const id = SEASON.id, L = LOOKS[id], head = document.querySelector('.site-header'), logo = head && head.querySelector('.logo'), phone = innerWidth < 700;
     const bats = id === 'halloween' ? [0, 1, 2].slice(phone ? 2 : 0).map(() => { const t = rnd(16, 34); return `<i class="ss-bat" style="top:${rnd(8, 62).toFixed(0)}%;--t:${t.toFixed(1)}s;--l:${(-rnd(0, t)).toFixed(1)}s;--w:${Math.round(rnd(14, 60))}px;--u:${rnd(1.6, 3.4).toFixed(1)}s"><b><u></u></b></i>`; }).join('') : '';
+    if (id === 'winter') document.body.insertAdjacentHTML('afterbegin', snowTexture());
     if (head) head.insertAdjacentHTML('afterbegin', `<div class="ss-head" aria-hidden="true">${drift((phone ? 8 : 20) * L.n, true)}${scenery(id, head)}</div>`);
+    if (head) { let hw = innerWidth, ht = 0; addEventListener('resize', () => { if (innerWidth === hw) return; hw = innerWidth; clearTimeout(ht); ht = setTimeout(() => { const old = head.querySelector('.ss-edge'); if (old) old.outerHTML = scenery(id, head); }, 250); }); }
     if (logo) logo.insertAdjacentHTML('beforeend', '<i class="ss-hat" aria-hidden="true"></i>');
     document.body.insertAdjacentHTML('afterbegin', `<div class="ss-page" aria-hidden="true">${drift((phone ? 14 : 44) * L.n, false)}${bats}</div>`);
     greet(id, L);
+    if (id === 'winter') snowCaps();
+  }
+  /* Snow lying on top of things: any element with data-snow gets a little along its top edge, laid out anew on every
+     visit. The wind keeps the middle clear: most of it sits in the corners and thins out from there, and some things
+     have snow on one side only, or none. el._cap keeps the columns so lit-eggs.js can brush them off. */
+  const CAP = 7;                                                   // room above the edge, in snow pixels
+  function drawCap(el) {
+    const c = el._cap; if (!c || !c.svg) return;
+    let snow = '', shade = '';
+    c.h.forEach((v, x) => { if (v < 1) return; const y = CAP + c.drop[x]; snow += `M${x} ${y - v}h1v${v + c.over[x]}h-1z`; if (v) shade += `M${x} ${y + c.over[x]}h1v1h-1z`; });
+    c.svg.innerHTML = `<path class="ss-cap-snow" d="${snow}"/><path fill="url(#ss-flakes)" d="${snow}"/><path class="ss-cap-shade" d="${shade}"/>`;
+  }
+  function snowCap(el) {
+    const w = el.offsetWidth; if (!w || (el._cap && el._cap.w === w)) return;
+    if (el._cap) el._cap.svg.remove();
+    // the same thing gets the same snow all visit long, so a new width reshapes it and does not deal it again
+    if (!el._seed) el._seed = 1 + Math.floor(Math.random() * 1e9);
+    let sd = el._seed; const luckOf = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, rnd = (a, b) => a + luckOf() * (b - a);
+    const U = 2, W = Math.floor(w / U), small = w < 180, h = new Array(W).fill(0), r = Math.min(8, (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) / U);
+    const heap = (from, len, tall, lean) => {                       // lean -1: highest at its left end, 1: at its right end, 0: in the middle
+      for (let i = 0; i < len; i++) {
+        const t = Math.min(1, (i + .5) / len), k = Math.floor(from + i), s = lean ? Math.pow(lean < 0 ? 1 - t : t, .8) * Math.min(1, (lean < 0 ? t : 1 - t) * len / 2.5) : Math.sin(Math.PI * t);
+        if (k >= 0 && k < W) h[k] = Math.max(h[k], Math.round(tall * s + rnd(-.15, .15)));
+      }
+    };
+    const more = el.dataset.snow === 'more', one = () => (small ? rnd(14, W * .46) : rnd(more ? 30 : 18, Math.max(34, W * (more ? .34 : .28)))), tall = () => (small ? rnd(2.2, 3.4) : rnd(more ? 2.8 : 1.8, more ? 4.6 : 3.6));
+    const luck = luckOf(), left = more || (small ? luck < .5 : luck < .68), right = more || (small ? luck >= .5 : luck > .36 && luck < .9);
+    if (left) heap(1, one(), tall(), -1);
+    if (right) { const n = one(); heap(W - 1 - n, n, tall(), 1); }
+    if (!small && luckOf() < .22) { const n = rnd(8, 20); heap(rnd(W * .3, W * .7 - n), n, 1.4, 0); }
+    let o = 0;
+    const over = h.map(() => { if (luckOf() < .16) o = luckOf() < .7 ? 0 : 1; return o; });
+    const drop = h.map((_, x) => { const d = Math.max(0, r - Math.min(x, W - 1 - x)); return Math.round(r - Math.sqrt(Math.max(0, r * r - d * d))); });   // follows the rounded corner
+    const H = CAP + Math.ceil(r) + 3;
+    el.insertAdjacentHTML('beforeend', `<svg class="ss-cap" aria-hidden="true" width="${W * U}" height="${H * U}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges"></svg>`);
+    el._cap = { w, U, W, h, over, drop, svg: el.lastElementChild }; drawCap(el);
+  }
+  function snowCaps() {
+    const all = [...document.querySelectorAll('[data-snow]')]; if (!all.length) return;
+    window.LitSnow = { all, draw: drawCap, again: (el) => { if (el._cap) el._cap.w = -1; snowCap(el); } };
+    if (!window.ResizeObserver) return all.forEach(snowCap);
+    // a thing that changes width (a phone turning, the trailer opening) drops its snow at once and gets new snow when it has settled
+    const ro = new ResizeObserver((es) => es.forEach(({ target: el }) => {
+      if (el._cap && el._cap.w === el.offsetWidth) return;
+      clearTimeout(el._capT);
+      if (!el._cap || Math.abs(el._cap.w - el.offsetWidth) < 60) return snowCap(el);
+      el._cap.svg.style.visibility = 'hidden'; el._capT = setTimeout(() => snowCap(el), 120);
+    }));
+    all.forEach((el) => ro.observe(el));
   }
   /** One small greeting per season, which leaves by itself. */
   function greet(id, L) {
@@ -486,6 +583,15 @@
       document.body.appendChild(el); void el.offsetWidth; el.classList.add('show');
     }, 1600);
   }
+
+  /* ---------------- how does this page work? ---------------- */
+  /** Pages with their own walk have a #how-btn; the others get theirs from tours.js, fetched only when it is asked for. */
+  window.LitHowTo = (force) => {
+    const own = document.getElementById('how-btn'); if (own) return own.click();
+    if (!force) { try { if (localStorage.getItem('littour_cabinet')) return; } catch (e) { return; } }
+    const need = (src, ready) => (ready() ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }));
+    need('assets/js/tour.js?v=f8acd2fd', () => window.LitTour).then(() => need('assets/js/tours.js?v=58f66922', () => window.LitPageTour)).then(() => LitPageTour.start(force)).catch(() => {});
+  };
 
   /* ---------------- back to top ---------------- */
   /** Quicker than the browser's own smooth scroll, and stops the moment the visitor scrolls themselves. */
@@ -527,9 +633,11 @@
     }
     // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
     if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=485a7405'; s.defer = true; s.dataset.litCosmetics = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=7fcfeb7d'; s.defer = true; s.dataset.litCosmetics = '1';
       document.head.appendChild(s);
     }
+    // Small surprises, once the page has settled (not on the game page, which has its own)
+    if (!document.body.classList.contains('lm-page')) { const eggs = () => { const s = document.createElement('script'); s.src = 'assets/js/lit-eggs.js?v=6e0005f1'; document.head.appendChild(s); }, idle = () => (window.requestIdleCallback ? requestIdleCallback(eggs, { timeout: 4000 }) : setTimeout(eggs, 1500)); if (document.readyState === 'complete') idle(); else addEventListener('load', idle); }
     paintAccount();
     const p = new URLSearchParams(location.search).get('player');
     if (p) window.syncNavigationLinks(p);

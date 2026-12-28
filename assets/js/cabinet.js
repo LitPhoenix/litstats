@@ -998,7 +998,8 @@ function bwDreamfeastMainPath(data) {
   };
   let spent = 0;                                              // Tarts already spent reaching the main-path items owned
   BW_MAIN_PATH_KEYS.forEach((key, i) => { if (owned(key)) spent += bwTartCost(i); });
-  const have = (slumb.item && slumb.item.slumber_item_ticket_tart) || 0;   // Tarts baked but not yet spent, in inventory
+  const bag = (slumb.quest && slumb.quest.item) || slumb.item || {};
+  const have = bag.slumber_item_ticket_tart || 0;   // Tarts baked but not yet spent, in inventory
   const tickets = slumb.slumber_ticket !== undefined ? slumb.slumber_ticket : (slumb.tickets || 0);
   const ready = Math.floor(tickets / BW_TART_TICKETS);        // more Tarts they could bake right now (750 tickets each)
   const total = spent + have + ready;
@@ -3769,67 +3770,8 @@ function bindAnaSlider() {
 })();
 // ==== AP analytics (end) ====
 
-let cabinetTour = null;
-function initCabinetTour() {
-  if (typeof LitTour === 'undefined') return;
-  cabinetTour = new LitTour('cabinet', [
-    {
-      target: '#cabinet-settings-toggle-btn',
-      fallbackTarget: '.settings-wrapper .settings-btn',
-      title: 'Cabinet Settings',
-      desc: 'Customise your tracker view, toggle competitive bans, and change display formats.',
-      position: 'bottom',
-      onShow: () => {
-        document.getElementById('settings-menu')?.classList.add('hidden');
-      }
-    },
-    {
-      target: '#settings-menu',
-      title: 'Settings & Overrides',
-      desc: 'Enable Gold AP rewards or hide maxed badges directly from this menu.',
-      position: 'left',
-      onShow: () => {
-        const menu = document.getElementById('settings-menu');
-        if (menu) menu.classList.remove('hidden');
-      }
-    },
-    {
-      target: '#col-tiered .ach-card:first-child',
-      fallbackTarget: '#col-tiered-section',
-      title: 'Tiered Milestones',
-      desc: 'Click notches on tiered cards to preview milestones, rewards, and descriptions for that tier.',
-      position: 'right',
-      onShow: () => {
-        document.getElementById('settings-menu')?.classList.add('hidden');
-      }
-    },
-    {
-      target: '#col-tiered-section .col-header',
-      title: 'Collapse Sections',
-      desc: 'Click column headers to minimise or expand entire Tiered, Challenge, or History columns.',
-      position: 'bottom'
-    },
-    {
-      target: '.ach-card .ach-action-btn:first-child',
-      title: 'Bookmark Achievements',
-      desc: 'Star any achievement to save it into your quick-access focus list.',
-      position: 'bottom'
-    },
-    {
-      target: '#bookmarkToggleBtn',
-      title: 'View Bookmarks',
-      desc: 'Toggle Bookmarks mode to filter down exclusively to your starred list, bypassing all game filters.',
-      position: 'bottom'
-    }
-  ]);
-}
 
-window.startCabinetTour = function(force = false) {
-  if (!cabinetTour) initCabinetTour();
-  if (cabinetTour) {
-    cabinetTour.start(force);
-  }
-};
+window.startCabinetTour = (force = false) => window.LitHowTo && LitHowTo(force);   // the walk itself is in tours.js
 
 // The archive is large and only the analytics chart needs it, so load it (and build the chart)
 // when that section is about to scroll into view rather than during first paint.

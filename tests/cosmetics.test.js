@@ -446,3 +446,34 @@ test('a look put together in the shop: priced like its best mix of bundles and p
   assert.equal((await C.buy(poor, 'ic-doge,rx-end')).ok, false);
   const o = await C.options(poor); assert.deepEqual([o.credit, o.owned.length], [500, 0]);
 });
+
+test('Lit Mines pass: $4.99 once and kept for good; members have the perks only while their membership runs', async () => {
+  const { hasGamePerks, memberOf } = require('../api/auth');
+  const who = () => { const u = uuid(); return { id: u, user: { uuids: [u] } }; };
+  const none = who(), buyer = who(), ember = who(), phoenix = who();
+  assert.equal(C.itemOf(C.PASS).price, 499);
+  assert.equal(await hasGamePerks(none.user), false); assert.equal(await hasGamePerks({ uuids: [] }), false);
+  await C.grant(ember.id, { tier: 'supporter' }); await C.grant(phoenix.id, { tier: 'legend' });
+  assert.equal(await hasGamePerks(ember.user), true); assert.equal(await hasGamePerks(phoenix.user), true);
+  await C.addTime(ember.id, -400, 'supporter'); await C.revoke(phoenix.id);
+  assert.equal(await hasGamePerks(ember.user), false, 'gone when Ember ends'); assert.equal(await hasGamePerks(phoenix.user), false, 'gone when Phoenix ends');
+  assert.equal((await C.buy(buyer.id, C.PASS)).ok, false, 'not without credit');
+  await C.grant(buyer.id, { credit: 499 });
+  const r = await C.buy(buyer.id, C.PASS); assert.equal(r.ok, true); assert.equal(r.credit, 0);
+  assert.equal(await hasGamePerks(buyer.user), true);
+  assert.equal(await memberOf(buyer.user), null, 'the pass is not a membership'); assert.equal(C.canUse(await C.getRecord(buyer.id), 'np-ember'), false);
+  assert.equal((await C.buy(buyer.id, C.PASS)).owned, true, 'never charged twice');
+  const o = await C.options(buyer.id); assert.equal(o.starter, true, 'the welcome pack is still there for them'); assert.ok(o.owned.includes(C.PASS)); assert.ok(!o.items.some((i) => i.id === C.PASS));
+});
+test('Lit Mines pass: works as a gift, and a monthly claim cannot take it', async () => {
+  const a = uuid(), b = uuid(); await C.grant(a, { tier: 'legend', credit: 499 });
+  assert.equal((await C.claimFree(a, C.PASS)).ok, false);
+  const g = await C.buyGift(a, C.PASS, 'Giver'); assert.equal(g.ok, true);
+  assert.equal((await C.redeemGift(b, g.code, 'Friend')).ok, true);
+  assert.equal(await require('../api/auth').hasGamePerks({ uuids: [b] }), true);
+});
+test('avatar frames trace the character: a big avatar never has a background, border or outline of its own', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../assets/css/cosmetics.css'), 'utf8');
+  const rule = css.match(/\n\.ls-fr\.ls-fr-big \{([^}]*)\}/)[1];
+  for (const x of ['background: none', 'border: 0', 'outline: 0', 'box-shadow: none']) assert.ok(rule.includes(x + ' !important'), x);
+});

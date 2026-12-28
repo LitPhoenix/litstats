@@ -409,7 +409,7 @@ html.light-theme .rk-best { color: var(--gold-text); }
 .rk-viz-head b { font-size: 14px; color: var(--text); }
 .rk-viz-head span { font-size: 12px; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
 .rk-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-left: 4px; }
-.rk-radar, .rk-net { display: block; width: 100%; height: auto; overflow: visible; }
+.rk-radar { display: block; width: 100%; height: auto; overflow: visible; }
 .rk-radar { max-width: 360px; margin: 0 auto; }
 .rk-rd-grid { fill: none; stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 1; }
 .rk-rd-lbl { fill: var(--text-3); font: 500 10px var(--font-ui, 'DM Sans', sans-serif); }
@@ -424,7 +424,6 @@ html.light-theme .rk-best { color: var(--gold-text); }
 .rk-nn-lbl { fill: var(--text-2); font: 500 11px var(--font-ui, 'DM Sans', sans-serif); }
 .rk-nn-glbl { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .rk-nn-slbl { fill: var(--text); font-weight: 700; }
-.rk-net path:hover { opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) { .rk-nn-out { animation: none; } }
 
 /* ---------- Arcade minigames folded into one row ---------- */
@@ -538,7 +537,6 @@ tr.rk-fold.open .rk-fold-chev { transform: rotate(90deg); }
 .rk-games-row:has(.rk-net-card:empty) { grid-template-columns: minmax(0, 1fr); }
 .rk-net-card .rk-viz-card { padding: 10px 12px; }
 .rk-net-card .rk-viz-head { margin-bottom: 4px; }
-.rk-net { max-height: 190px; }
 .rk-nn-lbl { font-size: 10px; }
 @media (max-width: 900px) { .rk-games-row { grid-template-columns: minmax(0, 1fr); } }
 
@@ -621,3 +619,10 @@ tr.rk-fold.open .rk-fold-chev { transform: rotate(90deg); }
 .rk-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 4px 0 2px; vertical-align: 0; }
 .rk-sw.a { background: var(--accent); } .rk-sw.b { background: var(--rk-b); }
 #pl-name { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
+
+/* where the points come from: one bar per stat */
+.rk-src { list-style: none; display: grid; gap: 10px; margin: 4px 0 0; padding: 0; }
+.rk-src li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--text); }
+.rk-src img { width: 20px; height: 20px; object-fit: contain; } .rk-src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-src small { margin-left: 8px; font-size: 12px; color: var(--text-3); } .rk-src b { font: 600 13px var(--font-num); }
+.rk-src i { grid-column: 2 / -1; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; } .rk-src u { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.rk-src-sum { margin: 10px 0 0; font-size: 12.5px; color: var(--text-3); }

@@ -4,76 +4,73 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>LitStats - Murder Mystery Descent</title>
-<meta name="description" content="Track a Hypixel player's Murder Mystery Descent progress and the unlocks still left.">
+<title>LitStats - Murder Mystery</title>
+<meta name="description" content="Murder Mystery stats for any Hypixel player, prestige progress on every knife skin, and the Descent Into Madness challenges.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://litstats.com/mm">
-<meta property="og:title" content="LitStats - Murder Mystery Descent">
-<meta property="og:description" content="Track a Hypixel player's Murder Mystery Descent progress and the unlocks still left.">
+<meta property="og:title" content="LitStats - Murder Mystery">
+<meta property="og:description" content="Murder Mystery stats for any Hypixel player, prestige progress on every knife skin, and the Descent Into Madness challenges.">
 <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
 <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="assets/css/global.css?v=dc23b5d5">
+<link rel="stylesheet" href="assets/css/global.css?v=8782e585">
 <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
 <script src="assets/js/pin.js?v=d3a311c3" data-anchor="#player-input"></script>
 
-<link rel="stylesheet" href="assets/css/statpage.css?v=9cc6f522">
-  <link rel="stylesheet" href="assets/css/mm.css?v=28d549ab">
+<link rel="stylesheet" href="assets/css/statpage.css?v=b2f2f0ab">
+<link rel="stylesheet" href="assets/css/statkit.css?v=7990ba5d">
+  <link rel="stylesheet" href="assets/css/mm.css?v=f744142d">
 </head>
 <body>
-<script src="assets/js/components.js?v=30196ba6"></script>
-<script src="assets/js/tour.js?v=8bd28ae3"></script>
+<script src="assets/js/components.js?v=a558ddbd"></script>
+<script src="assets/js/tour.js?v=f8acd2fd"></script>
 
 <main class="page-container">
-  <h1 class="page-title">Murder Mystery Descent</h1>
-
+  <div class="st-head">
+  <h1 class="page-title">Murder Mystery</h1>
+  <div class="st-tabs" role="tablist" aria-label="Murder Mystery">
+    <button type="button" class="st-tab active" role="tab" data-tab="stats" aria-selected="true" aria-controls="tab-stats">Stats</button>
+    <button type="button" class="st-tab" role="tab" data-tab="knives" aria-selected="false" aria-controls="tab-knives" tabindex="-1">Knife skins</button>
+    <button type="button" class="st-tab" role="tab" data-tab="descent" aria-selected="false" aria-controls="tab-descent" tabindex="-1">Descent</button>
+  </div>
   <div class="search-container">
     <input type="text" id="player-input" data-player-search placeholder="Enter Username or UUID">
     <button id="search-btn" class="btn-primary">
-  <span class="btn-text">Load Progress</span>
+  <span class="btn-text">Search</span>
   <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
 </button>
     <button id="reset-btn" class="btn-icon" title="Reset Preview">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
     </button>
   </div>
-
-  
-
-  <div id="search-status" class="status-gray">Previewing all max unlocked challenges</div>
-
-  <div class="info-card-placeholder" id="default-info-card">
-    <div class="info-card-icon">
-      <img src="img/mm/diamond_sword.png" onerror="this.onerror=null; this.src=(typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond_sword'}) : '')" alt="MM Icon">
-    </div>
-    <div class="info-card-text" style="flex: 1;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span class="info-card-title">Descent Into Madness Tracker</span>
-        <button class="take-tour-btn" onclick="if(mmTour) mmTour.start(true);">Interactive Guide</button>
-      </div>
-      <span class="info-card-desc">Previewing full max tree progression. Search a player to view active unlocks and route costs.</span>
-    </div>
+  <div class="st-foot"><button type="button" class="st-how" id="how-btn">How does it work?</button><div id="search-status" class="status-gray">Search a player to see their Murder Mystery</div></div>
   </div>
 
-  <div class="player-summary-panel" id="player-summary-panel" style="display: none;">
-    <div class="p-avatar-box">
-      <img id="player-avatar-img" src="" alt="Avatar">
-    </div>
-    <div class="p-details">
-      <div class="p-name-line">
+  <div class="profile-card pc-card" id="player-summary-panel" style="display: none;">
+    <img id="player-avatar-img" class="player-avatar" alt="" width="84" height="96">
+    <div class="pc-body">
+      <div class="player-name-row">
         <span id="player-rank-html"></span>
-        <span id="player-username-text"></span>
+        <span id="player-username-text" data-cos-profile></span>
       </div>
-      <div class="p-pills-row">
-        <div class="p-pill">Wins: <span style="color:var(--stat-green)" id="pill-wins">0</span></div>
-        <div class="p-pill">Kills: <span style="color:var(--stat-blue)" id="pill-kills">0</span></div>
-        <div class="p-pill">Tokens: <span style="color:var(--stat-darkgreen)" id="pill-coins">0</span></div>
+      <div class="pc-stats">
+        <div class="pc-stat"><span>Kills</span><b id="pill-kills" class="t-kill">0</b></div>
+        <div class="pc-stat"><span>KDR</span><b id="pill-fkdr">0.00</b></div>
+        <div class="pc-stat"><span>Wins</span><b id="pill-wins" class="t-win">0</b></div>
+        <div class="pc-stat"><span>Win rate</span><b id="pill-rate">0%</b></div>
+        <div class="pc-stat"><span>Tokens</span><b id="pill-coins" class="t-token">0</b></div>
+        <div class="pc-stat pc-extra"><span>Games</span><b id="pill-games">0</b></div>
       </div>
     </div>
   </div>
+
+  <section id="tab-stats" class="st-page" role="tabpanel" aria-label="Stats"></section>
+  <section id="tab-knives" role="tabpanel" aria-label="Knife skins" hidden></section>
+
+  <section id="tab-descent" role="tabpanel" aria-label="Descent" hidden>
   <div class="gui-icon-tabs">
     <a href="#classic" class="gui-icon-tab" id="tab-classic" onclick="switchMode('classic')">
       <img src="img/mm/iron_sword.png" alt="Classic" class="tab-icon" onerror="this.onerror=null; this.src=(typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'iron_sword'}) : '')">
@@ -135,11 +132,14 @@
       </div>
     </div>
   </div>
+  </section>
 </main>
 
 <script src="assets/js/global.js?v=bc1dffeb"></script>
 <script src="assets/js/mc-engine.js?v=dd767777"></script>
-<script src="assets/js/mm.js?v=5d7be63b"></script>
+<script src="assets/js/statkit.js?v=8251e7cf"></script>
+<script src="assets/js/mm-panels.js?v=c7afcf4f"></script>
+<script src="assets/js/mm.js?v=b497ea7c"></script>
 
 </body>
 </html> 

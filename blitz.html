@@ -20,113 +20,95 @@
   <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/css/global.css?v=dc23b5d5">
+  <link rel="stylesheet" href="assets/css/global.css?v=8782e585">
   <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
 
-  <link rel="stylesheet" href="assets/css/leaderboard.css?v=4c48bc2a">
+  <link rel="stylesheet" href="assets/css/leaderboard.css?v=8898b1af">
+  <link rel="stylesheet" href="assets/css/statpage.css?v=b2f2f0ab">
+  <link rel="stylesheet" href="assets/css/statkit.css?v=7990ba5d">
   <link rel="stylesheet" href="assets/css/kitlb.css?v=02b5c16c">
-  <link rel="stylesheet" href="assets/css/blitz.css?v=11279cca">
+  <link rel="stylesheet" href="assets/css/blitz.css?v=4b64f881">
 </head>
 <body>
-<script src="assets/js/components.js?v=30196ba6"></script>
+<script src="assets/js/components.js?v=a558ddbd"></script>
 
-<main class="bz-main">
-  <div class="bz-head">
-    <h1 class="hero-title">Blitz</h1>
-    <div class="tabs bz-tabs" role="tablist" aria-label="Blitz tools">
-      <button type="button" class="tab-btn active" role="tab" data-tab="kits" aria-selected="true" aria-controls="tab-kits">Kits</button>
-      <button type="button" class="tab-btn" role="tab" data-tab="protection" aria-selected="false" aria-controls="tab-protection">Protection</button>
-      <button type="button" class="tab-btn" role="tab" data-tab="stars" aria-selected="false" aria-controls="tab-stars">Stars</button>
-    </div>
+<main class="page-container bz-main">
+  <div class="st-head">
+  <h1 class="page-title">Blitz</h1>
+  <div class="st-tabs bz-tabs" role="tablist" aria-label="Blitz tools">
+    <button type="button" class="st-tab active" role="tab" data-tab="kits" aria-selected="true" aria-controls="tab-kits">Kits</button>
+    <button type="button" class="st-tab" role="tab" data-tab="protection" aria-selected="false" aria-controls="tab-protection">Protection</button>
+    <button type="button" class="st-tab" role="tab" data-tab="stars" aria-selected="false" aria-controls="tab-stars">Stars</button>
+  </div>
+  <div class="search-container" data-bz="kits">
+    <input type="text" id="blitz-player-search" data-player-search placeholder="Enter Username" spellcheck="false" maxlength="16">
+    <button id="blitz-search-btn" type="button" class="btn-primary" onclick="fetchBlitzPlayer()">Search</button>
+    <button type="button" class="btn-icon" onclick="enablePreviewAll()" title="Reset Preview" aria-label="Reset Preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+  </div>
+  <div class="search-container" data-bz="protection" hidden>
+    <input type="text" id="kitlb-player-input" data-player-search placeholder="Enter Username" spellcheck="false" maxlength="16" aria-label="Rank a player's own kits">
+    <button id="kitlb-search-btn" type="button" class="btn-primary" onclick="KitLB.loadPlayer(document.getElementById('kitlb-player-input').value)">Rank their kits</button>
+  </div>
+  <div class="search-container" data-bz="stars" hidden>
+    <input type="text" id="star-player-search" data-player-search placeholder="Enter Username" spellcheck="false" maxlength="16">
+    <button id="star-search-btn" type="button" class="btn-primary" onclick="fetchStarPlayer()">Search</button>
+    <button type="button" class="btn-icon" onclick="enablePreviewAllStars()" title="Reset Preview" aria-label="Reset Preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+  </div>
+  <div class="st-foot"><button type="button" class="st-how" onclick="LitHowTo(true)">How does it work?</button>
+    <div id="blitz-error-msg" class="bz-msg" data-bz="kits">Search a player to see their kits</div>
+    <div id="kitlb-player-msg" class="bz-msg" data-bz="protection" hidden></div>
+    <div id="star-error-msg" class="bz-msg" data-bz="stars" hidden>Search a player to see their stars</div></div>
   </div>
 
-  <section class="bz-panel mc-scale-engine" id="tab-kits" role="tabpanel">
-  <div class="hero-search-wrapper">
-    <h2 class="hero-title bz-sub">Kit Calculator</h2>
-    <div class="modern-search">
-      <input type="text" id="blitz-player-search" data-player-search class="modern-input" placeholder="Enter Username..." spellcheck="false" maxlength="16">
-      <button id="blitz-search-btn" class="modern-btn" onclick="fetchBlitzPlayer()">Load Kits</button>
-      <button class="icon-btn" onclick="enablePreviewAll()" title="Reset & Preview All">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
-    </div>
-    <div id="blitz-error-msg" class="modern-error"></div>
-  </div>
-
-  <div id="main-menu-layout" class="main-menu-layout">
-    <div id="player-avatar-panel" class="player-avatar-card" style="display: none;">
-      <div class="skin-username-label" id="side-username-label">Username</div>
-      <div class="side-player-box" id="side-player-box-id">
-        <canvas id="player-canvas-main" class="side-player-canvas"></canvas>
+  <section class="bz-panel" id="tab-kits" role="tabpanel">
+  <!-- the same player card as Bed Wars, SkyWars and Murder Mystery -->
+  <div class="profile-card pc-card" id="player-avatar-panel" style="display: none;">
+    <img class="player-avatar" id="blitz-avatar" alt="" width="84" height="96">
+    <div class="pc-body">
+      <div class="player-name-row" id="side-username-label">Username</div>
+      <div class="pc-stats" id="player-summary-panel">
+        <div class="pc-stat"><span>Kills</span><b id="main-stat-kills" class="t-kill">0</b></div>
+        <div class="pc-stat"><span>KDR</span><b id="main-stat-kdr">0.00</b></div>
+        <div class="pc-stat"><span>Wins</span><b id="main-stat-wins" class="t-win">0</b></div>
+        <div class="pc-stat"><span>WLR</span><b id="main-stat-wlr">0.00</b></div>
+        <div class="pc-stat"><span>Time played</span><b id="main-stat-playtime">0m</b></div>
+        <div class="pc-stat pc-extra"><span>Coins</span><b id="coin-total-display" class="t-coin">0</b></div>
       </div>
     </div>
-    
+  </div>
+
+  <div id="main-menu-layout" class="bz-three">
+    <aside class="bw-panel bz-side" id="bz-more" hidden><h2 class="bw-h">Stats</h2>
+      <h3 class="bw-sub">Wins</h3><div class="bz-split" id="main-win-bar" aria-hidden="true"><i class="solo" id="win-bar-solo"></i><i class="teams"></i></div><div class="bw-line"><span class="bz-dot solo">Solo</span><b id="more-solo" class="t-win">0</b></div><div class="bw-line"><span class="bz-dot teams">Teams</span><b id="more-teams" class="t-win">0</b></div>
+      <h3 class="bw-sub">Games</h3><div class="bw-line"><span>Played</span><b id="more-games">0</b></div><div class="bw-line"><span>Deaths</span><b id="more-deaths" class="t-bad">0</b></div><div class="bw-line"><span>Kills a game</span><b id="more-kpg" class="t-kill">0</b></div><div class="bw-line"><span>Win rate</span><b id="more-rate" class="t-win">0</b></div>
+      <h3 class="bw-sub">Kits</h3><div class="bw-line"><span>Most played</span><b id="more-played">None</b></div><div class="bw-line"><span>Unlocked</span><b id="more-unlocked">0</b></div><div class="bw-line"><span>Level X or higher</span><b id="more-maxed">0</b></div><div class="bw-line"><span>Prestiged</span><b id="more-prestiged">0</b></div></aside>
+    <div class="mc-scale-engine">
     <div id="chest-view" class="mc-container" style="height: max-content;">
       <div class="mc-title">Kit Selector</div>
       <div class="mc-grid" style="--cols: 9; --rows: 5;" id="chest-grid"></div>
     </div>
-
-    <div id="player-summary-panel" class="modern-side-panel" style="display: none;">
-      <div class="panel-tabs" style="margin-top: 0; padding-top: 0;">
-        <button class="panel-tab active" onclick="switchTab('main', 'stats')" title="Stats">
-          <img src="img/blitz/items/diamond_sword.png" alt="Stats">
-        </button>
-        <button class="panel-tab" onclick="switchTab('main', 'coins')" title="Coins">
-          <img src="img/gold_ingot.png" alt="Coins">
-        </button>
-      </div>
-
-      <div id="main-tab-stats" class="tab-content active">
-        <div class="stats-grid">
-          <div class="stat-box"><div class="stat-label">Kills</div><div class="stat-val val-green" id="main-stat-kills">0</div></div>
-          <div class="stat-box"><div class="stat-label">K/D Ratio</div><div class="stat-val val-orange" id="main-stat-kdr">0.00</div></div>
-          <div class="stat-box" style="position: relative; overflow: hidden; padding-bottom: 12px;">
-            <div class="stat-label">Wins</div>
-            <div class="stat-val val-green" id="main-stat-wins">0</div>
-            <div id="main-win-bar" style="position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; display: flex;">
-              <div id="win-bar-solo" title="Solo" style="width: 50%; height: 100%; background: #FF5555;"></div>
-              <div id="win-bar-teams" title="Teams" style="width: 50%; height: 100%; background: #5555FF;"></div>
-            </div>
-          </div>
-          <div class="stat-box"><div class="stat-label">W/L Ratio</div><div class="stat-val val-orange" id="main-stat-wlr">0.00</div></div>
-        </div>
-        <div class="stat-box" style="width: 100%;"><div class="stat-label">Playtime</div><div class="stat-val val-yellow" id="main-stat-playtime">0m</div></div>
-      </div>
-
-      <div id="main-tab-coins" class="tab-content">
-        <div class="coin-breakdown-container">
-          <div class="coin-header">
-            <img src="img/gold_ingot.png" alt="Coins">
-            <span style="text-transform: uppercase;">Current Coins</span>
-          </div>
-          <div id="coin-total-display" class="coin-total">0</div>
-          <div class="coin-divider"></div>
-          <div class="breakdown-row"><span>Unlocks</span> <span id="coin-unlocks">0</span></div>
-          <div class="breakdown-row"><span>Upgrades</span> <span id="coin-upgrades">0</span></div>
-          <div class="breakdown-row"><span>Prestiges</span> <span id="coin-prestiges">0</span></div>
-          <div class="breakdown-row"><span>Blitz Stars</span> <span id="coin-stars">0</span></div>
-          <div class="coin-divider"></div>
-          <div class="breakdown-row"><span>Lifetime</span> <span id="coin-lifetime" class="text-gold">0</span></div>
-          <div class="breakdown-row"><span>Spent</span> <span id="coin-spent" class="text-gold">0</span></div>
-        </div>
-      </div>
     </div>
+    <aside class="bw-panel bz-side" id="bz-coins" hidden><h2 class="bw-h">Coins spent</h2>
+      <div class="bw-line"><span>Unlocking kits</span><b id="coin-unlocks">0</b></div><div class="bw-line"><span>Upgrades</span><b id="coin-upgrades">0</b></div><div class="bw-line"><span>Prestiges</span><b id="coin-prestiges">0</b></div><div class="bw-line"><span>Blitz stars</span><b id="coin-stars">0</b></div>
+      <div class="bw-line bw-line-top"><span>All spent</span><b id="coin-spent" class="t-coin">0</b></div>
+      <div class="bw-line"><span>Lifetime coins</span><b id="coin-lifetime" class="t-coin">0</b></div></aside>
   </div>
 
   <!-- Kits by wins and by kills (player loaded, chest view). Rows open the kit. -->
   <section class="kit-ranks" id="kit-ranks" hidden aria-label="Kits ranked by wins and kills">
     <div class="kr-card">
-      <h2>Most wins by kit</h2>
-      <ol class="kr-list" id="kr-wins"></ol>
-    </div>
-    <div class="kr-card">
       <h2>Most kills by kit</h2>
       <ol class="kr-list" id="kr-kills"></ol>
     </div>
-    <button type="button" class="kr-more" id="kr-more" hidden aria-expanded="false">Show every kit</button>
+    <div class="kr-card">
+      <h2>Most wins by kit</h2>
+      <ol class="kr-list" id="kr-wins"></ol>
+    </div>
+    <div class="bw-panel bz-every" id="kr-table"></div>
   </section>
 
   <div id="inventory-view">
+    <div class="bz-levels"><button type="button" class="st-back" onclick="showChestView()"><span aria-hidden="true">&larr;</span> All kits</button>
     <div class="level-selector" id="level-buttons">
       <button class="level-btn level-color-2" onclick="setLevel(0)">I</button>
       <button class="level-btn level-color-2" onclick="setLevel(1)">II</button>
@@ -141,51 +123,23 @@
       <button class="level-btn p2" onclick="setLevel(10)">
         <img src="img/blitz/star_texture.png" class="p2-star" alt="*"><img src="img/blitz/star_texture.png" class="p2-star" alt="*">
       </button>
-    </div>
+    </div></div>
 
-    <div class="inv-main-layout">
-      <div class="modern-side-panel">
-        <div id="kit-header-wrapper">
-          <img id="top-kit-icon" src="img/blitz/chest.png" alt="">
-          <div id="top-kit-name">Loading...</div>
+    <div class="bz-three">
+      <aside class="bw-panel bz-side">
+        <div id="kit-header-wrapper"><img id="top-kit-icon" src="img/blitz/chest.png" alt=""><h2 id="top-kit-name">Loading...</h2></div>
+        <div id="kit-tab-stats"><div class="bw-line"><span>Kills</span><b id="kit-stat-kills" class="t-kill">0</b></div><div class="bw-line"><span>KDR</span><b id="kit-stat-kdr">0</b></div><div class="bw-line"><span>Wins</span><b id="kit-stat-wins" class="t-win">0</b></div><div class="bw-line"><span>WLR</span><b id="kit-stat-wlr">0</b></div><div class="bw-line"><span>Time played</span><b id="kit-stat-playtime">0</b></div></div>
+        <h3 class="bw-sub">Coins for this level</h3>
+        <div id="kit-tab-coins">
+          <div class="bw-line"><span>Unlock</span><b id="kit-coin-unlock">0</b></div>
+          <div class="bw-line"><span>Upgrades</span><b id="kit-coin-upgrades">0</b></div>
+          <div class="bw-line" id="kit-coin-next-tier-row"></div>
+          <div class="bw-line"><span>Prestige</span><b id="kit-coin-prestige">0</b></div>
+          <div class="bw-line bw-line-top"><span>In total</span><b id="kit-coin-total" class="t-coin">0</b></div>
         </div>
-        
-        <div class="panel-tabs" style="margin-top: 0; padding-top: 0;">
-          <button class="panel-tab active" onclick="switchTab('kit', 'stats')" title="Stats">
-            <img src="img/blitz/items/diamond_sword.png" alt="Stats">
-          </button>
-          <button class="panel-tab" onclick="switchTab('kit', 'coins')" title="Coins">
-            <img src="img/gold_ingot.png" alt="Coins">
-          </button>
-        </div>
-        
-        <div id="kit-tab-stats" class="tab-content active">
-          <div class="stats-grid">
-            <div class="stat-box"><div class="stat-label">Kills</div><div class="stat-val val-green" id="kit-stat-kills">0</div></div>
-            <div class="stat-box"><div class="stat-label">K/D Ratio</div><div class="stat-val val-orange" id="kit-stat-kdr">0.00</div></div>
-            <div class="stat-box"><div class="stat-label">Wins</div><div class="stat-val val-green" id="kit-stat-wins">0</div></div>
-            <div class="stat-box"><div class="stat-label">W/L Ratio</div><div class="stat-val val-orange" id="kit-stat-wlr">0.00</div></div>
-          </div>
-          <div class="stat-box" style="width: 100%; margin-bottom: 0;"><div class="stat-label">Playtime</div><div class="stat-val val-yellow" id="kit-stat-playtime">0m</div></div>
-        </div>
-        
-        <div id="kit-tab-coins" class="tab-content">
-          <div class="coin-breakdown-container" style="padding: 0; background: transparent; border: none;">
-            <div class="coin-header">
-              <img src="img/gold_ingot.png" alt="Coins">
-              <span>Kit Spending</span>
-            </div>
-            <div id="kit-coin-total" class="coin-total">0</div>
-            <div class="coin-divider"></div>
-            <div class="breakdown-row"><span>Unlock</span> <span id="kit-coin-unlock">0</span></div>
-            <div class="breakdown-row"><span>Upgrades</span> <span id="kit-coin-upgrades">0</span></div>
-            <div class="breakdown-row"><span>Prestige</span> <span id="kit-coin-prestige">0</span></div>
-          </div>
-        </div>
-        
-        <button class="back-btn" onclick="showChestView()">Back to Kits</button>
-      </div>
+      </aside>
 
+      <div class="mc-scale-engine">
       <div id="inventory-container" class="mc-container" style="height: max-content;">
         <div class="top-section">
           <div class="armour-column" id="armour-slots"></div>
@@ -217,8 +171,10 @@
         </div>
       </div>
 
-      <aside class="modern-side-panel" id="kit-protection-panel">
-        <div class="prot-title">Armor Protection</div>
+      </div>
+
+      <aside class="bw-panel bz-side" id="kit-protection-panel">
+        <h2 class="bw-h">Armor protection</h2>
         <div class="prot-big" id="kit-prot-main">0.0%</div>
         <div class="prot-sub" id="kit-prot-detail"></div>
         <div class="prot-rows">
@@ -248,13 +204,6 @@
   </section>
 
   <section class="bz-panel bz-prot" id="tab-protection" role="tabpanel" hidden>
-
-
-        <div class="kitlb-player">
-            <input type="text" id="kitlb-player-input" class="modern-input" data-player-search placeholder="Your username..." spellcheck="false" maxlength="16" aria-label="Rank a player's own kits">
-            <button type="button" class="modern-btn" onclick="KitLB.loadPlayer(document.getElementById('kitlb-player-input').value)">Rank my kits</button>
-            <span class="modern-error" id="kitlb-player-msg"></span>
-        </div>
         <div class="controls-row">
             <div class="tabs">
                 <button class="tab-btn active" id="tier-x-btn" onclick="setMatrixTier('X')">Level X</button>
@@ -288,11 +237,11 @@
                 <table>
                     <thead>
                         <tr>
-                            <th class="rank" style="width: 85px;">Rank</th>
-                            <th>Kit</th>
+                            <th class="rank" style="width: 85px;"><button type="button" class="th-sort">Rank</button></th>
+                            <th><button type="button" class="th-sort">Kit</button></th>
                             <th>Kit Gear</th>
-                            <th style="text-align: right; width: 180px;">Effective Protection</th>
-                            <th style="text-align: right; width: 150px;">Hits to Kill</th>
+                            <th style="text-align: right; width: 180px;"><button type="button" class="th-sort">Effective Protection</button></th>
+                            <th style="text-align: right; width: 150px;"><button type="button" class="th-sort">Hits to Kill</button></th>
                         </tr>
                     </thead>
                     <tbody id="matrix-rows">
@@ -303,48 +252,27 @@
         </div>
   </section>
 
-  <section class="bz-panel mc-scale-engine" id="tab-stars" role="tabpanel" hidden>
-  <div class="hero-search-wrapper">
-    <h2 class="hero-title bz-sub">Blitz Stars</h2>
-    <div class="modern-search">
-      <input type="text" id="star-player-search" data-player-search class="modern-input" placeholder="Enter Username..." spellcheck="false" maxlength="16">
-      <button id="star-search-btn" class="modern-btn" onclick="fetchStarPlayer()">Load Stars</button>
-      <button class="icon-btn" onclick="enablePreviewAllStars()" title="Reset & Preview All">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
-    </div>
-    <div id="star-error-msg" class="modern-error"></div>
-  </div>
-
-  <div class="main-menu-layout">
-    <!-- Left: Player Avatar Card -->
-    <div id="star-avatar-panel" class="player-avatar-card" style="display: none;">
-      <div class="skin-username-label" id="star-username-label">Username</div>
-      <div class="side-player-box" id="star-player-box-id">
-        <canvas id="star-canvas-main" class="side-player-canvas"></canvas>
+  <section class="bz-panel" id="tab-stars" role="tabpanel" hidden>
+  <div class="profile-card pc-card" id="star-avatar-panel" style="display: none;">
+    <img class="player-avatar" id="star-avatar" alt="" width="84" height="96">
+    <div class="pc-body">
+      <div class="player-name-row" id="star-username-label">Username</div>
+      <div class="pc-stats" id="player-star-panel">
+        <div class="pc-stat"><span>Stars unlocked</span><b id="star-unlocked-count" class="t-kill">0 / 23</b></div>
+        <div class="pc-stat"><span>Coins now</span><b id="star-coins-now" class="t-coin">0</b></div>
+        <div class="pc-stat"><span>Spent on stars</span><b id="star-coins-spent" class="t-coin">0</b></div>
+        <div class="pc-stat"><span>Still to spend</span><b id="star-coins-remaining">0</b></div>
       </div>
     </div>
-
-    <!-- Middle: Blitz Stars Chest -->
+  </div>
+  <div class="bz-two">
+    <div class="mc-scale-engine">
     <div id="star-chest-view" class="mc-container" style="height: max-content;">
       <div class="mc-title">Pick a Blitz Effect</div>
       <div class="mc-grid" style="--cols: 9; --rows: 6;" id="star-grid"></div>
     </div>
-
-    <!-- Right: Coin Breakdown Panel -->
-    <div id="player-star-panel" class="modern-side-panel" style="display: none;">
-      <div class="coin-breakdown-container">
-        <div class="coin-header">
-          <img src="img/gold_ingot.png" alt="Coins">
-          <span style="text-transform: uppercase;">Star Unlocks</span>
-        </div>
-        <div id="star-total-display" class="coin-total">0</div>
-        <div class="coin-divider"></div>
-        <div class="breakdown-row"><span>Unlocked</span> <span id="star-unlocked-count">0 / 23</span></div>
-        <div class="breakdown-row"><span>Coins Spent</span> <span id="star-coins-spent" class="text-gold">0</span></div>
-        <div class="breakdown-row"><span>Remaining</span> <span id="star-coins-remaining">0</span></div>
-      </div>
     </div>
+    <aside class="bw-panel" id="star-list" aria-live="polite"></aside>
   </div>
   </section>
 
@@ -363,10 +291,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
 <script src="assets/js/global.js?v=bc1dffeb"></script>
-<script src="assets/js/kits.js?v=ac075fc2"></script>
+<script src="assets/js/statkit.js?v=8251e7cf"></script>
+<script src="assets/js/kits.js?v=ab21e5ad"></script>
 <script src="assets/js/mc-engine.js?v=dd767777"></script>
 <script src="assets/js/kitlb.js?v=96324aeb"></script>
-<script src="assets/js/blitzstars.js?v=4a574066"></script>
-<script src="assets/js/blitz.js?v=f2ace6e4"></script>
+<script src="assets/js/blitzstars.js?v=71eafcf1"></script>
+<script src="assets/js/blitz.js?v=c868da2f"></script>
 </body>
 </html>

@@ -589,33 +589,16 @@
     });
     return s + '</svg>';
   }
-  /** Where the score comes from, drawn like a small neural network: the top stats feed their games, the games feed the score.
-   *  Line thickness = points that path carries. */
-  function netSVG(d, max = 8) {
+  /** Where the score comes from: the stats that add the most points, longest bar first. */
+  function sourcesHTML(d, max = 6) {
     const gameEarned = {};
     d.rows.forEach(r => { if (r.earned > 0) gameEarned[r.group] = (gameEarned[r.group] || 0) + r.earned; });
     const stats = d.rows.filter(r => r.earned > 0 && (d.parts[r.group] || 0) > 0)
       .map(r => ({ r, c: (d.parts[r.group] || 0) * r.earned / gameEarned[r.group] })).sort((a, b) => b.c - a.c).slice(0, max);
     if (stats.length < 2) return '';
-    const games = [...new Set(stats.map(x => x.r.group))].sort((a, b) => (d.parts[b] || 0) - (d.parts[a] || 0));
-    const W = 460, H = 170, xs = 140, xg = 300, xo = 430;
-    const ys = (i, n) => 12 + (H - 24) * (n === 1 ? 0.5 : i / (n - 1));
-    const gy = Object.fromEntries(games.map((g, i) => [g, ys(i, games.length)]));
-    const maxC = stats[0].c, maxP = Math.max(...games.map(g => d.parts[g] || 0)), oy = H / 2;
-    const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1},${y1.toFixed(1)} C${m},${y1.toFixed(1)} ${m},${y2.toFixed(1)} ${x2},${y2.toFixed(1)}`; };
-    let e = '', n = '';
-    stats.forEach((x, i) => {
-      const y = ys(i, stats.length), k = x.c / maxC;
-      e += `<path class="rk-nn-edge" d="${curve(xs, y, xg, gy[x.r.group])}" style="stroke-width:${(0.8 + k * 4.2).toFixed(2)};opacity:${(0.22 + k * 0.6).toFixed(2)}"><title>${esc(x.r.label)} → ${esc(gname(x.r.group))}: ${p1(x.c)} pts</title></path>`;
-      n += `<circle class="rk-nn-node" cx="${xs}" cy="${y.toFixed(1)}" r="${(2.5 + k * 3).toFixed(1)}"/><text class="rk-nn-lbl" x="${xs - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${esc(x.r.label.length > 21 ? x.r.label.slice(0, 20) + '…' : x.r.label)}</text>`;
-    });
-    games.forEach(g => {
-      const k = (d.parts[g] || 0) / maxP;
-      e += `<path class="rk-nn-edge rk-nn-out" d="${curve(xg, gy[g], xo, oy)}" style="stroke-width:${(1 + k * 6).toFixed(2)};opacity:${(0.3 + k * 0.6).toFixed(2)}"><title>${esc(gname(g))} adds ${p1(d.parts[g] || 0)} pts</title></path>`;
-      n += `<circle class="rk-nn-node rk-nn-game" cx="${xg}" cy="${gy[g].toFixed(1)}" r="${(5 + k * 5).toFixed(1)}"/><text class="rk-nn-lbl rk-nn-glbl" x="${xg}" y="${(gy[g] - 12 - k * 4).toFixed(1)}" text-anchor="middle">${esc(gname(g))}</text>`;
-    });
-    n += `<circle class="rk-nn-node rk-nn-score" cx="${xo}" cy="${oy}" r="11"/><text class="rk-nn-lbl rk-nn-slbl" x="${xo}" y="${oy + 26}" text-anchor="middle">${p1(d.score)}</text>`;
-    return `<svg class="rk-net" viewBox="0 0 ${W} ${H}" role="img" aria-label="Which stats and games make up the score">${e}${n}</svg>`;
+    const top = stats[0].c, sum = stats.reduce((n, x) => n + x.c, 0);
+    return `<ol class="rk-src">${stats.map(x => `<li title="${esc(gname(x.r.group))}, ${esc(x.r.label)}: ${p1(x.c)} of ${p1(d.score)} points"><img src="${esc(groupIcon(x.r.group))}" alt="" width="20" height="20"><span>${esc(x.r.label)}<small>${esc(gname(x.r.group))}</small></span><b>${p1(x.c)}</b><i><u style="width:${(100 * x.c / top).toFixed(1)}%"></u></i></li>`).join('')}</ol>
+      <p class="rk-src-sum">Together ${Math.round(100 * sum / d.score)}% of the score.</p>`;
   }
   const vizCard = (title, sub, svg, cls = '') => svg ? `<div class="rk-viz-card ${cls}"><div class="rk-viz-head"><b>${title}</b><span>${sub}</span></div>${svg}</div>` : '';
 
@@ -679,7 +662,7 @@
     const pct = Math.min(100, (d.score / d.perfectScore) * 100);
     $('pl-contrib').innerHTML = contribBar(d, 'a');
     $('pl-radar').innerHTML = radarSVG([{ d, c: 'var(--rk-hi)' }], true);
-    $('pl-net').innerHTML = vizCard('Where the points come from', 'Top stats → games → score', netSVG(d));
+    $('pl-net').innerHTML = vizCard('Where the points come from', 'Points each stat adds', sourcesHTML(d));
     $('pl-bar').style.width = pct + '%'; $('pl-bar-pct').textContent = pct < 1 ? 'under 1%' : pct.toFixed(1) + '%';
     $('pl-bar-label').textContent = CFG.model === 'classic' ? (CFG.curve === 1 ? 'Score (% of #1)' : `Score (% of #1, curve ${CFG.curve.toFixed(2)})`) : 'Score';
     const pctTh = document.querySelector('#pl-table th[data-sort="fraction"]'); if (pctTh) pctTh.textContent = CFG.model === 'classic' ? '% of #1' : 'Percent';

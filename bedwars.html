@@ -4,189 +4,118 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>LitStats - Bedwars Dreamfeast</title>
-<meta name="description" content="Track a Hypixel player's Bed Wars Dreamfeast unlocks and see what's still left to collect.">
+<title>LitStats - Bed Wars: Dreamfeast, Slumber Hotel and stats</title>
+<meta name="description" content="Track a Hypixel player's Bed Wars Dreamfeast unlocks, Slumber Hotel progress, tickets and stats.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://litstats.com/bedwars">
-<meta property="og:title" content="LitStats - Bedwars Dreamfeast">
-<meta property="og:description" content="Track a Hypixel player's Bed Wars Dreamfeast unlocks and see what's still left to collect.">
+<meta property="og:title" content="LitStats - Bed Wars: Dreamfeast, Slumber Hotel and stats">
+<meta property="og:description" content="Track a Hypixel player's Bed Wars Dreamfeast unlocks, Slumber Hotel progress, tickets and stats.">
 <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
 <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="assets/css/global.css?v=dc23b5d5">
+<link rel="stylesheet" href="assets/css/global.css?v=8782e585">
 <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
 <script src="assets/js/pin.js?v=d3a311c3" data-anchor="#player-input"></script>
 
-<link rel="stylesheet" href="assets/css/statpage.css?v=9cc6f522">
-  <link rel="stylesheet" href="assets/css/bedwars.css?v=e0225965">
+<link rel="stylesheet" href="assets/css/statpage.css?v=b2f2f0ab">
+<link rel="stylesheet" href="assets/css/statkit.css?v=7990ba5d">
+  <link rel="stylesheet" href="assets/css/bedwars.css?v=8b78bc9c">
 </head>
 <body>
-<script src="assets/js/components.js?v=30196ba6"></script>
-<script src="assets/js/tour.js?v=8bd28ae3"></script>
+<script src="assets/js/components.js?v=a558ddbd"></script>
+<script src="assets/js/tour.js?v=f8acd2fd"></script>
 
 <main class="page-container">
-  <h1 class="page-title">Dreamfeast Tracker</h1>
-
+  <div class="st-head">
+  <h1 class="page-title">Bed Wars</h1>
+  <div class="st-tabs" role="tablist" aria-label="Bed Wars pages">
+    <button type="button" class="st-tab active" role="tab" data-tab="stats" id="tabbtn-stats" aria-selected="true" aria-controls="tab-stats">Stats</button>
+    <button type="button" class="st-tab" role="tab" data-tab="dreamfeast" id="tabbtn-dreamfeast" aria-selected="false" aria-controls="tab-dreamfeast">Dreamfeast</button>
+    <button type="button" class="st-tab" role="tab" data-tab="slumber" id="tabbtn-slumber" aria-selected="false" aria-controls="tab-slumber">Slumber Hotel</button>
+  </div>
   <div class="search-container">
     <input type="text" id="player-input" data-player-search placeholder="Enter Username or UUID">
     <button id="search-btn" class="btn-primary">
-  <span class="btn-text">Load Unlocks</span>
+  <span class="btn-text">Search</span>
   <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
 </button>
     <button id="reset-btn" class="btn-icon" title="Reset Preview">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
     </button>
   </div>
-
-  <div id="search-status" class="status-gray">Previewing all max unlocked items</div>
-
-  <div class="info-card-placeholder" id="default-info-card">
-    <div class="info-card-icon">
-      <img src="img/bedwars/pumpkin_pie.png" onerror="this.onerror=null; this.src=typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'pumpkin_pie'}) : (typeof MCEngine !== 'undefined' ? MCEngine.getApiFallback({id: 'diamond'}) : '')" alt="Dreamfeast Icon">
-    </div>
-    <div class="info-card-text" style="flex: 1;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span class="info-card-title">Dreamfeast Tracker</span>
-        <button class="take-tour-btn" onclick="if(bedwarsTour) bedwarsTour.start(true);">Interactive Guide</button>
-      </div>
-      <span class="info-card-desc">Previewing full Bedwars Dreamfeast path progression. Search a player to view active unlocks and route costs.</span>
-    </div>
+  <div class="st-foot"><button type="button" class="st-how" id="how-btn">How does it work?</button><div id="search-status" class="status-gray">Search a player to see their Bed Wars</div></div>
   </div>
 
-  <div class="player-summary-panel" id="player-summary-panel" style="display: none;">
-    <div class="p-avatar-box">
-      <img id="player-avatar-img" src="" alt="Avatar">
-    </div>
-    <div class="p-details">
-      <div class="p-name-line">
+  <div class="profile-card pc-card bw-card" id="player-summary-panel" style="display: none;">
+    <img id="player-avatar-img" class="player-avatar" alt="" width="84" height="96">
+    <div class="pc-body">
+      <div class="player-name-row">
         <span class="p-level-badge" id="player-level-badge"></span>
         <span id="player-rank-html"></span>
-        <span id="player-username-text"></span>
+        <span id="player-username-text" data-cos-profile></span>
       </div>
-      <div class="p-pills-row">
-        <div class="p-pill">Wins: <span style="color:var(--stat-green)" id="pill-wins">0</span></div>
-        <div class="p-pill">Final Kills: <span style="color:var(--stat-blue)" id="pill-finals">0</span></div>
-        <div class="p-pill">FKDR: <span style="color:var(--stat-gold)" id="pill-fkdr">0.00</span></div>
-        <div class="p-pill">Tokens: <span style="color:var(--stat-darkgreen)" id="pill-tokens">0</span></div>
+      <div class="pc-stats">
+        <div class="pc-stat"><span>Final kills</span><b id="pill-finals" class="t-kill">0</b></div>
+        <div class="pc-stat"><span>FKDR</span><b id="pill-fkdr">0.00</b></div>
+        <div class="pc-stat"><span>Wins</span><b id="pill-wins" class="t-win">0</b></div>
+        <div class="pc-stat"><span>WLR</span><b id="pill-wlr">0.00</b></div>
+        <div class="pc-stat pc-extra"><span>Beds broken</span><b id="pill-beds">0</b></div>
+        <div class="pc-stat"><span>BBLR</span><b id="pill-bblr">0.00</b></div>
+        <div class="pc-stat"><span>Winstreak</span><b id="pill-streak">0</b></div>
+        <div class="pc-stat"><span>Tokens</span><b id="pill-tokens" class="t-token">0</b></div>
       </div>
     </div>
+    <div class="bw-xp" id="bw-xp" hidden></div>
   </div>
 
-  <div class="descent-layout">
-    <div class="gui-wrapper">
-      <div class="mc-scale-engine">
-        <div class="mc-container">
-          <div class="mc-title" id="display-title">The Dreamfeast</div>
-          <div class="mc-grid" id="menu-grid"></div>
+  <section id="tab-stats" class="st-page" role="tabpanel" aria-labelledby="tabbtn-stats"></section>
+
+  <section id="tab-dreamfeast" role="tabpanel" aria-labelledby="tabbtn-dreamfeast" hidden>
+    <div class="bw-layout">
+      <div class="bw-col bw-left">
+        <div class="bw-panel" id="stats-side-panel"></div>
+        <div class="bw-panel" id="bw-kitchen"></div>
+      </div>
+
+      <div class="bw-mid">
+        <div class="gui-wrapper">
+          <div class="mc-scale-engine">
+            <div class="mc-container">
+              <div class="mc-title" id="display-title">The Dreamfeast</div>
+              <div class="mc-grid" id="menu-grid"></div>
+            </div>
+          </div>
         </div>
+        <div class="bw-panel bw-tools">
+          <div class="bw-tools-top"><h2 class="bw-h">Reading the tree</h2></div>
+          <ul class="bw-legend" aria-label="What the colours mean">
+            <li><i class="bw-slot own"><img src="img/bedwars/pumpkin_pie.png" alt="" width="16" height="16"></i>Owned</li><li><i class="bw-slot next"><img src="img/bedwars/pumpkin_pie.png" alt="" width="16" height="16"></i>Can unlock now</li><li><i class="bw-slot short"><img src="img/bedwars/pumpkin_pie.png" alt="" width="16" height="16"></i>Next, not enough yet</li><li><i class="bw-slot lock"><img src="img/bedwars/pumpkin_pie.png" alt="" width="16" height="16"></i>Locked</li><li><i class="bw-slot goal"><img src="img/bedwars/pumpkin_pie.png" alt="" width="16" height="16"></i>Pinned goal</li>
+          </ul>
+          <label class="bw-opt" for="toggle-multiselect"><span><b>Pick several items</b><small>Adds their costs together</small></span><input type="checkbox" role="switch" class="bw-switch" id="toggle-multiselect"></label>
+          <label class="bw-opt" for="toggle-raw-mats"><span><b>Show ingredients</b><small>Costs in tickets and items instead of food</small></span><input type="checkbox" role="switch" class="bw-switch" id="toggle-raw-mats"></label>
+          <label class="bw-opt" for="toggle-coal"><span><b>Hide locked items</b><small>Coal instead, like in game</small></span><input type="checkbox" role="switch" class="bw-switch" id="toggle-coal"></label>
+        </div>
+      </div>
+
+      <div class="bw-col bw-right">
+        <div class="bw-panel" id="path-side-panel" aria-live="polite"></div>
+        <div class="bw-panel" id="bw-goals"></div>
+        <div class="bw-panel" id="bw-trades"></div>
       </div>
     </div>
-    <div class="stats-side-col">
-      <div class="stats-side-panel" id="stats-side-panel">
-        <div class="stats-title" style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-        <span>Unlock Route</span>
-        <div style="display:flex; gap:8px; align-items:center; position:relative;">
-          <button id="path-settings-btn" style="background:none; border:none; color:var(--text-2); cursor:pointer; font-size:14px;" title="Settings">⚙</button>
-          
-          <div id="path-settings-menu" class="path-settings-dropdown">
-            <label class="path-settings-label" title="Calculate combined costs for multiple items at once.">
-              <input type="checkbox" id="toggle-multiselect"> Multi-Select Items
-            </label>
-            <label class="path-settings-label" title="Displays the underlying Essence, Souls, and Spices instead of high-level feast foods.">
-              <input type="checkbox" id="toggle-raw-mats"> Show Raw Materials
-            </label>
-          </div>
-        </div>
-      </div>
-        <div class="stat-item"><span class="stat-label" id="lbl-1">Unlocks</span><span class="stat-val" style="color:var(--stat-green)" id="bw-val-1">0 / 51</span></div>
-        <div class="stat-item"><span class="stat-label" id="lbl-2">Spent</span>
-          <span class="stat-val" style="color:var(--stat-yellow)" id="bw-val-2">1,051 / 1,051 Tarts</span></div>
-          <span class="stat-val" style="color:var(--stat-pink)" id="bw-val-3">885 / 885 Dreamcakes</span>
-          <span class="stat-val" style="color:var(--red)" id="bw-val-4">750 / 750 Salsa</span>
-          <span class="stat-val" style="color:var(--stat-gold)" id="bw-val-5">545 / 545 Noodles</span>
-          <span class="stat-val" style="color:var(--stat-green)" id="bw-val-6">755 / 755 Nachos</span>
-          <span class="stat-val" style="color:var(--stat-aqua)" id="bw-val-6b">2,218,500 Tickets</span>
-        <div class="stat-item"><span class="stat-label" id="lbl-3">Main Path Items</span><span class="stat-val" style="color:var(--stat-green)" id="bw-val-7">0 / 21</span></div>
-        <div class="stat-item"><span class="stat-label" id="lbl-4">Branch Items</span><span class="stat-val" style="color:var(--stat-darkgreen)" id="bw-val-8">0 / 39</span></div>
-        <div class="stat-item"><span class="stat-label">Tickets</span><span class="stat-val" style="color:var(--stat-aqua)" id="stash-tickets"></span></div>
-      </div>
+  </section>
 
-      <div class="stats-side-panel">
-        <div class="stats-title">Cooking Recipes</div>
-
-        <div class="recipe-block">
-          <div class="stat-item"><span class="stat-label" style="font-weight:600; color:var(--stat-yellow);">Ticket Tart</span><span class="stat-val" style="color:var(--stat-yellow)" id="stash-tarts">0</span></div>
-          <div class="recipe-ingredients">
-            <div>• <span class="stat-val" style="color:var(--stat-yellow);">750 Tickets</span></div>
-          </div>
-        </div>
-
-        <div class="recipe-block">
-          <div class="stat-item"><span class="stat-label" style="font-weight:600; color:var(--stat-pink);">Dreamcake</span><span class="stat-val" style="color:var(--stat-pink)" id="stash-cakes">0</span></div>
-          <div class="recipe-ingredients">
-            <div>• <span class="stat-val" style="color:var(--stat-yellow);">500 Tickets</span></div>
-            <div>• <span style="color:#ef4444;">x550</span> Shop Spice</div>
-            <div>• <span style="color:var(--text);">x4,000</span> Iron Essence</div>
-            <div>• <span style="color:#ffa500;">x15</span> Forge Coal</div>
-          </div>
-        </div>
-
-        <div class="recipe-block">
-          <div class="stat-item"><span class="stat-label" style="font-weight:600; color:#ef4444;">Soul Salsa</span><span class="stat-val" style="color:#ef4444;" id="stash-salsa">0</span></div>
-          <div class="recipe-ingredients">
-            <div>• <span class="stat-val" style="color:var(--stat-yellow);">500 Tickets</span></div>
-            <div>• <span style="color:#ef4444;">x40</span> Player Souls</div>
-            <div>• <span style="color:#00aaaa;">x100</span> Ender Dust</div>
-            <div>• <span style="color:var(--text);">x5</span> Potion Bottles</div>
-          </div>
-        </div>
-
-        <div class="recipe-block">
-          <div class="stat-item"><span class="stat-label" style="font-weight:600; color:#ffa500;">Nightmare Noodles</span><span class="stat-val" style="color:#ffa500;" id="stash-noodles">0</span></div>
-          <div class="recipe-ingredients">
-            <div>• <span class="stat-val" style="color:var(--stat-yellow);">500 Tickets</span></div>
-            <div>• <span style="color:#a855f7;">x30</span> Void Husks</div>
-            <div>• <span style="color:#ffa500;">x400</span> Gold Essence</div>
-            <div>• <span style="color:var(--text);">x20</span> Bed Sheets</div>
-          </div>
-        </div>
-
-        <div class="recipe-block">
-          <div class="stat-item"><span class="stat-label" style="font-weight:600; color:#22c55e;">Snoring Nachos</span><span class="stat-val" style="color:#22c55e;" id="stash-nachos">0</span></div>
-          <div class="recipe-ingredients">
-            <div>• <span class="stat-val" style="color:var(--stat-yellow);">500 Tickets</span></div>
-            <div>• <span style="color:#22c55e;">x35</span> Emerald Essence</div>
-            <div>• <span style="color:#00aaaa;">x150</span> Diamond Essence</div>
-            <div>• <span style="color:#3b82f6;">x5</span> Nether Stars</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    
-
-    <div class="path-side-panel" id="path-side-panel">
-      <div class="stats-title" style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-        <span>Unlock Route</span>
-        <div style="display:flex; gap:8px; align-items:center; position:relative;">
-          <button onclick="closePathPanel()" style="background:none; border:none; color:var(--text-2); cursor:pointer; font-size:14px;">✕</button>
-        </div>
-      </div>
-      <div style="font-size:12px; color:var(--text-2);" id="path-target-name">Target: -</div>
-      <div class="path-steps-list" id="path-steps-container"></div>
-      <div class="path-total-row">
-        <span>Total Required:</span>
-        <div id="path-total-cost"></div>
-      </div>
-    </div>
-  </div>
+  <section id="tab-slumber" role="tabpanel" aria-labelledby="tabbtn-slumber" hidden></section>
 </main>
 
 <script src="assets/js/global.js?v=bc1dffeb"></script>
 <script src="assets/js/mc-engine.js?v=dd767777"></script>
-<script src="assets/js/bedwars.js?v=45dd6577"></script>
+<script src="assets/js/statkit.js?v=8251e7cf"></script>
+<script src="assets/js/hotel-art.js?v=4918ebe2"></script>
+<script src="assets/js/bedwars.js?v=4bd3e320"></script>
+<script src="assets/js/bedwars-panels.js?v=6335668c"></script>
 </body>
 </html>

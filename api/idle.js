@@ -59,7 +59,7 @@ function parseRec(raw) {
 async function memberFlag(user, rec, now) {
   if (rec && rec.m && now - rec.m.t < R.memberTtl) return !!rec.m.v;
   let v = false;
-  try { v = !!(await require('./auth').memberOf(user)); } catch (e) { v = false; }
+  try { v = !!(await require('./auth').hasGamePerks(user)); } catch (e) { v = false; }
   if (rec) rec.m = { v, t: now };
   return v;
 }
@@ -329,7 +329,7 @@ const isle = () => {
   try {
     const m = { exports: {} };
     new Function('module', 'exports', 'require', require('zlib').gunzipSync(Buffer.from(process.env.LM_ISLE || '', 'base64')).toString('utf8'))(m, m.exports, (n) => { if (n === 'crypto') return crypto; throw new Error('not here: ' + n); });
-    isleRun = m.exports({ kv, Se: S, engine: () => require('./_lib/mines-rules').Limbo, cosmetics: () => require('./_lib/cosmetics'), memberOf: (u) => require('./auth').memberOf(u) });
+    isleRun = m.exports({ kv, Se: S, engine: () => require('./_lib/mines-rules').Limbo, cosmetics: () => require('./_lib/cosmetics'), memberOf: (u) => require('./auth').hasGamePerks(u) });
   } catch (e) { console.error('mines1337: the private setting could not be read.'); isleRun = null; }
   return isleRun;
 };

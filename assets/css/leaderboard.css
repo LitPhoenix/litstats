@@ -365,7 +365,6 @@ html[data-theme="minecraft"] .table-wrap, html[data-theme="minecraft"] .search-i
 .lb-you b { color: var(--accent); }
 .lb-you:hover { color: var(--text); border-color: var(--accent); }
 tbody tr.player-row.is-you > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-tbody tr.player-row.is-you { background-color: color-mix(in srgb, var(--accent) 9%, transparent); }
 tbody tr.player-row.you-flash > td { animation: you-flash 1.4s ease-out; }
 @keyframes you-flash { from { background-color: color-mix(in srgb, var(--accent) 40%, transparent); } }
 @media (prefers-reduced-motion: reduce) { tbody tr.player-row.you-flash > td { animation: none; } }

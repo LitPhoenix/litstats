@@ -93,7 +93,7 @@ html[data-theme="dark"] {
   --bg: #070403; 
   --bg-glow: rgba(255, 75, 20, 0.04); 
   --surface: rgba(15, 11, 9, 0.85);
-  --surface-block: #1a1310;
+  --surface-block: #16110f;
   --surface-2: rgba(14, 10, 8, 0.6);
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 98, 26, 0.25); 
@@ -284,62 +284,20 @@ html[data-theme="minecraft"] .logo img {
    MINECRAFT GUI CONTAINERS & FLAT TITLE SHADOW FIX
    ========================================================================== */
 
-/* Explicitly target dark modes (Dark Ember, Stealth, Amethyst) */
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) .mc-container,
-html[data-theme="dark"] .mc-container,
-html[data-theme="midnight"] .mc-container,
-html[data-theme="amethyst"] .mc-container {
-  background: rgba(35, 35, 35, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-  border-right-color: rgba(0, 0, 0, 0.4) !important;
-  border-bottom-color: rgba(0, 0, 0, 0.4) !important;
+/* Every theme but Minecraft: windows and slots are drawn like the site's other panels. The 2px slot border stays, but
+   see-through, so slots keep their size and get a small gap. The Minecraft theme keeps the game's own window. */
+.mc-title { text-shadow: none !important; }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .mc-container {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
-
-/* Remove text shadows across all themes so Dark Ember isn't the odd one out */
-.mc-title {
-  text-shadow: none !important;
-}
-
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) .mc-title,
-html[data-theme="dark"] .mc-title,
-html[data-theme="midnight"] .mc-title,
-html[data-theme="amethyst"] .mc-title {
-  color: #ddd !important;
-}
-
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) #crafting-arrow,
-html[data-theme="dark"] #crafting-arrow,
-html[data-theme="midnight"] #crafting-arrow,
-html[data-theme="amethyst"] #crafting-arrow {
-  color: #aaa !important;
-  text-shadow: none !important;
-}
-
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) .slot,
-html[data-theme="dark"] .slot,
-html[data-theme="midnight"] .slot,
-html[data-theme="amethyst"] .slot {
-  border-color: rgba(0, 0, 0, 0.8) !important;
-  border-right-color: rgba(255, 255, 255, 0.1) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) .slot:not([class*="lvl-"]):not(.locked-star-slot),
-html[data-theme="dark"] .slot:not([class*="lvl-"]):not(.locked-star-slot),
-html[data-theme="midnight"] .slot:not([class*="lvl-"]):not(.locked-star-slot),
-html[data-theme="amethyst"] .slot:not([class*="lvl-"]):not(.locked-star-slot) {
-  background: rgba(80, 80, 80, 0.3);
-}
-
-html:not([data-theme="light"]):not([data-theme="cherry"]):not([data-theme="minecraft"]) .inv-player-box,
-html[data-theme="dark"] .inv-player-box,
-html[data-theme="midnight"] .inv-player-box,
-html[data-theme="amethyst"] .inv-player-box {
-  background-color: rgba(20, 20, 20, 0.8) !important;
-  border-color: rgba(0, 0, 0, 0.8) !important;
-  border-right-color: rgba(255, 255, 255, 0.1) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
-}
+html:not([data-theme="minecraft"]) body:not(.lm-page) .mc-title { color: var(--text); font-family: var(--font-ui); font-size: 14px; letter-spacing: -.01em; }
+html:not([data-theme="minecraft"]):not([data-font="minecraft"]) body:not(.lm-page) .mc-container .mc-title { font-weight: 700 !important; }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .crafting-arrow { color: var(--text-3); text-shadow: none; }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .slot { border-color: transparent; border-radius: 8px; background-clip: padding-box !important; }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .slot:not([class*="lvl-"]):not(.locked-star-slot) { background-color: color-mix(in srgb, var(--text) 7%, transparent); }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .slot::after { border-radius: 6px; }
+html:not([data-theme="minecraft"]) body:not(.lm-page) .inv-player-box { background-color: color-mix(in srgb, var(--text) 7%, transparent); border-color: transparent; border-radius: 8px; background-clip: padding-box; }
 
 /* ==========================================================================
    THEME-SPECIFIC BACKGROUNDS (6px BLUR)
@@ -509,6 +467,28 @@ html[data-theme="minecraft"] :is(.nav-btn, .settings-toggle-btn, .theme-toggle, 
 }
 html[data-theme="minecraft"] .nav-btn.active { background-color: #5e9433 !important; border-color: #a6dd77 #2f4d18 #2f4d18 #a6dd77 !important; }
 html[data-theme="minecraft"] .nav-btn.active::after { display: none; }
+/* this header is made of stone buttons: the green button is the marker, so no underline and the buttons keep their height */
+html[data-theme="minecraft"] .site-header .desktop-nav > .nav-btn.active::before,
+html[data-theme="minecraft"] .site-header .desktop-nav > .nav-dropdown-wrapper:has(> .nav-btn.active)::before { content: none; }
+html[data-theme="minecraft"] .site-header .desktop-nav > a.nav-btn.active { align-self: center; }
+
+/* Menus: the game's dark stone screen, black outer line, light top-left edge, rows that light up like its buttons */
+html[data-theme="minecraft"] .nav-dropdown-menu,
+html[data-theme="minecraft"] #global-settings-dropdown.settings-dropdown-menu,
+html[data-theme="minecraft"] .sfx-wrap .sfx-pop {
+  background: #35312e !important; border: 2px solid #000 !important;
+  box-shadow: inset 2px 2px 0 #6a645f, inset -2px -2px 0 #1b1816, 0 6px 0 -2px rgba(0, 0, 0, .35) !important;
+}
+html[data-theme="minecraft"] .nav-dropdown-menu { padding: 8px; gap: 2px; min-width: 214px; }
+html[data-theme="minecraft"] .nav-dropdown-menu a { color: #e6e1dc !important; padding: 8px 10px !important; border: 2px solid transparent; text-shadow: 1px 1px 0 #000; }
+html[data-theme="minecraft"] .nav-dropdown-menu a:is(:hover, :focus-visible) { background: #6b7bb5 !important; border-color: #c9d3ff #39406a #39406a #c9d3ff; color: #ffffa0 !important; outline: none; }
+html[data-theme="minecraft"] .nav-dropdown-menu a[aria-current="page"] { background: #4b7a27 !important; border-color: #8cc65a #2f4d18 #2f4d18 #8cc65a; color: #fff !important; }
+html[data-theme="minecraft"] .settings-group { border-top: 2px solid #1b1816; box-shadow: inset 0 2px 0 -1px #57514c; color: #b9b1a9; }
+html[data-theme="minecraft"] .settings-head b { color: #ffff55; text-shadow: 2px 2px 0 #3f3f15; font-weight: 400; }
+html[data-theme="minecraft"] .theme-swatch { border: 2px solid #000; background: #514b46; box-shadow: inset 1px 1px 0 #857d76, inset -1px -1px 0 #2a2623; color: #e6e1dc; }
+html[data-theme="minecraft"] .theme-swatch:hover { background: #6b7bb5; color: #ffffa0; }
+html[data-theme="minecraft"] .theme-swatch[aria-pressed="true"] { border-color: #fff; box-shadow: none; color: #fff; }
+html[data-theme="minecraft"] .support-btn { height: 36px; border: 2px solid #000; background: #e64c14; box-shadow: inset 2px 2px 0 #ff9a68, inset -2px -2px 0 #8f2b08; text-shadow: 1px 1px 0 #5c1a03; }
 html[data-theme="minecraft"] :is(.profile-card, .chart-container-box, .filter-icon-grid, .table-wrap, .mw-panel, .qt-group, .qt-fcard, .sp-panel, .sp-tier, .sp-card, .nav-dropdown-menu, .settings-dropdown-menu, .sfx-pop),
 html[data-theme="minecraft"] body:not(.density-list) .ach-card,
 html[data-theme="minecraft"] body.density-list .ach-grid-col {

@@ -17,7 +17,7 @@ const kv = require('./_kv');
 const body = (req) => { if (req.body && typeof req.body === 'object') return req.body; try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } };
 
 module.exports = async (req, res) => {
-  const personal = req.method === 'POST' || req.query.mine;
+  const personal = req.method === 'POST' || req.method === 'OPTIONS' || req.query.mine;   // OPTIONS: the browser's question before a signed-in POST
   const cache = personal ? 'no-store' : req.query.catalog ? 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600' : 'public, max-age=120, s-maxage=300, stale-while-revalidate=900';
   if (!guard(req, res, { methods: ['GET', 'POST'], credentials: !!personal, cache, rate: { perMinute: 90, burst: 30 } })) return;
   if (!kv.isConfigured()) return res.status(200).json({ players: {}, note: 'storage off' });
