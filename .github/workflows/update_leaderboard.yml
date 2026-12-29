@@ -2,8 +2,13 @@ name: Leaderboards Update (every 2 hours)
 
 on:
   schedule:
-    - cron: '0 */2 * * *'
+    # GitHub skips many scheduled runs, most of all on the hour. So we ask twice an hour, and the first step stops
+    # early when the board is less than 100 minutes old: in practice one real update about every 2 hours.
+    - cron: '13,43 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: update-leaderboards
 
 jobs:
   update-leaderboards:
@@ -18,25 +23,37 @@ jobs:
         with:
           ref: main
 
+      - name: Is an update due?
+        id: due
+        run: |
+          last=$(date -d "$(jq -r '.last_update // "2000-01-01T00:00:00Z"' ap_hunters_data.json)" +%s)
+          age=$(( ($(date +%s) - last) / 60 ))
+          echo "The board is $age minutes old."
+          if [ "$age" -ge 100 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; fi
+
       - name: Setup Node.js
+        if: steps.due.outputs.run == 'yes'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Install Dependencies
+        if: steps.due.outputs.run == 'yes'
         run: |
           npm install node-fetch@2 --no-save
 
       - name: Run Update Scripts
+        if: steps.due.outputs.run == 'yes'
         env:
           HYPIXEL_API_KEY: ${{ secrets.HYPIXEL_API_KEY }}
           MAXGAMES_API_URL: https://api.litstats.com/api/maxgames
         run: |
           node scripts/update_leaderboard.js
-          node scripts/update_quests.js
+          node scripts/update_quests.js || echo "::warning::The quest board could not be updated this time."
           node scripts/update_max_games.js
 
       - name: Commit & Push JSON to main
+        if: steps.due.outputs.run == 'yes'
         run: |
           git config --global user.name "LeaderboardBot"
           git config --global user.email "bot@noreply.github.com"

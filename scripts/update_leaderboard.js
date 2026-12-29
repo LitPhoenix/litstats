@@ -11,6 +11,21 @@ const DATA_FILE = path.join(__dirname, '../ap_hunters_data.json');
 const ARCHIVE_FILE = path.join(__dirname, '../ap_history_archive.json');
 const HYPIXEL_KEY = process.env.HYPIXEL_API_KEY;
 
+// Nadeshiko only refreshes a player now and then (some are hundreds of AP behind), so its #201 can really be our #200.
+// We check CHECK_COUNT players on Hypixel and keep the real top BOARD_SIZE.
+const BOARD_SIZE = 200;
+const CHECK_COUNT = 250;
+
+/** Who to check: Nadeshiko's first CHECK_COUNT, plus anyone on our last board it left out. */
+function pickCandidates(listed, previous, count = CHECK_COUNT) {
+  const out = listed.slice(0, count), seen = new Set(out.map(p => p.uuid));
+  previous.forEach(p => { if (!seen.has(p.uuid)) { seen.add(p.uuid); out.push({ uuid: p.uuid, tagged_name: p.username, value: p.current_ap }); } });
+  return out;
+}
+
+/** The real top players by AP. Ties keep the order they came in. */
+const topPlayers = (players, size = BOARD_SIZE) => [...players].sort((a, b) => b.value - a.value).slice(0, size);
+
 // Max Games Calculation Logic (Mirrored from Vercel)
 function calculateMaxes(profile, achMap) {
   const rawOneTime = profile.achievementsOneTime || [];
@@ -151,24 +166,26 @@ async function update() {
     archive = {};
   }
 
-  console.log("🌐 Fetching Nadeshiko Top 200...");
-  const nadeshikoPlayers = [];
+  console.log("🌐 Fetching Nadeshiko players...");
+  const listed = [], lastBoard = Object.values(prevByUuid);
 
   try {
-    for (let page = 1; page <= 2; page++) {
+    for (let page = 1; page <= 3; page++) {
       const response = await fetch(`${NADESHIKO_URL}?page=${page}`, {
         headers: { 'User-Agent': 'Mozilla/5.0' }
       });
       if (!response.ok) throw new Error(`Nadeshiko HTTP ${response.status}`);
       const json = await response.json();
-      nadeshikoPlayers.push(...json.data);
+      listed.push(...json.data);
     }
   } catch (e) {
-    console.error("Critical failure fetching Nadeshiko: ", e);
-    process.exit(1);
+    // Nadeshiko being down must not freeze the board: the players from the last run still get their live AP.
+    console.log(`::warning::Nadeshiko failed (${e.message}). Using ${listed.length} players from it and the last board.`);
+    if (listed.length + lastBoard.length < BOARD_SIZE) process.exit(1);
   }
+  const nadeshikoPlayers = pickCandidates(listed, lastBoard);
 
-  console.log(`✅ Got ${nadeshikoPlayers.length} players from Nadeshiko.`);
+  console.log(`✅ Checking ${nadeshikoPlayers.length} players.`);
   
   console.log("🌐 Fetching Global Achievements Template...");
   let achievementsMap = {};
@@ -180,7 +197,8 @@ async function update() {
   }
 
   console.log("🌐 Fetching Live Hypixel Data...");
-  const freshPlayers = [];
+  const checked = [];
+  let live = 0;
 
   for (let i = 0; i < nadeshikoPlayers.length; i++) {
     const p = nadeshikoPlayers[i];
@@ -199,7 +217,8 @@ async function update() {
             maxesArray = prev.maxGames || [];
         }
 
-        freshPlayers.push({
+        live++;
+        checked.push({
           uuid: p.uuid,
           username: hypixelData.player.displayname || p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
           value: hypixelData.player.achievementPoints || parseFloat(p.value),
@@ -207,7 +226,7 @@ async function update() {
           maxGames: maxesArray
         });
       } else {
-        freshPlayers.push({
+        checked.push({
           uuid: p.uuid,
           username: p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
           value: parseFloat(p.value),
@@ -216,7 +235,7 @@ async function update() {
         });
       }
     } catch (error) {
-      freshPlayers.push({
+      checked.push({
         uuid: p.uuid,
         username: p.tagged_name.replace(/§./g, '').replace(/\[.*?\]/g, '').trim(),
         value: parseFloat(p.value),
@@ -226,8 +245,13 @@ async function update() {
     }
 
     await new Promise(r => setTimeout(r, 250));
-    if ((i + 1) % 50 === 0) console.log(`⏳ Processed ${i + 1}/200 players...`);
+    if ((i + 1) % 50 === 0) console.log(`⏳ Processed ${i + 1}/${nadeshikoPlayers.length} players...`);
   }
+  if (live < checked.length / 2) {
+    console.error(`❌ Hypixel only answered for ${live} of ${checked.length} players. Keeping the last board.`);
+    process.exit(1);
+  }
+  const freshPlayers = topPlayers(checked);
 
   const today = new Date();
   const todayKey = today.toISOString().split('T')[0];
@@ -236,8 +260,11 @@ async function update() {
   if (today.getMonth() !== lastUpdate.getMonth()) {
     console.log("📅 New month detected! Resetting start-of-month snapshot.");
     db.month_start_snapshot = {}; 
-    freshPlayers.forEach(p => { db.month_start_snapshot[p.uuid] = p.value; });
+    checked.forEach(p => { db.month_start_snapshot[p.uuid] = p.value; });
   }
+
+  // Players just outside the board get a month start too, so their gain is right on the day they climb onto it.
+  checked.forEach(p => { if (!db.month_start_snapshot[p.uuid]) db.month_start_snapshot[p.uuid] = p.value; });
 
   // Record daily history archive
   if (!archive[todayKey]) archive[todayKey] = {};
@@ -299,4 +326,4 @@ async function update() {
 
 // Only run when executed directly, so check_badges.js can reuse calculateMaxes without triggering a full update.
 if (require.main === module) update();
-module.exports = { calculateMaxes };
+module.exports = { calculateMaxes, pickCandidates, topPlayers };

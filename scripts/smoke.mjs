@@ -11,6 +11,8 @@
 // no browser calls to playerdb.co, no API route crashing (5xx), and that the player actually loaded (name, "updated"
 // label, supporter look...).
 //
+// Pictures from other sites (player heads, item icons, flags) are answered with a blank one: whether those sites are up, or
+// refuse GitHub's servers, says nothing about ours.
 // Nothing real is touched: pages are served from this folder, every /api call is answered in-process by the real
 // handlers with the in-memory Redis stand-in (KV_MEMORY=1), and Hypixel data comes from tests/fixtures. No env file is
 // read, so no API key is used. Needs Node 22+ and Chrome, Chromium or Edge (set CHROME_PATH if it isn't found).
@@ -113,6 +115,8 @@ ws.addEventListener('message', (ev) => { const m = JSON.parse(ev.data); if (m.id
 const send = (method, params = {}) => new Promise((r) => { const i = ++seq; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const evaluate = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return r.result?.exceptionDetails ? { error: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text } : r.result?.result?.value; };
 
+const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC';   // 64x64, see-through: the size of a skin, which some pages cut up
+
 // Everything the page does is recorded per page.
 let log = null;
 const fresh = () => ({ errors: [], missing: [], fallbacks: [], playerdb: 0, apiFail: [] });
@@ -131,6 +135,10 @@ listeners.push(async (m) => {
 listeners.push(async (m) => {
   if (m.method !== 'Fetch.requestPaused') return;
   const { requestId, request } = m.params, u = new URL(request.url);
+  if (u.origin !== 'http://localhost:3000') {
+    if (m.params.resourceType !== 'Image' || u.origin === PAGE_ORIGIN) return void send('Fetch.continueRequest', { requestId });
+    return void send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'image/png' }, { name: 'access-control-allow-origin', value: '*' }], body: BLANK_PNG });
+  }
   let r;
   if (request.method === 'OPTIONS') r = { status: 204, body: '' };
   else if (u.pathname.startsWith('/api/')) r = await api(request.method, u, request.postData, request.headers);
@@ -144,7 +152,7 @@ listeners.push(async (m) => {
 });
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 await send('Network.setCacheDisabled', { cacheDisabled: true });
-await send('Fetch.enable', { patterns: [{ urlPattern: 'http://localhost:3000/*' }] });
+await send('Fetch.enable', { patterns: [{ urlPattern: 'http://localhost:3000/*' }, { urlPattern: 'https://*', resourceType: 'Image' }] });
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
 // ---- pages ----------------------------------------------------------------------------------------------------------
@@ -247,6 +255,8 @@ for (const pg of PAGES.filter((p) => !only.length || only.includes(p.id))) {
 ws.close(); browser.kill(); server.close();
 try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
 const failed = results.filter((r) => !r.ok);
+// On GitHub, name the page and the reason on the run's own summary.
+if (process.env.GITHUB_ACTIONS) for (const r of failed) console.log(`::error title=${r.id}::${r.problems.slice(0, 4).join(' / ').replace(/\s+/g, ' ').slice(0, 600)}`);
 console.log(failed.length ? `\nsmoke: ${failed.length} of ${results.length} pages have problems` : `\nsmoke: all ${results.length} pages ok`);
 process.exit(failed.length ? 1 : 0);
 
