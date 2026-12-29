@@ -897,11 +897,12 @@
   /* Still renders of a skin for the collection cards. One hidden viewer draws them one at a time and each picture is
      kept as a blob URL. */
   const SNAP = new Map(), SNAPJ = new Map(), PORT_ANG = 0.42;
-  let snapV = null, snapJobs = [], snapBusy = false;
+  let snapV = null, snapJobs = [], snapBusy = false, no3d = false;
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   // look down at the model from a little above (about 14 degrees), keeping the camera's distance
   const camUp = (v, deg = 14) => { const a = deg * Math.PI / 180; v.camera.position.set(0, Math.sin(a), Math.cos(a)); v.adjustCameraDistance?.(); v.controls?.update?.(); };
   async function drawSnap(s, ang) {
+    if (no3d) return null;
     const t = TEXI.get(s.key) || await loadTex(s);
     if (!snapV) {
       snapV = new skinview3d.SkinViewer({ canvas: document.createElement('canvas'), width: 220, height: 320, zoom: 0.8, pixelRatio: dpr(), preserveDrawingBuffer: true });
@@ -1066,7 +1067,14 @@
   $('#mw-cape').addEventListener('click', () => {
     capeMode = CAPE_MODES[(CAPE_MODES.indexOf(capeShown) + 1) % CAPE_MODES.length]; store.set('litstats_mw_cape', capeMode); loadCape();
   });
-  (function boot() { window.skinview3d ? init3d() : setTimeout(boot, 60); })();
+  // A browser that can't draw 3D (no graphics card, or switched off) still gets the whole page: only the figures are missing.
+  (function boot() {
+    if (!window.skinview3d) return void setTimeout(boot, 60);
+    try { init3d(); } catch (e) {
+      no3d = true; viewer = undefined; M = null;
+      stageEl.insertAdjacentHTML('beforeend', '<p class="mw-no3d">Your browser can\'t show 3D here, so the skin preview is off. Everything else works.</p>');
+    }
+  })();
 
   /* ================= planner ================= */
   let goals = store.get('litstats_mw_goals', {}), cpg = store.get('litstats_mw_cpg', 8);

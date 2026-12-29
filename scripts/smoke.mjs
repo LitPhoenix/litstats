@@ -99,9 +99,10 @@ function findBrowser() {
   if (!hit) { console.error('smoke: no Chrome/Chromium/Edge found. Set CHROME_PATH.'); process.exit(2); }
   return hit;
 }
+// GitHub's servers have no graphics card: there Chrome draws the 3D figures in software (slow, so only there).
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'litstats-smoke-'));
 const browser = spawn(findBrowser(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-  '--window-size=1440,1000', '--mute-audio', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  '--window-size=1440,1000', '--mute-audio', ...(process.env.CI ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = ''; const t = setTimeout(() => reject(new Error('browser did not start')), 20000);
   browser.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(t); resolve(m[1]); } });

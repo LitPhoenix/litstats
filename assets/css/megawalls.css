@@ -704,3 +704,6 @@ html[data-theme="minecraft"] .mw-cs-g .mw-cstats div { background: none; }
 .mw-hero.ls-plate :is(.mw-stat > span, .mw-hero-bar-label span) { color: var(--text) !important; }
 .mw-hero.ls-plate :is(.mw-stat, .mw-hero-bar-label) { text-shadow: 0 0 3px var(--surface-block), 0 0 5px var(--surface-block), 0 0 8px var(--surface-block); }
 .mw-hero.ls-plate .ls-card-plate { opacity: .24; }
+
+/* shown in place of the 3D figures when the browser cannot draw them */
+.mw-no3d { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 14px; color: var(--text-2); pointer-events: none; }
