@@ -27,6 +27,11 @@ async function createSession(req, res, discordId) {
   res.setHeader('Set-Cookie', `ls_sid=${sid}; ${cookieAttrs(req, SESSION_DAYS * 86400)}`);
   return sid;
 }
+/** Start the 30 days again, for somebody who is signed in. */
+async function renewSession(req, res) {
+  const sid = cookies(req).ls_sid;
+  if (sid && await kv.redis(['EXPIRE', P + 'sess:' + sid, String(SESSION_DAYS * 86400)])) res.setHeader('Set-Cookie', `ls_sid=${sid}; ${cookieAttrs(req, SESSION_DAYS * 86400)}`);
+}
 async function destroySession(req, res) {
   const sid = cookies(req).ls_sid;
   if (sid) await kv.redis(['DEL', P + 'sess:' + sid]).catch(() => {});
@@ -64,4 +69,4 @@ async function linkAccount(user, uuid) {
 }
 const ownerOf = (uuid) => kv.redis(['GET', P + 'link:' + uuid]);
 
-module.exports = { seal, unseal, cookies, createSession, destroySession, currentUser, usersById, saveUser, linkAccount, ownerOf };
+module.exports = { seal, unseal, cookies, createSession, renewSession, destroySession, currentUser, usersById, saveUser, linkAccount, ownerOf };

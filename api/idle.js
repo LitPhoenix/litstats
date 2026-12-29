@@ -333,7 +333,7 @@ const isle = () => {
   } catch (e) { console.error('mines1337: the private setting could not be read.'); isleRun = null; }
   return isleRun;
 };
-const ISLE = /^(isle|i(load|claim|save|prestige|board|watch|act))$/;
+const ISLE = /^(isle|i(load|claim|save|swap|prestige|board|watch|act))$/;
 async function island(req, res, action) {
   const run = isle();
   if (!run) { res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment.'); }
@@ -345,6 +345,7 @@ async function island(req, res, action) {
       user = await S.currentUser(req);
       const wait = user ? accountLimited('isle' + user.id, { perMinute: 20, burst: 15 }) : 0;
       if (wait) { res.setHeader('Retry-After', String(wait)); return fail(res, 429, 'Too many requests. Slow down a little.'); }
+      if (user && action === 'iload') await S.renewSession(req, res).catch(() => {}); // somebody who plays stays signed in
     }
     const x = await run({ action, req, user, body: body(req), keys: { ns: NS }, admin: /^i(watch|act)$/.test(action) && isAdmin(req) });
     return x ? res.status(x.status || 200).json(x.body) : fail(res, 400, 'Unknown action.');
