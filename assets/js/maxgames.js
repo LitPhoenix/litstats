@@ -481,10 +481,6 @@
     if (data && (id === OVERALL || byId[id]) && id !== currentId) select(id);
   });
 
-  const sparkObserver = new ResizeObserver(entries => entries.forEach(entry => {
-    entry.target.style.setProperty('--spark-speed', `${Math.max(2.5, entry.contentRect.height / 100)}s`);
-  }));
-  document.querySelectorAll('#panel-maxgames .table-wrap').forEach(w => sparkObserver.observe(w));
 
   // The Max Games tab of aplb.html: data loads the first time the tab opens.
   let started = false;

@@ -67,6 +67,8 @@ window.BuildBattle = (() => {
         </div></div>`;
   }
 
+  /* solo_most_points and teams_most_points are left out on purpose: about half of the players have no Solo number, and the Teams one
+     (159 to 1,110 on 12 players) does not look like the score of one game. */
   function renderStats() {
     const live = !!S.data, m = S.raw || {}, all = backdrops(S.raw), won = all.filter((x) => x.wins).length;
     const door = `<div class="st-doors">${K.door('backdrops', 'sky', 'img/games/BuildBattle-64.png', 'Backdrops', live ? `Won with ${won} of ${all.length}` : 'Wins on every backdrop', live ? won / all.length : undefined, ['at_the_beach', 'happy_world', 'astro', 'pumpkin_god', 'village'].map((k) => `<img src="${esc(art(k))}" alt="" onerror="this.remove()">`).join(''), 'See backdrops')}</div>`;
@@ -81,7 +83,7 @@ window.BuildBattle = (() => {
         <section class="bw-panel" id="every-mode"><h2 class="bw-h">Every mode</h2>${K.table(['Mode', 'Wins', ['Share', 'Part of all their wins'], 'Last win'], modes.map((x) => [x.name, { text: n(x.w), cls: 't-win' }, share(x.w, num(m.wins)), day(x.at)]))}</section>
       </div>
       <div class="bw-three">
-        ${K.tiles('Building', [['Best Solo score', m.solo_most_points], ['Best Teams score', m.teams_most_points], ['Votes given', m.total_votes], ['Legendary votes received', m.votes_received?.legendary], ['Super votes left', m.super_votes]])}
+        ${K.tiles('Building', [['Votes given', m.total_votes], ['Legendary votes received', m.votes_received?.legendary], ['Super votes left', m.super_votes]])}
         ${K.tiles('Guess the Build', [['Right guesses', m.correct_guesses, 'kill'], ['First to guess', m.first_guesses, 'win']])}
         ${K.tiles('Speed Builders', [['Insane builds done perfectly', (m.perfect_insane_builds || []).length]])}
       </div>`;

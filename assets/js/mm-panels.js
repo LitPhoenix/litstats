@@ -60,12 +60,12 @@ window.MMPanels = (() => {
     const g = (k, mode) => num(m[`${k}_MURDER_${mode}`]), rows = MODES.map(([k, name]) => ({ key: k, name, g: g('games', k), w: g('wins', k), k: g('kills', k), d: g('deaths', k) })).filter((r) => r.g);
     const kills = [['Knife', m.knife_kills], ['Thrown knife', m.thrown_knife_kills], ['Bow', m.bow_kills], ['Trap', m.trap_kills]].map(([name, v]) => ({ name, value: num(v) })).filter((x) => x.value).sort((a, b) => b.value - a.value), ks = kills.reduce((t, x) => t + x.value, 0);
     const maps = Object.keys(m).map((k) => /^games_([a-z0-9_]+)$/.exec(k)).filter(Boolean).map((x) => ({ name: x[1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), g: num(m[x[0]]), w: num(m['wins_' + x[1]]) })).sort((a, b) => b.g - a.g).slice(0, 6);
-    const facts = [], add = (big, text) => facts.push([big, text]);
-    if (num(m.quickest_murderer_win_time_seconds)) add(clock(m.quickest_murderer_win_time_seconds), 'fastest win as murderer');
-    if (num(m.quickest_detective_win_time_seconds)) add(clock(m.quickest_detective_win_time_seconds), 'fastest win as detective');
-    if (num(m.longest_time_as_survivor_seconds)) add(clock(m.longest_time_as_survivor_seconds), 'longest time alive as a survivor');
-    if (num(m.was_hero)) add(n(m.was_hero), 'times the hero who stopped the murderer');
-    if (num(m.last_one_alive)) add(n(m.last_one_alive), 'times the last survivor standing');
+    const facts = [], add = (big, text, item) => facts.push([big, text, `img/blitz/items/${item}.png`]);
+    if (num(m.quickest_murderer_win_time_seconds)) add(clock(m.quickest_murderer_win_time_seconds), 'fastest win as murderer', 'iron_sword');
+    if (num(m.quickest_detective_win_time_seconds)) add(clock(m.quickest_detective_win_time_seconds), 'fastest win as detective', 'bow');
+    if (num(m.longest_time_as_survivor_seconds)) add(clock(m.longest_time_as_survivor_seconds), 'longest time alive as a survivor', 'golden_apple');
+    if (num(m.was_hero)) add(n(m.was_hero), 'times the hero who stopped the murderer', 'diamond_chestplate');
+    if (num(m.last_one_alive)) add(n(m.last_one_alive), 'times the last survivor standing', 'player_head');
     el.innerHTML = `${doors}
       <div class="bw-panel" id="every-mode"><h2 class="bw-h">Every mode</h2>${K.table(['Mode', 'Games', 'Kills', 'Deaths', ['KDR', 'Kills per death'], 'Wins', 'Win rate'], rows.map((r) => [r.name, n(r.g), n(r.k), { text: n(r.d), cls: 't-bad' }, K.good.cell(OWN[r.key]?.[0] || 'mm-kdr', r.k, r.d), n(r.w), r.w > r.g ? { text: '<span title="The API counts fewer games than wins here">-</span>', cls: 'r' } : { text: share(r.w, r.g), cls: `r ${K.good(OWN[r.key]?.[1] || 'mm-rate', r.w / (r.g || 1))}` }]))}</div>
       <div class="bw-three">

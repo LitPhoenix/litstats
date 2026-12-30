@@ -342,7 +342,7 @@
       tp.textContent = `${fmt(d.total)} quests`; tp.title = topG ? `Most in ${gname(topG[0])} (${fmt(topG[1])})` : '';
     }
     const fr = $('qt-fresh'); if (fr) fr.innerHTML = LitAPI.fresh(d.fetchedAt);
-    const r = $('p-rank'); r.className = ''; r.style.cssText = `font-size:${cs.fontSize};line-height:${cs.lineHeight};font-weight:${cs.fontWeight};margin:0 10px 0 0;color:${rv.c};display:${rv.tag ? 'inline' : 'none'}`; r.innerHTML = rv.tag;
+    const r = $('p-rank'); r.className = ''; r.style.cssText = `font-size:${cs.fontSize};line-height:${cs.lineHeight};font-weight:${cs.fontWeight};margin:0;color:${rv.c};display:${rv.tag ? 'inline' : 'none'}`; r.innerHTML = rv.tag;
     const nameRow = n.parentElement; if (nameRow) { nameRow.style.display = 'flex'; nameRow.style.alignItems = 'baseline'; }
     startCountdown();
     $('qt-cal-body').classList.toggle('hidden', !S.calOpen);
@@ -365,13 +365,39 @@
     set('qt-cd-d', r.dailyNext); set('qt-cd-w', r.weeklyNext); set('qt-cd-m', r.monthlyNext);
   }
 
-  /** When a reset falls, in both time zones: what you see when you point at a countdown. */
-  function resetTip(ms, day) {
-    const at = w => new Date(ms).toLocaleDateString('en-US', { ...zoneOf(w), ...day });
-    return 'Resets ' + [primaryZone(), otherZone()].map(w => `${at(w)}, ${clock(ms, w)} ${zoneAbbr(ms, w)}`).join(' / ');
+  /** The card you see when you point at a stat in the player card (or tap it): what is left, and the reset in both time zones. */
+  const TIPS = {};
+  function resetTip(c, label, ms) {
+    const left = c.all - c.done, zones = [primaryZone(), otherZone()];
+    const day = w => new Date(ms).toLocaleDateString('en-US', { ...zoneOf(w), weekday: 'short', month: 'short', day: 'numeric' });
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    return `<b class="qt-tip-h">${left ? `${left} ${label.toLowerCase()} quest${left === 1 ? '' : 's'} left` : `Every ${label.toLowerCase()} quest done`}</b>` +
+      (c.xp ? `<span class="qt-tip-xp">${fmt(c.xp)} XP still to earn</span>` : '') +
+      (ms ? `<span class="qt-tip-cap">Resets at</span><span class="qt-tip-when">${zones.map(w => `<i>${cap(zoneName(w))}</i><span>${day(w)}</span><b>${clock(ms, w)} <small>${zoneAbbr(ms, w)}</small></b>`).join('')}</span>` : '');
+  }
+  function showTip(el) {
+    let t = $('qt-tip');
+    if (!t) { t = document.createElement('div'); t.id = 'qt-tip'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+    if (!el || !TIPS[el.dataset.tipKey]) { t.classList.remove('on'); return; }
+    t.innerHTML = TIPS[el.dataset.tipKey];
+    const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, below = r.bottom + 10 + h < innerHeight;
+    t.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
+    t.style.top = Math.round(below ? r.bottom + 10 : r.top - 10 - h) + 'px';
+    t.classList.add('on');
+  }
+  function wireTips() {
+    const host = $('qt-totals'), at = e => e.target.closest?.('[data-tip-key]');
+    host.addEventListener('pointerover', e => showTip(at(e)));
+    host.addEventListener('pointerleave', () => showTip(null));
+    host.addEventListener('focusin', e => showTip(at(e)));
+    host.addEventListener('focusout', () => showTip(null));
+    document.addEventListener('pointerdown', e => { if (!host.contains(e.target)) showTip(null); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') showTip(null); });
+    addEventListener('scroll', () => showTip(null), { passive: true });
   }
 
   function startCountdown() {
+    if (!startCountdown.wired) { startCountdown.wired = true; wireTips(); }
     clearInterval(S.timer);
     const tick = () => {
       const now = Date.now(), r = S.data.resets;
@@ -390,12 +416,12 @@
     const q = S.data.quests.filter(x => !isHiddenQ(x) && !isCompOut(x));          // hidden quests, hidden games and excluded comp games don't count
     const nHidden = S.data.quests.filter(x => isHiddenQ(x) && !isCompOut(x)).length;
     const count = k => { const l = q.filter(x => x.kind === k); return { done: l.filter(x => x.status === 'done').length, all: l.length, xp: l.filter(x => x.status !== 'done').reduce((a, x) => a + x.xp, 0) }; };
-    const rs = S.data.resets, DAY = { weekday: 'short', month: 'short', day: 'numeric' };
-    const stat = (label, value, sub, tip = '', tone = '') => `<div class="qt-ps${tone}"${tip ? ` title="${tip}"` : ''}><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
-    const prog = (label, k, id, ms) => { const c = count(k); if (!c.all) return ''; return stat(label, `${c.done}<i> / ${c.all}</i>`, UI.resetTimers && ms ? `in <em id="${id}">${dur(ms - Date.now())}</em>` : '', `${c.all - c.done} left, ${fmt(c.xp)} XP.${ms ? ' ' + resetTip(ms, DAY) : ''}`, c.done === c.all ? ' done' : ''); };
+    const rs = S.data.resets;
+    const stat = (label, value, sub, tip = '', tone = '') => `<div class="qt-ps${tone}"${(TIPS[label] = tip) ? ` data-tip-key="${label}" tabindex="0" aria-describedby="qt-tip"` : ''}><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+    const prog = (label, k, id, ms) => { const c = count(k); if (!c.all) return ''; return stat(label, `${c.done}<i> / ${c.all}</i>`, UI.resetTimers && ms ? `in <em id="${id}">${dur(ms - Date.now())}</em>` : '', resetTip(c, label, ms), c.done === c.all ? ' done' : ''); };
     const st = getStreak();
     $('qt-totals').innerHTML = prog('Daily', 'daily', 'qt-cd-d', rs.dailyNext) + prog('Weekly', 'weekly', 'qt-cd-w', rs.weeklyNext) + prog('Monthly', 'monthly', 'qt-cd-m', rs.monthlyNext) +
-      stat('Streak', st ? `${st.current}<i> day${st.current === 1 ? '' : 's'}</i>` : '-', !st ? 'Loading...' : st.doneToday ? `Today counted ${TICK}` : st.current ? 'Quest today to keep it' : 'Quest today to start one', st && st.best ? `Longest: ${st.best} days` : '');
+      stat('Streak', st ? `${st.current}<i> day${st.current === 1 ? '' : 's'}</i>` : '-', !st ? 'Loading...' : st.doneToday ? `Today counted ${TICK}` : st.current ? 'Quest today to keep it' : 'Quest today to start one', st && st.best ? `<b class="qt-tip-h">Longest streak: ${st.best} day${st.best === 1 ? '' : 's'}</b>` : '');
   }
 
   // ---------- render: quest board ----------

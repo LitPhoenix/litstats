@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>
+  <script data-cfasync="false">
     // GitHub Pages has no server redirects: player links like /p/Name, /p/Name/quest, /ap/Name and /blitzstars/Name land here
     (function () {
       var p = location.pathname.replace(/\/+$/, ''), m, N = '([A-Za-z0-9_]{1,16})';
@@ -20,11 +20,9 @@
   <title>LitStats - Page not found</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script src="assets/js/lit-boot.js?v=27d5bdbd"></script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=8782e585">
+  <link rel="preload" as="style" href="assets/css/themes.css?v=53a047aa">
+  <script data-cfasync="false" src="assets/js/lit-boot.js?v=649036a0"></script>
+  <link rel="stylesheet" href="assets/css/global.css?v=0f017f0f">
   <style>
     .nf { max-width: 620px; margin: 0 auto; padding: 72px 20px 120px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
     .nf-code { margin: 0; font-family: var(--font-num, monospace); font-size: 13px; font-weight: 600; letter-spacing: .14em; color: var(--accent); }
@@ -33,14 +31,14 @@
     .nf form { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-top: 8px; }
     .nf input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--hair); background: var(--panel-glass); color: var(--text); font: inherit; font-size: 15px; box-shadow: var(--edge-hi); }
     .nf input:focus { outline: none; border-color: var(--accent); box-shadow: var(--edge-hi), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-    .nf button { height: 42px; padding: 0 18px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .nf button[type="submit"] { height: 42px; padding: 0 18px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     .nf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 10px; font-size: 14px; }
     .nf-links a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--hair); }
     .nf-links a:hover { color: var(--text); border-color: var(--accent); }
   </style>
 </head>
 <body>
-  <script src="assets/js/components.js?v=c2c8ab13"></script>
+  <script data-cfasync="false" src="assets/js/components.js?v=b730a16d"></script>
   <main class="nf">
     <p class="nf-code">404</p>
     <h1>That page doesn't exist</h1>
@@ -58,8 +56,8 @@
       <a href="megawalls">Mega Walls</a>
     </nav>
   </main>
-  <script src="assets/js/global.js?v=bc1dffeb"></script>
-  <script>
+  <script data-cfasync="false" src="assets/js/global.js?v=f9df4b86"></script>
+  <script data-cfasync="false">
     document.getElementById('nf-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('nf-name').value.trim();

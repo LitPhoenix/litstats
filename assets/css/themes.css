@@ -42,7 +42,7 @@ html.light-theme {
   --mc-black: #000000; --mc-dark-blue: #0000aa; --mc-dark-green: #00aa00; --mc-dark-aqua: #00aaaa;
   --mc-dark-red: #aa0000; --mc-dark-purple: #aa00aa; --mc-gold: #e09200; --mc-gray: #8f8f8f;
   --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #2dc23a; --mc-aqua: #1bbccc;
-  --mc-red: #ff5555; --mc-pink: #f04cf0; --mc-yellow: #c9a800; --mc-white: #c3c8d2;
+  --mc-red: #ff5555; --mc-pink: #f04cf0; --mc-yellow: #d1af00; --mc-white: #c3c8d2;
 }
 /* Anything painted in Minecraft white (a white rank +, a white Mega Walls class tag, YOUTUBE...) carries the colour as
    an inline style, so this catches all of them. */
@@ -314,10 +314,10 @@ body::after {
 
 /* Background: the theme artwork, blurred and veiled, a soft accent glow from the top,
    and a faint line grid that fades out away from the header. Static (no cursor effects). */
-html:not([data-theme]), html[data-theme="dark"] { --bg-img: url('../../img/lq-bg-embers.png');       --veil: 72%; }
-html[data-theme="light"]                        { --bg-img: url('../../img/lq-bg-embers-light.png'); --veil: 78%; }
-html[data-theme="cherry"]                       { --bg-img: url('../../img/lq-bg-cherry.png');       --veil: 76%; }
-html[data-theme="amethyst"]                     { --bg-img: url('../../img/lq-bg-amethyst.png');     --veil: 72%; }
+html:not([data-theme]), html[data-theme="dark"] { --bg-img: url('../../img/lq-bg-embers.webp');       --veil: 72%; }
+html[data-theme="light"]                        { --bg-img: url('../../img/lq-bg-embers-light.webp'); --veil: 78%; }
+html[data-theme="cherry"]                       { --bg-img: url('../../img/lq-bg-cherry.webp');       --veil: 76%; }
+html[data-theme="amethyst"]                     { --bg-img: url('../../img/lq-bg-amethyst.webp');     --veil: 72%; }
 html[data-theme="midnight"]                     { --bg-img: none;                                    --veil: 100%; }
 html[data-theme="light"], html[data-theme="cherry"] {
   --edge-hi: inset 0 1px 0 rgba(255,255,255,.7);

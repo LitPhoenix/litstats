@@ -17,6 +17,7 @@
 /* Loops seamlessly: every gradient starts and ends on the same colour and runs at 90deg, and the animation moves exactly
    one tile (background-size 200% -> position -200%), so the last frame matches the first. */
 @keyframes ls-flow { to { background-position: -200% 0; } }
+.ls-np.ls-still { animation-play-state: paused; }   /* off screen (lit-cosmetics.js): nothing to repaint */
 .ls-np-ember { background-image: linear-gradient(90deg, #ff8a3d, #ff4d1a, #ffc66b, #ff4d1a, #ff8a3d); }
 .ls-np-frost { background-image: linear-gradient(90deg, #8fe3ff, #e9fbff, #5aa7ff, #e9fbff, #8fe3ff); }
 .ls-np-blossom { background-image: linear-gradient(90deg, #ffb3d1, #fff0f6, #ff8fbe, #fff0f6, #ffb3d1); }
@@ -35,10 +36,12 @@ html.light-theme .ls-np-prism { filter: brightness(.8) saturate(1.4); }
 
 /* ---------------- badges: 16px pixel art next to the name, 24px on profile cards ---------------- */
 .ls-badges { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; vertical-align: middle; line-height: 0; white-space: nowrap; }
+.ls-line { min-width: 0; } .ls-line > .ls-badges { margin-left: 0; } .ls-line > :not(:last-child) { margin-right: 7px; }   /* a name in a table row with its badges, so they wrap together */
 .ls-badge { display: inline-block; width: 16px; height: 16px; flex: none; text-decoration: none !important; transition: transform .15s; }
 .ls-badge img { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
 a.ls-badge:hover, span.ls-badge:hover { transform: translateY(-1px); }
-.ls-badges.ls-big { gap: 6px; margin-left: 10px; }
+.ls-badges.ls-big { gap: 6px; margin-left: 7px; }
+.player-name-row > .ls-badges.ls-big { margin-left: 0; }   /* the row has its own gap */
 .ls-badges.ls-big .ls-badge { width: 24px; height: 24px; }
 html.light-theme .ls-badge img { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18)); }
 .ls-title { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ls-c, var(--text-3)); }
@@ -95,7 +98,10 @@ tr.ls-row > td:first-child, .ls-row:not(tr) { box-shadow: inset 2px 0 0 color-mi
 .ls-row:hover { --ls-tint: color-mix(in srgb, var(--ls-c, var(--accent)) 10%, transparent); }
 .ls-row:hover::after { opacity: .85; }
 /* numbers sit at the right-hand end, right on top of the scene: they get a quiet backing and the full text colour */
-.ls-row .val, tr.ls-row > td :is(.gain-pos, .gain-neg, .gain-zero, .gain-new) { background: color-mix(in srgb, var(--bg) 84%, transparent) !important; border-radius: 6px; padding: 2px 8px; }
+.ls-row .val, tr.ls-row > td :is(.gain-pos, .gain-neg, .gain-zero, .gain-new) { background: color-mix(in srgb, var(--bg) 84%, transparent) !important; padding: 2px 8px; }
+.ls-row .val { border-radius: 6px; }   /* a gain keeps the shape it has on every other row */
+/* the number the board is about: the same quiet backing. The minus margin keeps it in line with the rows above and below. */
+tr.ls-row .lb-num { display: inline-block; margin: -1px -8px -1px 0; padding: 1px 8px; border-radius: 20px; background: color-mix(in srgb, var(--bg) 84%, transparent); color: var(--text); text-shadow: none; }
 .ls-row .val { color: var(--text) !important; } .ls-row .val small { color: var(--text-2) !important; }
 tr.ls-row > td:not(:first-child) { text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg), 0 0 6px var(--bg), 0 0 8px var(--bg); }
 tr.ls-row > td:not(:first-child) :is(.rk-dim, small) { color: var(--text-2); }

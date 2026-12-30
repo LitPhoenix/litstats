@@ -292,9 +292,9 @@
   flex-direction: row; align-items: center; gap: 18px; padding: 16px 22px !important; margin: 0 auto 22px !important;
   width: 100% !important; max-width: 940px !important; overflow: hidden; isolation: isolate;
 }
-.pc-card .player-avatar { flex: none; width: auto; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+.pc-card .player-avatar { flex: none; width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
 .pc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.pc-card .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.pc-card .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
 .pc-card .player-name-row > * { min-width: 0; }
 #player-username-text { overflow-wrap: anywhere; }
 .pc-card .p-level-badge { font: 400 16px/1.2 var(--font-mc); white-space: nowrap; } .pc-card .p-level-badge * { font-family: inherit; }
@@ -307,7 +307,7 @@
 @media (max-width: 600px) {
   .pc-card.profile-card { gap: 12px; padding: 14px !important; }
   .pc-card .ls-card-plate { opacity: .32 !important; }      /* the text covers the whole card here */
-  .pc-card .player-avatar { height: 68px; align-self: flex-start; }
+  .pc-card .player-avatar { width: 68px; height: 68px; align-self: flex-start; }
   .pc-card .player-name-row { font-size: 1.15rem; }
   .pc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
   .pc-stat { padding: 0; border: 0; }

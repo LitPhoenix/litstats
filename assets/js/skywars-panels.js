@@ -50,7 +50,7 @@ window.SkyPanels = (() => {
     const kits = kitPrestiges(kitData), pres = kits.filter((x) => x.level), top = kits.find((x) => x.next && x.left);
     const el = document.getElementById('tab-stats');
     const art = window.angelTreeArt ? window.angelTreeArt(!!data) : '';
-    const door = K.door('descent', 'sky', 'img/skywars/opal.png', "Angel's Descent", tree ? `${tree.owned} of ${tree.total} unlocked, ${n(tree.opals)} ${tree.opals === 1 ? 'opal' : 'opals'} to spend` : 'Every unlock and the way to it', tree ? tree.owned / tree.total : undefined, art, 'Open the tree') + K.door('prestige', 'dark', 'img/skywars/enchantment_table.png', 'Kit prestiges', !data ? 'How far every kit is' : pres.length ? `${pres.length} ${pres.length === 1 ? 'kit' : 'kits'} prestiged, ${pres.filter((x) => !x.next).length} at VII` : top ? `Closest: ${K.esc(top.name)}, ${n(top.left)} XP to go` : 'No kit prestiged yet', undefined, '', 'See the kits');
+    const door = K.door('descent', 'sky', 'img/skywars/opal.png', "Angel's Descent", tree ? `${tree.owned} of ${tree.total} unlocked, ${n(tree.opals)} ${tree.opals === 1 ? 'opal' : 'opals'} to spend` : 'Every unlock and the way to it', tree ? tree.owned / tree.total : undefined, art, 'Open the tree') + K.door('prestige', 'dark', 'img/skywars/enchantment_table.png', 'Kit prestiges', !data ? 'How far every kit is' : pres.length ? `${pres.length} ${pres.length === 1 ? 'kit' : 'kits'} prestiged, ${pres.filter((x) => !x.next).length}\u00a0at\u00a0VII` : top ? `Closest: ${K.esc(top.name)}, ${n(top.left)} XP to go` : 'No kit prestiged yet', undefined, '', 'See the kits');
     if (!data) { el.innerHTML = `<div class="st-doors sk-doors">${door}</div>${K.empty('Search a player to see their SkyWars stats.', 'img/games/Skywars-64.png')}`; return; }
     const s = data.rawStats?.SkyWars || {}, wins = num(s.wins), losses = num(s.losses), games = wins + losses || 1;
     if (!wins && !losses) { el.innerHTML = `<div class="st-doors sk-doors">${door}</div>${K.empty('No SkyWars games yet.', 'img/games/Skywars-64.png')}`; return; }
@@ -58,18 +58,18 @@ window.SkyPanels = (() => {
     const rows = MODES.map(([k, name, sub]) => ({ name, sub, ...of(k) })).filter((r) => r.g || r.w), main = rows.filter((r) => !r.sub);
     const known = (kind, a, b) => (b ? K.good.cell(kind, a, b) : a ? { text: '<span title="The API does not say how often they lost here">-</span>', cls: 'r' } : { text: '0.00', cls: 'r good-low' });
     const kills = [['Melee', s.melee_kills], ['Void', s.void_kills], ['Bow', s.bow_kills], ['Mobs', s.mob_kills]].map(([name, v]) => ({ name, value: num(v) })).filter((x) => x.value).sort((a, b) => b.value - a.value), ks = kills.reduce((t, x) => t + x.value, 0);
-    const facts = [], add = (big, text) => facts.push([big, text]);
-    if (num(s.arrows_shot) > 50) add(share(num(s.arrows_hit), num(s.arrows_shot)), 'of arrows hit somebody');
-    if (num(s.chests_opened)) add((s.chests_opened / games).toFixed(1), 'chests opened in an average game');
-    if (num(s.fastest_win)) add(time(s.fastest_win), 'fastest win');
-    if (bowRecord(s)) add(`${n(bowRecord(s))} blocks`, 'longest bow kill');
-    if (num(s.highestKillstreak)) add(n(s.highestKillstreak), 'longest killstreak');
+    const facts = [], add = (big, text, item, part) => facts.push([big, text, `img/blitz/items/${item}.png`, part]);
+    if (num(s.arrows_shot) > 50) add(share(num(s.arrows_hit), num(s.arrows_shot)), 'of arrows hit somebody', 'arrow', s.arrows_hit / s.arrows_shot);
+    if (num(s.chests_opened)) add((s.chests_opened / games).toFixed(1), 'chests opened in an average game', 'chest');
+    if (num(s.fastest_win)) add(time(s.fastest_win), 'fastest win', 'Potion_of_Swiftness');
+    if (bowRecord(s)) add(n(bowRecord(s)), 'blocks, the longest bow kill', 'bow');
+    if (num(s.highestKillstreak)) add(n(s.highestKillstreak), 'longest killstreak', 'diamond_sword');
     const labs = Object.keys(s).map((k) => /^lab_win_(.+)_lab$/.exec(k)).filter(Boolean).map((m) => [m[1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).replace('Tnt', 'TNT').replace(' Vs ', ' vs '), num(s[m[0]])]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     const done = CHALLENGES.map(([k, name]) => [name, num(s['challenge_wins_' + k]), num(s['challenge_attempts_' + k])]).filter((c) => c[1]).sort((a, b) => b[1] - a[1]);
     el.innerHTML = `<div class="st-doors sk-doors">${door}</div>
       <div class="bw-panel" id="every-mode"><h2 class="bw-h">Every mode</h2>${K.table(['Mode', 'Games', 'Kills', 'Deaths', ['KDR', 'Kills per death'], 'Wins', ['WLR', 'Wins per loss']], rows.map((r) => [r.sub ? `<span class="st-sub">${r.name}</span>` : r.name, n(r.g), n(r.k), { text: n(r.d), cls: 't-bad' }, known('sw-kdr', r.k, r.d), n(r.w), known('sw-wlr', r.w, r.l)]))}</div>
       <div class="st-two">${K.tiles('Collection', [['Souls gathered', s.souls_gathered, 'soul'], ['Heads', data.angelsDescent?.heads, 'head'], ['Tokens', data.angelsDescent?.tokens, 'token'], ['Opals', tree?.opals, 'opal'], ['Potions brewed', data.angelsDescent?.potionsBrewed, 'potion']])}
-        ${K.tiles('In the game', [['Assists', s.assists, 'kill'], ['Deaths', s.deaths, 'bad'], ['Blocks placed', s.blocks_placed], ['Eggs thrown', s.egg_thrown], ['Pearls thrown', s.enderpearls_thrown], ['Time played', num(s.time_played) >= 3600 ? `${n(s.time_played / 3600)} hours` : '']])}</div>
+        ${K.tiles('In the game', [['Assists', s.assists, 'kill'], ['Deaths', s.deaths, 'bad'], ['Blocks placed', s.blocks_placed, 'plank'], ['Eggs thrown', s.egg_thrown, 'egg'], ['Pearls thrown', s.enderpearls_thrown, 'pearl'], ['Time played', num(s.time_played) >= 3600 ? `${n(s.time_played / 3600)} hours` : '', 'time']])}</div>
       ${K.facts(facts)}
       <div class="bw-half">
         ${wins ? K.panel('Wins by mode', K.bars(main.filter((r) => r.w).sort((a, b) => b.w - a.w).map((r) => ({ name: r.name, value: r.w, of: r.g, label: n(r.w), note: r.l ? share(r.w, r.g) : '', tip: `${r.name}: ${n(r.w)} wins in ${n(r.g)} games` }))), '<span>Bright is wins, faint is games played.</span>') : ''}

@@ -28,7 +28,8 @@ window.LitAPI = window.LitAPI || (() => {
     if (!s) throw fail('BAD_NAME', 'Enter a username.');
     if (!isUuid(s) && !/^[A-Za-z0-9_]{1,16}$/.test(s)) throw fail('BAD_NAME', 'That doesn\'t look like a Minecraft username.');
     let r;
-    try { r = await fetch(url('/api/player?' + (isUuid(s) ? 'uuid=' + clean(s) : 'name=' + encodeURIComponent(s)))); }
+    const ask = url('/api/player?' + (isUuid(s) ? 'uuid=' + clean(s) : 'name=' + encodeURIComponent(s)) + (window.litPart ? '&for=' + window.litPart : ''));   // a game page asks for its own part only (lit-boot.js)
+    try { r = await (window.litEarly?.(ask) || fetch(ask)); }   // lit-boot.js may have asked already
     catch (e) { throw fail('NETWORK', 'Could not reach LitStats. Check your connection.'); }
     const d = await r.json().catch(() => null);
     const code = d && d.code;
@@ -172,7 +173,7 @@ function formatRankText(rank, plusColour, monthlyRankColor) {
   else if (cleanRank.includes('++')) formatted = `MVP${plusSpan(plusName, '++')}`;
   else if (cleanRank.includes('+')) formatted = `${cleanRank.split('+')[0]}${plusSpan(plusName, '+')}`;
 
-  return `<span style="color:${baseColor}; font-weight:700;">[${formatted}]</span>`;
+  return `<span class="mc-rk" style="color:${baseColor}; font-weight:700;">[${formatted}]</span>`;
 }
 
 // Username colour that matches the rank (VIP green, MVP aqua, MVP++ gold...). '' for non-ranked players.

@@ -67,7 +67,7 @@ main {
 .player-name-row { 
   display: flex; 
   align-items: center; 
-  gap: 10px; 
+  gap: 6px 7px; 
   flex-wrap: wrap;
 }
 
@@ -791,7 +791,7 @@ body.density-compact .sleek-tag.price-tag.mc-tag { padding: 1px 6px; }
 
   .top-lookup-bar, .todo-header-row { flex-wrap: wrap; justify-content: center !important; }
   .top-lookup-bar { flex-wrap: wrap; gap: 12px; }
-  .search-group { max-width: none; }
+  .search-group { max-width: none; flex: 1 1 240px; min-width: 0; } .top-lookup-bar input { min-width: 0; }
   .pin-group { margin-left: 0; }
 }
 
@@ -1112,6 +1112,7 @@ body.density-list .custom-skin-badge img, body.density-compact .custom-skin-badg
   body.density-list .ach-card-footer { grid-column: 3; grid-row: 1 / span 2; }
   body.density-list .ach-percent, body.density-list .tier-notch-container, body.density-list .tier-chip { display: none !important; }
   body.density-list .ach-tip, body.density-list .ach-missing { grid-column: 2 / -1; }
+  body.density-list .ach-tip { grid-row: 4; } body.density-list .ach-missing { grid-row: 5; }   /* the bar has row 3 here */
 }
 
 /* ---- Multi-exclude: selected games are hidden, so show them as struck out ---- */
@@ -1763,7 +1764,7 @@ html[data-theme="cherry"] .filter-pill-btn.maxed-game-pill .filter-pill-stat {
 #cabinet-content .player-avatar { height: 96px; width: auto; flex: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transform: none; }
 body.density-list #cabinet-content .player-avatar, body.density-compact #cabinet-content .player-avatar { height: 80px; }
 #cabinet-content .player-info-container { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; flex: 1; min-width: 0; width: auto; }
-#cabinet-content .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; align-self: flex-start; justify-content: flex-start; }
+#cabinet-content .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; align-self: flex-start; justify-content: flex-start; }
 #cabinet-content .player-name-row h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 #cabinet-content .p-helm { display: none !important; }
 /* top-right corner: "Updated 3 min ago" next to Share (not under the name) */
@@ -1950,7 +1951,7 @@ input::placeholder { color: color-mix(in srgb, var(--text-2) 85%, transparent); 
 /* the LitStats loading gif sits in the middle of the achievement placeholders while data loads */
 #cabinet-content.is-loading .dashboard-grid::before {
   content: ''; position: absolute; left: 50%; top: 90px; width: 72px; height: 72px; transform: translateX(-50%); z-index: 1;
-  background: url('../../img/loading.gif') center / contain no-repeat; image-rendering: pixelated;
+  background: url('../../img/loading.webp') center / contain no-repeat; image-rendering: pixelated;
 }
 
 /* ---- List layout: one table (rows not split up) filled with the same colour as the cards and the game menu ---- */
@@ -2059,3 +2060,4 @@ body.density-list .ach-title { max-height: none; }
   html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list #col-challenge .ach-card { --prog: 104px; }
   html:is([data-theme="minecraft"], [data-font="minecraft"]) body.density-list .ach-desc { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
+@media (max-width: 1100px) { .todo-header-row { margin-top: 14px; } }   /* the games box sits right above it here */

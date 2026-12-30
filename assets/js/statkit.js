@@ -61,7 +61,8 @@ window.StatKit = (() => {
   const panel = (title, body, note) => `<div class="bw-panel"><h2 class="bw-h">${title}</h2>${note ? `<p class="bw-key">${note}</p>` : ''}${body}</div>`;
   /** Number tiles. items = [label, value, tone]; a zero or missing number is left out. Tones are the colours in statkit.css. */
   const tiles = (title, items) => { const x = items.filter((i) => (typeof i[1] === 'string' ? i[1] : num(i[1]))); return x.length ? panel(title, `<dl class="st-tiles">${x.map(([l, v, tone]) => `<div${tone ? ` class="t-${tone}"` : ''}><dt>${l}</dt><dd>${typeof v === 'string' ? v : n(v)}</dd></div>`).join('')}</dl>`) : ''; };
-  const facts = (list, title = 'Worth knowing') => (list.length ? `<div class="bw-panel"><h2 class="bw-h">${title}</h2><ul class="bw-facts">${list.map(([big, text]) => `<li><b>${big}</b><span>${text}</span></li>`).join('')}</ul></div>` : '');
+  /** Facts worth a look: [number, what it is, picture, part]. part = 0 to 1 draws a bar under it. */
+  const facts = (list, title = 'Worth knowing') => (list.length ? `<div class="bw-panel"><h2 class="bw-h">${title}</h2><ul class="bw-facts">${list.map(([big, text, icon, part]) => `<li><span class="bw-fic"><img src="${esc(icon)}" alt="" loading="lazy" width="30" height="30"></span><div><b>${big}</b><p>${text}</p></div>${part === undefined ? '' : `<i class="bw-bar" aria-hidden="true"><i style="width:${(Math.max(0, Math.min(1, part)) * 100).toFixed(1)}%"></i></i>`}</li>`).join('')}</ul></div>` : '');
   const empty = (text, icon) => `<div class="bw-panel bw-empty">${icon ? `<img src="${esc(icon)}" alt="" onerror="this.remove()">` : ''}<p>${text}</p></div>`;
   /** The unlock tree as a small picture, turned on its side. at(i) = 'own', 'next' or 'lock'. */
   function treeArt(cells, cols, at) {

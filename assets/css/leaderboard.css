@@ -214,6 +214,7 @@ tbody tr.country-row:hover {
 }
 
 .loading-msg, .error-msg { text-align: center; padding: 48px 24px; font-size: 14px; color: var(--text-3); }
+.loading-msg { min-height: 100vh; }   /* a list is on its way: keep its room, so the footer does not jump down when it lands */
 .error-msg { color: var(--red); }
 .hidden { display: none !important; }
 .sentinel-row td { text-align: center; padding: 24px !important; color: var(--text-3); font-size: 13px; font-weight: 500; border: none; }
@@ -241,11 +242,26 @@ tbody tr.country-row:hover {
     background: linear-gradient(to right, var(--surface) 30%, transparent), linear-gradient(to left, var(--surface) 30%, transparent) 100% 0, radial-gradient(farthest-side at 0 50%, rgba(0,0,0,0.1), transparent), radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,0.1), transparent) 100% 0, var(--surface);
     background-repeat: no-repeat; background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%, 100% 100%; background-attachment: local, local, scroll, scroll, scroll;
   }
-  .country-name { display: none; }
-  table { min-width: 500px; }
   .player-avatar { width: 24px; height: 24px; }
-  td, thead th { padding: 9px 10px; }
+  td, thead th { padding: 9px 6px; }
+  /* The number the board is about always fits: the country is its flag, the month's gain sits under the number, and a
+     long name takes a second line instead of pushing everything off the screen. */
+  #players-table { table-layout: auto !important; }
+  #players-table .country-name, #players-table .guild-tag, #players-table td:nth-child(5) > * { display: none; }
+  #players-table :is(th, td:not([colspan])):nth-child(5) { width: 1px !important; padding: 0 !important; font-size: 0; overflow: hidden; }
+  #players-table th:nth-child(1) { width: 50px !important; } #players-table th:nth-child(2) { width: auto !important; }
+  #players-table th:nth-child(3) { width: 32px !important; font-size: 0; } #players-table th:nth-child(4) { width: 84px !important; padding-right: 12px; }
+  #players-table td.ap-cell { padding-right: 12px; }
+  #players-table .player-cell { min-width: 0; } #players-table .player-name { min-width: 0; overflow-wrap: anywhere; }
+  .lb-gain { display: block; margin-top: 2px; font-size: 11px; line-height: 1.2; }
+  .lb-gain .gain-zero { display: none; }
+  #countries-table th:nth-child(1) { width: 34px !important; } #countries-table th:nth-child(2) { width: auto !important; }
+  #countries-table th:nth-child(3) { width: 72px !important; } #countries-table th:nth-child(4) { width: 34% !important; } #countries-table th:nth-child(5) { width: 22px !important; }
+  #countries-table :is(th, td:not([colspan])):nth-child(4) { padding-left: 8px !important; }
+  #countries-table td:nth-child(5) { padding-right: 6px !important; }
+  #countries-table .country-name { min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
 }
+@media (min-width: 641px) { .lb-gain { display: none; } }
 
 /* LIGHT MODE: Clean Expansion Box Override */
 html.light-theme .expanded-row, 

@@ -46,7 +46,8 @@
   async function loadMap(force) {
     if (!force) { try { const c = JSON.parse(sessionStorage.getItem(CACHE_KEY)); if (c && Date.now() - c.t < CACHE_MS) { DEFS = c.defs || {}; return c.players || {}; } } catch (e) {} }
     try {
-      const r = await fetch(API + '/api/cosmetics'); if (!r.ok) return {};
+      const asked = window.litLooks; window.litLooks = null;             // lit-boot.js may have asked already
+      const r = await (asked || fetch(API + '/api/cosmetics')); if (!r.ok) return {};
       const d = await r.json(), players = d.players || {};
       DEFS = d.defs || {};
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), players, defs: DEFS })); } catch (e) {}
@@ -55,10 +56,12 @@
   }
   function loadCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=f801b0ed'; document.head.appendChild(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/cosmetics.css?v=6057da68'; document.head.appendChild(l);
   }
 
   const accentOf = (look) => look.ac || TIER_C[look.tier] || 'var(--accent)';
+  // Flowing name colours repaint many times a second, so they only run while the name is on screen.
+  const seen = window.IntersectionObserver && new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ls-still', !e.isIntersecting)), { rootMargin: '60px' });
   function badgeTip(id, look) {
     const [name, , kind] = DEFS[id] || [id];
     if (id === 'b-legend') return 'Phoenix member';
@@ -93,7 +96,7 @@
   }
   const BADGES = new WeakMap();      // name element -> the badge strip put after it (a guild tag can land in between)
   function undecorate(el) {
-    dropClasses(el, /^ls-(np|font)(-|$)/);
+    dropClasses(el, /^ls-(np|font|still)(-|$)/); if (seen) seen.unobserve(el);
     if (/ name style · LitStats /.test(el.title || '')) el.removeAttribute('title');
     BADGES.get(el)?.remove(); BADGES.delete(el);
     const host = el.closest('.player-name-row') || el.parentElement;
@@ -108,7 +111,13 @@
     delete el.dataset.cosDone; delete el.dataset.cosTier;
   }
 
-  function decorate(el, uuidArg) {
+  // What a name's surroundings look like, asked for all names before the first one is changed (scan): asking in between
+  // would lay the page out again for every name.
+  function around(el) {
+    const row = el.closest('tr, [data-cos-row]'), scope = row || el.parentElement, head = scope && scope.querySelector(HEAD_IMG);
+    return { flex: !!el.closest('tr, .sub-player') && /flex/.test(getComputedStyle(el.parentElement).display), wide: !!head && head.clientWidth > 56 };
+  }
+  function decorate(el, uuidArg, seenBefore) {
     const uuid = clean(uuidArg || el.dataset.cos || el.dataset.ident);
     const look = MAP[uuid];
     const sig = look ? JSON.stringify(look) : '-';
@@ -118,12 +127,20 @@
     const profile = el.hasAttribute('data-cos-profile');
     if (profile) cleanCard(el.closest('.profile-card'));      // the page may have written a new name element into a card another player had dressed up
     if (!look) return;
+    const at = seenBefore || (profile ? {} : around(el));
     el.dataset.cosTier = look.tier || 'patron';
-    if (look.np) el.classList.add('ls-np', 'ls-' + look.np);
+    if (look.np) { el.classList.add('ls-np', 'ls-' + look.np); if (seen) seen.observe(el); }
     if (look.font) el.classList.add('ls-' + look.font);
     if (look.np && NP_NAME[look.np] && !el.title) el.title = `${NP_NAME[look.np]} name style · LitStats ${TIER_NAME[look.tier] || 'supporter'}`;
     const strip = badgesHTML(look, profile);
-    if (strip) { el.insertAdjacentHTML('afterend', strip); BADGES.set(el, el.nextElementSibling); }
+    // In a table row the picture, name and badges are laid out side by side. A long name that takes two lines keeps its full
+    // width there, which left the badges hanging far to the right: together in one box they follow the last word instead.
+    if (strip && !profile && !el.parentElement.matches('.ls-line') && at.flex) {
+      const line = document.createElement('span'); line.className = 'ls-line';
+      el.replaceWith(line); line.append(el);
+    }
+    // the guild tag belongs to the name, so the badges come after it
+    if (strip) { const next = el.nextElementSibling, last = next && next.matches('.guild-tag, .rk-guild, #mw-guild, #pl-guild') ? next : el; last.insertAdjacentHTML('afterend', strip); BADGES.set(el, last.nextElementSibling); }
     const c = accentOf(look);
     if (profile) {
       const host = el.closest('.player-name-row') || el.parentElement;
@@ -148,24 +165,30 @@
       const scope = row || el.parentElement;
       const head = scope && scope.querySelector(HEAD_IMG);
       // big busts get the outline that follows the image's shape; decided by class too, because an image that hasn't loaded yet measures 0 wide
-      if (head && look.fr) head.classList.add('ls-fr', 'ls-' + look.fr, ...(head.clientWidth > 56 || head.matches('.ar-av') ? ['ls-fr-big'] : []));
+      if (head && look.fr) head.classList.add('ls-fr', 'ls-' + look.fr, ...(at.wide || head.matches('.ar-av') ? ['ls-fr-big'] : []));
     }
   }
 
   const SEL = '[data-cos], [data-ident]';
   function scan(root) {
     if (!ready || !Object.keys(MAP).length) return;
-    (root || document).querySelectorAll(SEL).forEach((el) => decorate(el));
+    const els = [...(root || document).querySelectorAll(SEL)].filter((el) => el.dataset.cosDone || MAP[clean(el.dataset.cos || el.dataset.ident)]);
+    const ats = els.map((el) => (el.dataset.cosDone || el.hasAttribute('data-cos-profile') ? null : around(el)));
+    els.forEach((el, i) => decorate(el, null, ats[i]));
   }
   let pending = 0;
   function schedule() { if (pending) return; pending = setTimeout(() => { pending = 0; scan(); }, 120); }
 
   async function start() {
+    loadCss();                                       // side by side with the names: arriving after them it would restyle a full page
     MAP = await loadMap();
     ready = true;
-    if (!Object.keys(MAP).length) return;            // nobody to decorate: no CSS, no observer
-    loadCss(); scan();
-    new MutationObserver((muts) => { for (const m of muts) if (m.type === 'attributes' || m.addedNodes.length) { schedule(); break; } })
+    if (!Object.keys(MAP).length) return;            // nobody to decorate: no observer
+    scan();
+    new MutationObserver((muts) => {
+      // the name on a player card gets its badges before it is drawn, so the card doesn't grow a moment later
+      if (muts.some((m) => m.type === 'attributes' && m.target.hasAttribute('data-cos-profile'))) return scan();
+      for (const m of muts) if (m.type === 'attributes' || m.addedNodes.length) { schedule(); break; } })
       .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-cos', 'data-ident'] });   // the same name element can be given another player
   }
 
@@ -227,7 +250,7 @@
     api: API,
   };
 
-  // after first paint, off the critical path
-  const go = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
+  // after first paint, off the critical path. With a player on the way (lit-boot.js) at once, so the card has its looks from the start
+  const go = () => (window.litEarly ? start() : window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

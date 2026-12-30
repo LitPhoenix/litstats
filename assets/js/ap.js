@@ -144,7 +144,7 @@ function renderNextPlayersBatch() {
           </div>
         </td>
         <td><div class="flag-cell">${getFlagHTML(p.country)}<span class="country-name">${p.country}</span></div></td>
-        <td class="ap-cell" style="text-align: right;">${typeof tabNum === 'function' ? tabNum(p.current_ap) : fmt(p.current_ap)}</td>
+        <td class="ap-cell" style="text-align: right;"><span class="lb-num">${typeof tabNum === 'function' ? tabNum(p.current_ap) : fmt(p.current_ap)}</span><small class="lb-gain">${gainHTML}</small></td>
         <td style="text-align: right;">${gainHTML}</td>
     `;
     fragment.appendChild(tr);
@@ -412,7 +412,5 @@ const scrollObserver = new IntersectionObserver((entries) => {
 }, { rootMargin: '800px' });
 scrollObserver.observe(document.getElementById('players-sentinel')); scrollObserver.observe(document.getElementById('countries-sentinel'));
 
-const sparkObserver = new ResizeObserver(entries => { entries.forEach(entry => { const height = entry.contentRect.height; entry.target.style.setProperty('--spark-speed', `${Math.max(2.5, height / 100)}s`); }); });
-document.querySelectorAll('.table-wrap').forEach(wrap => sparkObserver.observe(wrap));
 
 loadData();

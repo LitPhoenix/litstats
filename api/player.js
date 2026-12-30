@@ -4,6 +4,7 @@ try { ({ registerPlayer } = require('./_maxgames_registry')); } catch (e) { /* r
 
 const { guard } = require('./_lib/guard');
 const { resolveUuid, rememberPlayer, cleanUuid } = require('./_lib/players');
+const parts = require('./_lib/playerparts');
 
 let cachedTemplate = null;
 let templateFetchTime = 0;
@@ -331,6 +332,8 @@ module.exports = async (req, res) => {
     }
   }
   if (!targetUuid) return res.status(400).json({ error: "Missing UUID or Name" });
+  const known = parts.recent(targetUuid);                              // asked a moment ago, for another page
+  if (known) return res.status(200).json(parts.only(known, req.query.for));
 
   const API_KEY = require('./_lib/hypixelkey').key();
   if (!API_KEY) return res.status(500).json({ error: "Server missing API Key" });
@@ -939,7 +942,8 @@ module.exports = async (req, res) => {
       if (outcome && outcome.timeout) console.error('redis writes timed out');
       else if (Array.isArray(outcome)) outcome.filter(o => o.status === 'rejected').forEach(o => console.error('redis write:', o.reason && o.reason.message));
     } catch (e) {}
-    return res.status(200).json(responseData);
+    parts.remember(responseData);
+    return res.status(200).json(parts.only(responseData, req.query.for));   // &for=bedwars: only what that page needs
 
   } catch (error) {
     console.error('player handler failed:', error && error.stack || error);

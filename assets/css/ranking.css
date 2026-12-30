@@ -59,6 +59,14 @@ tr.player-row:hover .rk-name-link { text-decoration: underline; text-underline-o
 .rk-scroll { overflow-x: clip; }
 @media (max-width: 900px) { .rk-scroll { overflow-x: auto; } }
 .rk-scroll table { width: 100%; min-width: 640px; }
+@media (max-width: 640px) {   /* rank, player and score fit the screen; the other columns are a swipe away */
+  .rk-scroll:has(#bd-thead) table { min-width: 100%; }
+  #bd-thead th:first-child { width: 40px !important; }
+  .rk-scroll:has(#bd-thead) .rk-who { width: calc(100vw - 182px); gap: 8px; }
+  .rk-scroll:has(#bd-thead) .rk-who .player-avatar { width: 24px; height: 24px; flex: none; }
+  .rk-scroll:has(#bd-thead) .rk-who .rk-guild, .rk-scroll:has(#bd-thead) .rk-who .guild-tag { display: none; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) .rk-tabs .tab-btn { padding-left: 14px; padding-right: 14px; }
+}
 th.r, td.r { text-align: right; }
 th[data-key], th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
 th[data-key]:hover, th[data-sort]:hover { color: var(--text); }
@@ -446,7 +454,7 @@ tr.rk-fold.open .rk-fold-chev { transform: rotate(90deg); }
 .rk-hero .player-avatar { height: 104px; width: auto; object-fit: contain; background: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transform: none; }
 .rk-hero .player-avatar:hover { transform: none; }
 .rk-hero-id { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.rk-hero .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.rk-hero .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; }
 .rk-hero h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.1; letter-spacing: -.02em; }
 .rk-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
 .rk-tile { display: flex; flex-direction: column; gap: 2px; min-width: 120px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, transparent); }

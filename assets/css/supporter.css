@@ -92,7 +92,7 @@ main.sp {
 /* recently (real purchases) */
 .sp-ticker { display: flex; align-items: center; gap: 22px; padding: 10px 16px; white-space: nowrap;
   border-radius: 12px; border: 1px solid var(--hair); background: var(--sp-card); font-size: 13px; color: var(--text-2); }
-.sp-ticks { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 20px 22px; height: 20px; overflow: hidden; }   /* what does not fit on the one line wraps out of sight */
+.sp-ticks { flex: 1; min-width: 0; display: flex; gap: 22px; margin-right: -16px; overflow: hidden; overflow: clip; } .sp-tick { flex: none; }   /* one line, cut off at the edge of the bar. It can't be scrolled. */
 .sp-ticker-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
 .sp-ticker-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .sp-tick { display: inline-flex; align-items: center; gap: 7px; }

@@ -10,6 +10,10 @@
   const titleCase = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
   const n0 = v => v == null ? '—' : Math.round(v).toLocaleString();
   const ratio = (a, b) => (b ? a / b : a).toFixed(2);
+  /* FKDR and win/loss colours: above which value it is white, yellow, red, dark red. Not above the first: grey. */
+  const GOOD = { fkdr: [1, 2, 4, 8], wlr: [.33, .5, .85, 1.2] };
+  const goodCls = (kind, v) => ['good-low', 'good-0', 'good-1', 'good-2', 'good-3'][GOOD[kind].filter(x => v > x).length];
+  const good = (kind, a, b) => `<span class="${goodCls(kind, (a || 0) / (b || 1))}">${ratio(a || 0, b || 0)}</span>`;
   const ROM = ['—', 'I', 'II', 'III', 'IV', 'V'];
   const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -195,8 +199,8 @@
     const S = MW?.stats;
     $('#ov-tiles').innerHTML = !S ? '<p class="mw-empty">Look up a player to see their Mega Walls stats.</p>' : [
       tile('Mythic favor', n0(S.mythic_favor), '', 'mw-mf-tile'), tile('Games played', n0(S.games_played), '', 'mw-hide-sm'),
-      tile('Wins', n0(S.wins), `W/L ${ratio(S.wins, S.losses)}`), tile('Kills', n0(S.kills), `K/D ${ratio(S.kills, S.deaths)}`),
-      tile('Final kills', n0(S.final_kills), `FKDR ${ratio(S.final_kills, S.final_deaths)}`), tile('Final assists', n0(S.final_assists), '', 'mw-hide-sm'),
+      tile('Wins', n0(S.wins), `W/L ${good('wlr', S.wins, S.losses)}`), tile('Kills', n0(S.kills), `K/D ${ratio(S.kills, S.deaths)}`),
+      tile('Final kills', n0(S.final_kills), `FKDR ${good('fkdr', S.final_kills, S.final_deaths)}`), tile('Final assists', n0(S.final_assists), '', 'mw-hide-sm'),
       tile('Wither damage', n0(S.wither_damage), '', 'mw-hide-sm')
     ].join('');
     $('#ov-filter').innerHTML = [['all', 'All'], ['Default', 'Default'], ['Regular', 'Regular'], ['Mythic', 'Mythic'], ['prestiged', 'Prestiged']].map(([k, l]) => `<button type="button" class="mw-chipbtn" data-f="${k}" aria-pressed="${ovFilter === k}">${l}</button>`).join('');
@@ -206,7 +210,7 @@
     rows = rows.filter(r => ovFilter === 'all' || r.type === ovFilter || (ovFilter === 'prestiged' && r.prestige > 0));
     rows.sort((a, b) => ovSort.k === 'name' ? a.c.localeCompare(b.c) * ovSort.d : ((b[ovSort.k] ?? -1) - (a[ovSort.k] ?? -1)) * -ovSort.d);
     $('#ov-table').innerHTML = `<thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" ${ovSort.k === k ? `aria-sort="${ovSort.d < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-c="${r.c}"><td><span class="mw-cn">${face(equipped(r.c))}${icon(r.c)}${r.c}${tagHtml(r.c)}</span></td>
-      <td>${r.prestige ? prPill(r.prestige) : '<span class="mw-muted">—</span>'}</td><td>${n0(r.cp)}</td><td title="${esc(levelTitle(CD[r.c]?.lv, r.c))}">${r.up == null ? '<span class="mw-muted">—</span>' : `<span class="mw-uplv${r.up >= 5 ? ' max' : ''}">${lvLabel(r.up)}</span>`}</td><td>${n0(r.games)}</td><td>${n0(r.fk)}</td><td>${r.fkdr == null ? '—' : r.fkdr.toFixed(2)}</td><td>${n0(r.wins)}</td><td>${r.wl == null ? '—' : r.wl.toFixed(2)}</td><td>${n0(r.kills)}</td><td>${r.kd == null ? '—' : r.kd.toFixed(2)}</td></tr>`).join('')}</tbody>`;
+      <td>${r.prestige ? prPill(r.prestige) : '<span class="mw-muted">—</span>'}</td><td>${n0(r.cp)}</td><td title="${esc(levelTitle(CD[r.c]?.lv, r.c))}">${r.up == null ? '<span class="mw-muted">—</span>' : `<span class="mw-uplv${r.up >= 5 ? ' max' : ''}">${lvLabel(r.up)}</span>`}</td><td>${n0(r.games)}</td><td>${n0(r.fk)}</td><td>${r.fkdr == null ? '—' : good('fkdr', r.fk, CD[r.c].pc.final_deaths)}</td><td>${n0(r.wins)}</td><td>${r.wl == null ? '—' : good('wlr', r.wins, CD[r.c].pc.losses)}</td><td>${n0(r.kills)}</td><td>${r.kd == null ? '—' : r.kd.toFixed(2)}</td></tr>`).join('')}</tbody>`;
   }
   $('#ov-filter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { ovFilter = b.dataset.f; renderOverview(); } });
   $('#ov-table').addEventListener('click', e => {
@@ -350,13 +354,13 @@
     const rt = (a, b) => has(a) && (a || b) ? ratio(a || 0, b || 0) : null;
     const fired = g('arrows_fired'), hit = g('arrows_hit');
     const groups = [
-      ['Games', [['Wins', pc.wins], ['Losses', pc.losses], ['W/L', rt(pc.wins, pc.losses)], ['Games played', pc.games_played], ['Time played', has(g('time_played')) ? hrs(g('time_played')) : null]]],
+      ['Games', [['Wins', pc.wins], ['Losses', pc.losses], ['W/L', rt(pc.wins, pc.losses), '', goodCls('wlr', (pc.wins || 0) / (pc.losses || 1))], ['Games played', pc.games_played], ['Time played', has(g('time_played')) ? hrs(g('time_played')) : null]]],
       ['Combat', [['Kills', pc.kills], ['Deaths', pc.deaths], ['K/D', rt(pc.kills, pc.deaths)], ['Assists', pc.assists]]],
-      ['Finals', [['Final kills', pc.final_kills], ['Final deaths', pc.final_deaths], ['FKDR', rt(pc.final_kills, pc.final_deaths)], ['Final assists', pc.final_assists]]],
+      ['Finals', [['Final kills', pc.final_kills], ['Final deaths', pc.final_deaths], ['FKDR', rt(pc.final_kills, pc.final_deaths), '', goodCls('fkdr', (pc.final_kills || 0) / (pc.final_deaths || 1))], ['Final assists', pc.final_assists]]],
       ['Wither and walls', [['Wither damage', g('wither_damage')], ['Defender kills', g('defender_kills')], ['Arrow accuracy', fired ? (hit || 0) / fired * 100 : null, fired ? `${n0(hit)} of ${n0(fired)}` : ''], ['Health healed', g('amount_healed')]]],
       ['Around the map', [['Blocks placed', g('blocks_placed')], ['Blocks broken', g('blocks_broken')], ['Treasures found', g('treasures_found')], ['Distance walked', has(g('meters_walked')) ? km(g('meters_walked')) : null]]]
     ];
-    const cell = ([l, v, sub]) => `<div><span>${l}</span><b${/^(Losses|Deaths|Final deaths)$/.test(l) ? ' class="mw-bad"' : ''}>${typeof v === 'number' ? (l === 'Arrow accuracy' ? v.toFixed(1) + '%' : n0(v)) : esc(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const cell = ([l, v, sub, tone]) => `<div><span>${l}</span><b${/^(Losses|Deaths|Final deaths)$/.test(l) ? ' class="mw-bad"' : tone ? ` class="${tone}"` : ''}>${typeof v === 'number' ? (l === 'Arrow accuracy' ? v.toFixed(1) + '%' : n0(v)) : esc(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     // the groups side by side (Games, Combat, Finals, Wither and walls), each a small grid of cells
     const html = groups.map(([h, rows]) => { const ok = rows.filter(x => has(x[1])); return ok.length ? `<section class="mw-cs-g" style="--n:${ok.length}"><h3>${h}</h3><div class="mw-cstats">${ok.map(cell).join('')}</div></section>` : ''; }).join('');
     return html ? `<div class="mw-cs-row">${html}</div>` : '<p class="mw-muted">No stats on this class yet.</p>';
@@ -390,7 +394,7 @@
     const tg = tagOf(c), tagName = MW_TAG_ABBR[c] || c.slice(0, 3).toUpperCase(), tagOk = t => d && p >= 4 && d.cp != null && d.cp >= t[1], tagCur = tg?.t || MW_TAGS[0];
     $('#cl-main').innerHTML = `
       <div class="mw-panel mw-chead"><button type="button" class="mw-back" data-go="home" aria-label="Back to the collection" title="Back to the collection (Esc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${face(eq)}<div class="grow"><h2>${icon(c)}${c}</h2><div class="mw-sub"><span class="mw-badge mw-type-${(k.type || 'class').toLowerCase()}">${k.type || 'Class'}</span>${d ? `${p ? prPill(p, ' mw-prs-lg') : '<span>No prestige</span>'}${tagHtml(c)}${classLevel(d.lv) ? `<span title="${esc(levelTitle(d.lv, c))}">Upgrades <span class="mw-uplv${classLevel(d.lv) >= 5 ? ' max' : ''}">${lvLabel(classLevel(d.lv))}</span></span>` : ''}` : '<span>Look up a player to see their upgrades</span>'}</div></div>
-        ${d ? `<div class="mw-mini">${stat('FKDR', ratio(pc.final_kills || 0, pc.final_deaths || 0))}${stat('WLR', ratio(pc.wins || 0, pc.losses || 0))}${stat('Class points', `<span class="mw-cp">${n0(d.cp)}</span>`)}${stat('Wins', n0(pc.wins))}${stat('Games', n0(pc.games_played))}</div>` : ''}
+        ${d ? `<div class="mw-mini">${stat('FKDR', good('fkdr', pc.final_kills, pc.final_deaths))}${stat('WLR', good('wlr', pc.wins, pc.losses))}${stat('Class points', `<span class="mw-cp">${n0(d.cp)}</span>`)}${stat('Wins', n0(pc.wins))}${stat('Games', n0(pc.games_played))}</div>` : ''}
         <button class="settings-btn" type="button" data-go="skins">View skins in 3D</button></div>
       <div class="mw-panel"><div class="mw-panel-bar"><h2>Kit &amp; upgrades</h2>${d ? '' : '<span class="mw-muted">Not loaded</span>'}</div>
         ${skill('kit', '', SI.kit && SI.kit.desc)}${skill('ability', k.ability, SI.ability && SI.ability.desc)}${skill('p1', k.p1, SI.p1 && SI.p1.desc)}${skill('p2', k.p2, SI.p2 && SI.p2.desc)}${skill('gt', k.gt, SI.gt && SI.gt.desc)}${ecRow(c)}${energyRows(c)}${kitRow(c)}</div>
@@ -525,7 +529,7 @@
       $('#mw-st-tags').innerHTML = tagHtml(c); $('#mw-st-class').textContent = c;
       const pips = $('#mw-pips'); pips.innerHTML = p ? `${'<i class="on"></i>'.repeat(p)}${'<i></i>'.repeat(5 - p)}<span>${ROM[p]}</span>` : ''; pips.title = p ? 'Prestige ' + ROM[p] : '';
       const list = BY[c], got = MW ? list.filter(have).length : 0, pc = CD[c]?.pc || {};
-      $('#mw-tip-stats').innerHTML = MW ? [['Wins', n0(pc.wins)], ['Finals', n0(pc.final_kills)], ['FKDR', pc.final_kills != null ? ratio(pc.final_kills || 0, pc.final_deaths || 0) : '—']].map(([l, v]) => `<span>${l} <b>${v}</b></span>`).join('<em> · </em>') : `${list.length} skins`;
+      $('#mw-tip-stats').innerHTML = MW ? [['Wins', n0(pc.wins)], ['Finals', n0(pc.final_kills)], ['FKDR', pc.final_kills != null ? good('fkdr', pc.final_kills, pc.final_deaths) : '—']].map(([l, v]) => `<span>${l} <b>${v}</b></span>`).join('<em> · </em>') : `${list.length} skins`;
       $('#mw-tip-meter').title = MW ? `${got} of ${list.length} skins unlocked` : '';
       $('#mw-tip-meter').style.width = MW ? (got / list.length * 100).toFixed(1) + '%' : '0';
       const cr = $('#mw-crest'); cr.dataset.pr = p; cr.style.setProperty('--rar', RAR[p]);
@@ -1121,7 +1125,7 @@
     name = name.trim(); if (!name) return; status('Loading…'); $('#mw-hero').classList.add('loading');
     try {
       const q = isUuid(name) ? 'uuid=' + encodeURIComponent(name.replace(/-/g, '')) : 'name=' + encodeURIComponent(name);
-      const r = await fetch(`${api()}/api/player?${q}`);
+      const ask = `${api()}/api/player?${q}${window.litPart ? '&for=' + window.litPart : ''}`, r = await (window.litEarly?.(ask) || fetch(ask));   // lit-boot.js may have asked already
       if (r.status === 404) throw new Error('Player not found'); if (!r.ok) throw new Error('Could not load stats (' + r.status + ')');
       const data = await r.json(); if (data.error) throw new Error(data.error);
       player = data; MW = data.megaWalls || null; hover = pinned = null; skBuilt = false;
@@ -1132,7 +1136,7 @@
       history.replaceState(null, '', '?' + (DEBUG ? 'debug&' : '') + 'player=' + encodeURIComponent(data.username || name) + location.hash);
       show(tab); window.LitSFX?.play?.('xp');
     } catch (e) { status(e.message, true); }
-    finally { $('#mw-hero').classList.remove('loading'); }
+    finally { $('#mw-hero').classList.remove('loading'); window.hideLoader?.(); }
   }
   $('#mw-form').addEventListener('submit', e => { e.preventDefault(); lookup($('#mw-user').value); });
   $('#mw-clear').addEventListener('click', () => { const i = $('#mw-user'); i.value = ''; i.focus(); });
@@ -1174,7 +1178,7 @@
     const tierP = pres >= 50 ? 3 : pres >= 25 ? 2 : pres >= 15 ? 1 : 0, tierS = skins >= 300 ? 3 : skins >= 200 ? 2 : skins >= 100 ? 1 : 0;
     const gold = (t, html) => t ? `<span class="mw-ms mw-ms-${t}">${html}</span>` : html;
     $('#mw-hero-stats').innerHTML = heroStat('Class points', `<span class="mw-cp">${n0(cp)}</span>`) + heroStat('Skins', gold(tierS, `${skins}<i> / ${ALL.size}</i>`))
-      + heroStat('FKDR', ratio(S.final_kills || 0, S.final_deaths || 0)) + heroStat('Prestiges', gold(tierP, `${pres}<i> / ${maxP}</i>`)) + heroStat('Coins', `<span class="mw-coin">${n0(S.coins)}</span>`)
+      + heroStat('FKDR', good('fkdr', S.final_kills, S.final_deaths)) + heroStat('Prestiges', gold(tierP, `${pres}<i> / ${maxP}</i>`)) + heroStat('Coins', `<span class="mw-coin">${n0(S.coins)}</span>`)
       + heroStat('Bonus base coins', `<span class="mw-coin" title="+1 for each Prestige IV class, +3 for each Prestige V class">+${n0(CLASSES.reduce((a, c) => a + mwBaseCoins(CD[c]?.prestige), 0))}</span>`);
     const pct = pres / maxP * 100;
     $('#mw-hero-foot').hidden = false;

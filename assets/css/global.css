@@ -1,4 +1,4 @@
-@import url('themes.css?v=268e24ef');
+@import url('themes.css?v=53a047aa');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -7,9 +7,13 @@
    switching off weight synthesis site-wide keeps it crisp everywhere (DM Sans and Geist Mono have real bold faces). */
 html { font-synthesis: style small-caps; }
 
+/* The site font, served from here (OFL, assets/fonts/DMSans-LICENSE.txt): no wait for another site before the first text. */
+@font-face { font-family: 'DM Sans'; src: url('../fonts/DMSans-latin.woff2') format('woff2'); font-weight: 300 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Sans'; src: url('../fonts/DMSans-latin-ext.woff2') format('woff2'); font-weight: 300 700; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 @font-face {
   font-family: 'Minecraft';
-  src: url('../fonts/Minecraft.ttf') format('truetype');
+  src: url('../fonts/Minecraft.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -19,29 +23,34 @@ html { font-synthesis: style small-caps; }
    so bold digits are drawn by the font instead of being faked by the browser. */
 @font-face {
   font-family: 'Geist Mono';
-  src: url('../fonts/GeistMono-Variable.woff2') format('woff2');
+  src: url('../fonts/GeistMono-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+221E, U+2248, U+2264-2265, U+25B2, U+25B6, U+25BC, U+25C0, U+2605-2606, U+2713-2717;
 }
+/* everything else the font has, fetched only by a page that shows one of these */
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0250-1FFF, U+2070-20AB, U+20AD-2121, U+2123-218F, U+2194-2211, U+2213-221D, U+221F-2247, U+2249-2263, U+2266-25B1, U+25B3-25B5, U+25B7-25BB, U+25BD-25BF, U+25C1-2604; }
 
 /* Faithful pixel font (used by the Minecraft GUI pages, and later as a supporter name style) */
 @font-face {
   font-family: 'LitFaithful';
-  src: url('../fonts/mineglyph-faithful.otf') format('opentype');
+  src: url('../fonts/mineglyph-faithful-latin.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
+@font-face { font-family: 'LitFaithful'; src: url('../fonts/mineglyph-faithful-rest.woff2') format('woff2'); font-weight: normal; font-style: normal; font-display: swap; unicode-range: U+0250-1FFF, U+2070-20AB, U+20AD-2121, U+2123-10FFFF; }
 
 /* Unifont: pixel fallback for characters the Minecraft font lacks (prestige stars, accents, Cyrillic, symbols).
    Split by script with unicode-range, so a page downloads a chunk only if it actually shows one of its characters.
    CJK is intentionally left out (huge); those fall back to the system font. Licence: assets/fonts/Unifont-LICENSE.txt */
 /* size-adjust 140%: Unifont letters are 0.625em tall, the Minecraft font's 0.875em; scaled so mixed text lines up (e.g. [ΘREBLΘ]).
    The symbols file is left at 100%: its stars are already 0.875em. */
-@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-latin-ext.woff') format('woff'); font-display: swap; size-adjust: 140%; unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-greek-cyrillic.woff') format('woff'); font-display: swap; size-adjust: 140%; unicode-range: U+0370-03FF, U+1F00-1FFF, U+0400-052F, U+2DE0-2DFF, U+A640-A69F; }
-@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-symbols.woff') format('woff'); font-display: swap; unicode-range: U+2000-2BFF, U+2E00-2E7F, U+3000-303F, U+FF00-FFEF; }
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-latin-ext.woff2') format('woff2'); font-display: swap; size-adjust: 140%; unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-greek-cyrillic.woff2') format('woff2'); font-display: swap; size-adjust: 140%; unicode-range: U+0370-03FF, U+1F00-1FFF, U+0400-052F, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Unifont'; src: url('../fonts/unifont-symbols.woff2') format('woff2'); font-display: swap; unicode-range: U+2000-2BFF, U+2E00-2E7F, U+3000-303F, U+FF00-FFEF; }
 
 /* Font tokens. Minecraft font mode / theme swaps them, so no element can "leak" the modern font. */
 :root {
@@ -1281,6 +1290,8 @@ html[data-theme="minecraft"] .nav-dropdown-menu {
 .tn i, .tn b { font-style: normal; font-weight: inherit; }
 
 /* Guild tag next to a player name (shared by every page) */
+/* the Minecraft font has a very wide space, which left a hole between [RANK] and name */
+:is(html[data-theme="minecraft"], html[data-font="minecraft"]) :is([data-ident], .country-name, #panel-maxgames a, #panel-maxgames span) > .mc-rk { margin-right: -.35em; }
 .guild-tag { margin-left: 0px; font-weight: 700; font-size: 0.95em; white-space: nowrap; }
 
 /* ==========================================================================
@@ -1467,6 +1478,13 @@ select option { background-image: none !important; }
 .search-wrapper:has(> .clear-btn) > input { padding-right: 38px !important; text-overflow: ellipsis; }
 .search-wrapper > input:placeholder-shown + .clear-btn { display: none !important; }
 
+/* The same × for every other search box (components.js puts it over the box) */
+input[data-x] { padding-right: 38px !important; text-overflow: ellipsis; }
+.lit-x { position: absolute; z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--text-2); font-family: inherit; font-size: 20px; font-weight: 400; line-height: 1; cursor: pointer; }
+.lit-x:hover, .lit-x:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
+input:placeholder-shown + .lit-x { display: none !important; }
+input:placeholder-shown { text-overflow: ellipsis; }   /* a hint that is too long ends in dots, not in half a letter */
+
 /* Volume slider in the settings menu */
 .settings-item-row input[type="range"] { width: 120px; accent-color: var(--accent); cursor: pointer; }
 
@@ -1499,6 +1517,8 @@ select option { background-image: none !important; }
    moves by translate and transform, and stands still for people who prefer less motion. */
 .ss-page, .ss-head, .ss-hat { display: none; }
 html[data-season] .ss-page { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; --h: 104vh; }
+html[data-season] :is(.ss-page, .ss-head, .ss-hat) { animation: ss-in .6s ease-out; }
+@keyframes ss-in { from { opacity: 0; } }
 html[data-season] .ss-head { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --h: 84px; }
 .ss-p { position: absolute; top: -14px; width: var(--s); height: var(--s); opacity: var(--o); animation: ss-fall var(--t) linear var(--l) infinite; }
 .ss-p b, .ss-bat b { display: block; width: 100%; height: 100%; animation: ss-sway var(--u) ease-in-out var(--l) infinite alternate; }
@@ -1607,3 +1627,12 @@ html[data-theme="minecraft"] .pick { border: 2px solid #000; background: #514b46
 .settings-howto { margin-top: 12px; }
 /* light themes: the grain of the snow sets it apart from the pale header, so there is no line drawn along its top */
 html[data-season="winter"].light-theme { --ss-ground: #f1f7fd; } .light-theme .ss-fl1 { fill: #dce9f5; } .light-theme .ss-fl2 { fill: #c6daed; } .light-theme .ss-fl3 { fill: #a9c6e2; }
+
+/* A player is on the way (lit-boot.js): parts that are still empty wait, then everything shows in its final place. */
+html.ls-wait :is(.st-page, .split-layout, #main-dash-grid, .mw-tabs, .mw-view, .bz-panel, .tools-footer-nav, .site-footer, .made-by-tag) { visibility: hidden; }
+
+/* how good a ratio is: grey (good-low), white (good-0), yellow, light red, dark red. Which value gets which: statkit.js, and megawalls.js for Mega Walls */
+:root { --good-1: #ca8a04; --good-2: #ef4444; --good-3: #a50f0f; }
+html:not(.light-theme) { --good-1: #ffe14d; --good-2: #ff7a70; --good-3: #dc2a2a; }
+.good-1 { color: var(--good-1) !important; } .good-2 { color: var(--good-2) !important; } .good-3 { color: var(--good-3) !important; }
+.good-0 { color: var(--text) !important; } .good-low { color: color-mix(in srgb, var(--text) 74%, transparent) !important; }

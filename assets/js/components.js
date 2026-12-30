@@ -358,16 +358,21 @@
     if (document.getElementById('global-loader')) return;
     const loader = document.createElement('div');
     loader.id = 'global-loader';
-    loader.innerHTML = `<img src="img/loading.gif" alt="" class="litstats-loader-gif"><span id="global-loader-text">Loading...</span>`;
+    loader.innerHTML = `<img alt="" class="litstats-loader-gif"><span id="global-loader-text">Loading...</span>`;
     document.body.appendChild(loader);
+    // the picture is fetched after the page itself, or at once if a lookup is quicker than that
+    if (document.readyState === 'complete') loaderArt(); else addEventListener('load', () => setTimeout(loaderArt, 600), { once: true });
   }
+  function loaderArt() { const i = document.querySelector('#global-loader img'); if (i && !i.src) i.src = 'img/loading.webp'; }
   window.showLoader = (text = 'Loading...') => {
-    initLoader();
+    initLoader(); loaderArt();
     const label = document.getElementById('global-loader-text');
     if (label) label.textContent = text;
     document.getElementById('global-loader')?.classList.add('active');
   };
-  window.hideLoader = () => document.getElementById('global-loader')?.classList.remove('active');
+  window.hideLoader = () => { document.getElementById('global-loader')?.classList.remove('active'); document.documentElement.classList.remove('ls-wait'); };
+  // a page that never started a lookup has nothing to wait for (ls-wait comes from lit-boot.js)
+  addEventListener('load', () => setTimeout(() => { if (!document.querySelector('#global-loader.active, #mw-hero.loading')) document.documentElement.classList.remove('ls-wait'); }, 1200), { once: true });
 
   /* ---------------- controls <-> settings ---------------- */
   function syncControls() {
@@ -618,15 +623,45 @@
     addEventListener('scroll', () => { const s = scrollY > innerHeight * 1.5; if (s !== shown) { shown = s; b.classList.toggle('show', s); b.tabIndex = s ? 0 : -1; } }, { passive: true });
   }
 
+  // Search boxes get a × while there is text in them. It lies over the box (no layout of any page changes) and clears it the
+  // way typing would, so lists filter back by themselves. Boxes that already have their own × are left alone.
+  const SEARCH = 'input[data-player-search], input.search-input, .search-container input[type="text"], #sp-name';
+  const X_OF = new Map();
+  // all measuring first, then all moving: one after the other would lay the page out again for every box
+  const placeX = (list) => list.filter((i) => i.offsetWidth).map((i) => [X_OF.get(i), i.offsetLeft + i.offsetWidth - 34 + 'px', i.offsetTop + (i.offsetHeight - 28) / 2 + 'px'])
+    .forEach(([b, x, y]) => { if (b.style.left !== x) b.style.left = x; if (b.style.top !== y) b.style.top = y; });
+  const placeAll = () => placeX([...X_OF.keys()].filter((i) => i.isConnected)), xRo = window.ResizeObserver && new ResizeObserver(placeAll);
+  document.fonts?.addEventListener?.('loadingdone', placeAll);   // a font that comes in late makes the button beside the box wider, which moves the box
+  function clearable(input) {
+    if (input.dataset.x || input.closest('.search-wrapper, .mg-search-wrap')) return;
+    input.dataset.x = '1';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lit-x'; b.setAttribute('aria-label', 'Clear search'); b.textContent = '×';
+    if (!input.placeholder) input.placeholder = ' ';
+    input.after(b);
+    const place = () => placeX([input]); X_OF.set(input, b);
+    b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();                 // inside a label or a clickable bar
+      input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus();
+    });
+    ['input', 'focus', 'pointerenter'].forEach((t) => input.addEventListener(t, place));
+    if (xRo) { xRo.observe(input); if (input.parentElement) [input.parentElement, ...input.parentElement.children].forEach((e) => e !== b && xRo.observe(e)); } else { addEventListener('resize', place); place(); }
+  }
+  function clearButtons() {
+    document.querySelectorAll(SEARCH).forEach(clearable);
+    document.addEventListener('focusin', (e) => { if (e.target.matches?.(SEARCH)) clearable(e.target); });   // boxes a page adds later
+  }
+
+  const addHeader = () => { if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML()); };
   function injectLayout() {
-    if (!document.querySelector('.site-header')) document.body.insertAdjacentHTML('afterbegin', headerHTML());
+    addHeader();
     if (!document.querySelector('.made-by-tag')) document.body.insertAdjacentHTML('beforeend', creditHTML());
     // a page with its own compact footer (data-mini-footer, Lit Mines) skips the full one
     if (!document.querySelector('.site-footer') && !document.body.hasAttribute('data-mini-footer')) document.body.insertAdjacentHTML('beforeend', footerHTML());
-    season();
     backToTop();
     initLoader();
     wireControls();
+    clearButtons();
     // Player suggestions (heads, recents, leaderboard names) for any <input data-player-search>.
     if (document.querySelector('input[data-player-search]') && !window.LitSearch && !document.querySelector('script[data-lit-search]')) {
       const s = document.createElement('script'); s.src = 'assets/js/lit-search.js?v=0bd333b6'; s.defer = true; s.dataset.litSearch = '1';
@@ -634,16 +669,19 @@
     }
     // Supporter looks on player names + Discord sign-in (deferred; does nothing when there are no supporters).
     if (!window.LitCosmetics && !document.querySelector('script[data-lit-cosmetics]')) {
-      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=7fcfeb7d'; s.defer = true; s.dataset.litCosmetics = '1';
+      const s = document.createElement('script'); s.src = 'assets/js/lit-cosmetics.js?v=4e25a9ec'; s.defer = true; s.dataset.litCosmetics = '1';
       document.head.appendChild(s);
     }
-    // Small surprises, once the page has settled (not on the game page, which has its own)
-    if (!document.body.classList.contains('lm-page')) { const eggs = () => { const s = document.createElement('script'); s.src = 'assets/js/lit-eggs.js?v=6e0005f1'; document.head.appendChild(s); }, idle = () => (window.requestIdleCallback ? requestIdleCallback(eggs, { timeout: 4000 }) : setTimeout(eggs, 1500)); if (document.readyState === 'complete') idle(); else addEventListener('load', idle); }
+    // Snow and small surprises, once the page has settled: laying them out measures the page, which is slow while it is still
+    // loading (not on the game page, which has its own)
+    if (!document.body.classList.contains('lm-page')) { const eggs = () => { season(); const s = document.createElement('script'); s.src = 'assets/js/lit-eggs.js?v=6e0005f1'; document.head.appendChild(s); }, idle = () => (window.requestIdleCallback ? requestIdleCallback(eggs, { timeout: 4000 }) : setTimeout(eggs, 1500)); if (document.readyState === 'complete') idle(); else addEventListener('load', idle); }
     paintAccount();
     const p = new URLSearchParams(location.search).get('player');
     if (p) window.syncNavigationLinks(p);
   }
 
+  // The header goes in at once, before the first paint: added later it would push the whole page down.
+  if (document.body) addHeader();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectLayout);
   else injectLayout();
 })();

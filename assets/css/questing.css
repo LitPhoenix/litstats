@@ -26,11 +26,20 @@ main { max-width: min(1560px, 96vw); }
 
 /* Daily, weekly and streak in the player card, each with its own countdown */
 .qt-pstats { display: flex; flex-wrap: wrap; row-gap: 12px; margin-top: 10px; }
-.qt-ps { display: flex; flex-direction: column; gap: 5px; padding: 0 22px; border-left: 1px solid var(--border); text-align: left; } .qt-ps:first-child { padding-left: 0; border-left: 0; } .qt-ps[title] { cursor: help; }
+.qt-ps { display: flex; flex-direction: column; gap: 5px; padding: 0 22px; border-left: 1px solid var(--border); text-align: left; } .qt-ps:first-child { padding-left: 0; border-left: 0; } .qt-ps[data-tip-key] { cursor: help; outline: none; } .qt-ps[data-tip-key]:is(:hover, :focus-visible) small { color: var(--text); }
 .qt-ps > span { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 .qt-ps > b { font-size: 21px; line-height: 1; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; } .qt-ps > b i { font-size: 14px; font-style: normal; font-weight: 500; color: var(--text-2); } .qt-ps.done > b { color: var(--qt-green); }
 .qt-ps > small { min-height: 16px; font-size: 12.5px; line-height: 16px; color: var(--text-2); white-space: nowrap; } .qt-ps em { font-style: normal; font-variant-numeric: tabular-nums; }
 html[data-theme="minecraft"] .qt-ps :is(b, i, span) { font-weight: 400; }
+/* the card that explains a stat: what is left and when it resets, in both time zones */
+#qt-tip { position: fixed; z-index: 400; left: 0; top: 0; display: grid; gap: 4px; max-width: calc(100vw - 24px); padding: 13px 15px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-block); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); color: var(--text-2); font-size: 13px; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity .12s, transform .12s, visibility .12s; }
+#qt-tip.on { opacity: 1; visibility: visible; transform: none; }
+.qt-tip-h { font-size: 14px; font-weight: 600; color: var(--text); }
+.qt-tip-cap { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 12px; }
+.qt-tip-when { display: grid; grid-template-columns: auto auto auto; gap: 4px 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qt-tip-when i { font-style: normal; } .qt-tip-when b { font-weight: 600; color: var(--text); text-align: right; } .qt-tip-when small { font-size: 11.5px; font-weight: 400; color: var(--text-2); }
+html[data-theme="minecraft"] #qt-tip { border-radius: 0; } html:is([data-theme="minecraft"], [data-font="minecraft"]) #qt-tip b { font-weight: 400; }
+@media (prefers-reduced-motion: reduce) { #qt-tip { transition: none; } }
 
 .qt-bar { height: 5px; border-radius: 5px; background: var(--border); overflow: hidden; }
 .qt-bar > i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
@@ -420,7 +429,9 @@ body.ui-list .qt-group-body { padding: 0 14px 4px; }
 }
 
 @media (max-width: 720px) { .qt-profile .ls-card-plate { opacity: .28 !important; } }
-@media (max-width: 600px) { .qt-profile .profile-top { flex-wrap: wrap; } .qt-pstats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; } .qt-ps { padding: 0; border: 0; } }
+@media (max-width: 600px) { .qt-profile .profile-top { flex-wrap: wrap; } .qt-pstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: 100%; } .qt-ps { padding: 0; border: 0; } .qt-ps > small { white-space: normal; }
+  .qt-head-left { flex-wrap: wrap; min-width: 0; } .qt-seg { max-width: 100%; } .qt-seg button { padding: 6px 10px; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) .qt-seg button { padding: 6px 7px; font-size: 12px; } }
 
 /* a game's name always wins over its counters: where both don't fit, the XP goes instead of the name turning into "A." */
 .qt-group { container-type: inline-size; }

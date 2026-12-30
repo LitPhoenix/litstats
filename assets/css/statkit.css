@@ -21,12 +21,22 @@
 .bw-three, .bw-half { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .bw-scroll { overflow-x: auto; margin: 0 -16px -6px; padding: 0 16px 6px; }
 .bw-table { width: 100%; min-width: 740px; border-collapse: collapse; font-size: 13.5px; }
+@media (max-width: 760px) {   /* swipe sideways: the mode stays in view, and the fading edge says there is more */
+  .bw-scroll { padding: 0 30px 6px 0; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+  .bw-table { min-width: max-content; }
+  .bw-scroll .bw-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; padding-left: 16px; background: color-mix(in srgb, var(--surface-block) 45%, var(--bg)); }
+}
 .bw-table :is(th, td) { padding: 9px 10px; text-align: right; border-top: 1px solid var(--border); white-space: nowrap; } .bw-table thead th { border-top: 0; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
 .bw-table :is(th, td):first-child { padding-left: 0; text-align: left; } .bw-table tbody th { font-weight: 600; } .bw-table td { font-family: var(--font-num); color: var(--text-2); } .bw-table td.r { color: var(--text); font-weight: 600; } .bw-table abbr { text-decoration: none; cursor: help; }
 .bw-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 56px 20px; text-align: center; color: var(--text-2); font-size: 14px; } .bw-empty img { width: 40px; image-rendering: pixelated; } .bw-empty p { margin: 0; max-width: 46ch; line-height: 1.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.bw-facts { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; margin: 0; padding: 0; }
-.bw-facts li { display: flex; flex-direction: column; gap: 3px; } .bw-facts b { font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--text); } .bw-facts span { font-size: 13px; line-height: 1.4; color: var(--text-2); }
+/* Worth knowing: one tile per fact, with the item it is about, and a bar when it is a share of something */
+.bw-facts { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 10px; margin: 0; padding: 0; }
+.bw-facts li { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.bw-fic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); } .bw-fic img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+.bw-facts b { display: block; font: 700 20px/1.1 var(--font-num); letter-spacing: -.02em; color: var(--text); } .bw-facts p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.bw-facts .bw-bar { grid-column: 1 / -1; margin: 10px 0 0; }
+html[data-theme="minecraft"] :is(.bw-facts li, .bw-fic) { border-radius: 0; }
 .bw-key { display: flex; align-items: center; gap: 6px; margin: -4px 0 12px; font-size: 12.5px; color: var(--text-3); } .bw-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); } .bw-key i.of { margin-left: 8px; background: color-mix(in srgb, var(--text) 17%, transparent); }
 .bw-chart { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 12px; align-items: center; }
 .bw-crow { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: 13px; color: var(--text-2); }
@@ -44,6 +54,9 @@
 .st-head .search-container input { flex: 0 1 230px; width: auto; min-width: 110px; }
 .st-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; min-height: 22px; }
 .st-foot #search-status { margin: 0; text-align: right; }
+/* this line lies on the dirt in the Minecraft theme: lighter words with the game's own shadow */
+html[data-theme="minecraft"] .st-foot { text-shadow: 1px 1px 0 var(--bg); --text-2: var(--text); --text-3: var(--text); }
+html[data-theme="minecraft"] .st-foot .status-green { color: color-mix(in srgb, var(--green) 55%, var(--text)); }
 .st-how { padding: 2px 0; border: 0; background: none; color: var(--text-2); font: 500 13px var(--font-ui); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; cursor: pointer; }
 .st-how:hover { color: var(--text); text-decoration-color: var(--accent); } .st-how:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 1180px) { .st-head { grid-template-columns: auto minmax(0, 1fr); } .st-head .st-tabs { justify-self: end; } .st-head .search-container { grid-column: 1 / -1; justify-content: flex-start; } .st-head .search-container input { flex: 1 1 200px; } }
@@ -53,18 +66,11 @@
 }
 html .page-container .profile-card.pc-card { max-width: none !important; width: 100% !important; margin-bottom: 16px !important; }
 
-/* how good a ratio is: plain, yellow, light red, dark red */
-:root { --good-1: #ca8a04; --good-2: #ef4444; --good-3: #a50f0f; }
-html:not(.light-theme) { --good-1: #ffe14d; --good-2: #ff7a70; --good-3: #dc2a2a; }
-.good-1 { color: var(--good-1) !important; } .good-2 { color: var(--good-2) !important; } .good-3 { color: var(--good-3) !important; }
-
-.good-0 { color: var(--text) !important; } .good-low { color: color-mix(in srgb, var(--text) 74%, transparent) !important; }
-
-/* what a number is, by colour: kills green, wins and coins gold, tokens dark green, souls light blue, heads purple, opals blue, losses red */
-:root { --t-kill: #15803d; --t-win: #a16207; --t-coin: #a16207; --t-token: #14632f; --t-soul: #0b7fb0; --t-head: #7e22ce; --t-opal: #1d4ed8; --t-bad: #b91c1c; --t-potion: #be185d; }
-html:not(.light-theme) { --t-kill: #6cc774; --t-win: #f0bd4a; --t-coin: #f0bd4a; --t-token: #3d9950; --t-soul: #86cdf3; --t-head: #bd92f2; --t-opal: #6d97ff; --t-bad: #ef7d74; --t-potion: #ff8ccb; }
+/* what a number is, by colour: kills green, wins and coins gold, tokens dark green, souls light blue, heads purple, opals blue. Losses and deaths are a dusty rose, so they never look like the red of a very good ratio (--good-2, --good-3) */
+:root { --t-kill: #15803d; --t-win: #a16207; --t-coin: #a16207; --t-token: #14632f; --t-soul: #0b7fb0; --t-head: #7e22ce; --t-opal: #1d4ed8; --t-bad: #a8475a; --t-potion: #be185d; --t-time: #8a6d00; --t-pearl: #6d28d9; --t-egg: #7d6a35; --t-plank: #8a6234; }
+html:not(.light-theme) { --t-kill: #6cc774; --t-win: #f0bd4a; --t-coin: #f0bd4a; --t-token: #3d9950; --t-soul: #86cdf3; --t-head: #bd92f2; --t-opal: #6d97ff; --t-bad: #d4717f; --t-potion: #ff8ccb; --t-time: #f7e36a; --t-pearl: #a97bf5; --t-egg: #eadcae; --t-plank: #c69c6d; }
 html[data-a11y="protan-deutan"] { --t-kill: var(--green); --t-bad: var(--red); --t-token: #1f7fb8; } html[data-a11y="tritan"] { --t-kill: var(--green); --t-bad: var(--red); }
-.t-kill { --tc: var(--t-kill); } .t-win { --tc: var(--t-win); } .t-coin { --tc: var(--t-coin); } .t-token { --tc: var(--t-token); } .t-soul { --tc: var(--t-soul); } .t-head { --tc: var(--t-head); } .t-opal { --tc: var(--t-opal); } .t-bad { --tc: var(--t-bad); } .t-potion { --tc: var(--t-potion); }
+.t-kill { --tc: var(--t-kill); } .t-win { --tc: var(--t-win); } .t-coin { --tc: var(--t-coin); } .t-token { --tc: var(--t-token); } .t-soul { --tc: var(--t-soul); } .t-head { --tc: var(--t-head); } .t-opal { --tc: var(--t-opal); } .t-bad { --tc: var(--t-bad); } .t-potion { --tc: var(--t-potion); } .t-time { --tc: var(--t-time); } .t-pearl { --tc: var(--t-pearl); } .t-egg { --tc: var(--t-egg); } .t-plank { --tc: var(--t-plank); }
 .pc-stat > b[class*="t-"], .bw-line b[class*="t-"], .bw-table td[class*="t-"], .st-tiles [class*="t-"] dd { color: var(--tc); }
 
 /* number tiles */
@@ -178,4 +184,8 @@ html[data-theme="minecraft"] :is(.bw-switch, .bw-switch::after) { border-radius:
   .bw-layout { grid-template-columns: minmax(0, 1fr); }
   .bw-left { grid-row: auto; order: 3; } .bw-mid { order: 1; } .bw-right { order: 2; }
   .page-container { padding: 16px 12px; }
+}
+/* two buttons in a smaller window: the picture and the gaps shrink, so the words move left and stay clear of the button */
+@media (min-width: 641px) and (max-width: 1160px) {
+  .st-door { gap: 11px; padding: 16px 14px; } .st-door > img { width: 40px; height: 40px; } .st-door b { font-size: 18px; } .st-door small { font-size: 13px; } .st-door-go { padding: 8px 11px; font-size: 13px; }
 }

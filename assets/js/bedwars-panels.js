@@ -222,15 +222,15 @@
         <span class="bw-door-text"><b>Slumber Hotel</b><span>${live ? (h.any ? `<strong>${h.rooms}</strong> of ${TOTAL_ROOMS} rooms open` : 'Not checked in yet') : '17 rooms and every quest'}</span><small>${live && h.any ? (h.next[0] ? `Next: ${h.next[0][1]}` : `${fmtN(h.s.tickets)} tickets in the wallet`) : 'See what each guest wants'}</small></span><span class="bw-door-go">Step inside</span></button></nav>`;
   }
   function insights(all, modes) {
-    const out = [], g = games(all), real = modes.slice(1).filter(([, r]) => games(r) >= 25), add = (big, text) => out.push([big, text]);
+    const out = [], g = games(all), real = modes.slice(1).filter(([, r]) => games(r) >= 25), add = (big, text, icon, part) => out.push([big, text, icon, part]), item = (id) => `img/blitz/items/${id}.png`;
     if (!g) return '';
     if (real.length > 1) {
-      const best = [...real].sort((x, y) => y[1].final_kills / (y[1].final_deaths || 1) - x[1].final_kills / (x[1].final_deaths || 1))[0]; add(best[0], `is their strongest mode, at ${ratio(best[1].final_kills, best[1].final_deaths)} FKDR`);
-      const most = [...real].sort((x, y) => games(y[1]) - games(x[1]))[0]; add(`${Math.round((games(most[1]) / g) * 100)}%`, `of their games are ${most[0]}`);
+      const best = [...real].sort((x, y) => y[1].final_kills / (y[1].final_deaths || 1) - x[1].final_kills / (x[1].final_deaths || 1))[0]; add(best[0], `is their strongest mode, at ${ratio(best[1].final_kills, best[1].final_deaths)} FKDR`, 'img/crown.png');
+      const most = [...real].sort((x, y) => games(y[1]) - games(x[1]))[0]; add(`${Math.round((games(most[1]) / g) * 100)}%`, `of their games are ${most[0]}`, item('compass'), games(most[1]) / g);
     }
-    add(`${Math.max(0, Math.round((1 - all.beds_lost / g) * 100))}%`, 'of games end with their own bed still standing');
-    const climb = (have, against, what, word) => { if (!against) return; const goal = Math.floor(have / against) + 1; add(fmtN(goal * against - have), `more ${what} without ${word} for ${goal}.00 ${what === 'wins' ? 'WLR' : 'FKDR'}`); };
-    climb(all.wins, all.losses, 'wins', 'a loss'); climb(all.final_kills, all.final_deaths, 'final kills', 'a final death');
+    add(`${Math.max(0, Math.round((1 - all.beds_lost / g) * 100))}%`, 'of games end with their own bed still standing', 'img/bedwars/bed.png', 1 - all.beds_lost / g);
+    const climb = (have, against, what, word, icon) => { if (!against) return; const goal = Math.floor(have / against) + 1; add(fmtN(goal * against - have), `more ${what} without ${word} for ${goal}.00 ${what === 'wins' ? 'WLR' : 'FKDR'}`, icon); };
+    climb(all.wins, all.losses, 'wins', 'a loss', 'img/gold_ingot.png'); climb(all.final_kills, all.final_deaths, 'final kills', 'a final death', item('diamond_sword'));
     return facts(out);
   }
   function renderStats(bw) {

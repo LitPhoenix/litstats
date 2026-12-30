@@ -235,7 +235,8 @@
             for (const [badge, firstSeen] of Object.entries(rec.games || {})) {
               const id = badgeToId[badge], g = id && data.games[id];
               if (!g || (g.lastReset && firstSeen < g.lastReset)) continue;
-              if (!g.players.some(e => e.uuid === uuid)) { g.players.push({ uuid, firstSeen }); added = true; }
+              const s = (g._in ||= new Set(g.players.map(e => e.uuid)));
+              if (!s.has(uuid)) { s.add(uuid); g.players.push({ uuid, firstSeen }); added = true; }
             }
             if (added && !data.players[uuid]) data.players[uuid] = { uuid, username: rec.username, ap: rec.ap || 0 };
           }
@@ -248,7 +249,8 @@
         };
         const seasonalParts = data.catalog.filter(g => g.parent === 'seasonal').map(g => new Set(gamePlayers(g.id).map(e => e.uuid)));
         const seasonalSet = new Set([...(seasonalParts[0] || [])].filter(u => seasonalParts.every(s => s.has(u))));
-        const has = (id, uuid) => id === 'seasonal' ? seasonalSet.has(uuid) : gamePlayers(id).some(e => e.uuid === uuid);
+        const sets = new Map(), of = (id) => { if (!sets.has(id)) sets.set(id, new Set(gamePlayers(id).map(e => e.uuid))); return sets.get(id); };
+        const has = (id, uuid) => id === 'seasonal' ? seasonalSet.has(uuid) : of(id).has(uuid);
 
         const top = data.catalog.filter(g => !g.parent);
         const standard = top.filter(g => !EXTRA.has(g.id));
@@ -274,7 +276,8 @@
       const dotsWrap = document.getElementById('miniLbDots');
       const titleEl = document.getElementById('miniLbTitle');
       const wrap = document.getElementById('miniLb');
-      let idx = 0, timer = null, pausedUntil = 0, hovering = false;
+      let idx = 0, timer = null, pausedUntil = 0, hovering = false, maxAsked = false;
+      const maxAt = slides.findIndex((s) => s.dataset.key === 'maxgames');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       slides.forEach((s, i) => {
@@ -292,6 +295,7 @@
       function render() {
         titleEl.textContent = slides[idx].dataset.title;
         dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+        if (!maxAsked && idx >= maxAt - 1) { maxAsked = true; loadMaxGamesLb(); }
       }
       function goTo(i) {
         idx = (i + slides.length) % slides.length;
@@ -333,8 +337,7 @@
     initMiniCarousel();
     loadRankLb();
     loadQuestLb();
-    loadApLb();
-    loadMaxGamesLb();
+    loadApLb();   // max games, by far the biggest list, waits until its slide is close (see render)
 
     // The ??? tile: three clicks in a row (each one shatters glass) open the hidden page.
     (() => {

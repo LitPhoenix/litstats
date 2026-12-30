@@ -145,9 +145,12 @@
 /* Bonus (SkyClash / Crazy Walls): extra notches past the end of the 25-game track */
 .mg-ext { display: block; flex: none; width: 8px; height: 4px; border-radius: 3px; background: var(--accent-2, #5aa7ff); }
 .mg-plus { color: var(--accent-2, #5aa7ff); }
+html[data-theme="minecraft"] .mg-plus { color: var(--gold); } html[data-theme="minecraft"] .mg-ext { background: var(--gold); }   /* its second accent is light green, like the bar */
 
 /* Clear (X) buttons */
 .mg-search-wrap { position: relative; width: 100%; display: inline-block; max-width: 400px; }
+html:is([data-theme="minecraft"], [data-font="minecraft"]) :is(.mg-search-wrap, .mg-search-wrap .search-input) { max-width: 560px; }   /* the pixel font is wider: the hint was cut off */
+.mg-search-wrap .search-input::placeholder { text-overflow: ellipsis; }
 .mg-search-wrap .search-input {
   width: 100%;
   padding-right: 36px; /* reserve space for the X button */
@@ -202,4 +205,4 @@
   .mg-col-country, #mg-table td.mg-country-cell { display: none; }
   .mg-results-head h2 { font-size: 20px; }
   .mg-maxed .mg-bar-wrap { display: none; }
-}
+}@media (max-width: 960px) { .mg-picker { margin-bottom: 20px; } }

@@ -55,7 +55,7 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-intro-icon[hidden] { display: none; }
 .mw-hero .player-info-container { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px 24px; flex-wrap: wrap; min-width: 0; }
 .mw-id { min-width: 0; }
-.mw-hero .player-name-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mw-hero .player-name-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .mw-hero h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 .mw-hero .mc-rank { font-size: 26px; line-height: 1.1; }
 .mw-hero .mc-rank[hidden] { display: none; }
@@ -105,6 +105,7 @@ html[data-theme="minecraft"] .mw-hero-art { display: none; }
 .mw-tile span { display: block; margin-bottom: 8px; }
 .mw-tile b { font: 600 22px/1 var(--font-num); letter-spacing: -0.03em; }
 .mw-tile small { display: block; margin-top: 6px; font: 400 12px/1 var(--font-num); color: var(--text-3); }
+.mw-tile small span { display: inline; margin: 0; font: inherit; letter-spacing: inherit; text-transform: none; }
 .mw-scroll { overflow-x: auto; }
 .mw-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .mw-table th { text-align: right; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--hair-strong); cursor: pointer; white-space: nowrap; user-select: none; }
@@ -330,6 +331,11 @@ html[data-theme="minecraft"] .mw-cls-rail, html[data-theme="minecraft"] .mw-sk-r
   .mw-hero h1 { font-size: 24px; } .mw-hero .mc-rank { font-size: 21px; }
   .mw-stat { padding: 2px 14px; min-width: 0; } .mw-stat:first-child { border-left: 0; padding-left: 0; }
   .mw-keyhint { display: none; }
+}
+@media (max-width: 640px) {
+  .mw-hero-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 14px 10px; width: 100%; }
+  html:is([data-theme="minecraft"], [data-font="minecraft"]) .mw-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mw-stat, .mw-stat:first-child { padding: 0; border-left: 0; justify-content: flex-start; align-items: flex-start; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .mw-ski, .mw-pk, #mw-canvas, .mw-cr, .mw-hero { transition: none; } .mw-ski:hover, .mw-pk:hover { transform: none; } }
 
@@ -698,7 +704,7 @@ html[data-theme="minecraft"] .mw-cs-g .mw-cstats div { background: none; }
 }
 
 /* numbers that count against you */
-.mw-bad { color: #ef7d74 !important; } html.light-theme .mw-bad { color: #b91c1c !important; }
+.mw-bad { color: #d4717f !important; } html.light-theme .mw-bad { color: #a8475a !important; }   /* the same as --t-bad in statkit.css */
 
 /* on a nameplate the small labels get the full text colour and a dark edge, so the picture behind never swallows them */
 .mw-hero.ls-plate :is(.mw-stat > span, .mw-hero-bar-label span) { color: var(--text) !important; }

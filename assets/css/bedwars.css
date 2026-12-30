@@ -144,7 +144,7 @@ html.light-theme .xp-level { color: #a4e65f; text-shadow: 2px 0 #1f3d0a, -2px 0 
 .bw-swap .wrap { white-space: normal; max-width: 72px; line-height: 1.2; }
 .bw-door { grid-template-columns: minmax(0, 1fr); gap: 12px; } .bw-door-go { justify-self: start; }
 html[data-font="minecraft"] .bw-swap { font-size: 12px; } html[data-font="minecraft"] .bw-swap tbody :is(th, td) { padding-left: 6px; } html[data-font="minecraft"] .bw-swap :is(th, td):first-child { padding-left: 0; }
-@media (max-width: 760px) { .bw-door-feast .bw-door-art { right: 12px; } .bw-door-feast svg { width: 48vw; } .bw-facts { grid-template-columns: 1fr 1fr; gap: 14px; } }
+@media (max-width: 760px) { .bw-door-feast .bw-door-art { right: 12px; } .bw-door-feast svg { width: 48vw; } }
 html:not(.light-theme):not([data-theme="minecraft"]) .bw-slot { border-color: #1b1b1b #4a4a4a #4a4a4a #1b1b1b; background: #333; }
 html:not(.light-theme):not([data-theme="minecraft"]) .bw-slot.own { background: #2f5e35; } html:not(.light-theme):not([data-theme="minecraft"]) .bw-slot.next { background: #876527; } html:not(.light-theme):not([data-theme="minecraft"]) .bw-slot.short { background: #8a312d; }
 
@@ -174,3 +174,4 @@ html:not(.light-theme):not([data-theme="minecraft"]) .bw-slot.own { background: 
 @media (max-width: 640px) { .bw-door-feast .bw-door-art { opacity: .3; } .bw-door-text { position: relative; z-index: 1; } }
 
 .bw-hotel image { image-rendering: pixelated; } .ho-scene { padding-top: 14px; } .ho-scene svg { max-width: 640px; }
+@media (min-width: 761px) and (max-width: 1200px) { .bw-door-feast .bw-door-art { opacity: .4; } }   /* the words lie over the picture at these widths */
