@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-29T22:17:17.443Z",
+  "last_update": "2026-12-30T03:04:44.493Z",
   "month_start_snapshot": {
     "53c51b4607e649d0b81826bc2d64df82": 111927,
     "289e9f90a76640e0921c85dcd96385b5": 85459,
@@ -205,15 +205,15 @@
   "country_leaderboard": [
     {
       "country": "France",
-      "score": 50135,
+      "score": 50151.4,
       "top_players": [
         {
           "username": "Skorlex",
           "uuid": "53c51b4607e649d0b81826bc2d64df82",
           "country": "France",
-          "current_quests": 112399,
+          "current_quests": 112481,
           "last_month_quests": 111927,
-          "monthly_gain": 472
+          "monthly_gain": 554
         },
         {
           "username": "ErtrycheZ",
@@ -479,7 +479,7 @@
     },
     {
       "country": "USA",
-      "score": 46741.4,
+      "score": 46745.6,
       "top_players": [
         {
           "username": "Trtx",
@@ -493,9 +493,9 @@
           "username": "nice_list",
           "uuid": "decd08e13b754a6788b65181f302c94d",
           "country": "USA",
-          "current_quests": 49245,
+          "current_quests": 49266,
           "last_month_quests": 49244,
-          "monthly_gain": 1
+          "monthly_gain": 22
         },
         {
           "username": "Respawnless",
@@ -769,15 +769,15 @@
     },
     {
       "country": "Japan",
-      "score": 26810,
+      "score": 26812.4,
       "top_players": [
         {
           "username": "CowKou",
           "uuid": "3bd74c4d69e04d76965f256b814b9a44",
           "country": "Japan",
-          "current_quests": 34351,
+          "current_quests": 34363,
           "last_month_quests": 34351,
-          "monthly_gain": 0
+          "monthly_gain": 12
         },
         {
           "username": "Taich25",
@@ -865,7 +865,7 @@
     },
     {
       "country": "Australia",
-      "score": 20317.2,
+      "score": 20334.6,
       "top_players": [
         {
           "username": "Bikkie",
@@ -887,9 +887,9 @@
           "username": "DidIGetHim",
           "uuid": "f24adae07cae47bd8f99bff313d97460",
           "country": "Australia",
-          "current_quests": 23748,
+          "current_quests": 23835,
           "last_month_quests": 23292,
-          "monthly_gain": 456
+          "monthly_gain": 543
         },
         {
           "username": "radicul",
@@ -1177,15 +1177,15 @@
     },
     {
       "country": "South Korea",
-      "score": 4898,
+      "score": 4898.8,
       "top_players": [
         {
           "username": "ADGG",
           "uuid": "2162ee0de4c745e4a5d44659193b231c",
           "country": "South Korea",
-          "current_quests": 24490,
+          "current_quests": 24494,
           "last_month_quests": 24409,
-          "monthly_gain": 81
+          "monthly_gain": 85
         }
       ]
     }
