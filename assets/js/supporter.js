@@ -898,6 +898,9 @@
     window.LitAuth.onChange((u) => { if (!u && USER) { USER = null; ACCOUNTS = []; CUR = null; TRY = null; DRAFT = null; renderAll(); } });
     loadAccounts().then(() => {
       renderAll();
+      // a link to one item (/supporter?get=pass, from Lit Mines): straight to it
+      const get = new URLSearchParams(location.search).get('get');
+      if (get === 'pass') { history.replaceState(null, '', location.pathname); catReady.then(() => { $('#mines')?.scrollIntoView({ block: 'center' }); startBuy(PASS); }); return; }
       // a gift link (/supporter?gift=CODE), or one being opened before the Discord round trip
       const code = new URLSearchParams(location.search).get('gift') || (USER && store.get(GIFTCODE));
       if (code) { history.replaceState(null, '', location.pathname); catReady.then(() => useGift(code)); return; }
