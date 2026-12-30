@@ -36,7 +36,11 @@ let showSecretTags = localStorage.getItem('litstats_showSecret') !== 'false';
 let showBrokenTags = localStorage.getItem('litstats_showBroken') !== 'false';
 
 let progressDisplayMode = localStorage.getItem('litstats_progressMode') || 'points';
-let filterLabelMode = localStorage.getItem('litstats_filterLabelMode') || 'percent';
+let filterLabelMode = localStorage.getItem('litstats_filterLabelMode') || 'percent';   // numbers in the game list: 'done' (925 / 970) | 'percent' | 'none'. They count progressDisplayMode
+if (filterLabelMode === 'points' || filterLabelMode === 'achs') {   // the older setting held both choices in one: keep what the player had picked
+  progressDisplayMode = filterLabelMode; filterLabelMode = 'done';
+  localStorage.setItem('litstats_progressMode', progressDisplayMode); localStorage.setItem('litstats_filterLabelMode', filterLabelMode);
+}
 
 let isShowCompleted = localStorage.getItem('litstats_showCompleted') === 'true';
 let isLegacyMode = false;
@@ -1949,6 +1953,8 @@ window.toggleProgressMode = function() {
   progressDisplayMode = progressDisplayMode === 'points' ? 'achs' : 'points';
   localStorage.setItem('litstats_progressMode', progressDisplayMode);
   updateProgressDisplay();
+  populateFilters();
+  syncSettingsMenu();
 };
 
 window.toggleMwClass = function(cls) {
@@ -2011,6 +2017,7 @@ window.changeFilterLabelMode = function(mode) {
   filterLabelMode = mode;
   localStorage.setItem('litstats_filterLabelMode', mode);
   populateFilters();
+  syncSettingsMenu();
 };
 
 window.toggleViewMode = function(mode) {
@@ -2187,6 +2194,7 @@ function toggleMultiSelect() {
   }
   populateFilters();
   renderDashboard();
+  syncSettingsMenu();
 }
 
 // ---- Layout density (Settings > Layout): purely a body class, so switching is instant and needs no re-render ----
@@ -2207,11 +2215,29 @@ function applyDensity() {
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);
   });
-  const fs = document.getElementById('filterStyleSelect');
-  if (fs) fs.value = uiFilterStyle;
-  const ts = document.getElementById('tierStyleSelect');
-  if (ts) ts.value = uiTierStyle;
+  syncSettingsMenu();
 }
+/** What a game's numbers count: points or achievements, whichever the switch in the player card shows. */
+const gameCount = (t) => (progressDisplayMode === 'points' ? [t.unlockedAP || 0, t.possibleAP || 0] : [t.unlockedAchs || 0, t.possibleAchs || 0]);
+/** Light up the picked pictures in the settings menu, with the player's own Bed Wars numbers as the example. */
+function syncSettingsMenu() {
+  const menu = document.getElementById('settings-menu'); if (!menu) return;
+  const pick = (group, val) => menu.querySelectorAll(`[data-${group}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[group] === val)));
+  pick('num', filterLabelMode); pick('style', uiFilterStyle); pick('tier', uiTierStyle); pick('ap', isGoldApEnabled ? 'gold' : 'diamond'); pick('pick', isMultiSelect || isMultiExclude ? '' : 'one');
+  menu.querySelectorAll('#ps-basis span').forEach(s => s.classList.toggle('on', s.dataset.m === progressDisplayMode));
+  const t = globalPlayerData?.gameTotals?.['Bed Wars'], [has, all] = t ? gameCount(t) : [92, 100], short = v => (v / 1000).toFixed(1) + 'k';
+  document.getElementById('ps-ex-done').textContent = all > 999 ? `${short(has)}/${short(all)}` : `${has}/${all}`;
+  document.getElementById('ps-ex-pct').textContent = `${(all ? Math.min(100, has / all * 100) : 0).toFixed(1)}%`;
+}
+document.getElementById('settings-menu')?.addEventListener('click', (e) => {
+  const box = e.target.tagName !== 'INPUT' && e.target.closest('.ps-strip label')?.querySelector('input');
+  if (box?.checked) { e.preventDefault(); return; }   // pick one: clicking the picked one again changes nothing
+  const d = e.target.closest('button')?.dataset; if (!d) return;
+  if (d.num) changeFilterLabelMode(d.num); else if (d.style) changeFilterStyle(d.style); else if (d.tier) changeTierStyle(d.tier);
+  else if (d.ap) { const t = document.getElementById('goldApToggle'); if (t.checked !== (d.ap === 'gold')) t.click(); }
+  else if (d.pick) ['multiSelectToggle', 'multiExcludeToggle'].forEach(id => { const t = document.getElementById(id); if (t.checked) t.click(); });
+  syncSettingsMenu();
+});
 window.changeFilterStyle = function(val) {
   uiFilterStyle = ['auto', 'grid', 'chips'].includes(val) ? val : 'auto';
   localStorage.setItem('litstats_filterStyle', uiFilterStyle);
@@ -2247,7 +2273,7 @@ function updateLayoutHint() {
 
 window.resetDisplaySettings = function() {
   if (!confirm('Reset all display settings to default? Your bookmarks and ignored list are kept.')) return;
-  ['litstats_density','litstats_filterStyle','litstats_tierStyle','litstats_display','litstats_filterLabelMode','litstats_highestTier','litstats_gold_ap','litstats_excludeComp','litstats_multiSelect','litstats_multiExclude','litstats_layoutHintSeen']
+  ['litstats_density','litstats_filterStyle','litstats_tierStyle','litstats_display','litstats_filterLabelMode','litstats_progressMode','litstats_highestTier','litstats_gold_ap','litstats_excludeComp','litstats_multiSelect','litstats_multiExclude','litstats_layoutHintSeen']
     .forEach(k => localStorage.removeItem(k));
   location.reload();
 };
@@ -2265,6 +2291,7 @@ window.toggleMultiExclude = function() {
   activeMwClass = activeArcadeGame = activeTntGame = activeWoolGame = null;
   populateFilters();
   renderDashboard();
+  syncSettingsMenu();
 };
 
 function toggleGoldApRewards() {
@@ -2300,23 +2327,15 @@ window.populateFilters = function() {
     let isActive = activeGameFilters.has(cleanName) ? 'active' : '';
 
     const gameTots = isLegacyMode ? globalPlayerData.legacyGameTotals?.[cleanName] : globalPlayerData.gameTotals?.[cleanName];
-    let percent = gameTots && gameTots.possibleAchs > 0 ? (gameTots.unlockedAchs / gameTots.possibleAchs) * 100 : 0;
+    const [has, all] = gameTots ? gameCount(gameTots) : [0, 0];
+    let percent = all > 0 ? Math.min(100, has / all * 100) : 0;
     let isMaxed = percent >= 100;
 
     let maxClass = isMaxed && isShowCompleted ? 'maxed-game-pill' : (percent >= 90 && !isMaxed ? 'near-max' : '');
     let color = (isMaxed && isShowCompleted) ? 'var(--gold)' : 'var(--accent)';
 
-    let statLabel = `${Math.round(percent)}%`;
-    if (!isMobile && gameTots) {
-      if (filterLabelMode === 'points') {
-        statLabel = `${gameTots.unlockedAP.toLocaleString()} / ${gameTots.possibleAP.toLocaleString()}`;
-      } else if (filterLabelMode === 'achs') {
-        statLabel = `${gameTots.unlockedAchs} / ${gameTots.possibleAchs}`;
-      } else {
-        statLabel = `${percent.toFixed(1)}%`;
-      }
-    }
-    if (filterLabelMode === 'none') statLabel = '';
+    const gap = isMobile ? '/' : ' / ';
+    const statLabel = filterLabelMode === 'none' ? '' : filterLabelMode === 'done' && gameTots ? `${has.toLocaleString()}${gap}${all.toLocaleString()}` : `${percent.toFixed(1)}%`;
 
     html += `
       <div class="filter-pill-btn ${isActive} ${isDisabled} ${maxClass}" data-gamename="${cleanName}" onclick="toggleGameFilter('${cleanName}')" title="${LitIcons.label(cleanName)} (${percent.toFixed(1)}%)">
@@ -2328,9 +2347,7 @@ window.populateFilters = function() {
     `;
   });
   container.innerHTML = html + `</div>`;
-
-  const sel = document.getElementById('filterLabelSelect');
-  if (sel) sel.value = filterLabelMode;
+  syncSettingsMenu();   // the example numbers follow the player
 }
 
 // Tier chip (List layout): click = next tier, right-click = previous tier

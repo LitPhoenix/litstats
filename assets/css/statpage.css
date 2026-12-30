@@ -298,6 +298,8 @@
 .pc-card .player-name-row > * { min-width: 0; }
 #player-username-text { overflow-wrap: anywhere; }
 .pc-card .p-level-badge { font: 400 16px/1.2 var(--font-mc); white-space: nowrap; } .pc-card .p-level-badge * { font-family: inherit; }
+/* on a light page the dark shadow made the star and the level look smudged: a thin, faint one is enough */
+html.light-theme .p-level-badge { text-shadow: 1px 1px 0 rgba(0, 0, 0, .16); } html.light-theme .p-level-badge :is(.custom-star, img) { filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .16)); }
 .pc-stats { display: flex; flex-wrap: wrap; row-gap: 10px; }
 .pc-stat { display: flex; flex-direction: column; gap: 5px; padding: 0 20px; border-left: 1px solid var(--hair); }
 .pc-stat:first-child { padding-left: 0; border-left: 0; }

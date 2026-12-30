@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const ctx = { document: { addEventListener() {}, getElementById() { return {}; } }, location: { search: '', pathname: '/mm', hash: '' }, URLSearchParams };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['statkit.js', 'mm-panels.js', 'skywars-panels.js', 'buildbattle.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js', f), 'utf8'), ctx);
+for (const f of ['statkit.js', 'mm-panels.js', 'skywars-panels.js', 'buildbattle-cosmetics.js', 'buildbattle.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js', f), 'utf8'), ctx);
 const good = (k, v) => vm.runInContext('StatKit', ctx).good(k, v), knives = (raw) => vm.runInContext('MMPanels', ctx).knives(raw);
 
 test('ratios turn yellow, light red and dark red only above their step', () => {
@@ -52,4 +52,17 @@ test('Build Battle titles: exact at their score, and none after the last', () =>
 test('Build Battle: every mode keeps its own wins, most first', () => {
   const list = vm.runInContext('BuildBattle', ctx).modeWins({ wins: 9, wins_solo_pro: 2, wins_teams_normal: 6, wins_halloween: 1, wins_solo_normal: 0, last_won: { TEAMS_NORMAL: 5 } });
   assert.deepEqual(JSON.parse(JSON.stringify(list)), [{ name: 'Teams', w: 6, at: 5 }, { name: 'Pro', w: 2, at: 0 }, { name: 'Halloween', w: 1, at: 0 }]);
+});
+
+test('Build Battle cosmetics: only what Hypixel lists is owned, songs are told apart from the rest', () => {
+  const C = vm.runInContext('BuildBattleCosmetics', ctx), of = (raw, id) => C.read(raw).find((x) => x.id === id);
+  const raw = { packages: ['hats_miners_hat', 'summer_hat', 'forester_hat', 'santa', 'night_shift', 'aztec', 'super_votes', 'bb_stat_flag', 'revenge', 'hats_brand_new'], new_selected_hat: 'hats_none', new_suit: 'suits_shiny', last_purchased_song: 'aztec', selected_prefix_icon: 'prefix_icons_omega', selected_icon_color: 'icon_colors_black' };
+  assert.deepEqual(of(raw, 'hats').items.filter((x) => x.owned).map((x) => x.k).sort().join(), 'brand_new,forest_hat,miners_hat,summer_hat');
+  assert.equal(of(raw, 'songs').owned, 3); assert.equal(of(raw, 'songs').using, 'aztec'); assert.equal(of(raw, 'hats').using, '');
+  assert.equal(of(raw, 'suits').items.filter((x) => x.owned).map((x) => x.k).sort().join(), 'revenge,shiny'); assert.equal(of(raw, 'dances').owned, 0);
+  assert.match(C.mark(raw), /#000000.*Omega.*<svg/); Object.values(C.SIGN).forEach(([w, h, d]) => assert.ok(w <= 7 && h <= 8 && /^(M\d \dh\dv\dh-\dz)+$/.test(d))); assert.equal(C.mark({ selected_prefix_icon: 'prefix_icons_goal' }), ''); assert.equal(C.mark(undefined), '');
+  // the hat prices live in the Achievements page too: both lists have to say the same
+  const cab = fs.readFileSync(path.join(__dirname, '..', 'assets/js/cabinet.js'), 'utf8'), list = [...cab.slice(cab.indexOf('const BB_HATS = ['), cab.indexOf('const bbOwnsHat')).matchAll(/\["(\w+)", "[^"]*", (\d+)\]/g)];
+  const price = Object.fromEntries(of(raw, 'hats').items.map((x) => [x.k, x.price])); assert.equal(list.length, 35); list.forEach(([, k, p]) => assert.equal(price[k === 'forester_hat' ? 'forest_hat' : k], +p, k)); assert.equal(price.master_builder_hat, 133337); assert.equal(price.tnt_hat, 0);
+  assert.ok(C.read(undefined).every((x) => !x.owned && !x.using && x.items.length > 5));
 });

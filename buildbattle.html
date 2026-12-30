@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
 <title>LitStats - Build Battle</title>
-<meta name="description" content="Build Battle stats for any Hypixel player, progress to the next title, and wins on every backdrop.">
+<meta name="description" content="Build Battle stats for any Hypixel player, progress to the next title, wins on every backdrop, and all their hats, music and other cosmetics.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://litstats.com/buildbattle">
 <meta property="og:title" content="LitStats - Build Battle">
-<meta property="og:description" content="Build Battle stats for any Hypixel player, progress to the next title, and wins on every backdrop.">
+<meta property="og:description" content="Build Battle stats for any Hypixel player, progress to the next title, wins on every backdrop, and all their hats, music and other cosmetics.">
 <meta property="og:image" content="https://litstats.com/img/lq-opengraph.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/lq-favicon.png" sizes="32x32">
@@ -20,9 +20,9 @@
 <link rel="stylesheet" href="assets/css/mc-gui.css?v=a561b266">
 <script data-cfasync="false" src="assets/js/pin.js?v=d3a311c3" data-anchor="#player-input"></script>
 
-<link rel="stylesheet" href="assets/css/statpage.css?v=7a418da0">
-<link rel="stylesheet" href="assets/css/statkit.css?v=3a6144b1">
-  <link rel="stylesheet" href="assets/css/buildbattle.css?v=1e3cf4c2">
+<link rel="stylesheet" href="assets/css/statpage.css?v=2993cd12">
+<link rel="stylesheet" href="assets/css/statkit.css?v=5ceafa59">
+  <link rel="stylesheet" href="assets/css/buildbattle.css?v=ee118ca1">
 </head>
 <body>
 <script data-cfasync="false" src="assets/js/components.js?v=b730a16d"></script>
@@ -34,6 +34,7 @@
   <div class="st-tabs" role="tablist" aria-label="Build Battle">
     <button type="button" class="st-tab active" role="tab" data-tab="stats" aria-selected="true" aria-controls="tab-stats">Stats</button>
     <button type="button" class="st-tab" role="tab" data-tab="backdrops" aria-selected="false" aria-controls="tab-backdrops" tabindex="-1">Backdrops</button>
+    <button type="button" class="st-tab" role="tab" data-tab="cosmetics" aria-selected="false" aria-controls="tab-cosmetics" tabindex="-1">Cosmetics</button>
   </div>
   <div class="search-container">
     <input type="text" id="player-input" data-player-search placeholder="Enter Username or UUID">
@@ -52,6 +53,7 @@
     <img id="player-avatar-img" class="player-avatar" alt="" width="96" height="96">
     <div class="pc-body">
       <div class="player-name-row">
+        <span id="bb-mark"></span>
         <span id="player-rank-html"></span>
         <span id="player-username-text" data-cos-profile></span>
       </div>
@@ -67,12 +69,14 @@
 
   <section id="tab-stats" class="st-page" role="tabpanel" aria-label="Stats"></section>
   <section id="tab-backdrops" role="tabpanel" aria-label="Backdrops" hidden></section>
+  <section id="tab-cosmetics" role="tabpanel" aria-label="Cosmetics" hidden></section>
 </main>
 
 <script data-cfasync="false" src="assets/js/global.js?v=f9df4b86"></script>
 <script data-cfasync="false" src="assets/js/mc-engine.js?v=dd767777"></script>
-<script data-cfasync="false" src="assets/js/statkit.js?v=5bb218fe"></script>
-<script data-cfasync="false" src="assets/js/buildbattle.js?v=ae257a1d"></script>
+<script data-cfasync="false" src="assets/js/statkit.js?v=a20fb282"></script>
+<script data-cfasync="false" src="assets/js/buildbattle-cosmetics.js?v=15b7e994"></script>
+<script data-cfasync="false" src="assets/js/buildbattle.js?v=c656022e"></script>
 
 </body>
 </html> 

@@ -53,7 +53,7 @@ window.BuildBattle = (() => {
     const group = (x) => (x.wins ? 0 : x.owned ? 1 : 2), rare = (x) => (x.rarity ? RANK.indexOf(x.rarity) : 9);
     const list = all.filter(live ? f[2] : () => true).sort((a, b) => (live ? group(a) - group(b) || b.wins - a.wins : 0) || (live && a.owned ? 0 : rare(a) - rare(b)) || a.name.localeCompare(b.name));
     const how = (x) => [x.rarity && `<span class="bb-r ${x.rarity}">${words(x.rarity)}</span>`, x.price ? `${n(x.price)} tokens` : esc(x.from)].filter(Boolean).join(', ');
-    const card = (x) => `<li class="${!live ? '' : x.wins ? 'won' : x.owned ? '' : 'none'}"><img src="${esc(art(x.k))}" alt="" loading="lazy" width="34" height="34" onerror="this.style.visibility='hidden'"><div><b>${esc(x.name)}${live && x.active ? '<em>In use</em>' : ''}</b><small>${live && x.owned ? (x.rarity ? `<span class="bb-r ${x.rarity}">${words(x.rarity)}</span>` : x.wins ? 'Won' : 'No win yet') : how(x) || (live ? 'Not owned' : '')}</small></div>${live && x.owned ? `<strong>${n(x.wins)}<span class="sr-only"> wins</span></strong>` : ''}</li>`;
+    const card = (x) => `<li class="${!live ? '' : x.wins ? 'won k-glow' : x.owned ? '' : 'none'}${live && x.active ? ' on' : ''}" style="${K.glow(art(x.k))}"><img src="${esc(art(x.k))}" alt="" loading="lazy" width="34" height="34" onerror="this.style.visibility='hidden'"><div><b>${esc(x.name)}${live && x.active ? '<em>In use</em>' : ''}</b><small>${live && x.owned ? (x.rarity ? `<span class="bb-r ${x.rarity}">${words(x.rarity)}</span>` : x.wins ? 'Won' : 'No win yet') : how(x) || (live ? 'Not owned' : '')}</small></div>${live && x.owned ? `<strong>${n(x.wins)}<span class="sr-only"> wins</span></strong>` : ''}</li>`;
     const shop = all.filter((x) => !x.owned && x.price), cost = shop.reduce((t, x) => t + x.price, 0), older = ['solo_normal', 'teams_normal', 'solo_pro'].reduce((t, k) => t + num(S.raw?.['wins_' + k]), 0) - total - plain;
     $('tab-backdrops').innerHTML = `<div class="bb-side">
         <section class="bw-panel"><h2 class="bw-h">Wins per backdrop</h2>
@@ -67,18 +67,23 @@ window.BuildBattle = (() => {
         </div></div>`;
   }
 
+  function cosDoor(live) {
+    const all = BuildBattleCosmetics.read(S.raw), own = all.reduce((t, x) => t + x.owned, 0), of = all.reduce((t, x) => t + x.items.length, 0);
+    return K.door('cosmetics', 'dark', K.iconSrc('jukebox'), 'Cosmetics', live ? `${own} of ${of} owned` : 'Hats, music, suits and more', live ? own / of : undefined, ['creeper_head', 'music_disc_cat', 'firework_rocket', 'diamond_chestplate', 'note_block'].map((k) => `<img src="${esc(K.iconSrc(k))}" alt="" onerror="this.remove()">`).join(''), 'See cosmetics');
+  }
+
   /* solo_most_points and teams_most_points are left out on purpose: about half of the players have no Solo number, and the Teams one
      (159 to 1,110 on 12 players) does not look like the score of one game. */
   function renderStats() {
     const live = !!S.data, m = S.raw || {}, all = backdrops(S.raw), won = all.filter((x) => x.wins).length;
-    const door = `<div class="st-doors">${K.door('backdrops', 'sky', 'img/games/BuildBattle-64.png', 'Backdrops', live ? `Won with ${won} of ${all.length}` : 'Wins on every backdrop', live ? won / all.length : undefined, ['at_the_beach', 'happy_world', 'astro', 'pumpkin_god', 'village'].map((k) => `<img src="${esc(art(k))}" alt="" onerror="this.remove()">`).join(''), 'See backdrops')}</div>`;
+    const door = `<div class="st-doors">${K.door('backdrops', 'sky', 'img/games/BuildBattle-64.png', 'Backdrops', live ? `Won with ${won} of ${all.length}` : 'Wins on every backdrop', live ? won / all.length : undefined, ['at_the_beach', 'happy_world', 'astro', 'pumpkin_god', 'village'].map((k) => `<img src="${esc(art(k))}" alt="" onerror="this.remove()">`).join(''), 'See backdrops')}${window.BuildBattleCosmetics ? cosDoor(live) : ''}</div>`;
     if (!live || !num(m.games_played)) { $('tab-stats').innerHTML = `${door}${K.empty(live ? 'No Build Battle games yet.' : 'Search a player to see their Build Battle stats.', 'img/games/BuildBattle-64.png')}`; return; }
     const modes = modeWins(m);
     const day = (t) => (t ? { text: new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), v: t } : '-');
     const t = title(m.score), pace = num(m.score) / num(m.games_played);
     $('tab-stats').innerHTML = `${door}
       <div class="bb-top">
-        <section class="bw-panel"><h2 class="bw-h">Title</h2><div class="bb-now">${chip(t)}${t.next ? `<span>next is</span>${chip(t.next)}` : ''}</div>
+        <section class="bw-panel"><h2 class="bw-h">Title</h2><div class="bb-now">${chip(t)}${t.next ? `<span class="bb-next">next is ${chip(t.next)}</span>` : ''}</div>
           ${t.next ? `<i class="bw-bar"><i style="width:${(t.next.part * 100).toFixed(1)}%"></i></i>${line('Score to go', t.next.left)}${pace > 0 ? line('At their pace', `${n(Math.ceil(t.next.left / pace))} games`) : ''}` : '<p class="bw-note">The highest title there is.</p>'}${line('Score per game', pace.toFixed(1))}</section>
         <section class="bw-panel" id="every-mode"><h2 class="bw-h">Every mode</h2>${K.table(['Mode', 'Wins', ['Share', 'Part of all their wins'], 'Last win'], modes.map((x) => [x.name, { text: n(x.w), cls: 't-win' }, share(x.w, num(m.wins)), day(x.at)]))}</section>
       </div>
@@ -89,7 +94,7 @@ window.BuildBattle = (() => {
       </div>`;
   }
 
-  function render(data) { S.data = data; S.raw = data ? data.rawStats?.BuildBattle || {} : null; S.filter = 'all'; renderStats(); renderDrops(); }
+  function render(data) { S.data = data; S.raw = data ? data.rawStats?.BuildBattle || {} : null; S.filter = 'all'; renderStats(); renderDrops(); window.BuildBattleCosmetics?.render(S.raw); }
 
   let tabs = null, turn = 0;
   const say = (text, tone) => { const el = $('search-status'); el.textContent = text; el.className = 'status-' + tone; };
@@ -101,10 +106,11 @@ window.BuildBattle = (() => {
       const data = await LitAPI.player(name); if (mine !== turn) return;
       const m = data.rawStats?.BuildBattle || {}, img = $('player-avatar-img'), u = $('player-username-text'), games = num(m.games_played);
       img.onerror = () => { img.onerror = null; img.src = `https://vzge.me/bust/${data.uuid}.png`; }; img.src = `https://visage.surgeplay.com/bust/${data.uuid}`;
+      $('bb-mark').innerHTML = window.BuildBattleCosmetics?.mark(m) || '';
       $('player-rank-html').innerHTML = formatRankHtml(data.rank, data.rankPlusColor, data.monthlyRankColor);
       u.textContent = data.username; u.style.color = getRankBaseColourHex(data.rank, data.monthlyRankColor); u.dataset.cos = data.uuid || '';
       u.parentNode.querySelectorAll('.guild-tag').forEach((e) => e.remove()); if (data.guildTag) u.insertAdjacentHTML('afterend', guildTagHTML(data.guildTag, data.guildColor));
-      $('pill-wins').textContent = n(m.wins); $('pill-rate').textContent = games ? share(num(m.wins), games) : '0%'; $('pill-score').textContent = n(m.score); $('pill-coins').textContent = n(m.coins); $('pill-games').textContent = n(games);
+      $('pill-wins').textContent = n(m.wins); $('pill-rate').textContent = num(m.wins) > games ? '-' : games ? share(num(m.wins), games) : '0%';   /* old accounts have more wins than counted games */ $('pill-score').textContent = n(m.score); $('pill-coins').textContent = n(m.coins); $('pill-games').textContent = n(games);
       render(data); tabs.loaded(data.username); $('player-summary-panel').style.display = 'flex';
       say(`Showing ${data.username}`, 'green'); $('search-status').insertAdjacentHTML('beforeend', ' ' + LitAPI.fresh(data.fetchedAt));
     } catch (e) { if (mine === turn) say(e.message || 'Failed to fetch player data.', 'red'); }
@@ -113,10 +119,11 @@ window.BuildBattle = (() => {
 
   document.addEventListener('DOMContentLoaded', () => {
     const q = new URLSearchParams(location.search), who = (q.get('player') || '').trim(), input = $('player-input');
-    tabs = K.tabs(['stats', 'backdrops'], 'stats'); render(null); tabs.open(q.get('tab') || 'stats');
+    tabs = K.tabs(['stats', 'backdrops', 'cosmetics'], 'stats'); render(null); tabs.open(q.get('tab') || 'stats');
     const tour = typeof LitTour === 'undefined' ? null : new LitTour('buildbattle', () => ({
       stats: [{ target: '#player-input', title: 'Search a player', desc: 'Any username or UUID.' }, { target: '.st-door', title: 'Backdrops', desc: 'Which backdrops they have won with, and how often.' }],
       backdrops: [{ target: '#player-input', title: 'Search a player', desc: 'Their wins show up on every backdrop, the most used first.' }, { target: '.bb-drops', title: 'Every backdrop', desc: 'The number is wins. A faded one is not owned, with its price if the shop sells it.', pad: 4 }],
+      cosmetics: [{ target: '#player-input', title: 'Search a player', desc: 'What they wear in Build Battle, and everything they own.' }, { target: '.bc-types', title: 'Pick a kind', desc: 'Each box shows the one in use. Press it to see the whole collection.', pad: 4 }],
     })[tabs.active]);
     $('how-btn').addEventListener('click', () => tour?.start(true));
     $('search-btn').addEventListener('click', () => load(input.value.trim())); input.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(input.value.trim()); });

@@ -18,7 +18,7 @@
   <script data-cfasync="false" src="assets/js/lit-boot.js?v=649036a0"></script>
   
   <link rel="stylesheet" href="assets/css/global.css?v=0f017f0f">
-  <link rel="stylesheet" href="assets/css/cabinet.css?v=43537f79">
+  <link rel="stylesheet" href="assets/css/cabinet.css?v=2e4f669f">
 
   <script data-cfasync="false" defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
@@ -158,81 +158,52 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
               </button>
               
-              <div id="settings-menu" class="settings-menu hidden">
-                <div class="set-group">
-                  <div class="set-title">Essentials</div>
-                <label class="set-row">
-                  <span class="set-label"><span>Show tips</span><small>Shows hints under achievements.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-tips" checked onchange="toggleDisplayPref('tips', this.checked)"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>Show highest tier only</span><small>Tiered achievements show only their final tier.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="highestTierToggle" onchange="toggleHighestTier()"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>Hide competitive games</span><small>Mega Walls, UHC and Pit.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="excludeComp" onchange="toggleExcludeComp()"><span class="slider"></span></span>
-                </label>
+              <div id="settings-menu" class="settings-menu ps hidden">
+                <h3 class="ps-h">On each achievement</h3>
+                <div class="ps-g">
+                  <label class="ps-t "><input type="checkbox" id="disp-tips" onchange="toggleDisplayPref('tips', this.checked)"><span class="ps-art"><span class="ps-card"><i class="ps-ln a"></i><i class="ps-ln b"></i><em class="ps-hot">Tip: jump</em></span></span><span class="ps-l">Tips</span></label>
+                  <label class="ps-t "><input type="checkbox" id="disp-cardAp" onchange="toggleDisplayPref('cardAp', this.checked)"><span class="ps-art"><span class="ps-card"><i class="ps-ln a"></i><i class="ps-ln b"></i><b class="ps-hot ps-r ps-ap"><img class="ps-dia" src="img/diamond.png" alt=""><img class="ps-gold" src="img/gold_ingot.png" alt="">25 AP</b></span></span><span class="ps-l">Reward</span></label>
+                  <label class="ps-t "><input type="checkbox" id="disp-rarity" onchange="toggleDisplayPref('rarity', this.checked)"><span class="ps-art"><span class="ps-card"><i class="ps-ln a"></i><i class="ps-ln b"></i><b class="ps-hot ps-r">0.5%<small>unlocked</small></b></span></span><span class="ps-l">Rarity</span></label>
+                  <label class="ps-t "><input type="checkbox" id="disp-tierPct" onchange="toggleDisplayPref('tierPct', this.checked)"><span class="ps-art"><span class="ps-card"><span class="ps-dots"><i></i><i></i><i></i><i></i><i></i></span><span class="ps-bar"><i></i></span><b class="ps-hot">64%</b></span></span><span class="ps-l">Tiered %</span></label>
+                  <label class="ps-t "><input type="checkbox" id="disp-chalPct" onchange="toggleDisplayPref('chalPct', this.checked)"><span class="ps-art"><span class="ps-card"><img class="ps-gem" src="img/diamond.png" alt=""><span class="ps-bar"><i></i></span><b class="ps-hot">64%</b></span></span><span class="ps-l">Challenge %</span></label>
+                  <label class="ps-t "><input type="checkbox" id="highestTierToggle" onchange="toggleHighestTier()"><span class="ps-art"><span class="ps-five"><i></i><i></i><i></i><i></i><i></i></span></span><span class="ps-l">Last tier</span></label>
                 </div>
-                <details class="set-group">
-                  <summary>Game filters</summary>
-                <div class="set-body">
-                <label class="set-row">
-                  <span class="set-label"><span>Pick several games</span><small>Click more than one game to show them together.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="multiSelectToggle" onchange="toggleMultiSelect()"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>Click to hide games</span><small>Clicking a game hides it instead of showing only it.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="multiExcludeToggle" onchange="toggleMultiExclude()"><span class="slider"></span></span>
-                </label>
-                <div class="set-row set-col">
-                  <span class="set-label"><span>Game list numbers</span><small>What each game shows beside its name.</small></span>
-                  <select id="filterLabelSelect" class="todo-select" onchange="changeFilterLabelMode(this.value)"><option value="percent">Percentage (%)</option><option value="points">Points (X / X)</option><option value="achs">Achievements (X / X)</option><option value="none">Hidden</option></select>
+                <div class="ps-two">
+                  <div><div class="ps-sub"><span>AP icon</span></div>
+                <div class="ps-strip" role="group" aria-label="AP icon">
+                  <input type="checkbox" id="goldApToggle" onchange="toggleGoldApRewards()" hidden>
+                  <button type="button" class="ps-t" data-ap="diamond" aria-pressed="false"><span class="ps-art"><img class="ps-big" src="img/diamond.png" alt=""></span><span class="ps-l">Diamond</span></button>
+                  <button type="button" class="ps-t" data-ap="gold" aria-pressed="false"><span class="ps-art"><img class="ps-big" src="img/gold_ingot.png" alt=""></span><span class="ps-l">Gold</span></button>
+                </div></div>
+                  <div class="ps-tiers"><div class="ps-sub"><span>Tiers in the list</span></div>
+                <div class="ps-strip" role="group" aria-label="Tiers in the list">
+                  <button type="button" class="ps-t" data-tier="chip" aria-pressed="false"><span class="ps-art"><b class="ps-chip">3<small>/4</small></b></span><span class="ps-l">Number</span></button>
+                  <button type="button" class="ps-t" data-tier="dots" aria-pressed="false"><span class="ps-art"><span class="ps-dots big"><i></i><i></i><i></i><i></i><i></i></span></span><span class="ps-l">Colours</span></button>
+                </div></div>
+                  <div class="ps-nolist"><div class="ps-sub"><span>Player card</span></div>
+                    <div class="ps-g one"><label class="ps-t"><input type="checkbox" id="disp-heroPct" onchange="toggleDisplayPref('heroPct', this.checked)"><span class="ps-art"><span class="ps-card"><i class="ps-ln a"></i><span class="ps-bar ps-hotbar"><i></i></span></span></span><span class="ps-l">Player bar</span></label></div></div>
                 </div>
-                <div class="set-row set-col">
-                  <span class="set-label"><span>Game list style</span></span>
-                  <select id="filterStyleSelect" class="todo-select" onchange="changeFilterStyle(this.value)"><option value="auto">Auto (chips in List layout)</option><option value="grid">Grid (6 per row)</option><option value="chips">Compact chips</option></select>
+                <h3 class="ps-h">Games</h3>
+                <div class="ps-sub"><span>Clicking a game should</span></div>
+                <div class="ps-strip" role="group" aria-label="Clicking a game should">
+                  <button type="button" class="ps-t ps-one" data-pick="one" aria-pressed="false"><span class="ps-art"><span class="ps-three"><img src="img/games/BedWars-64.png" alt=""><span class="hit"><img src="img/games/Skywars-64.png" alt=""></span><img src="img/games/TNT-64.png" alt=""></span></span><span class="ps-l">Select one</span></button>
+                  <label class="ps-t ps-many"><input type="checkbox" id="multiSelectToggle" onchange="toggleMultiSelect()"><span class="ps-art"><span class="ps-three tube"><img src="img/games/BedWars-64.png" alt=""><img src="img/games/Skywars-64.png" alt=""><img src="img/games/TNT-64.png" alt=""><i class="ps-badge plus"></i></span></span><span class="ps-l">Select many</span></label>
+                  <label class="ps-t ps-hide"><input type="checkbox" id="multiExcludeToggle" onchange="toggleMultiExclude()"><span class="ps-art"><span class="ps-three"><img src="img/games/BedWars-64.png" alt=""><span class="hit"><img src="img/games/Skywars-64.png" alt=""><i class="ps-badge"></i></span><span class="hit"><img src="img/games/TNT-64.png" alt=""><i class="ps-badge"></i></span></span></span><span class="ps-l">Hide many</span></label>
                 </div>
+                <label class="ps-t ps-nocomp ps-wide"><input type="checkbox" id="excludeComp" onchange="toggleExcludeComp()"><span class="ps-art"><span class="ps-comp"><span class="hit"><img src="img/games/UHC-64.png" alt=""><i class="ps-badge"></i></span><span class="hit"><img src="img/games/MegaWalls-64.png" alt=""><i class="ps-badge"></i></span><span class="hit"><img src="img/games/Pit-64.png" alt=""><i class="ps-badge"></i></span></span><span class="ps-l">Hide competitive games</span></span></label>
+                <div class="ps-sub"><span>Numbers in the game list</span><button type="button" class="ps-seg" id="ps-basis" onclick="toggleProgressMode()" aria-label="Count points or achievements"><span data-m="points">Points</span><span data-m="achs">Achievements</span></button></div>
+                <div class="ps-strip" role="group" aria-label="Numbers in the game list">
+                  <button type="button" class="ps-t" data-num="done" aria-pressed="false"><span class="ps-art"><span class="ps-row"><img src="img/games/BedWars-64.png" alt=""><b id="ps-ex-done"></b></span></span><span class="ps-l">Completion</span></button>
+                  <button type="button" class="ps-t" data-num="percent" aria-pressed="false"><span class="ps-art"><span class="ps-row"><img src="img/games/BedWars-64.png" alt=""><b id="ps-ex-pct"></b></span></span><span class="ps-l">Percentage</span></button>
+                  <button type="button" class="ps-t" data-num="none" aria-pressed="false"><span class="ps-art"><span class="ps-row"><img src="img/games/BedWars-64.png" alt=""><i class="ps-ln a"></i></span></span><span class="ps-l">None</span></button>
                 </div>
-                </details>
-                <details class="set-group">
-                  <summary>On each achievement</summary>
-                <div class="set-body">
-                <label class="set-row">
-                  <span class="set-label"><span>Gold AP icons</span><small>Swap the AP diamonds for gold.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="goldApToggle" onchange="toggleGoldApRewards()"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>Overall AP progress bar</span><small>The bar under the player name.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-heroPct" checked onchange="toggleDisplayPref('heroPct', this.checked)"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>AP reward</span><small></small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-cardAp" checked onchange="toggleDisplayPref('cardAp', this.checked)"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>% complete: tiered</span><small></small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-tierPct" onchange="toggleDisplayPref('tierPct', this.checked)"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>% complete: challenge</span><small></small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-chalPct" checked onchange="toggleDisplayPref('chalPct', this.checked)"><span class="slider"></span></span>
-                </label>
-                <label class="set-row">
-                  <span class="set-label"><span>Rarity</span><small>How many players have it.</small></span>
-                  <span class="toggle-switch"><input type="checkbox" id="disp-rarity" checked onchange="toggleDisplayPref('rarity', this.checked)"><span class="slider"></span></span>
-                </label>
-                <div class="set-row set-col">
-                  <span class="set-label"><span>Tier marker (List layout)</span></span>
-                  <select id="tierStyleSelect" class="todo-select" onchange="changeTierStyle(this.value)"><option value="chip">Number chip (3/4)</option><option value="dots">Colour dots</option></select>
+                <div class="ps-sub"><span>Look of the game list</span></div>
+                <div class="ps-strip" role="group" aria-label="Look of the game list">
+                  <button type="button" class="ps-t" data-style="auto" aria-pressed="false"><span class="ps-art"><b class="ps-auto">Auto</b></span><span class="ps-l">Auto</span></button>
+                  <button type="button" class="ps-t" data-style="grid" aria-pressed="false"><span class="ps-art"><span class="ps-grid"><i></i><i></i><i></i><i></i></span></span><span class="ps-l">Grid</span></button>
+                  <button type="button" class="ps-t" data-style="chips" aria-pressed="false"><span class="ps-art"><span class="ps-chips"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="ps-l">Chips</span></button>
                 </div>
-                </div>
-                </details>
-                <div class="set-row">
-                  <span class="set-label"><span>Feature tour</span><small>A quick walk through everything on this page.</small></span>
-                  <button type="button" class="set-mini-btn" onclick="toggleSettingsMenu(event); startCabinetTour(true)">Start tour</button>
-                </div>
-                <button type="button" class="set-reset" onclick="resetDisplaySettings()">Reset display settings</button>
+                <div class="ps-foot"><button type="button" class="set-mini-btn" onclick="toggleSettingsMenu(event); startCabinetTour(true)">Start tour</button><button type="button" class="set-reset" onclick="resetDisplaySettings()">Reset</button></div>
               </div>
             </div>
           </div>
@@ -392,6 +363,6 @@
   <script data-cfasync="false" src="assets/js/mw-data.js?v=1240bfdc"></script>
   <script data-cfasync="false" src="assets/js/achievement-data.js?v=8956a744"></script>
   <script data-cfasync="false" src="assets/js/flags.js?v=1c4a0a9a"></script>
-<script data-cfasync="false" src="assets/js/cabinet.js?v=aeac7848"></script>
+<script data-cfasync="false" src="assets/js/cabinet.js?v=772d222b"></script>
 </body>
 </html>

@@ -651,7 +651,7 @@ const mmTour = typeof LitTour === 'undefined' ? null : new LitTour('mm', () => (
   ],
   knives: [
     { target: '.mm-chips', title: 'Pick what to see', desc: 'Knives in progress come first, the closest to prestige on top.' },
-    { target: '.mm-knives', title: 'Every knife', desc: 'The bar is its XP. A purple card means it is prestiged.', pad: 4 },
+    { target: '.mm-knives', title: 'Every knife', desc: 'The bar is its XP. A purple frame means it is prestiged.', pad: 4 },
     { target: '.mm-kn aside', title: 'Earning XP', desc: 'What each kill and win is worth. Only the knife you hold gets it.' },
   ],
   descent: [

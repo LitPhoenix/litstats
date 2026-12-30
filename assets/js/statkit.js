@@ -106,5 +106,9 @@ window.StatKit = (() => {
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('main [data-open]'); if (!b) return; T.show(b.dataset.open, true); bar.scrollIntoView({ block: 'center' }); bar.querySelector('.active').focus({ preventScroll: true }); });
     return T;
   }
-  return { esc, num, n, ratio, share, good, line, sortHead, sortValue, withIcon, iconSrc, table, bars, panel, facts, tiles, treeArt, empty, door, tabs };
+  /** The gold tick of a complete collection. */
+  const TICK = '<i class="k-tick" title="Has all of them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg><span class="sr-only">Has all of them: </span></i>';
+  /** The picture a .k-glow tile takes its colours from. A full address: a short one would be looked up beside the stylesheet. */
+  const glow = (src) => `--p:url('${esc(new URL(src, document.baseURI).href)}')`;
+  return { TICK, glow, esc, num, n, ratio, share, good, line, sortHead, sortValue, withIcon, iconSrc, table, bars, panel, facts, tiles, treeArt, empty, door, tabs };
 })();
