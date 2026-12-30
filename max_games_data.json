@@ -1,7 +1,7 @@
 {
- "last_update": "2026-12-30T03:04:44.515Z",
+ "last_update": "2026-12-30T10:47:23.378Z",
  "tracking_since": "2026-10-06T02:17:57.433Z",
- "source_update": "2026-12-30T03:04:44.106Z",
+ "source_update": "2026-12-30T10:47:23.151Z",
  "catalog": [
   {
    "id": "uhc",
@@ -6502,7 +6502,7 @@
    "uuid": "8415341022134dbe969b81ed3ff6cd6f",
    "username": "MockBall",
    "country": "USA",
-   "ap": 23620,
+   "ap": 23625,
    "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "AQUA"
@@ -7205,7 +7205,7 @@
    "username": "xOptic",
    "country": "UK",
    "ap": 24115,
-   "rank": "MVP++",
+   "rank": "MVP+",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
   },
@@ -7672,7 +7672,7 @@
    "uuid": "e4447d2895924f76986ac1ba4dcf183c",
    "username": "Maribor",
    "country": "Unknown",
-   "ap": 23945,
+   "ap": 23970,
    "rank": "MVP++",
    "rankPlusColor": "BLACK",
    "monthlyRankColor": "GOLD"
