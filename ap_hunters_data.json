@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-31T00:06:38.239Z",
+  "last_update": "2026-12-31T06:23:44.325Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -616,9 +616,9 @@
           "username": "Cabbiss",
           "uuid": "f61b81b44faf4fc58b00405721f19f84",
           "country": "USA",
-          "current_ap": 29725,
+          "current_ap": 29750,
           "last_month_ap": 29640,
-          "monthly_gain": 85,
+          "monthly_gain": 110,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "AQUA",
@@ -990,6 +990,27 @@
           ]
         },
         {
+          "username": "lyraava",
+          "uuid": "6d84e8ed95b3452095221594b9e448fe",
+          "country": "USA",
+          "current_ap": 26080,
+          "last_month_ap": 25745,
+          "monthly_gain": 335,
+          "rank": "MVP++",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Arena Brawl",
+            "Max Smash Heroes",
+            "Max Paintball",
+            "Max SkyBlock",
+            "Max Speed UHC",
+            "Max Warlords",
+            "Max VampireZ",
+            "Max TKR"
+          ]
+        },
+        {
           "username": "Coduhy",
           "uuid": "f326f15b6fab42ad83fe3f0f0ba9994b",
           "country": "USA",
@@ -1010,27 +1031,6 @@
             "Max Easter",
             "Max Halloween",
             "Max Seasonal"
-          ]
-        },
-        {
-          "username": "lyraava",
-          "uuid": "6d84e8ed95b3452095221594b9e448fe",
-          "country": "USA",
-          "current_ap": 26070,
-          "last_month_ap": 25745,
-          "monthly_gain": 325,
-          "rank": "MVP++",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Arena Brawl",
-            "Max Smash Heroes",
-            "Max Paintball",
-            "Max SkyBlock",
-            "Max Speed UHC",
-            "Max Warlords",
-            "Max VampireZ",
-            "Max TKR"
           ]
         },
         {
@@ -1264,6 +1264,21 @@
           ]
         },
         {
+          "username": "A0E",
+          "uuid": "8edc188a258c461b91ac9844a44ec989",
+          "country": "USA",
+          "current_ap": 24090,
+          "last_month_ap": 23875,
+          "monthly_gain": 215,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max SkyWars",
+            "Max Walls"
+          ]
+        },
+        {
           "username": "nice_list",
           "uuid": "decd08e13b754a6788b65181f302c94d",
           "country": "USA",
@@ -1309,21 +1324,6 @@
             "Max Quake",
             "Max Duels",
             "Max Build Battle"
-          ]
-        },
-        {
-          "username": "A0E",
-          "uuid": "8edc188a258c461b91ac9844a44ec989",
-          "country": "USA",
-          "current_ap": 23965,
-          "last_month_ap": 23875,
-          "monthly_gain": 90,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max SkyWars",
-            "Max Walls"
           ]
         },
         {
@@ -2140,9 +2140,9 @@
           "username": "adjective_n0un",
           "uuid": "f4bee4a9c1ca4b929563f4f8148b2968",
           "country": "Canada",
-          "current_ap": 25255,
+          "current_ap": 25270,
           "last_month_ap": 25205,
-          "monthly_gain": 50,
+          "monthly_gain": 65,
           "rank": "MVP++",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "AQUA",
@@ -3032,9 +3032,9 @@
           "username": "shirool",
           "uuid": "cca4b5f5f0e54d9193fc5f8c66724766",
           "country": "Finland",
-          "current_ap": 24600,
+          "current_ap": 24620,
           "last_month_ap": 24245,
-          "monthly_gain": 355,
+          "monthly_gain": 375,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -3874,7 +3874,7 @@
           "current_ap": 24690,
           "last_month_ap": 24685,
           "monthly_gain": 5,
-          "rank": "MVP++",
+          "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
