@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-31T06:23:44.325Z",
+  "last_update": "2026-12-31T14:57:20.099Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -763,7 +763,7 @@
           "current_ap": 27855,
           "last_month_ap": 27835,
           "monthly_gain": 20,
-          "rank": "MVP++",
+          "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
           "maxGames": [
@@ -993,9 +993,9 @@
           "username": "lyraava",
           "uuid": "6d84e8ed95b3452095221594b9e448fe",
           "country": "USA",
-          "current_ap": 26080,
+          "current_ap": 26090,
           "last_month_ap": 25745,
-          "monthly_gain": 335,
+          "monthly_gain": 345,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -1247,6 +1247,22 @@
           ]
         },
         {
+          "username": "A0E",
+          "uuid": "8edc188a258c461b91ac9844a44ec989",
+          "country": "USA",
+          "current_ap": 24265,
+          "last_month_ap": 23875,
+          "monthly_gain": 390,
+          "rank": "MVP+",
+          "rankPlusColor": "BLACK",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max SkyWars",
+            "Max Walls",
+            "Max Christmas"
+          ]
+        },
+        {
           "username": "animethighs68",
           "uuid": "27a86e7999a64f32a8ae44b2ea310fe1",
           "country": "USA",
@@ -1261,21 +1277,6 @@
             "Max VampireZ",
             "Max Easter",
             "Max Crazy Walls"
-          ]
-        },
-        {
-          "username": "A0E",
-          "uuid": "8edc188a258c461b91ac9844a44ec989",
-          "country": "USA",
-          "current_ap": 24090,
-          "last_month_ap": 23875,
-          "monthly_gain": 215,
-          "rank": "MVP+",
-          "rankPlusColor": "BLACK",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max SkyWars",
-            "Max Walls"
           ]
         },
         {
@@ -2434,9 +2435,9 @@
           "username": "Kinderfeest",
           "uuid": "f1c38498d6b74d7089313d2e3b2c28b2",
           "country": "The Netherlands",
-          "current_ap": 25580,
+          "current_ap": 25590,
           "last_month_ap": 25540,
-          "monthly_gain": 40,
+          "monthly_gain": 50,
           "rank": "MVP++",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "AQUA",
@@ -3749,15 +3750,15 @@
     },
     {
       "country": "Syria",
-      "score": 1075,
+      "score": 1070,
       "top_players": [
         {
           "username": "3badh",
           "uuid": "11f24315871f43f296d5daa2bfc4911d",
           "country": "Syria",
-          "current_ap": 26775,
+          "current_ap": 26770,
           "last_month_ap": 26775,
-          "monthly_gain": 0,
+          "monthly_gain": -5,
           "rank": "MVP+",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
