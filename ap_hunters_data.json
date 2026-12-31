@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-12-30T18:30:06.777Z",
+  "last_update": "2026-12-31T00:06:38.239Z",
   "month_start_snapshot": {
     "41825ee5f46b406b9bb74aea7eb2742b": 32525,
     "3abe2f6bd45a4e2282d4f9014569db25": 32520,
@@ -588,9 +588,9 @@
           "username": "righter",
           "uuid": "396c6009191449f691fc86e6d60f7243",
           "country": "USA",
-          "current_ap": 30830,
+          "current_ap": 30840,
           "last_month_ap": 30605,
-          "monthly_gain": 225,
+          "monthly_gain": 235,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "AQUA",
@@ -876,6 +876,29 @@
           ]
         },
         {
+          "username": "kipanator",
+          "uuid": "8eb18a9227fb4b36947177babab261cd",
+          "country": "USA",
+          "current_ap": 26900,
+          "last_month_ap": 26745,
+          "monthly_gain": 155,
+          "rank": "MVP++",
+          "rankPlusColor": "DARK_BLUE",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Smash Heroes",
+            "Max Murder Mystery",
+            "Max TKR",
+            "Max Duels",
+            "Max General",
+            "Max Summer",
+            "Max Christmas",
+            "Max Easter",
+            "Max Halloween",
+            "Max Seasonal"
+          ]
+        },
+        {
           "username": "Stuffy",
           "uuid": "2cfc8db571ed4eb3aacd53b8abff5ee2",
           "country": "USA",
@@ -895,29 +918,6 @@
             "Max Wool Games",
             "Max Duels",
             "Max Build Battle",
-            "Max General",
-            "Max Summer",
-            "Max Christmas",
-            "Max Easter",
-            "Max Halloween",
-            "Max Seasonal"
-          ]
-        },
-        {
-          "username": "kipanator",
-          "uuid": "8eb18a9227fb4b36947177babab261cd",
-          "country": "USA",
-          "current_ap": 26880,
-          "last_month_ap": 26745,
-          "monthly_gain": 135,
-          "rank": "MVP++",
-          "rankPlusColor": "DARK_BLUE",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Smash Heroes",
-            "Max Murder Mystery",
-            "Max TKR",
-            "Max Duels",
             "Max General",
             "Max Summer",
             "Max Christmas",
@@ -1016,9 +1016,9 @@
           "username": "lyraava",
           "uuid": "6d84e8ed95b3452095221594b9e448fe",
           "country": "USA",
-          "current_ap": 26040,
+          "current_ap": 26070,
           "last_month_ap": 25745,
-          "monthly_gain": 295,
+          "monthly_gain": 325,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -2149,6 +2149,7 @@
           "maxGames": [
             "Max Pit",
             "Max SkyBlock",
+            "Max Christmas",
             "Max Easter"
           ]
         },
@@ -2854,15 +2855,15 @@
     },
     {
       "country": "Hungary",
-      "score": 5765,
+      "score": 5795,
       "top_players": [
         {
           "username": "mustangk",
           "uuid": "f7a452bae2874e8fb98b5b2a20cedbf9",
           "country": "Hungary",
-          "current_ap": 31465,
+          "current_ap": 31495,
           "last_month_ap": 31310,
-          "monthly_gain": 155,
+          "monthly_gain": 185,
           "rank": "MVP++",
           "rankPlusColor": "DARK_BLUE",
           "monthlyRankColor": "GOLD",
@@ -3966,9 +3967,9 @@
           "username": "Maribor",
           "uuid": "e4447d2895924f76986ac1ba4dcf183c",
           "country": "Unknown",
-          "current_ap": 24025,
+          "current_ap": 24045,
           "last_month_ap": 23495,
-          "monthly_gain": 530,
+          "monthly_gain": 550,
           "rank": "MVP++",
           "rankPlusColor": "BLACK",
           "monthlyRankColor": "GOLD",
@@ -4054,27 +4055,12 @@
           ]
         },
         {
-          "username": "corbr",
-          "uuid": "44e6b626db3443ba8f06a6c41659d284",
-          "country": "Unknown",
-          "current_ap": 23510,
-          "last_month_ap": 23510,
-          "monthly_gain": 0,
-          "rank": "MVP+",
-          "rankPlusColor": "DARK_PURPLE",
-          "monthlyRankColor": "GOLD",
-          "maxGames": [
-            "Max Warlords",
-            "Max VampireZ"
-          ]
-        },
-        {
           "username": "SuperMarek08",
           "uuid": "cd97306d16ce431782c77b791468063e",
           "country": "Unknown",
-          "current_ap": 23505,
+          "current_ap": 23525,
           "last_month_ap": 23445,
-          "monthly_gain": 60,
+          "monthly_gain": 80,
           "rank": "MVP+",
           "rankPlusColor": "DARK_PURPLE",
           "monthlyRankColor": "GOLD",
@@ -4088,6 +4074,21 @@
             "Max Easter",
             "Max Halloween",
             "Max Seasonal"
+          ]
+        },
+        {
+          "username": "corbr",
+          "uuid": "44e6b626db3443ba8f06a6c41659d284",
+          "country": "Unknown",
+          "current_ap": 23510,
+          "last_month_ap": 23510,
+          "monthly_gain": 0,
+          "rank": "MVP+",
+          "rankPlusColor": "DARK_PURPLE",
+          "monthlyRankColor": "GOLD",
+          "maxGames": [
+            "Max Warlords",
+            "Max VampireZ"
           ]
         }
       ]
