@@ -129,7 +129,8 @@ listeners.push(async (m) => {
   if (m.method === 'Network.requestWillBeSent' && /playerdb\.co/.test(m.params.request.url)) log.playerdb++;
   if (m.method === 'Network.responseReceived') {
     const { url, status } = m.params.response;
-    if (url.startsWith(PAGE_ORIGIN) && status === 404 && m.params.type !== 'Document') (m.params.type === 'Image' ? log.fallbacks : log.missing).push(url.slice(PAGE_ORIGIN.length));
+    // Lit Mines asks the address it is on, where this check has no server: it plays on without one
+    if (url.startsWith(PAGE_ORIGIN) && status === 404 && m.params.type !== 'Document' && !url.startsWith(PAGE_ORIGIN + '/api/idle?')) (m.params.type === 'Image' ? log.fallbacks : log.missing).push(url.slice(PAGE_ORIGIN.length));
   }
 });
 // The site's API base on localhost is http://localhost:3000: answer it here, so nothing reaches a real dev server.
@@ -179,16 +180,8 @@ const PAGES = [
   { id: 'mm', url: `/mm?player=${P}`, ready: exists('.lit-fresh') },
   { id: 'buildbattle', url: `/buildbattle?player=${P}`, ready: exists('.lit-fresh'), checks: { 'every backdrop listed': `document.querySelectorAll('.bb-drops li').length >= 45` } },
   { id: 'supporter', url: '/supporter' },
-  { id: 'idle', url: '/limbo', ready: exists('#im-block canvas'), checks: { 'score shown': exists('#im-ore'), 'generators listed': exists('#im-gl .im-row'), 'sprites drawn': exists('#im-tabs .im-hb .im-spr'),
-    // a mid-game save (two generators with upgrades to buy) opens every menu; a menu that throws fails the page as a JS error
-    'every menu opens mid-game': `(() => { const A = window.LM, s = A.S; s.gens[0] = Math.max(s.gens[0], 25); s.gens[1] = Math.max(s.gens[1], 5); s.ore = Math.max(s.ore, 1e6);
-      return A.TABS.every(([id]) => { A.showTab(id); return document.querySelector('#im-panel').children.length > 0; }) && (A.showTab('ups'), document.querySelectorAll('#im-panel [data-up]').length >= 2); })()`,
-    // clicks and keys a page script makes up never reach the game (real ones are checked by hand in the browser)
-    'made-up clicks and keys do nothing': `(() => { const A = window.LM, s = A.S, c = s.clicks, b = s.bed || 0; A.showTab('mine'); const blk = document.querySelector('#im-block');
-      for (let i = 0; i < 5; i++) blk.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      blk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); document.querySelector('#im-bed').click(); document.querySelector('#im-tabs [data-tab="ups"]').click();
-      return s.clicks === c && (s.bed || 0) === b && A.tab() === 'mine'; })()` } },
-  { id: 'idle-live', url: '/limbo?live=1', ready: exists('#im-block canvas'), checks: { 'game internals stay off the page': `Object.keys(window.LM || {}).join() === 'dev,qa' && window.LM.S === undefined` } },
+  { id: 'mines', url: '/limbo', ready: exists('#box.on button'), checks: { 'the island is drawn': exists('canvas'), 'game internals stay off the page': `!window.Limbo && !window.LimboDev && !window.LM && !window.mn1337` } },
+  { id: 'mines-old-link', url: '/mines1337?a=1#b', ready: `location.pathname === '/limbo' && ${exists('#box.on button')}`, checks: { 'the rest of the link comes along': `location.search === '?a=1' && location.hash === '#b'` } },
   { id: '404', url: '/no/such/page', ready: hasText('h1', "doesn't exist") },
   { id: 'not-found-player', url: '/ap?player=zz_nobody_qq_77', ready: `document.body.innerText.toLowerCase().includes('not found')` },
 ];

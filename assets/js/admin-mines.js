@@ -1,4 +1,4 @@
-/* Admin page, Lit Mines tab: the player manager for /mines1337. Find a player, change their island.
+/* Admin page, Lit Mines tab: the player manager for /limbo. Find a player, change their island.
    Only the fields you change are sent. If they have the game open, it pauses and loads your version. */
 (() => {
   const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3000' : '';
@@ -54,7 +54,7 @@
   }
   function build() {
     const box = document.createElement('div'); box.id = 'im'; box.style.marginBottom = '20px';
-    box.innerHTML = '<h3 style="margin:0 0 8px">/mines1337, players</h3><div class="cp-quick"><input class="cp-in" id="im-q" placeholder="Player name, or empty for the top 50" style="flex:1;min-width:180px"><button class="cp-btn pri" id="im-find" type="button">Find</button></div><div class="cp-wrap" style="margin-top:8px"><div class="cp-card" id="im-list"><div class="empty">Loading…</div></div><div class="cp-card cp-panel" id="im-ed"><div class="empty">Pick a player to change their island.</div></div></div><h3 style="margin:20px 0 0">/limbo, the old game</h3>';
+    box.innerHTML = '<h3 style="margin:0 0 8px">Lit Mines, players</h3><div class="cp-quick"><input class="cp-in" id="im-q" placeholder="Player name, or empty for the top 50" style="flex:1;min-width:180px"><button class="cp-btn pri" id="im-find" type="button">Find</button></div><div class="cp-wrap" style="margin-top:8px"><div class="cp-card" id="im-list"><div class="empty">Loading…</div></div><div class="cp-card cp-panel" id="im-ed"><div class="empty">Pick a player to change their island.</div></div></div><h3 style="margin:20px 0 0">/limbo, the old game</h3>';
     $('cp-idle').prepend(box);
     box.addEventListener('click', (ev) => {
       const t = ev.target, r = t.closest('[data-im]'); if (r) return pick(r.dataset.im); if (t.closest('#im-find')) return find(); if (t.closest('#im-save')) return save(t.closest('#im-save')); if (t.closest('#im-undo')) return paint(); if (t.closest('#im-del')) return del(t.closest('#im-del'));

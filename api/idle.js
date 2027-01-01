@@ -321,7 +321,7 @@ function settle(rec, sent, member, soft, now, action, el) {
   return r;
 }
 
-/* ---- /mines1337, the island. Its rules are in _lib/mines-rules.js; the save check comes from a private deployment setting,
+/* ---- /limbo, the island. Its rules are in _lib/mines-rules.js; the save check comes from a private deployment setting,
    and without it nothing is saved: the page keeps the island and tries again later. ---- */
 let isleRun;
 const isle = () => {
@@ -333,7 +333,7 @@ const isle = () => {
   } catch (e) { console.error('mines1337: the private setting could not be read.'); isleRun = null; }
   return isleRun;
 };
-const ISLE = /^(isle|i(load|claim|save|swap|prestige|board|watch|act))$/;
+const ISLE = /^(isle|i(load|claim|save|swap|prestige|gift|board|watch|act))$/;
 async function island(req, res, action) {
   const run = isle();
   if (!run) { res.setHeader('Retry-After', '60'); return fail(res, 503, 'Saving is paused for a moment.'); }
@@ -459,6 +459,8 @@ module.exports = async (req, res) => {
       return res.status(200).json(godView(id, rec));
     }
 
+    // the island took this page over: a tab that still has the old game open is told so, and old saves stay as they were
+    if (process.env.LM_ISLE) return fail(res, 410, 'Lit Mines has moved on. Reload the page.');
     const user = await S.currentUser(req);
     if (!user) return fail(res, 401, 'Sign in with Discord first.');
     const rec = await readRec(user.id);

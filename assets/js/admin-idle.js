@@ -258,15 +258,15 @@
     } catch (err) { toast('Not saved: ' + err.message); btn.disabled = false; }
   }
 
-  /* ---- /mines1337: players the server is watching. Nothing here is visible to them. ---- */
+  /* ---- /limbo: players the server is watching. Nothing here is visible to them. ---- */
   async function isleList(body) {
     let box = $('gd-isle');
     if (!box) { box = document.createElement('div'); box.id = 'gd-isle'; box.className = 'cp-card'; box.style.cssText = 'padding:12px 16px;margin-bottom:12px'; $('gd-rep').after(box); }
     let l;
     try { l = (await call(body ? 'iact' : 'iwatch', null, body || {})).players || []; }
-    catch (e) { box.innerHTML = '<h3 style="margin:0 0 6px">/mines1337</h3><div class="empty">Could not load the list: ' + esc(e.message) + '</div>'; return; }
+    catch (e) { box.innerHTML = '<h3 style="margin:0 0 6px">Lit Mines</h3><div class="empty">Could not load the list: ' + esc(e.message) + '</div>'; return; }
     const st = (p) => (p.off || (p.due && p.due < Date.now()) ? 'Off the leaderboard' : p.due ? 'Leaves the leaderboard ' + new Date(p.due).toLocaleString() : 'Only watched. You decide.');
-    box.innerHTML = '<h3 style="margin:0 0 6px">/mines1337, watched players (' + l.length + ')</h3>' + (l.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Player</th><th>Why</th><th>Since</th><th>What happens</th><th></th></tr></thead><tbody>' +
+    box.innerHTML = '<h3 style="margin:0 0 6px">Lit Mines, watched players (' + l.length + ')</h3>' + (l.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Player</th><th>Why</th><th>Since</th><th>What happens</th><th></th></tr></thead><tbody>' +
       l.map((p) => '<tr><td>' + esc(p.n) + '<div class="muted">' + esc(p.id) + '</div></td><td>' + esc((p.say || p.why || []).join(', ')) + '</td><td class="muted">' + new Date(p.t).toLocaleString() + '</td><td>' + esc(st(p)) + '</td><td style="white-space:nowrap">' +
         (p.off ? '' : '<button class="cp-btn" type="button" data-isle="hide" data-who="' + esc(p.id) + '">Take off the board</button> ') + '<button class="cp-btn dim" type="button" data-isle="clear" data-who="' + esc(p.id) + '">They are fine</button></td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">Nobody right now.</div>');
   }

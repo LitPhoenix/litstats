@@ -512,7 +512,7 @@
     $('#sp-mines').innerHTML = `<div class="sp-mines-art"><img class="sp-px" src="img/limbo-favicon.png" alt="" width="96" height="96"></div>
       <div class="sp-mines-text"><h3>${esc(it.name)}${own ? '<span class="sp-tag sp-tag-own">Yours</span>' : ''}</h3>
         <ul>${['Your crew works 12 hours while you are away, not 4, and brings 25% more', 'Autocrafting, automatic lift and lamps that relight', 'Open every crate at once', 'Six saved puzzles instead of three', 'Extra looks for your cabin, pickaxe and sky'].map((x) => `<li>${x}</li>`).join('')}</ul>
-        <p class="sp-muted">It never makes you luckier. <a href="/mines1337">Play Lit Mines</a></p></div>
+        <p class="sp-muted">It never makes you luckier. <a href="/limbo">Play Lit Mines</a></p></div>
       <div class="sp-mines-buy">${own ? '<p class="sp-price"><b>Yours</b></p><p class="sp-muted">For good. Have fun in the mines.</p>' : `<p class="sp-price"><b>${usd(it.price)}</b> once</p><p class="sp-muted">${member ? `You have these perks while ${esc(CAT.tiers[a.tier]?.name || 'your membership')} runs. The pass keeps them after that.` : 'Yours forever, no subscription. Also part of Ember and Phoenix while you are a member.'}</p>`}
         <div class="sp-acts">${own ? '' : `<button class="sp-btn sp-btn-primary" type="button" data-buy="${PASS}">${member ? 'Keep them for good' : 'Get the pass'}</button>`}${giftBtn(it)}</div></div>`;
   }
@@ -600,7 +600,7 @@
     const s = it && !it.bundle ? setOf(id) : null, rest = s && !s.soon && !owns(s.id) && !included(s) ? s : null, l = account()?.look || look || {};
     openDialog(`<div class="sp-dialog-art">${it?.slot === 'time' || id === PASS ? artOf(it) : row({ rx: l.rx, np: l.np, font: l.font, fr: l.fr, ac: l.ac, b: l.b || [], value: '32,520', ...mine() })}</div><h2 id="sp-dialog-title">${title}</h2><p>${id === PASS ? 'The perks switch on in Lit Mines within 10 minutes. If the game is open, reload it then.' : it?.slot === 'time' ? 'Your membership has started.' : `${esc(it?.name || '')} ${it?.look ? 'are' : 'is'} on your name right now, everywhere on LitStats, and yours to keep.`}</p>
       ${rest ? `<button class="sp-offer" type="button" data-buy="${rest.id}"><span class="sp-offer-art">${rest.bundle.filter((p) => !owns(p)).map((p) => (/^rx-/.test(p) ? `<span class="sp-flag-strip" style="background-image:url('${esc(byId(p).art)}')"></span>` : img(p, 32))).join('')}</span><span><b>Finish the set for ${usd(priceOf(rest))}</b><span>${names(rest.bundle.filter((p) => !owns(p)))}: you only pay the difference</span></span></button>` : ''}
-      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-close>Done</button>${id === PASS ? '<a class="sp-btn sp-btn-lg" href="/mines1337">Play Lit Mines</a>' : '<button class="sp-btn sp-btn-lg" type="button" data-scroll="mine">Change my look</button>'}</div>`);
+      <div class="sp-actions"><button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-close>Done</button>${id === PASS ? '<a class="sp-btn sp-btn-lg" href="/limbo">Play Lit Mines</a>' : '<button class="sp-btn sp-btn-lg" type="button" data-scroll="mine">Change my look</button>'}</div>`);
     confetti();
   }
 
@@ -638,7 +638,7 @@
     try {
       const d = await api('/api/cosmetics', { method: 'POST', body: JSON.stringify({ uuid: a.uuid, redeem: code }) }), it = byId(d.id);
       window.LitSFX?.play?.('levelup'); await changed(a.uuid, d.look); TRY = null; renderAll();
-      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">It's yours!</h2><p>${esc(it.name)} is on your account${it.slot === 'time' ? ', and your membership has started' : ' for good'}.</p><div class="sp-actions">${it.id === PASS ? '<a class="sp-btn sp-btn-primary sp-btn-lg" href="/mines1337">Play Lit Mines</a>' : it.slot === 'time' || wearing(it) ? `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-scroll="mine">Go to My looks</button>` : `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-wear="${it.id}">Wear it now</button><button class="sp-btn sp-btn-lg" type="button" data-close>Later</button>`}</div>`);
+      openDialog(`<div class="sp-dialog-art">${artOf(it)}</div><h2 id="sp-dialog-title">It's yours!</h2><p>${esc(it.name)} is on your account${it.slot === 'time' ? ', and your membership has started' : ' for good'}.</p><div class="sp-actions">${it.id === PASS ? '<a class="sp-btn sp-btn-primary sp-btn-lg" href="/limbo">Play Lit Mines</a>' : it.slot === 'time' || wearing(it) ? `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-scroll="mine">Go to My looks</button>` : `<button class="sp-btn sp-btn-primary sp-btn-lg" type="button" data-wear="${it.id}">Wear it now</button><button class="sp-btn sp-btn-lg" type="button" data-close>Later</button>`}</div>`);
       confetti();
     } catch (err) { btn.disabled = false; msg.textContent = err.message; }
   }
